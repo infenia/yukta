@@ -10,6 +10,7 @@ import com.infenia.yukta.service.leader.LeaderElection;
 import com.infenia.yukta.service.leader.SingleServerLeader;
 import com.infenia.yukta.service.orchestrator.tracker.TaskTrackerService;
 import com.infenia.yukta.service.plugin.PluginRegistry;
+import com.infenia.yukta.service.worker.PoolDemand;
 import com.infenia.yukta.service.worker.WorkerRegistration;
 import com.infenia.yukta.service.worker.WorkerRegistry;
 import com.infenia.yukta.service.worker.WorkerRegistryFixture;
@@ -119,6 +120,24 @@ class WorkersAutoConfigurationTest {
 
     assertThat(runner).isNotNull();
     Mockito.verify(observations).getIfAvailable(ArgumentMatchers.any());
+  }
+
+  @Test
+  void workerPoolDemandCountsTheAttemptsWaitingForEachPool() {
+    final WorkerRegistry registry =
+        WorkerRegistryFixture.create(Duration.ofSeconds(15), new SimpleMeterRegistry());
+    registry.register(new WorkerRegistration("w1", Set.of("default"), Set.of("T"), 2));
+    final WorkerNodeExecutor executor = mock(WorkerNodeExecutor.class);
+    when(executor.pending("default")).thenReturn(3);
+
+    final PoolDemand demand = config.workerPoolDemand(registry, executor);
+
+    assertThat(demand.pools())
+        .singleElement()
+        .satisfies(load -> {
+          assertThat(load.pool()).isEqualTo("default");
+          assertThat(load.pending()).isEqualTo(3);
+        });
   }
 
   @Test

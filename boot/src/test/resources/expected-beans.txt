@@ -274,6 +274,7 @@ com.infenia.yukta.service.testing.StubPlugins$1
 com.infenia.yukta.service.testing.StubPlugins$2
 com.infenia.yukta.service.testing.StubPlugins$3
 com.infenia.yukta.service.testing.WorkflowTestRunner
+com.infenia.yukta.service.worker.RegistryPoolDemand
 com.infenia.yukta.service.worker.RemoteNodes
 com.infenia.yukta.service.worker.WorkerRegistry
 com.infenia.yukta.service.workflow.ConfigRedactor
