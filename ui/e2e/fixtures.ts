@@ -378,7 +378,7 @@ export const test = base.extend<TestFixtures>({
     await quiet(/\/api\/control\/audit/, 200, []);
     // The Control dashboard's endpoints, empty. mockMetricsApi (utils.ts) fills them with data.
     await quiet(
-      /\/api\/metrics\/(heatmap|modules|nodes|annotations|runs\/live)(\?|$)/,
+      /\/api\/metrics\/(heatmap|modules|nodes|workflows|annotations|runs\/live)(\?|$)/,
       200,
       []
     );
@@ -436,6 +436,7 @@ export const test = base.extend<TestFixtures>({
       projectPath: '/tmp',
       workflowIds: [],
     });
+    await quiet(/\/api\/events\/history(\?|$)/, 200, []);
     await page.route(/\/api\/events\/stream/, (route) =>
       route.fulfill({ status: 200, contentType: 'text/event-stream', body: '' })
     );
