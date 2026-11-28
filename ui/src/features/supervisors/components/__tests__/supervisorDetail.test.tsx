@@ -23,6 +23,11 @@ import { setupServer } from 'msw/node';
 import { http, HttpResponse } from 'msw';
 import { SupervisorsPage } from '../SupervisorsPage';
 import { createTestQueryClient } from '@/test/utils/testUtils';
+import { downloadText } from '@/features/workflow/lib/downloadFile';
+
+vi.mock('@/features/workflow/lib/downloadFile', () => ({
+  downloadText: vi.fn(),
+}));
 
 const ok = (data: unknown) =>
   HttpResponse.json({
@@ -151,6 +156,25 @@ describe('the supervisor detail', () => {
     expect(screen.getByText('Live')).toBeInTheDocument();
     // the header chip and the Hierarchy section both say it
     expect(screen.getAllByText(/Reports to/).length).toBeGreaterThan(0);
+  });
+
+  it('downloads the supervisor as its editable JSON, without the counters', async () => {
+    supervisors = [sup('lead', { applied: 7, parents: ['boss'] })];
+    renderAt('/supervisors?supervisor=lead');
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Download JSON' })
+    );
+    const [name, text, type] = vi.mocked(downloadText).mock.calls[0];
+    expect(name).toBe('lead.json');
+    expect(type).toBe('application/json');
+    expect(JSON.parse(text)).toEqual({
+      id: 'lead',
+      type: 'rules',
+      description: null,
+      settings: {},
+      dryRun: false,
+      parents: ['boss'],
+    });
   });
 
   it('warns about a dry run in the header and the callout', async () => {

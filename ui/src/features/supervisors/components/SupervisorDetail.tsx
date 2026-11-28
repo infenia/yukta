@@ -4,7 +4,8 @@
 import { useEffect, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
-import { IconLink } from '@/components/common/IconButton';
+import { IconButton, IconLink } from '@/components/common/IconButton';
+import { downloadText } from '@/features/workflow/lib/downloadFile';
 import { CodeBlock } from '@/components/common/CodeBlock';
 import { StateMessage } from '@/components/common/StateMessage';
 import { Callout } from '@/components/common/Callout';
@@ -87,6 +88,25 @@ function EditLink({ id }: { id: string }) {
       icon="edit"
       label="Edit supervisor"
       tone="primary"
+    />
+  );
+}
+
+/** Saves the supervisor as `<id>.json`: the fields `PUT /api/supervisors/{id}` accepts, without the counters. */
+function DownloadButton({ supervisor }: { supervisor: SupervisorView }) {
+  const { id, type, description, settings, dryRun, parents } = supervisor;
+  return (
+    <IconButton
+      icon="download"
+      label="Download JSON"
+      tone="primary"
+      onClick={() =>
+        downloadText(
+          `${id}.json`,
+          `${JSON.stringify({ id, type, description, settings, dryRun, parents }, null, 2)}\n`,
+          'application/json'
+        )
+      }
     />
   );
 }
@@ -457,7 +477,12 @@ export function SupervisorDetail({
         supervisor={supervisor}
         typeName={maker.name}
         onOwns={() => setSection('owns')}
-        actions={!supervisor.system && <EditLink id={supervisor.id} />}
+        actions={
+          <>
+            <DownloadButton supervisor={supervisor} />
+            {!supervisor.system && <EditLink id={supervisor.id} />}
+          </>
+        }
       />
       {supervisor.dryRun && (
         <Callout kind="warning" compact title="Dry run: recorded, not applied">

@@ -100,7 +100,7 @@ afterEach(() => {
 });
 afterAll(() => server.close());
 
-/** Stands for the Control page: shows the query it was opened with. */
+/** Stands for the Control and Runs pages: shows the query it was opened with. */
 function ControlSearch() {
   return <output data-testid="control-search">{useLocation().search}</output>;
 }
@@ -117,6 +117,7 @@ function renderPage(
             element={<WorkflowDetailsPage />}
           />
           <Route path="/control" element={<ControlSearch />} />
+          <Route path="/runs" element={<ControlSearch />} />
         </Routes>
       </MemoryRouter>
     </QueryClientProvider>
@@ -639,10 +640,7 @@ describe('WorkflowDetailsPage', () => {
     );
     renderPage();
     await userEvent.click(
-      await screen.findByRole('button', { name: 'Workflow actions' })
-    );
-    await userEvent.click(
-      await screen.findByRole('menuitem', { name: 'Download JSON' })
+      await screen.findByRole('button', { name: 'Download JSON' })
     );
     await waitFor(() => expect(saved).toHaveLength(1));
     expect(saved[0].name).toMatch(/\.json$/);
@@ -839,6 +837,21 @@ describe('WorkflowDetailsPage', () => {
         'aria-label',
         'Succeeded'
       )
+    );
+  });
+
+  it('opens the full run list from the run history dropdown', async () => {
+    const user = userEvent.setup();
+    renderPage();
+    await screen.findByTestId('workflow-details-page');
+
+    await user.click(screen.getByRole('button', { name: /run history/i }));
+    await user.click(
+      await screen.findByRole('menuitem', { name: /View all runs/ })
+    );
+
+    expect(await screen.findByTestId('control-search')).toHaveTextContent(
+      '?session=SESSION_A92_XP_2024&workflow=wf-982-xk-11'
     );
   });
 

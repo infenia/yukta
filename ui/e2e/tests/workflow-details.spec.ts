@@ -612,9 +612,8 @@ test.describe('Workflow Details Page', () => {
       )
     );
     await page.goto(WORKFLOW_URL);
-    await page.getByRole('button', { name: 'Workflow actions' }).click();
     const download = page.waitForEvent('download');
-    await page.getByRole('menuitem', { name: 'Download JSON' }).click();
+    await page.getByRole('button', { name: 'Download JSON' }).click();
 
     const file = await download;
     expect(file.suggestedFilename()).toMatch(/\.json$/);
