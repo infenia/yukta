@@ -43,6 +43,7 @@ export function ControlEventsProvider({ children }: { children: ReactNode }) {
   const histSeq = useRef(-1);
   const oldest = useRef<number | null>(null);
   const loading = useRef(false);
+  const mounted = useRef(true);
   const [history, setHistory] = useState({ hasMore: false, loading: false });
 
   const loadOlder = useCallback(() => {
@@ -52,6 +53,7 @@ export function ControlEventsProvider({ children }: { children: ReactNode }) {
     const before = oldest.current === null ? '' : `&before=${oldest.current}`;
     fetchApi<HistoryRow[]>(`/api/events/history?limit=${HISTORY_PAGE}${before}`)
       .then((rows) => {
+        if (!mounted.current) return;
         if (rows.length > 0) oldest.current = rows[rows.length - 1].seq;
         const numbered = rows.map((row) => ({
           ...row.envelope,
@@ -63,14 +65,20 @@ export function ControlEventsProvider({ children }: { children: ReactNode }) {
         }));
         setHistory({ hasMore: rows.length === HISTORY_PAGE, loading: false });
       })
-      .catch(() => setHistory({ hasMore: false, loading: false }))
+      .catch(() => {
+        if (mounted.current) setHistory({ hasMore: false, loading: false });
+      })
       .finally(() => {
         loading.current = false;
       });
   }, []);
 
   useEffect(() => {
+    mounted.current = true;
     loadOlder();
+    return () => {
+      mounted.current = false;
+    };
   }, [loadOlder]);
 
   const onEvent = useCallback(
