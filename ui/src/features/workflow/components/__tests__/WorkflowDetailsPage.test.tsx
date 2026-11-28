@@ -640,7 +640,7 @@ describe('WorkflowDetailsPage', () => {
     );
     renderPage();
     await userEvent.click(
-      await screen.findByRole('button', { name: 'Download JSON' })
+      await screen.findByRole('button', { name: 'Download workflow JSON' })
     );
     await waitFor(() => expect(saved).toHaveLength(1));
     expect(saved[0].name).toMatch(/\.json$/);

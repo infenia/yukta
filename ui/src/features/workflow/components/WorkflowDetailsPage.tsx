@@ -401,10 +401,10 @@ export function WorkflowDetailsPage() {
                 </span>
               </button>
             </Tip>
-            <Tip label="Download JSON">
+            <Tip label="Download workflow JSON">
               <button
                 type="button"
-                aria-label="Download JSON"
+                aria-label="Download workflow JSON"
                 className={toolbarSegment('neutral')}
                 onClick={() =>
                   void getWorkflowDefinition(sessionId, workflowId).then(
