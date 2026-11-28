@@ -58,6 +58,52 @@ class WorkerSessionHandlerTest {
   }
 
   @Test
+  void register_withoutNewFields_storesNoFeatures() {
+    final Sinks.Many<WorkerFrame> frames = Sinks.many().unicast().onBackpressureBuffer();
+    final WorkerFrame oldHello =
+        new WorkerFrame(
+            WorkerFrame.Type.REGISTER,
+            "secret",
+            "w1",
+            Set.of("default"),
+            Set.of("HTTP_REQUEST"),
+            2,
+            0,
+            false,
+            null,
+            WorkerFrame.MIN_PROTOCOL);
+
+    StepVerifier.create(handler.session(requester, frames.asFlux()))
+        .then(() -> frames.tryEmitNext(oldHello))
+        .assertNext(frame -> assertThat(frame.type()).isEqualTo(WorkerFrame.Type.ACK))
+        .then(() -> assertThat(connections.features("w1")).isEqualTo(WorkerFeatures.none()))
+        .then(frames::tryEmitComplete)
+        .verifyComplete();
+  }
+
+  @Test
+  void register_withFeatures_storesThemUntilTheWorkerLeaves() {
+    final Sinks.Many<WorkerFrame> frames = Sinks.many().unicast().onBackpressureBuffer();
+    final WorkerFeatures announced =
+        new WorkerFeatures(Set.of(WorkerFeatures.DEFLATE), Map.of("HTTP_REQUEST", "2.1"));
+    final WorkerFrame hello =
+        WorkerFrame.register(
+            "secret",
+            new WorkerRegistration("w1", Set.of("default"), Set.of("HTTP_REQUEST"), 2),
+            announced);
+
+    StepVerifier.create(handler.session(requester, frames.asFlux()))
+        .then(() -> frames.tryEmitNext(hello))
+        .assertNext(frame -> assertThat(frame.type()).isEqualTo(WorkerFrame.Type.ACK))
+        .then(() -> assertThat(connections.features("w1").has("deflate")).isTrue())
+        .then(() -> assertThat(connections.features("w1")).isEqualTo(announced))
+        .then(frames::tryEmitComplete)
+        .verifyComplete();
+
+    assertThat(connections.features("w1")).isEqualTo(WorkerFeatures.none());
+  }
+
+  @Test
   void badTokenOrFirstFrame_isRefusedAndNothingRegistered() {
     StepVerifier.create(handler.session(requester, Flux.just(hello("wrong", "w1", 4))))
         .assertNext(frame -> assertThat(frame.message()).isEqualTo("token refused"))

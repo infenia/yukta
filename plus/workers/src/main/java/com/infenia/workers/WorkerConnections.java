@@ -17,6 +17,9 @@ public class WorkerConnections {
   /** Connections by worker id. */
   private final Map<String, RSocketRequester> connections = new ConcurrentHashMap<>();
 
+  /** What each connected worker announced, by worker id. */
+  private final Map<String, WorkerFeatures> announcements = new ConcurrentHashMap<>();
+
   /** Creates an empty set. */
   public WorkerConnections() {
     super();
@@ -29,7 +32,30 @@ public class WorkerConnections {
    * @param requester the way back into the worker
    */
   public void put(final String workerId, final RSocketRequester requester) {
+    put(workerId, requester, WorkerFeatures.none());
+  }
+
+  /**
+   * Remembers the way back into a worker and what it announced.
+   *
+   * @param workerId the worker's id
+   * @param requester the way back into the worker
+   * @param announced the capabilities and plugin versions of the worker
+   */
+  public void put(
+      final String workerId, final RSocketRequester requester, final WorkerFeatures announced) {
     connections.put(workerId, requester);
+    announcements.put(workerId, announced);
+  }
+
+  /**
+   * What a connected worker announced.
+   *
+   * @param workerId the worker's id
+   * @return its capabilities and plugin versions; none for an unknown worker
+   */
+  public WorkerFeatures features(final String workerId) {
+    return announcements.getOrDefault(workerId, WorkerFeatures.none());
   }
 
   /**
@@ -40,7 +66,9 @@ public class WorkerConnections {
    * @param requester the connection that closed
    */
   public void remove(final String workerId, final RSocketRequester requester) {
-    connections.remove(workerId, requester);
+    if (connections.remove(workerId, requester)) {
+      announcements.remove(workerId);
+    }
   }
 
   /**

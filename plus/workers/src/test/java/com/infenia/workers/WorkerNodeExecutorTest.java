@@ -220,6 +220,35 @@ class WorkerNodeExecutorTest {
   }
 
   @Test
+  void pick_skipsWorkerWithOtherPluginMajor() {
+    final WorkerRegistry registry =
+        WorkerRegistryFixture.create(Duration.ofSeconds(15), new SimpleMeterRegistry());
+    final WorkerConnections connections = new WorkerConnections();
+    final WorkerNodeExecutor picking =
+        new WorkerNodeExecutor(
+            registry,
+            connections,
+            new ObjectMapper(),
+            (executionId, nodeId) -> null,
+            ObservationRegistry.NOOP,
+            new SimpleMeterRegistry(),
+            type -> "2.1");
+    register(registry, "w1", 5);
+    register(registry, "w2", 1);
+    connections.put(
+        "w1",
+        mock(RSocketRequester.class),
+        new WorkerFeatures(java.util.Set.of(), Map.of("T", "1.0")));
+    connections.put(
+        "w2",
+        mock(RSocketRequester.class),
+        new WorkerFeatures(java.util.Set.of(), Map.of("T", "2.0")));
+
+    assertThat(picking.pick("default", "T"))
+        .hasValueSatisfying(chosen -> assertThat(chosen.info().workerId()).isEqualTo("w2"));
+  }
+
+  @Test
   void pick_skipsQuarantinedWorker() {
     final WorkerRegistry registry =
         WorkerRegistryFixture.create(Duration.ofSeconds(15), new SimpleMeterRegistry());

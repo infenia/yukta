@@ -31,6 +31,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.BiFunction;
+import java.util.function.Function;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.messaging.rsocket.RSocketRequester;
 import reactor.core.publisher.Flux;
@@ -78,6 +79,9 @@ public class WorkerNodeExecutor implements RemoteNodeExecutor {
   /** Keeps a worker that keeps failing out of the picks for a while. */
   private final WorkerHealth health;
 
+  /** The API version of each plugin type on this control plane, null if unknown. */
+  private final Function<String, String> localVersion;
+
   /** The worker that failed the last attempt of each node. */
   private final LastFailed lastFailed = new LastFailed();
 
@@ -108,6 +112,29 @@ public class WorkerNodeExecutor implements RemoteNodeExecutor {
       final BiFunction<String, String, Observation> parentOf,
       final ObservationRegistry observations,
       final MeterRegistry meters) {
+    this(registry, connections, mapper, parentOf, observations, meters, type -> null);
+  }
+
+  /**
+   * Creates the executor so that a node only runs on a worker whose plugin has the same major
+   * version as the one on this control plane.
+   *
+   * @param registry the workers that are connected
+   * @param connections the way back into each connected worker, with what it announced
+   * @param mapper converts messages to and from plain JSON values
+   * @param parentOf finds the observation of the node an attempt belongs to
+   * @param observations opens the attempt's observation
+   * @param meters times the attempts and their dispatch
+   * @param localVersion the API version of a plugin type on this server, null if unknown
+   */
+  public WorkerNodeExecutor(
+      final WorkerRegistry registry,
+      final WorkerConnections connections,
+      final ObjectMapper mapper,
+      final BiFunction<String, String, Observation> parentOf,
+      final ObservationRegistry observations,
+      final MeterRegistry meters,
+      final Function<String, String> localVersion) {
     this(
         registry,
         connections,
@@ -115,7 +142,8 @@ public class WorkerNodeExecutor implements RemoteNodeExecutor {
         parentOf,
         observations,
         meters,
-        new WorkerHealth(System::nanoTime));
+        new WorkerHealth(System::nanoTime),
+        localVersion);
   }
 
   /** Creates the executor with its own record of worker health (tests pass one with a clock). */
@@ -127,6 +155,20 @@ public class WorkerNodeExecutor implements RemoteNodeExecutor {
       final ObservationRegistry observations,
       final MeterRegistry meters,
       final WorkerHealth health) {
+    this(registry, connections, mapper, parentOf, observations, meters, health, type -> null);
+  }
+
+  /** Creates the executor with its own health record and the plugin versions of this server. */
+  /* default */ WorkerNodeExecutor(
+      final WorkerRegistry registry,
+      final WorkerConnections connections,
+      final ObjectMapper mapper,
+      final BiFunction<String, String, Observation> parentOf,
+      final ObservationRegistry observations,
+      final MeterRegistry meters,
+      final WorkerHealth health,
+      final Function<String, String> localVersion) {
+    this.localVersion = localVersion;
     this.registry = registry;
     this.connections = connections;
     this.mapper = mapper;
@@ -328,6 +370,10 @@ public class WorkerNodeExecutor implements RemoteNodeExecutor {
         registry.list().stream()
             .filter(info -> info.pools().contains(pool) && info.pluginTypes().contains(pluginType))
             .filter(info -> !info.draining() && !health.quarantined(info.workerId()))
+            .filter(info ->
+                connections
+                    .features(info.workerId())
+                    .runs(pluginType, localVersion.apply(pluginType)))
             .flatMap(info ->
                 connections
                     .find(info.workerId())
