@@ -21,6 +21,7 @@ import io.micrometer.observation.Observation;
 import io.micrometer.observation.ObservationRegistry;
 import io.micrometer.observation.transport.SenderContext;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
@@ -270,6 +271,16 @@ public class WorkerNodeExecutor implements RemoteNodeExecutor {
   }
 
   /**
+   * Counts the attempts that wait for a slot of the pool.
+   *
+   * @param pool the pool of workers
+   * @return the number of waiting attempts
+   */
+  /* default */ int pending(final String pool) {
+    return queue.pending(pool);
+  }
+
+  /**
    * Gives free slots of the pool to the attempts that wait for one; called when a worker registers
    * or reports its slots.
    *
@@ -333,6 +344,7 @@ public class WorkerNodeExecutor implements RemoteNodeExecutor {
   }
 
   private void quarantined(final String workerId, final String pluginType) {
+    registry.quarantine(workerId, Instant.now().plus(WorkerHealth.COOL_DOWN));
     log.atWarn()
         .addKeyValue("workerId", workerId)
         .addKeyValue("module", pluginType)

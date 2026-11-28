@@ -96,7 +96,8 @@ public class WorkerRegistry {
             previous == null ? 0 : Math.min(previous.usedSlots(), registration.capacity()),
             false,
             now,
-            now.plus(leaseTime));
+            now.plus(leaseTime),
+            previous == null ? null : previous.quarantinedUntil());
     workers.put(info.workerId(), info);
     return info;
   }
@@ -138,8 +139,32 @@ public class WorkerRegistry {
                         Math.max(0, usedSlots),
                         draining,
                         info.registeredAt(),
-                        now.plus(leaseTime)));
+                        now.plus(leaseTime),
+                        info.quarantinedUntil()));
     return renewed != null;
+  }
+
+  /**
+   * Records that the control plane keeps work away from a worker until a time, so a client can see
+   * it. An unknown worker is ignored.
+   *
+   * @param workerId the worker
+   * @param until when the quarantine ends
+   */
+  public void quarantine(final String workerId, final Instant until) {
+    workers.computeIfPresent(
+        workerId,
+        (id, info) ->
+            new WorkerInfo(
+                id,
+                info.pools(),
+                info.pluginTypes(),
+                info.capacity(),
+                info.usedSlots(),
+                info.draining(),
+                info.registeredAt(),
+                info.leaseUntil(),
+                until));
   }
 
   /**

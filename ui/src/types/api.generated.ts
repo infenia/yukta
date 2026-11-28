@@ -2484,6 +2484,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/workers/pools": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List worker pool load
+         * @description Lists every pool that has a connected worker with the attempts waiting for a slot, the slots in use and the free slots that take new attempts, for an autoscaler
+         */
+        get: operations["pools"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/workflow/start": {
         parameters: {
             query?: never;
@@ -3450,6 +3470,39 @@ export interface components {
         ApiResponseListNotificationView: {
             /** @description The response data */
             data?: components["schemas"]["NotificationView"][];
+            /**
+             * @description The HTTP status error name
+             * @example Bad Request
+             */
+            error?: string;
+            /** @description The list of field validation errors */
+            errors?: components["schemas"]["FieldError"][];
+            /**
+             * @description A human-readable message
+             * @example Operation successful
+             */
+            message?: string;
+            /**
+             * @description The request path
+             * @example /api/files
+             */
+            path?: string;
+            /**
+             * Format: int32
+             * @description The HTTP status code
+             * @example 200
+             */
+            status?: number;
+            /**
+             * Format: date-time
+             * @description The time the response was generated
+             */
+            timestamp?: string;
+        };
+        /** @description Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields. */
+        ApiResponseListPoolLoad: {
+            /** @description The response data */
+            data?: components["schemas"]["PoolLoad"][];
             /**
              * @description The HTTP status error name
              * @example Bad Request
@@ -6461,6 +6514,15 @@ export interface components {
             /** Format: double */
             value?: number;
         };
+        PoolLoad: {
+            /** Format: int32 */
+            free?: number;
+            /** Format: int32 */
+            pending?: number;
+            pool?: string;
+            /** Format: int32 */
+            used?: number;
+        };
         ProjectPathCheck: {
             /** @description It is a directory */
             directory?: boolean;
@@ -7132,6 +7194,8 @@ export interface components {
             leaseUntil?: string;
             pluginTypes?: string[];
             pools?: string[];
+            /** Format: date-time */
+            quarantinedUntil?: string;
             /** Format: date-time */
             registeredAt?: string;
             /** Format: int32 */
@@ -10973,6 +11037,26 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ApiResponseListWorkerInfo"];
+                };
+            };
+        };
+    };
+    pools: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListPoolLoad"];
                 };
             };
         };

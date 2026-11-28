@@ -1364,6 +1364,52 @@
         },
         "type" : "object"
       },
+      "ApiResponseListPoolLoad" : {
+        "description" : "Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields.",
+        "properties" : {
+          "data" : {
+            "description" : "The response data",
+            "items" : {
+              "$ref" : "#/components/schemas/PoolLoad"
+            },
+            "type" : "array"
+          },
+          "error" : {
+            "description" : "The HTTP status error name",
+            "example" : "Bad Request",
+            "type" : "string"
+          },
+          "errors" : {
+            "description" : "The list of field validation errors",
+            "items" : {
+              "$ref" : "#/components/schemas/FieldError"
+            },
+            "type" : "array"
+          },
+          "message" : {
+            "description" : "A human-readable message",
+            "example" : "Operation successful",
+            "type" : "string"
+          },
+          "path" : {
+            "description" : "The request path",
+            "example" : "/api/files",
+            "type" : "string"
+          },
+          "status" : {
+            "description" : "The HTTP status code",
+            "example" : 200,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "timestamp" : {
+            "description" : "The time the response was generated",
+            "format" : "date-time",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "ApiResponseListReplayDecision" : {
         "description" : "Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields.",
         "properties" : {
@@ -6437,6 +6483,26 @@
         },
         "type" : "object"
       },
+      "PoolLoad" : {
+        "properties" : {
+          "free" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "pending" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "pool" : {
+            "type" : "string"
+          },
+          "used" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
       "ProjectPathCheck" : {
         "properties" : {
           "directory" : {
@@ -8008,6 +8074,10 @@
             },
             "type" : "array",
             "uniqueItems" : true
+          },
+          "quarantinedUntil" : {
+            "format" : "date-time",
+            "type" : "string"
           },
           "registeredAt" : {
             "format" : "date-time",
@@ -13862,6 +13932,26 @@
           }
         },
         "summary" : "List workers",
+        "tags" : [ "Workers API" ]
+      }
+    },
+    "/api/workers/pools" : {
+      "get" : {
+        "description" : "Lists every pool that has a connected worker with the attempts waiting for a slot, the slots in use and the free slots that take new attempts, for an autoscaler",
+        "operationId" : "pools",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseListPoolLoad"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "List worker pool load",
         "tags" : [ "Workers API" ]
       }
     },

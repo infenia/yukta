@@ -153,4 +153,53 @@ class WorkerRegistryTest {
     registry.remove("w1", second);
     assertThat(registry.find("w1")).isEmpty();
   }
+
+  @Test
+  void quarantine_isRecordedAndSurvivesHeartbeatAndReRegistration() {
+    registry.register(worker("w1", 2));
+    final Instant until = now.get().plusSeconds(60);
+
+    registry.quarantine("w1", until);
+    registry.heartbeat("w1", 1);
+    assertThat(registry.find("w1").orElseThrow().quarantinedUntil()).isEqualTo(until);
+    assertThat(registry.find("w1").orElseThrow().usedSlots()).isEqualTo(1);
+
+    registry.register(worker("w1", 2));
+    assertThat(registry.find("w1").orElseThrow().quarantinedUntil()).isEqualTo(until);
+  }
+
+  @Test
+  void quarantine_ofAnUnknownWorker_doesNothing() {
+    registry.quarantine("none", now.get().plusSeconds(60));
+
+    assertThat(registry.list()).isEmpty();
+  }
+
+  @Test
+  void workerWithoutQuarantine_hasNoQuarantineTime() {
+    assertThat(registry.register(worker("w1", 2)).quarantinedUntil()).isNull();
+    assertThat(
+            new WorkerInfo(
+                "w2", Set.of("a"), Set.of("T"), 1, 0, false, now.get(), now.get().plusSeconds(1)))
+        .extracting(WorkerInfo::quarantinedUntil)
+        .isNull();
+  }
+
+  @Test
+  void poolDemand_sumsUsedAndFreeSlotsPerPool_andLeavesDrainingWorkersOutOfFree() {
+    registry.register(new WorkerRegistration("w1", Set.of("default", "gpu"), Set.of("A"), 4));
+    registry.register(worker("w2", 2));
+    registry.register(new WorkerRegistration("w3", Set.of("gpu"), Set.of("A"), 3));
+    registry.heartbeat("w1", 1);
+    registry.heartbeat("w2", 2);
+    registry.heartbeat("w3", 1, true);
+
+    assertThat(new RegistryPoolDemand(registry).pools())
+        .containsExactly(new PoolLoad("default", 0, 3, 3), new PoolLoad("gpu", 0, 2, 3));
+  }
+
+  @Test
+  void poolDemand_withoutWorkers_isEmpty() {
+    assertThat(new RegistryPoolDemand(registry).pools()).isEmpty();
+  }
 }
