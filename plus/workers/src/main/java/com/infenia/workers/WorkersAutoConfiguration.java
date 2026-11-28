@@ -17,6 +17,7 @@ import java.time.Duration;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -161,8 +162,10 @@ public class WorkersAutoConfiguration {
         observations.getIfAvailable(() -> ObservationRegistry.NOOP),
         meters.getIfAvailable(SimpleMeterRegistry::new),
         type -> {
-          final PluginRegistry found = plugins.getIfAvailable();
-          return found == null ? null : found.find(type).map(Plugin::apiVersion).orElse(null);
+          return Optional.ofNullable(plugins.getIfAvailable())
+              .flatMap(found -> found.find(type))
+              .map(Plugin::apiVersion)
+              .orElse(null);
         });
   }
 

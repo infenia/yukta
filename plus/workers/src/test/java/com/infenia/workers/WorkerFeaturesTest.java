@@ -47,4 +47,47 @@ class WorkerFeaturesTest {
 
     assertThat(features.runs(MAPPER, "2.0")).isTrue();
   }
+
+  @Test
+  @DisplayName("[T5] null inputs become empty")
+  void new_nullInputs_becomeEmpty() {
+    final WorkerFeatures features = new WorkerFeatures(null, null);
+
+    assertThat(features).isEqualTo(WorkerFeatures.none());
+    assertThat(features.has(WorkerFeatures.DEFLATE)).isFalse();
+  }
+
+  @Test
+  @DisplayName("[T6] unknown local version stays eligible")
+  void runs_nullLocalVersion_returnsTrue() {
+    final WorkerFeatures features = new WorkerFeatures(Set.of(), Map.of(MAPPER, "1.0"));
+
+    assertThat(features.runs(MAPPER, null)).isTrue();
+  }
+
+  @Test
+  @DisplayName("[T7] non-numeric versions must match exactly")
+  void runs_nonNumericVersions_compareAsText() {
+    final WorkerFeatures features = new WorkerFeatures(Set.of(), Map.of(MAPPER, "beta"));
+
+    assertThat(features.runs(MAPPER, "beta")).isTrue();
+    assertThat(features.runs(MAPPER, "gamma")).isFalse();
+  }
+
+  @Test
+  @DisplayName("[T8] numeric worker against non-numeric local version does not run")
+  void runs_numericWorkerTextLocal_returnsFalse() {
+    final WorkerFeatures features = new WorkerFeatures(Set.of(), Map.of(MAPPER, "2.0"));
+
+    assertThat(features.runs(MAPPER, "v2")).isFalse();
+  }
+
+  @Test
+  @DisplayName("[T9] major reads the leading digits and rejects text")
+  void major_parsesLeadingDigits() {
+    assertThat(WorkerFeatures.major(null)).isNull();
+    assertThat(WorkerFeatures.major("")).isNull();
+    assertThat(WorkerFeatures.major("v1")).isNull();
+    assertThat(WorkerFeatures.major("12.4")).isEqualTo(12);
+  }
 }

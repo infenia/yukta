@@ -23,13 +23,17 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentMatchers;
 import org.mockito.Mockito;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.boot.ssl.SslBundles;
 import org.springframework.core.env.StandardEnvironment;
 import org.springframework.messaging.rsocket.RSocketRequester;
+import org.springframework.messaging.rsocket.annotation.support.RSocketMessageHandler;
 import reactor.core.publisher.Flux;
 import reactor.test.StepVerifier;
 import tools.jackson.databind.ObjectMapper;
 
 class WorkersAutoConfigurationTest {
+
+  private static final String SECRET = "secret";
 
   private final WorkersAutoConfiguration config = new WorkersAutoConfiguration();
 
@@ -118,6 +122,69 @@ class WorkersAutoConfigurationTest {
   }
 
   @Test
+  void workerAgentAnnouncesTheApiVersionsOfItsPluginTypes() {
+    final com.infenia.yukta.plugin.core.Plugin plugin =
+        mock(com.infenia.yukta.plugin.core.Plugin.class);
+    when(plugin.apiVersion()).thenReturn("1.4");
+    final PluginRegistry plugins = mock(PluginRegistry.class);
+    when(plugins.find("T")).thenReturn(java.util.Optional.of(plugin));
+    final ObjectProvider<SslBundles> bundles = mock(ObjectProvider.class);
+
+    final WorkerAgent agent =
+        config.workerAgent(
+            mock(RSocketRequester.Builder.class),
+            mock(RSocketMessageHandler.class),
+            mock(NodeRunner.class),
+            "127.0.0.1:7000, ,127.0.0.1:7001",
+            SECRET,
+            "w3",
+            "default",
+            "T",
+            2,
+            Duration.ofSeconds(15),
+            Duration.ofSeconds(30),
+            "",
+            false,
+            67_108_864L,
+            bundles,
+            plugins);
+
+    assertThat(agent).isNotNull();
+    Mockito.verify(plugins).find("T");
+  }
+
+  @Test
+  void workerSessionHandlerWithExecutor_wakesWaitingAttemptsOnRegister() {
+    final WorkerRegistry registry =
+        WorkerRegistryFixture.create(Duration.ofSeconds(15), new SimpleMeterRegistry());
+    final ObjectProvider<LeaderElection> election = mock(ObjectProvider.class);
+    when(election.getIfAvailable(ArgumentMatchers.any())).thenReturn(new SingleServerLeader());
+    final ObjectProvider<WorkerNodeExecutor> executor = mock(ObjectProvider.class);
+    when(executor.getIfAvailable()).thenReturn(mock(WorkerNodeExecutor.class));
+
+    final WorkerSessionHandler handler =
+        config.workerSessionHandler(
+            registry,
+            new WorkerConnections(),
+            election,
+            SECRET,
+            "",
+            "",
+            true,
+            new StandardEnvironment(),
+            executor);
+
+    StepVerifier.create(
+            handler.session(
+                mock(RSocketRequester.class),
+                Flux.just(
+                    WorkerFrame.register(
+                        SECRET, new WorkerRegistration("w2", Set.of("default"), Set.of("T"), 2)))))
+        .assertNext(frame -> assertThat(frame.type()).isEqualTo(WorkerFrame.Type.ACK))
+        .verifyComplete();
+  }
+
+  @Test
   void workerSessionHandlerWithoutExecutor_registersTheWorkerWithoutWaking() {
     final WorkerRegistry registry =
         WorkerRegistryFixture.create(Duration.ofSeconds(15), new SimpleMeterRegistry());
@@ -131,7 +198,7 @@ class WorkersAutoConfigurationTest {
             registry,
             new WorkerConnections(),
             election,
-            "secret",
+            SECRET,
             "",
             "",
             true,
@@ -143,8 +210,7 @@ class WorkersAutoConfigurationTest {
                 mock(RSocketRequester.class),
                 Flux.just(
                     WorkerFrame.register(
-                        "secret",
-                        new WorkerRegistration("w1", Set.of("default"), Set.of("T"), 2)))))
+                        SECRET, new WorkerRegistration("w1", Set.of("default"), Set.of("T"), 2)))))
         .assertNext(frame -> assertThat(frame.type()).isEqualTo(WorkerFrame.Type.ACK))
         .verifyComplete();
   }
