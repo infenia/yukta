@@ -332,6 +332,8 @@ public class SupervisedControl {
     return operator(gateway.agentMessage(executionId, nodeId, conversationId, text, interrupt));
   }
 
+  // DEFERRED(agent-control): held back for a future release, needs more testing. Not dead code:
+  // agentInterrupt and agentEnd have no REST or MCP entry in this release.
   /**
    * Stop the current turn of the agent of a conversation.
    *

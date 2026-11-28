@@ -2,14 +2,10 @@
 // SPDX-FileCopyrightText: 2026 Infenia Private Limited
 package com.infenia.yukta.controller;
 
-import com.infenia.yukta.dto.request.ConversationEndRequest;
 import com.infenia.yukta.dto.request.ConversationMessageRequest;
-import com.infenia.yukta.dto.request.TerminalInputRequest;
-import com.infenia.yukta.dto.request.TerminalResizeRequest;
 import com.infenia.yukta.dto.response.ConversationEventResponse;
 import com.infenia.yukta.dto.response.ConversationResponse;
 import com.infenia.yukta.dto.response.ConversationSteerResponse;
-import com.infenia.yukta.dto.response.TerminalScreenResponse;
 import com.infenia.yukta.mapper.ConversationMapper;
 import com.infenia.yukta.model.api.ApiResponse;
 import com.infenia.yukta.model.execution.WorkflowProgress;
@@ -46,11 +42,10 @@ import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
 /**
- * Reads the conversations with AI agents (lists, one conversation, its events, the terminal screen
- * and one live stream for a run and the runs below it) and steers them (a message, an interrupt, an
- * end). Reading needs only VIEWER; steering needs OPERATOR and the steerAudience of the
- * conversation. A conversation of a session the caller does not reach is 404, as one that does not
- * exist.
+ * Reads the conversations with AI agents (lists, one conversation, its events and one live stream
+ * for a run and the runs below it) and steers them (a message). Reading needs only VIEWER; steering
+ * needs OPERATOR and the steerAudience of the conversation. A conversation of a session the caller
+ * does not reach is 404, as one that does not exist.
  *
  * <p>The text of a conversation is written by an AI agent: show it as untrusted plain text.
  */
@@ -62,7 +57,7 @@ import reactor.core.publisher.Mono;
     name = "enabled",
     havingValue = "true",
     matchIfMissing = true)
-@SuppressWarnings({"PMD.ExcessiveImports", "PMD.CouplingBetweenObjects", "PMD.TooManyMethods"})
+@SuppressWarnings("PMD.ExcessiveImports")
 @Tag(name = "Agent Conversations API", description = "Read the conversations with AI agents")
 public class ConversationsController {
 
@@ -95,9 +90,6 @@ public class ConversationsController {
 
   /** Sends the commands to the agents as control commands. */
   private final SupervisedControl control;
-
-  /** Types into terminals: keystrokes are too many for the control pipeline. */
-  private final AgentSteering steering;
 
   /** Lists the conversations the caller reaches. */
   @GetMapping("/conversations")
@@ -203,22 +195,6 @@ public class ConversationsController {
                 "Conversation events retrieved"));
   }
 
-  /** Reads the latest screen of a terminal agent. */
-  @GetMapping("/conversations/{id}/terminal/screen")
-  @Operation(
-      summary = "Read the screen of a terminal agent",
-      description =
-          "The latest settled screen as text with the size and the cursor. 404 when the"
-              + " conversation is unknown or has not drawn a screen yet, 409 when it has no"
-              + " terminal.")
-  public Mono<ApiResponse<TerminalScreenResponse>> getScreen(
-      @Parameter(description = CONVERSATION_ID) @PathVariable final String id) {
-    return reach()
-        .flatMap(reaches -> queries.screen(id, reaches))
-        .map(mapper::toScreen)
-        .map(screen -> ApiResponse.success(200, "Screen retrieved", screen));
-  }
-
   /** Streams the conversations of a run tree. */
   @GetMapping(
       value = "/executions/{executionId}/conversations/stream",
@@ -276,106 +252,32 @@ public class ConversationsController {
       summary = "Send a message to an agent",
       description =
           "A control command: ordered, reviewed and audited. The message waits for the end of the"
-              + " agent's turn (queued) unless the agent takes it during the turn or interrupt is"
-              + " true. 403 when the caller may not steer this conversation (role OPERATOR and the"
-              + " steerAudience), 404 when it is unknown or not reachable, 409 not_live or"
-              + " unsupported (with the capability), 413 over max-message-bytes, 429 over"
-              + " messages-per-minute.")
+              + " agent's turn (queued) unless the agent takes it during the turn. 403 when the"
+              + " caller may not steer this conversation (role OPERATOR and the steerAudience), 404"
+              + " when it is unknown or not reachable, 409 not_live or unsupported (with the"
+              + " capability), 413 over max-message-bytes, 429 over messages-per-minute.")
   public Mono<ApiResponse<ConversationSteerResponse>> sendMessage(
       @Parameter(description = CONVERSATION_ID) @PathVariable final String id,
       @Valid @RequestBody final ConversationMessageRequest body) {
+    // DEFERRED(agent-control): interrupt-and-send is held back for a future release.
+    if (body.interrupts()) {
+      return Mono.error(new IllegalArgumentException("interrupt is not available in this release"));
+    }
     return reach()
         .flatMap(reaches -> queries.require(id, reaches))
         .flatMap(conversation ->
             control
                 .agentMessage(
-                    conversation.executionId(),
-                    conversation.nodeId(),
-                    id,
-                    body.text(),
-                    body.interrupts())
+                    conversation.executionId(), conversation.nodeId(), id, body.text(), false)
                 .thenReturn(
-                    new ConversationSteerResponse(
-                        AgentSteering.willQueue(conversation, body.interrupts()))))
+                    new ConversationSteerResponse(AgentSteering.willQueue(conversation, false))))
         .map(answer -> ApiResponse.success(202, "Message accepted", answer));
   }
 
-  /** Stops the agent's current turn. */
-  @PostMapping("/conversations/{id}/interrupt")
-  @ResponseStatus(HttpStatus.ACCEPTED)
-  @Operation(
-      summary = "Interrupt an agent",
-      description =
-          "Stops the agent's current turn; the conversation stays open. Errors as for sending a"
-              + " message.")
-  public Mono<ApiResponse<Void>> interrupt(
-      @Parameter(description = CONVERSATION_ID) @PathVariable final String id) {
-    return reach()
-        .flatMap(reaches -> queries.require(id, reaches))
-        .flatMap(conversation ->
-            control.agentInterrupt(conversation.executionId(), conversation.nodeId(), id))
-        .then(Mono.fromSupplier(() -> ApiResponse.<Void>success(202, "Interrupt accepted", null)));
-  }
-
-  /** Ends a conversation. */
-  @PostMapping("/conversations/{id}/end")
-  @ResponseStatus(HttpStatus.ACCEPTED)
-  @Operation(
-      summary = "End a conversation",
-      description =
-          "Closes the agent; the node goes on with the outcome given, else the last turn's status."
-              + " Errors as for sending a message.")
-  public Mono<ApiResponse<Void>> end(
-      @Parameter(description = CONVERSATION_ID) @PathVariable final String id,
-      @Valid @RequestBody(required = false) final ConversationEndRequest body) {
-    final ConversationEndRequest given =
-        body == null ? new ConversationEndRequest(null, null) : body;
-    return reach()
-        .flatMap(reaches -> queries.require(id, reaches))
-        .flatMap(conversation ->
-            control.agentEnd(
-                conversation.executionId(),
-                conversation.nodeId(),
-                id,
-                given.outcome(),
-                given.reason()))
-        .then(Mono.fromSupplier(() -> ApiResponse.<Void>success(202, "End accepted", null)));
-  }
-
-  /** Types into the terminal of an agent. */
-  @PostMapping("/conversations/{id}/terminal/input")
-  @ResponseStatus(HttpStatus.NO_CONTENT)
-  @Operation(
-      summary = "Type into the terminal of an agent",
-      description =
-          "Writes the keys to the terminal of a pty agent. Not reviewed: what is typed cannot be"
-              + " checked, so the volume is audited once a minute per caller and conversation."
-              + " 400 when data is not base64, 403 when the caller may not steer this conversation,"
-              + " 404 unknown or not reachable, 409 not_live or unsupported (no terminal), 413 over"
-              + " 8 KB.")
-  public Mono<Void> terminalInput(
-      @Parameter(description = CONVERSATION_ID) @PathVariable final String id,
-      @Valid @RequestBody final TerminalInputRequest body) {
-    final byte[] data;
-    try {
-      data = java.util.Base64.getDecoder().decode(body.data());
-    } catch (IllegalArgumentException e) {
-      return Mono.error(new IllegalArgumentException("data must be base64", e));
-    }
-    return steering.terminalInput(id, data);
-  }
-
-  /** Resizes the terminal of an agent. */
-  @PostMapping("/conversations/{id}/terminal/resize")
-  @ResponseStatus(HttpStatus.NO_CONTENT)
-  @Operation(
-      summary = "Resize the terminal of an agent",
-      description = "Errors as for typing into the terminal.")
-  public Mono<Void> terminalResize(
-      @Parameter(description = CONVERSATION_ID) @PathVariable final String id,
-      @Valid @RequestBody final TerminalResizeRequest body) {
-    return steering.terminalResize(id, body.cols(), body.rows());
-  }
+  // DEFERRED(agent-control): held back for a future release, needs more testing. Not dead code.
+  // The interrupt, end and terminal endpoints (POST /conversations/{id}/interrupt, /end,
+  // /terminal/input, /terminal/resize and GET /terminal/screen) were removed in the commit that
+  // added this note; restore them from git history when the feature returns.
 
   private ServerSentEvent<Object> toEvent(final AgentChange change) {
     final ServerSentEvent.Builder<Object> event =

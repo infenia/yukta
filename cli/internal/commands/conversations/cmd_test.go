@@ -103,7 +103,7 @@ func run(t *testing.T, cmd *cobra.Command, args ...string) (string, error) {
 	return out.String(), err
 }
 
-func TestListShowSendInterruptEnd(t *testing.T) {
+func TestListShowSend(t *testing.T) {
 	s := &server{t: t}
 	c := s.client()
 
@@ -118,27 +118,22 @@ func TestListShowSendInterruptEnd(t *testing.T) {
 	if err != nil || !strings.Contains(out, "hello red") || strings.Contains(out, "\x1b") || !strings.Contains(out, "more: --after 7") {
 		t.Fatalf("show: %v\n%q", err, out)
 	}
-	out, err = run(t, ConversationsCmd(c), "send", "c1", "do it", "--interrupt")
+	out, err = run(t, ConversationsCmd(c), "send", "c1", "do it")
 	if err != nil || !strings.Contains(out, "queued") {
 		t.Fatalf("send: %v\n%s", err, out)
 	}
-	if _, err = run(t, ConversationsCmd(c), "interrupt", "c1"); err != nil {
-		t.Fatal(err)
-	}
-	if _, err = run(t, ConversationsCmd(c), "end", "c1", "--outcome", "failure", "--reason", "slow"); err != nil {
-		t.Fatal(err)
-	}
-	if _, err = run(t, ConversationsCmd(c), "end", "c1", "--outcome", "bogus"); err == nil {
-		t.Fatal("a bad outcome must be refused")
+	// DEFERRED(agent-control): interrupt, end and --interrupt are not offered in this release
+	for _, args := range [][]string{{"interrupt", "c1"}, {"end", "c1"}, {"send", "c1", "x", "--interrupt"}} {
+		if _, err = run(t, ConversationsCmd(c), args...); err == nil {
+			t.Errorf("%v must be refused", args)
+		}
 	}
 
 	want := []string{
 		"GET /api/conversations?executionId=e1&state=RUNNING ",
 		"GET /api/conversations/c1 ",
 		"GET /api/conversations/c1/events?after=3 ",
-		`POST /api/conversations/c1/messages {"text":"do it","interrupt":true}`,
-		"POST /api/conversations/c1/interrupt ",
-		`POST /api/conversations/c1/end {"outcome":"failure","reason":"slow"}`,
+		`POST /api/conversations/c1/messages {"text":"do it"}`,
 	}
 	if len(s.requests) != len(want) {
 		t.Fatalf("requests = %q", s.requests)
@@ -255,15 +250,14 @@ func TestTypedLinesGoToTheSelectedAgentAndApproveAnswersItsRequest(t *testing.T)
 	if got := a.handle("/reject"); got != "rejected request r1" {
 		t.Errorf("reject: %q", got)
 	}
-	_ = a.handle("/interrupt")
-	_ = a.handle("/end")
+	if got := a.handle("/interrupt"); !strings.HasPrefix(got, "unknown command") {
+		t.Errorf("/interrupt = %q", got)
+	}
 
 	joined := strings.Join(s.requests, "\n")
 	for _, want := range []string{
 		`POST /api/conversations/c2/messages {"text":"please continue"}`,
 		`POST /api/executions/e2/inputs/r1/answer {"decision":"approve","rationale":"fine by me"}`,
-		"POST /api/conversations/c2/interrupt",
-		"POST /api/conversations/c2/end",
 	} {
 		if !strings.Contains(joined, want) {
 			t.Errorf("missing request %q in:\n%s", want, joined)
@@ -282,8 +276,7 @@ func TestACommandWithoutAnAgentOrWithAnUnknownNameIsExplained(t *testing.T) {
 	if got := a.handle("/bogus"); !strings.Contains(got, "unknown command") {
 		t.Errorf("%q", got)
 	}
-	_ = a.handle("/agent 1")
-	if got := a.handle("/term"); !strings.Contains(got, "needs a terminal") {
+	if got := a.handle("/term"); !strings.Contains(got, "unknown command") {
 		t.Errorf("%q", got)
 	}
 }

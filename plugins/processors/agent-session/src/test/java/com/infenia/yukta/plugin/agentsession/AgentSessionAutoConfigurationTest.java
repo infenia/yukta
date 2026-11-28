@@ -47,6 +47,14 @@ class AgentSessionAutoConfigurationTest {
   }
 
   @Test
+  void theTerminalTierStaysOffEvenWhenTheSettingAsksForIt() {
+    final PtySettings settings =
+        new AgentSessionAutoConfiguration().ptySettings(true, "yukta-cli", 120, 40);
+
+    assertThat(settings.enabled()).isFalse();
+  }
+
+  @Test
   void theContextBuildsThePluginWithOrWithoutTheConversationGateway() {
     final ApplicationContextRunner runner =
         new ApplicationContextRunner()

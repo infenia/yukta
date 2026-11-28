@@ -698,7 +698,8 @@ export const CATALOG: ConfigOption[] = [
     {
       key: 'yukta.agents.pty.enabled',
       default: 'false',
-      purpose: 'Terminal tier for agents. Also `host`, `cols` and `rows`.',
+      purpose:
+        'Not available in this release: the terminal tier stays off whatever this says.',
     },
     {
       key: 'yukta.agents.max-message-bytes',

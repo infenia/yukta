@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // SPDX-FileCopyrightText: 2026 Infenia Private Limited
 
-import { lazy, Suspense, useState } from 'react';
+import { useState } from 'react';
 import type { Conversation } from '@/types/conversations';
 import { cn } from '@/lib/utils';
 import { Tip } from '@/components/ui/tooltip';
@@ -17,13 +17,6 @@ import {
 import { AgentComposer } from './AgentComposer';
 import { AgentList } from './AgentList';
 import { AgentTimeline } from './AgentTimeline';
-
-// the terminal view and xterm come in a chunk of their own, when a terminal agent is shown
-const AgentTerminal = lazy(() =>
-  import('./AgentTerminal').then((module) => ({
-    default: module.AgentTerminal,
-  }))
-);
 
 /** What this agent is and what a person can do with it, in plain words (the header's info button). */
 function AgentDetails({ conversation }: { conversation: Conversation }) {
@@ -220,30 +213,14 @@ export function AgentsPanel({
       />
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         <Heading chosen={chosen} count={conversations.length} />
-        {chosen?.protocol === 'PTY' ? (
-          <Suspense
-            fallback={
-              <p className="text-body-sm text-muted-foreground px-4 py-3">
-                Opening the terminal…
-              </p>
-            }
-          >
-            <AgentTerminal
-              key={chosen.id}
-              conversation={chosen}
-              canType={chosen.capabilities.includes('terminal')}
-            />
-          </Suspense>
-        ) : (
-          <>
-            <AgentTimeline
-              items={items}
-              conversations={conversations}
-              selected={active}
-            />
-            <AgentComposer key={chosen?.id ?? 'none'} conversation={chosen} />
-          </>
-        )}
+        {/* DEFERRED(agent-control): the terminal view of a pty agent (AgentTerminal) is held back for
+            a future release, needs more testing. Not dead code: keep the file. */}
+        <AgentTimeline
+          items={items}
+          conversations={conversations}
+          selected={active}
+        />
+        <AgentComposer key={chosen?.id ?? 'none'} conversation={chosen} />
       </div>
     </div>
   );

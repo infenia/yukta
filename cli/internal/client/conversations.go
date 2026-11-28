@@ -167,6 +167,9 @@ func (c *Client) SendConversationMessage(id, text string, interrupt bool) (queue
 	return out.Queued, err
 }
 
+// DEFERRED(agent-control): held back for a future release, needs more testing. Not dead code:
+// InterruptConversation, EndConversation, TerminalInput and ResizeTerminal have no command in this
+// release; restore the commands from git history to use them again.
 // InterruptConversation stops the agent's current turn.
 func (c *Client) InterruptConversation(id string) error {
 	if err := requireConversationID(id); err != nil {

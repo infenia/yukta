@@ -6,7 +6,6 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.infenia.yukta.exception.GlobalExceptionHandler;
@@ -16,7 +15,6 @@ import com.infenia.yukta.plugin.agent.AgentConversation;
 import com.infenia.yukta.plugin.agent.AgentState;
 import com.infenia.yukta.service.NotFoundException;
 import com.infenia.yukta.service.agent.AgentConversationQueries;
-import com.infenia.yukta.service.agent.AgentSteering;
 import com.infenia.yukta.service.agent.AgentSteeringException;
 import com.infenia.yukta.service.agent.AgentSteeringException.Reason;
 import com.infenia.yukta.service.control.SupervisedControl;
@@ -33,7 +31,6 @@ import reactor.core.publisher.Mono;
 @NoArgsConstructor
 @SuppressWarnings({
   "PMD.AvoidDuplicateLiterals",
-  "PMD.TooManyMethods",
   "PMD.TooManyStaticImports",
   "PMD.UnitTestShouldIncludeAssert" // the expectations are on the WebTestClient
 })
@@ -43,15 +40,10 @@ class ConversationSteeringTest {
 
   private final AgentConversationQueries queries = mock(AgentConversationQueries.class);
   private final SupervisedControl control = mock(SupervisedControl.class);
-  private final AgentSteering steering = mock(AgentSteering.class);
   private final WebTestClient client =
       WebTestClient.bindToController(
               new ConversationsController(
-                  queries,
-                  new ConversationMapper(),
-                  mock(ExecutionAccess.class),
-                  control,
-                  steering))
+                  queries, new ConversationMapper(), mock(ExecutionAccess.class), control))
           .controllerAdvice(new GlobalExceptionHandler())
           .build();
 
@@ -103,9 +95,8 @@ class ConversationSteeringTest {
   }
 
   @Test
-  void messageWithInterruptDoesNotWait() {
+  void messageWithInterruptIsRefusedInThisRelease() {
     found(Set.of(AgentCapability.MESSAGE, AgentCapability.INTERRUPT));
-    when(control.agentMessage("e-1", "n-1", "c-1", "hi", true)).thenReturn(Mono.empty());
 
     client
         .post()
@@ -114,10 +105,7 @@ class ConversationSteeringTest {
         .bodyValue(Map.of("text", "hi", "interrupt", true))
         .exchange()
         .expectStatus()
-        .isAccepted()
-        .expectBody()
-        .jsonPath("$.data.queued")
-        .isEqualTo(false);
+        .isBadRequest();
   }
 
   @Test
@@ -133,62 +121,18 @@ class ConversationSteeringTest {
   }
 
   @Test
-  void anInterruptIsAccepted() {
-    found(Set.of(AgentCapability.INTERRUPT));
-    when(control.agentInterrupt("e-1", "n-1", "c-1")).thenReturn(Mono.empty());
-
-    client.post().uri("/api/conversations/c-1/interrupt").exchange().expectStatus().isAccepted();
-
-    verify(control).agentInterrupt("e-1", "n-1", "c-1");
-  }
-
-  @Test
-  void anEndWithoutBodyEndsWithTheLastStatus() {
-    found(Set.of());
-    when(control.agentEnd(anyString(), anyString(), anyString(), any(), any()))
-        .thenReturn(Mono.empty());
-
-    client.post().uri("/api/conversations/c-1/end").exchange().expectStatus().isAccepted();
-
-    verify(control).agentEnd("e-1", "n-1", "c-1", null, null);
-  }
-
-  @Test
-  void anEndWithAnOutcomeAndReasonPassesThemOn() {
-    found(Set.of());
-    when(control.agentEnd(anyString(), anyString(), anyString(), any(), any()))
-        .thenReturn(Mono.empty());
-
-    client
-        .post()
-        .uri("/api/conversations/c-1/end")
-        .contentType(MediaType.APPLICATION_JSON)
-        .bodyValue(Map.of("outcome", "failure", "reason", "stop"))
-        .exchange()
-        .expectStatus()
-        .isAccepted();
-
-    verify(control).agentEnd("e-1", "n-1", "c-1", "failure", "stop");
-  }
-
-  @Test
-  void anOutcomeThatIsNotOneOfTheThreeIsBadRequest() {
-    client
-        .post()
-        .uri("/api/conversations/c-1/end")
-        .contentType(MediaType.APPLICATION_JSON)
-        .bodyValue(Map.of("outcome", "maybe"))
-        .exchange()
-        .expectStatus()
-        .isBadRequest();
-  }
-
-  @Test
   void conversationTheCallerDoesNotReachIsNotFound() {
     when(queries.require(eq("c-1"), any()))
         .thenReturn(Mono.error(new NotFoundException("Conversation not found: c-1")));
 
-    client.post().uri("/api/conversations/c-1/interrupt").exchange().expectStatus().isNotFound();
+    client
+        .post()
+        .uri("/api/conversations/c-1/messages")
+        .contentType(MediaType.APPLICATION_JSON)
+        .bodyValue(Map.of("text", "hi"))
+        .exchange()
+        .expectStatus()
+        .isNotFound();
   }
 
   @Test
@@ -220,72 +164,5 @@ class ConversationSteeringTest {
     if (capability != null) {
       body.jsonPath("$.errors[?(@.field=='capability')].message").isEqualTo(capability);
     }
-  }
-
-  @Test
-  void typedKeysAreDecodedAndGoToTheTerminal() {
-    when(steering.terminalInput(eq("c-1"), any())).thenReturn(Mono.empty());
-
-    client
-        .post()
-        .uri("/api/conversations/c-1/terminal/input")
-        .contentType(MediaType.APPLICATION_JSON)
-        .bodyValue(Map.of("data", "bHMN"))
-        .exchange()
-        .expectStatus()
-        .isNoContent();
-
-    verify(steering).terminalInput("c-1", new byte[] {'l', 's', '\r'});
-  }
-
-  @Test
-  void keysThatAreNotBase64AreBadRequest() {
-    client
-        .post()
-        .uri("/api/conversations/c-1/terminal/input")
-        .contentType(MediaType.APPLICATION_JSON)
-        .bodyValue(Map.of("data", "not base64!"))
-        .exchange()
-        .expectStatus()
-        .isBadRequest();
-  }
-
-  @Test
-  void refusedInputKeepsItsStatus() {
-    when(steering.terminalInput(eq("c-1"), any()))
-        .thenReturn(Mono.error(new AgentSteeringException(Reason.TOO_LARGE, "too long", null)));
-
-    client
-        .post()
-        .uri("/api/conversations/c-1/terminal/input")
-        .contentType(MediaType.APPLICATION_JSON)
-        .bodyValue(Map.of("data", "bHMN"))
-        .exchange()
-        .expectStatus()
-        .isEqualTo(413);
-  }
-
-  @Test
-  void resizeGoesToTheTerminalAndItsSizeIsBounded() {
-    when(steering.terminalResize("c-1", 100, 30)).thenReturn(Mono.empty());
-
-    client
-        .post()
-        .uri("/api/conversations/c-1/terminal/resize")
-        .contentType(MediaType.APPLICATION_JSON)
-        .bodyValue(Map.of("cols", 100, "rows", 30))
-        .exchange()
-        .expectStatus()
-        .isNoContent();
-    client
-        .post()
-        .uri("/api/conversations/c-1/terminal/resize")
-        .contentType(MediaType.APPLICATION_JSON)
-        .bodyValue(Map.of("cols", 0, "rows", 30))
-        .exchange()
-        .expectStatus()
-        .isBadRequest();
-
-    verify(steering).terminalResize("c-1", 100, 30);
   }
 }

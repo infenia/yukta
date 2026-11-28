@@ -713,7 +713,7 @@ A plugin that runs an AI agent can record what the agent does as a conversation:
 
 **Source:** `AgentConversationGateway` `AgentConversationHandle` `AgentConversationStore` `InMemoryAgentConversationStore` `AgentConversationService` `DefaultAgentConversationGateway` `LiveAgentConversation` `SerialWriter` `EventSanitizer` `AgentRetention` `AgentConversationQueries`
 
-**Limits:** With `yukta.agents.enabled=false` no gateway, service, store or retention bean exists. Conversations are kept in memory and are lost when the server restarts. The `pty.*` settings are read by a later phase. Secrets are removed by patterns, not guaranteed, and terminal bytes are not redacted.
+**Limits:** With `yukta.agents.enabled=false` no gateway, service, store or retention bean exists. Conversations are kept in memory and are lost when the server restarts. The terminal tier (`pty.*`) is forced off in this release (deferred, needs more testing). Secrets are removed by patterns, not guaranteed, and terminal bytes are not redacted.
 
 ## Observability
 
@@ -1132,10 +1132,10 @@ Lookup tables. Each row names the feature that owns it, so a change to a feature
 | `yukta.agents.max-tool-bytes` | 4096 | [CTL-10](#ctl-10-agent-conversations) | Longest tool input and output of one event |
 | `yukta.agents.terminal-ring-bytes` | 262144 | [CTL-10](#ctl-10-agent-conversations) | Terminal output kept per conversation |
 | `yukta.agents.messages-per-minute` | 30 | [CTL-10](#ctl-10-agent-conversations) | Messages one caller may send to one conversation a minute |
-| `yukta.agents.pty.enabled` | false | [CTL-10](#ctl-10-agent-conversations) | Whether terminal agents may run (read by a later phase) |
-| `yukta.agents.pty.host` | yukta-cli | [CTL-10](#ctl-10-agent-conversations) | Executable that provides the `pty-host` command (read by a later phase) |
-| `yukta.agents.pty.cols` | 120 | [CTL-10](#ctl-10-agent-conversations) | Width of a new terminal (read by a later phase) |
-| `yukta.agents.pty.rows` | 40 | [CTL-10](#ctl-10-agent-conversations) | Height of a new terminal (read by a later phase) |
+| `yukta.agents.pty.enabled` | false | [CTL-10](#ctl-10-agent-conversations) | Whether terminal agents may run (ignored in this release: the terminal tier is deferred) |
+| `yukta.agents.pty.host` | yukta-cli | [CTL-10](#ctl-10-agent-conversations) | Executable that provides the `pty-host` command (ignored in this release: the terminal tier is deferred) |
+| `yukta.agents.pty.cols` | 120 | [CTL-10](#ctl-10-agent-conversations) | Width of a new terminal (ignored in this release: the terminal tier is deferred) |
+| `yukta.agents.pty.rows` | 40 | [CTL-10](#ctl-10-agent-conversations) | Height of a new terminal (ignored in this release: the terminal tier is deferred) |
 | `yukta.tracker.max-sessions` | 0 (off) | [OBS-01](#obs-01-tracker-and-live-progress) | Evict the oldest session without a running run beyond this count |
 | `yukta.tracker.session-ttl` | unset (off) | [OBS-01](#obs-01-tracker-and-live-progress) | Drop a session with no running run once it has been idle this long |
 | `yukta.tracker.cleanup-ttl` | 10m | [OBS-01](#obs-01-tracker-and-live-progress) | How long execution data is kept after a terminal status |

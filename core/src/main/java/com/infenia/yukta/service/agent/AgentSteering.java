@@ -27,6 +27,8 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 import reactor.core.publisher.Mono;
 
+// DEFERRED(agent-control): held back for a future release, needs more testing. Not dead code:
+// interrupt, end and terminal input have no REST, MCP, CLI or UI entry in this release.
 /**
  * Checks who may send a command to an agent and hands it to the live conversation. A caller may
  * steer when it reaches the session of the conversation, has role {@code OPERATOR} or higher (a

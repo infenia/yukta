@@ -152,15 +152,15 @@ final class AgentSessionConfig {
             STEER_AUDIENCE,
             ConfigField.Type.LIST,
             null,
-            "Who may send a message, interrupt or end the conversation: role:OPERATOR (default),"
+            "Who may send a message to the conversation: role:OPERATOR (default),"
                 + " key:<name>, supervisor:<id>, supervisor:*"),
         ConfigField.optional(
             COMMAND_OPTION,
             ConfigField.Type.LIST,
             null,
             "Only with the harness terminal: the program to run in the terminal and its arguments"
-                + " ({prompt} in an argument gives it the prompt; not in the first one). Needs"
-                + " yukta.agents.pty.enabled=true."),
+                + " ({prompt} in an argument gives it the prompt; not in the first one). Not"
+                + " available in this release."),
         ConfigField.optional(
             TERMINAL_SIZE,
             ConfigField.Type.MAP,
@@ -239,7 +239,7 @@ final class AgentSessionConfig {
     refuse(
         terminal && !pty.enabled(),
         preset,
-        "runs a program in a terminal, which is off: set yukta.agents.pty.enabled=true",
+        "runs a program in a terminal, which is not available in this release",
         HARNESS);
     refuse(
         !takesCommand(preset) && config.get(COMMAND_OPTION) != null,

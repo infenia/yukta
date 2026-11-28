@@ -23,6 +23,9 @@ export const sendConversationMessage = (
     }
   );
 
+// DEFERRED(agent-control): held back for a future release, needs more testing. Not dead code:
+// interruptConversation, endConversation, sendTerminalInput and resizeTerminal have no caller in
+// this release (the server no longer has these endpoints); restore them with the feature.
 /** Stops the agent's current turn. */
 export const interruptConversation = (conversationId: string) =>
   post(api`/api/conversations/${conversationId}/interrupt`);

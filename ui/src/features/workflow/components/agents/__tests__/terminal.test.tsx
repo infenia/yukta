@@ -261,15 +261,15 @@ describe('AgentTerminal', () => {
     expect(terminals[0].disposed).toBe(true);
   });
 
-  it('is what the panel shows for a terminal agent, in place of the timeline', async () => {
+  it('is not shown by the panel in this release: a terminal agent keeps the timeline', async () => {
+    // DEFERRED(agent-control): the terminal view is held back for a future release
     renderWithProviders(<AgentsPanel conversations={[pty()]} items={[]} />);
-    expect(screen.getByRole('log')).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole('button', { name: /build-fix/ }));
-    expect(screen.queryByRole('log')).not.toBeInTheDocument();
 
+    expect(screen.getByRole('log')).toBeInTheDocument();
     expect(
-      await screen.findByRole('region', { name: 'Terminal of build-fix' })
-    ).toBeInTheDocument();
+      screen.queryByRole('region', { name: 'Terminal of build-fix' })
+    ).not.toBeInTheDocument();
   });
 });

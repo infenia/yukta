@@ -10,11 +10,7 @@ import {
   InputGroupTextarea,
 } from '@/components/ui/input-group';
 import type { Conversation } from '@/types/conversations';
-import {
-  endConversation,
-  interruptConversation,
-  sendConversationMessage,
-} from '../../api/conversations';
+import { sendConversationMessage } from '../../api/conversations';
 import { isForbidden, steerErrorMessage } from '../../lib/steerErrors';
 
 const SendIcon = () => (
@@ -34,7 +30,11 @@ function reasonDisabled(c: Conversation, forbidden: boolean): string | null {
 
 /**
  * Sends to the selected agent. Enter sends and Shift+Enter breaks the line. While the agent works
- * the button offers to queue the message, or, if the agent can be stopped, to interrupt and send.
+ * the button offers to queue the message.
+ *
+ * DEFERRED(agent-control): the End, Interrupt and "Interrupt and send" buttons were removed for
+ * this release (held back, needs more testing); `interruptConversation` and `endConversation` stay
+ * in `api/conversations.ts`. Restore the buttons from git history.
  */
 export function AgentComposer({
   conversation,
@@ -76,30 +76,22 @@ function Composer({ conversation }: { conversation: Conversation }) {
     if (isForbidden(error)) setForbidden(true);
   };
   const send = useMutation({
-    mutationFn: (interrupt: boolean) =>
-      sendConversationMessage(conversation.id, text.trim(), interrupt),
+    mutationFn: () =>
+      sendConversationMessage(conversation.id, text.trim(), false),
     onSuccess: () => setText(''),
-    onError: fail,
-  });
-  const interrupt = useMutation({
-    mutationFn: () => interruptConversation(conversation.id),
-    onError: fail,
-  });
-  const end = useMutation({
-    mutationFn: () => endConversation(conversation.id),
     onError: fail,
   });
 
   const working = conversation.state === 'RUNNING' && !can('steer');
   const empty = text.trim() === '';
-  const error: unknown = send.error ?? interrupt.error ?? end.error;
-  const submit = (withInterrupt: boolean) => {
-    if (!disabled && !empty && !send.isPending) send.mutate(withInterrupt);
+  const error: unknown = send.error;
+  const submit = () => {
+    if (!disabled && !empty && !send.isPending) send.mutate();
   };
   const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
     if (event.key === 'Enter' && !event.shiftKey) {
       event.preventDefault();
-      submit(false);
+      submit();
     }
   };
 
@@ -109,7 +101,7 @@ function Composer({ conversation }: { conversation: Conversation }) {
       className="mx-auto flex w-full max-w-3xl flex-col gap-1 px-4 pt-1 pb-3"
       onSubmit={(event) => {
         event.preventDefault();
-        submit(false);
+        submit();
       }}
     >
       {working && disabled === null && (
@@ -136,40 +128,6 @@ function Composer({ conversation }: { conversation: Conversation }) {
           className="text-body-md max-h-40 min-h-9"
         />
         <InputGroupAddon align="block-end" className="justify-end gap-1">
-          {conversation.state !== 'ENDED' && (
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              className="text-destructive"
-              disabled={end.isPending}
-              onClick={() => end.mutate()}
-            >
-              End
-            </Button>
-          )}
-          {can('interrupt') && conversation.state !== 'ENDED' && (
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              disabled={interrupt.isPending}
-              onClick={() => interrupt.mutate()}
-            >
-              Interrupt
-            </Button>
-          )}
-          {working && can('interrupt') && (
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              disabled={disabled !== null || empty || send.isPending}
-              onClick={() => submit(true)}
-            >
-              Interrupt and send
-            </Button>
-          )}
           <Button
             type="submit"
             size="icon"

@@ -45,6 +45,9 @@ import reactor.core.publisher.Mono;
   "PMD.CouplingBetweenObjects"
 })
 public class ConversationProvider {
+  // DEFERRED(agent-control): held back for a future release, needs more testing. Not dead code.
+  // interrupt, end, screen and keys below have no MCP tool in this release (ConversationTools);
+  // restore the tools from git history to use them again.
 
   /** Most conversations one call lists. */
   public static final int MAX_CONVERSATIONS = 50;

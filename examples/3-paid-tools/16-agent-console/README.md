@@ -31,15 +31,9 @@ The same graph with real agents, each with its own preset, is a session like thi
 presets, `agy` needs Antigravity installed and logged in):
 
 ```
-trigger ─► claude-code (model A) ─► claude-code (model B) ─► codex ─► antigravity (acp) ─► terminal (pty, any program)
-```
-
-```json
-{ "nodeId": "build-fix", "type": "AGENT_SESSION",
-  "config": { "harness": "terminal", "command": ["some-agent", "--task", "{prompt}"], "prompt": "${payload.task}" } }
+trigger ─► claude-code (model A) ─► claude-code (model B) ─► codex ─► antigravity (acp)
 ```
 
 Start the server with `YUKTA_PLUGINS_ENABLED=AGENT_SESSION`, allow the programs in `YUKTA_PROCESS_ALLOWED_COMMANDS`, pass what
-each needs in `YUKTA_PROCESS_PASS_ENV` (`HOME`, API keys), and turn the terminal tier on with `YUKTA_AGENTS_PTY_ENABLED=true`
-for the `terminal` harness. Who may steer a node is its `steerAudience` (default `role:OPERATOR`). See
+each needs in `YUKTA_PROCESS_PASS_ENV` (`HOME`, API keys). Who may steer a node is its `steerAudience` (default `role:OPERATOR`). See
 [Run an AI agent](../../../docs/guides/ai/run-an-agent.mdx).

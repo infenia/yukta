@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Infenia Private Limited
 
 // Package conversations holds the commands for the conversations with AI agents: the
-// "conversations" group (list, show, send, interrupt, end) and "attach", the one window for all the
+// "conversations" group (list, show, send) and "attach", the one window for all the
 // agents of a run.
 package conversations
 
@@ -32,15 +32,17 @@ func clean(text string) string {
 func ConversationsCmd(c *client.Client) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "conversations",
-		Short: "Conversations with AI agents: list, show, send, interrupt, end",
+		Short: "Conversations with AI agents: list, show, send",
 		Long: `Conversations are what the AGENT_SESSION nodes of your workflows hold with AI agents.
-Reading needs a VIEWER key. Sending a message, interrupting and ending need an OPERATOR key that
+Reading needs a VIEWER key. Sending a message needs an OPERATOR key that
 the node's steerAudience names (the default is role:OPERATOR).
 
 What an agent writes is untrusted text. Control characters are not printed. To follow all the
 agents of a run in one place, use "attach".`,
 	}
-	cmd.AddCommand(listCmd(c), showCmd(c), sendCmd(c), interruptCmd(c), endCmd(c))
+	// DEFERRED(agent-control): "interrupt" and "end" were removed from this group for this release;
+	// the client methods InterruptConversation and EndConversation stay. Restore from git history.
+	cmd.AddCommand(listCmd(c), showCmd(c), sendCmd(c))
 	return cmd
 }
 
@@ -129,15 +131,14 @@ start), one page of at most --limit (default 100). The last line says where the 
 }
 
 func sendCmd(c *client.Client) *cobra.Command {
-	var interrupt bool
 	cmd := &cobra.Command{
-		Use:   "send <id> <text> [--interrupt]",
+		Use:   "send <id> <text>",
 		Short: "Send a message to an agent",
 		Long: `Send a message. It waits for the end of the agent's turn unless the agent takes it during
-the turn or --interrupt stops the turn first.`,
+the turn.`,
 		Args: cobra.ExactArgs(2),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			queued, err := c.SendConversationMessage(args[0], args[1], interrupt)
+			queued, err := c.SendConversationMessage(args[0], args[1], false)
 			if err != nil {
 				return fmt.Errorf("failed to send the message: %w", err)
 			}
@@ -149,48 +150,6 @@ the turn or --interrupt stops the turn first.`,
 			return nil
 		},
 	}
-	cmd.Flags().BoolVar(&interrupt, "interrupt", false, "Stop the agent's turn first")
-	return cmd
-}
-
-func interruptCmd(c *client.Client) *cobra.Command {
-	return &cobra.Command{
-		Use:   "interrupt <id>",
-		Short: "Stop the agent's current turn",
-		Args:  cobra.ExactArgs(1),
-		RunE: func(cmd *cobra.Command, args []string) error {
-			if err := c.InterruptConversation(args[0]); err != nil {
-				return fmt.Errorf("failed to interrupt the agent: %w", err)
-			}
-			_, _ = fmt.Fprintln(cmd.OutOrStdout(), "interrupt sent")
-			return nil
-		},
-	}
-}
-
-func endCmd(c *client.Client) *cobra.Command {
-	var outcome, reason string
-	cmd := &cobra.Command{
-		Use:   "end <id> [--outcome success|failure|incomplete] [--reason R]",
-		Short: "End a conversation",
-		Long: `End the conversation: the agent is closed and its node goes on with --outcome, else the
-status of the last turn.`,
-		Args: cobra.ExactArgs(1),
-		RunE: func(cmd *cobra.Command, args []string) error {
-			switch outcome {
-			case "", "success", "failure", "incomplete":
-			default:
-				return fmt.Errorf("invalid --outcome %q: use success, failure or incomplete", outcome)
-			}
-			if err := c.EndConversation(args[0], outcome, reason); err != nil {
-				return fmt.Errorf("failed to end the conversation: %w", err)
-			}
-			_, _ = fmt.Fprintln(cmd.OutOrStdout(), "end sent")
-			return nil
-		},
-	}
-	cmd.Flags().StringVar(&outcome, "outcome", "", "success, failure or incomplete (default: the last turn's)")
-	cmd.Flags().StringVar(&reason, "reason", "", "Why")
 	return cmd
 }
 
