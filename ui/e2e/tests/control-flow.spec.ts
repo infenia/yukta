@@ -112,7 +112,9 @@ test.describe('Control - the page and its tabs', () => {
       page.getByRole('heading', { level: 1, name: 'Dashboard' })
     ).toBeVisible();
     await expect(
-      page.getByText('How the server is doing, what is running now, and every control command with who sent it')
+      page.getByText(
+        'How the server is doing, what is running now, and every control command with who sent it'
+      )
     ).toBeVisible();
     await expect(
       page.getByRole('tablist', { name: 'Dashboard sections' }).getByRole('tab')
