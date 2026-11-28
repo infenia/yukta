@@ -61,7 +61,9 @@ public class ActivityHistoryController {
     if (csv == null || csv.isBlank()) {
       return Set.of();
     }
-    return Set.of(
-        (upper ? csv.strip().toUpperCase(java.util.Locale.ROOT) : csv.strip()).split("\\s*,\\s*"));
+    return java.util.Arrays.stream(
+            (upper ? csv.toUpperCase(java.util.Locale.ROOT) : csv).split(","))
+        .map(String::strip)
+        .collect(java.util.stream.Collectors.toUnmodifiableSet());
   }
 }
