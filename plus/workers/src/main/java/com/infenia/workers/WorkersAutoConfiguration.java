@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Infenia Private Limited
 package com.infenia.workers;
 
+import com.infenia.yukta.plugin.core.Plugin;
 import com.infenia.yukta.service.leader.LeaderElection;
 import com.infenia.yukta.service.leader.SingleServerLeader;
 import com.infenia.yukta.service.orchestrator.tracker.TaskTrackerService;
@@ -15,6 +16,9 @@ import io.micrometer.observation.ObservationRegistry;
 import java.time.Duration;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.springframework.aot.hint.annotation.RegisterReflectionForBinding;
 import org.springframework.beans.factory.ObjectProvider;
@@ -46,7 +50,7 @@ import tools.jackson.databind.ObjectMapper;
   NodeFrame.class,
   com.infenia.yukta.message.DefaultMessage.class
 })
-@SuppressWarnings("PMD.CouplingBetweenObjects") // wires both roles of the module
+@SuppressWarnings({"PMD.CouplingBetweenObjects", "PMD.ExcessiveImports"}) // wires both roles
 public class WorkersAutoConfiguration {
 
   /** Default constructor. */
@@ -134,6 +138,7 @@ public class WorkersAutoConfiguration {
    * @param tracker finds the observation of the node an attempt belongs to, when there is one
    * @param observations traces each attempt, when the application has a registry
    * @param meters times the attempts and their dispatch, when the application has a registry
+   * @param plugins the plugins of this server, whose API versions a worker must match
    * @return the executor
    */
   @Bean
@@ -145,7 +150,8 @@ public class WorkersAutoConfiguration {
       final ObjectMapper mapper,
       final ObjectProvider<TaskTrackerService> tracker,
       final ObjectProvider<ObservationRegistry> observations,
-      final ObjectProvider<MeterRegistry> meters) {
+      final ObjectProvider<MeterRegistry> meters,
+      final ObjectProvider<PluginRegistry> plugins) {
     final TaskTrackerService runs = tracker.getIfAvailable();
     return new WorkerNodeExecutor(
         registry,
@@ -153,7 +159,11 @@ public class WorkersAutoConfiguration {
         mapper,
         runs == null ? (executionId, nodeId) -> null : runs::observation,
         observations.getIfAvailable(() -> ObservationRegistry.NOOP),
-        meters.getIfAvailable(SimpleMeterRegistry::new));
+        meters.getIfAvailable(SimpleMeterRegistry::new),
+        type -> {
+          final PluginRegistry found = plugins.getIfAvailable();
+          return found == null ? null : found.find(type).map(Plugin::apiVersion).orElse(null);
+        });
   }
 
   /**
@@ -240,6 +250,7 @@ public class WorkersAutoConfiguration {
    * @param maxPayloadBytes {@code yukta.messaging.max-payload-bytes}, which limits the size of a
    *     message from the control plane
    * @param bundles the SSL bundles of the application
+   * @param plugins the plugins of this worker, whose API versions it announces
    * @return the agent, started and stopped (drained, without blocking) with the application
    */
   @Bean(destroyMethod = "")
@@ -260,7 +271,8 @@ public class WorkersAutoConfiguration {
       @Value("${yukta.workers.ssl-bundle:}") final String sslBundle,
       @Value("${yukta.workers.allow-insecure:false}") final boolean allowInsecure,
       @Value("${yukta.messaging.max-payload-bytes:67108864}") final long maxPayloadBytes,
-      final ObjectProvider<SslBundles> bundles) {
+      final ObjectProvider<SslBundles> bundles,
+      final PluginRegistry plugins) {
     final SslBundle bundle = sslBundle.isBlank() ? null : bundles.getObject().getBundle(sslBundle);
     final int maxInbound = WorkerTransport.inboundLimit(maxPayloadBytes);
     // Several control planes (the leader and its standbys) may be listed; each connection attempt
@@ -285,6 +297,17 @@ public class WorkersAutoConfiguration {
             workerId, WorkerTransport.split(pools), WorkerTransport.split(pluginTypes), capacity),
         lease.dividedBy(3),
         runner::running,
-        drainTimeout);
+        drainTimeout,
+        new WorkerFeatures(Set.of(), versionsOf(plugins, pluginTypes)));
+  }
+
+  /** The API version of each plugin type the worker runs, as the control plane compares them. */
+  private static Map<String, String> versionsOf(
+      final PluginRegistry plugins, final String pluginTypes) {
+    final Map<String, String> versions = new ConcurrentHashMap<>();
+    for (final String type : WorkerTransport.split(pluginTypes)) {
+      plugins.find(type).ifPresent(plugin -> versions.put(type, plugin.apiVersion()));
+    }
+    return versions;
   }
 }

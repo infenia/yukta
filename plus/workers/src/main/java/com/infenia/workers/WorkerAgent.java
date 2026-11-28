@@ -44,6 +44,9 @@ public class WorkerAgent implements SmartLifecycle, ApplicationEventPublisherAwa
   /** What this worker announces. */
   private final WorkerRegistration registration;
 
+  /** The capabilities and plugin versions this worker announces. */
+  private final WorkerFeatures features;
+
   /** How often the lease is renewed. */
   private final Duration renewEvery;
 
@@ -86,6 +89,29 @@ public class WorkerAgent implements SmartLifecycle, ApplicationEventPublisherAwa
       final Duration renewEvery,
       final IntSupplier usedSlots,
       final Duration drainTimeout) {
+    this(connect, token, registration, renewEvery, usedSlots, drainTimeout, WorkerFeatures.none());
+  }
+
+  /**
+   * Creates the agent with the features it announces.
+   *
+   * @param connect connects to the control plane (subscribed again for every attempt)
+   * @param token the control plane's shared secret
+   * @param registration what this worker announces
+   * @param renewEvery how often the lease is renewed
+   * @param usedSlots how many node attempts this worker runs now
+   * @param drainTimeout longest {@link #stop()} waits for running attempts to finish
+   * @param features the capabilities and plugin versions this worker announces
+   */
+  public WorkerAgent(
+      final Mono<RSocketRequester> connect,
+      final String token,
+      final WorkerRegistration registration,
+      final Duration renewEvery,
+      final IntSupplier usedSlots,
+      final Duration drainTimeout,
+      final WorkerFeatures features) {
+    this.features = features;
     this.connect = connect;
     this.token = token;
     this.registration = registration;
@@ -198,7 +224,7 @@ public class WorkerAgent implements SmartLifecycle, ApplicationEventPublisherAwa
   /* default */ Flux<WorkerFrame> session() {
     final Flux<WorkerFrame> out =
         Flux.concat(
-            Mono.just(WorkerFrame.register(token, registration)),
+            Mono.just(WorkerFrame.register(token, registration, features)),
             Flux.merge(
                 Flux.interval(renewEvery)
                     .map(_ -> WorkerFrame.lease(usedSlots.getAsInt(), draining.get())),

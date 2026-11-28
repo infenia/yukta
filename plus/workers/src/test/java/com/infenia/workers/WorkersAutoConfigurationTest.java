@@ -53,7 +53,8 @@ class WorkersAutoConfigurationTest {
             mock(ObjectMapper.class),
             tracker,
             observations,
-            meters());
+            meters(),
+            mock(ObjectProvider.class));
 
     assertThat(executor).isNotNull();
     Mockito.verify(tracker).getIfAvailable();
@@ -74,7 +75,8 @@ class WorkersAutoConfigurationTest {
             mock(ObjectMapper.class),
             tracker,
             observations,
-            meters());
+            meters(),
+            mock(ObjectProvider.class));
 
     assertThat(executor).isNotNull();
     Mockito.verify(tracker).getIfAvailable();
@@ -94,7 +96,8 @@ class WorkersAutoConfigurationTest {
             mock(ObjectMapper.class),
             tracker,
             observations,
-            meters());
+            meters(),
+            mock(ObjectProvider.class));
 
     assertThat(executor).isNotNull();
     Mockito.verify(observations).getIfAvailable(ArgumentMatchers.any());

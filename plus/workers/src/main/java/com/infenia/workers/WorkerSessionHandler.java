@@ -161,7 +161,7 @@ public class WorkerSessionHandler {
     Flux<WorkerFrame> result = Flux.just(WorkerFrame.reject(refusal == null ? "" : refusal));
     if (refusal == null) {
       try {
-        result = accept(requester, registry.register(registration(hello)), all);
+        result = accept(requester, registry.register(registration(hello)), hello, all);
       } catch (final IllegalArgumentException e) {
         result = Flux.just(WorkerFrame.reject(e.getMessage()));
       }
@@ -217,8 +217,11 @@ public class WorkerSessionHandler {
   }
 
   private Flux<WorkerFrame> accept(
-      final RSocketRequester requester, final WorkerInfo info, final Flux<WorkerFrame> all) {
-    connections.put(info.workerId(), requester);
+      final RSocketRequester requester,
+      final WorkerInfo info,
+      final WorkerFrame hello,
+      final Flux<WorkerFrame> all) {
+    connections.put(info.workerId(), requester, hello.features());
     log.atInfo().addKeyValue(WORKER_ID, info.workerId()).log("Worker registered");
     info.pools().forEach(capacityChanged);
     return Flux.concat(Flux.just(WorkerFrame.ack()), all.skip(1).map(frame -> answer(info, frame)))
