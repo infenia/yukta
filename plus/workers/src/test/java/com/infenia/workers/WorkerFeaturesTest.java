@@ -18,8 +18,7 @@ class WorkerFeaturesTest {
   @Test
   @DisplayName("[T1] has reports announced capabilities")
   void has_announcedDeflateOnly_reportsDeflateYesAndBatchNo() {
-    final WorkerFeatures features =
-        new WorkerFeatures(Set.of(WorkerFeatures.DEFLATE), Map.of());
+    final WorkerFeatures features = new WorkerFeatures(Set.of(WorkerFeatures.DEFLATE), Map.of());
 
     assertThat(features.has(WorkerFeatures.DEFLATE)).isTrue();
     assertThat(features.has(WorkerFeatures.BATCH)).isFalse();

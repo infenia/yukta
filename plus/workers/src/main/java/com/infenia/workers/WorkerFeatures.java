@@ -23,19 +23,44 @@ public record WorkerFeatures(Set<String> capabilities, Map<String, String> plugi
   /** Runs fused segments. */
   public static final String SEGMENT = "segment";
 
+  /** Copies the inputs, treating null as empty. */
+  public WorkerFeatures {
+    capabilities = capabilities == null ? Set.of() : Set.copyOf(capabilities);
+    pluginVersions = pluginVersions == null ? Map.of() : Map.copyOf(pluginVersions);
+  }
+
+  /** Returns features with no capabilities and no plugin versions. */
   public static WorkerFeatures none() {
-    throw new UnsupportedOperationException("not implemented");
+    return new WorkerFeatures(Set.of(), Map.of());
   }
 
+  /** Returns whether the worker announced the given capability. */
   public boolean has(final String capability) {
-    throw new UnsupportedOperationException("not implemented");
+    return capabilities.contains(capability);
   }
 
+  /** Returns whether the worker can run the plugin type at the local version (same major). */
   public boolean runs(final String pluginType, @Nullable final String localVersion) {
-    throw new UnsupportedOperationException("not implemented");
+    final String workerVersion = pluginVersions.get(pluginType);
+    if (workerVersion == null || localVersion == null) {
+      return true;
+    }
+    final Integer workerMajor = major(workerVersion);
+    final Integer localMajor = major(localVersion);
+    if (workerMajor != null && localMajor != null) {
+      return workerMajor.equals(localMajor);
+    }
+    return workerVersion.equals(localVersion);
   }
 
   /* default */ static @Nullable Integer major(@Nullable final String version) {
-    throw new UnsupportedOperationException("not implemented");
+    if (version == null) {
+      return null;
+    }
+    int end = 0;
+    while (end < version.length() && Character.isDigit(version.charAt(end))) {
+      end++;
+    }
+    return end == 0 ? null : Integer.valueOf(version.substring(0, end));
   }
 }
