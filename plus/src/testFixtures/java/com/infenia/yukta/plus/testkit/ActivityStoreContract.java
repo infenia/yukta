@@ -18,6 +18,8 @@ import org.junit.jupiter.api.Test;
 public abstract class ActivityStoreContract {
 
   private static final Instant T0 = Instant.parse("2026-11-28T10:00:00Z");
+  private static final String WF_CHANGED = "WorkflowStatusChanged";
+  private static final String ERROR = "ERROR";
 
   /** Creates the contract. */
   protected ActivityStoreContract() {
@@ -39,10 +41,10 @@ public abstract class ActivityStoreContract {
     store
         .append(
             List.of(
-                entry("WorkflowStatusChanged", "INFO", 1),
-                entry("NodeStatusChanged", "ERROR", 2),
+                entry(WF_CHANGED, "INFO", 1),
+                entry("NodeStatusChanged", ERROR, 2),
                 entry("ControlOutcome", "WARN", 3),
-                entry("WorkflowStatusChanged", "ERROR", 4)))
+                entry(WF_CHANGED, ERROR, 4)))
         .block();
     return store;
   }
@@ -64,7 +66,9 @@ public abstract class ActivityStoreContract {
   @Test
   void limitAndBeforePageBackwards() {
     final ActivityStore store = filled(create());
-    final var first = store.newest(Set.of(), Set.of(), null, 2).collectList().block();
+    final var first =
+        java.util.Objects.requireNonNull(
+            store.newest(Set.of(), Set.of(), null, 2).collectList().block());
     final var second =
         store.newest(Set.of(), Set.of(), first.getLast().seq(), 2).collectList().block();
 
@@ -76,18 +80,13 @@ public abstract class ActivityStoreContract {
   void typeAndSeverityNarrowTheResult() {
     final ActivityStore store = filled(create());
 
-    assertThat(
-            store.newest(Set.of("WorkflowStatusChanged"), Set.of(), null, 10).collectList().block())
+    assertThat(store.newest(Set.of(WF_CHANGED), Set.of(), null, 10).collectList().block())
         .extracting(ActivityEntry::executionId)
         .containsExactly("e4", "e1");
-    assertThat(store.newest(Set.of(), Set.of("ERROR", "WARN"), null, 10).collectList().block())
+    assertThat(store.newest(Set.of(), Set.of(ERROR, "WARN"), null, 10).collectList().block())
         .extracting(ActivityEntry::executionId)
         .containsExactly("e4", "e3", "e2");
-    assertThat(
-            store
-                .newest(Set.of("WorkflowStatusChanged"), Set.of("ERROR"), null, 10)
-                .collectList()
-                .block())
+    assertThat(store.newest(Set.of(WF_CHANGED), Set.of(ERROR), null, 10).collectList().block())
         .extracting(ActivityEntry::executionId)
         .containsExactly("e4");
   }
