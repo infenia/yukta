@@ -414,7 +414,7 @@ class WorkerNodeExecutorTest {
   }
 
   @Test
-  void pending_countsTheAttemptsWaitingForASlotOfThePool() {
+  void pendingCountsTheAttemptsWaitingForSlotOfThePool() {
     final WorkerRegistry registry =
         WorkerRegistryFixture.create(Duration.ofSeconds(15), new SimpleMeterRegistry());
     register(registry, "w1", 1);
