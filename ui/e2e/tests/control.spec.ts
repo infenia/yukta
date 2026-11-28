@@ -419,7 +419,7 @@ test.describe('Control page', () => {
     await control.goto();
 
     await expect(page.getByRole('link', { name: 'wf-held' })).toBeVisible();
-    await expect(page.getByText(/paused/)).toBeVisible();
+    await expect(page.getByText('· paused')).toBeVisible();
     await expect(page.getByRole('button', { name: /resume/ })).toHaveCount(0);
   });
 });

@@ -436,6 +436,7 @@ export const test = base.extend<TestFixtures>({
       projectPath: '/tmp',
       workflowIds: [],
     });
+    await quiet(/\/api\/events\/history(\?|$)/, 200, []);
     await page.route(/\/api\/events\/stream/, (route) =>
       route.fulfill({ status: 200, contentType: 'text/event-stream', body: '' })
     );
