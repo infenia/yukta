@@ -401,17 +401,11 @@ export function WorkflowDetailsPage() {
                 </span>
               </button>
             </Tip>
-            <span aria-hidden="true" className={TOOLBAR_DIVIDER} />
-            <OverflowMenu
-              label="Workflow actions"
-              className={toolbarSegment('neutral')}
-            >
-              <DropdownMenuItem
-                onClick={() => setVersionsOpen((value) => !value)}
-              >
-                {versionsOpen ? 'Hide versions' : 'Versions'}
-              </DropdownMenuItem>
-              <DropdownMenuItem
+            <Tip label="Download workflow JSON">
+              <button
+                type="button"
+                aria-label="Download workflow JSON"
+                className={toolbarSegment('neutral')}
                 onClick={() =>
                   void getWorkflowDefinition(sessionId, workflowId).then(
                     (definition) =>
@@ -423,7 +417,23 @@ export function WorkflowDetailsPage() {
                   )
                 }
               >
-                Download JSON
+                <span
+                  aria-hidden="true"
+                  className="material-symbols-outlined text-lg"
+                >
+                  download
+                </span>
+              </button>
+            </Tip>
+            <span aria-hidden="true" className={TOOLBAR_DIVIDER} />
+            <OverflowMenu
+              label="Workflow actions"
+              className={toolbarSegment('neutral')}
+            >
+              <DropdownMenuItem
+                onClick={() => setVersionsOpen((value) => !value)}
+              >
+                {versionsOpen ? 'Hide versions' : 'Versions'}
               </DropdownMenuItem>
               {selectedExecutionId && (
                 <DropdownMenuItem
