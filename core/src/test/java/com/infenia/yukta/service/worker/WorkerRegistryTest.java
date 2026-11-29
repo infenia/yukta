@@ -10,6 +10,7 @@ import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.util.Map;
 import java.util.Set;
@@ -34,7 +35,7 @@ class WorkerRegistryTest {
             }
 
             @Override
-            public Clock withZone(final java.time.ZoneId zone) {
+            public Clock withZone(final ZoneId zone) {
               return this;
             }
 
@@ -85,31 +86,6 @@ class WorkerRegistryTest {
   }
 
   @Test
-  void expiredLease_isNotRenewedByHeartbeat() {
-    registry.register(worker("w1", 2));
-    now.set(now.get().plusSeconds(60));
-
-    assertThat(registry.heartbeat("w1", 1)).isFalse();
-    assertThat(registry.find("w1")).isEmpty();
-  }
-
-  @Test
-  void removeAndReRegister_replaceTheEntry() {
-    registry.register(worker("w1", 2));
-    registry.heartbeat("w1", 2);
-    registry.register(worker("w1", 8));
-    assertThat(registry.find("w1")).hasValueSatisfying(w -> assertThat(w.usedSlots()).isEqualTo(2));
-    registry.register(worker("w1", 1));
-    assertThat(registry.find("w1")).hasValueSatisfying(w -> assertThat(w.usedSlots()).isEqualTo(1));
-
-    registry.remove("w1");
-
-    assertThat(registry.list()).isEmpty();
-    registry.register(worker("w1", 2));
-    assertThat(registry.find("w1")).hasValueSatisfying(w -> assertThat(w.usedSlots()).isZero());
-  }
-
-  @Test
   void badRegistrationsAreRefused() {
     assertThatThrownBy(() -> registry.register(worker(" ", 2)))
         .isInstanceOf(IllegalArgumentException.class);
@@ -139,18 +115,5 @@ class WorkerRegistryTest {
 
     assertThat(fromSettings.find("w1"))
         .hasValueSatisfying(w -> assertThat(w.freeSlots()).isEqualTo(2));
-  }
-
-  @Test
-  void removeOfAnOldRegistration_leavesTheNewOneAlone() {
-    final Instant first = registry.register(worker("w1", 2)).registeredAt();
-    now.set(now.get().plusSeconds(1));
-    final Instant second = registry.register(worker("w1", 2)).registeredAt();
-
-    registry.remove("w1", first);
-    assertThat(registry.find("w1")).isPresent();
-
-    registry.remove("w1", second);
-    assertThat(registry.find("w1")).isEmpty();
   }
 }

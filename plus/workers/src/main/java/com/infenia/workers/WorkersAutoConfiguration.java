@@ -7,6 +7,9 @@ import com.infenia.yukta.service.leader.LeaderElection;
 import com.infenia.yukta.service.leader.SingleServerLeader;
 import com.infenia.yukta.service.orchestrator.tracker.TaskTrackerService;
 import com.infenia.yukta.service.plugin.PluginRegistry;
+import com.infenia.yukta.service.worker.PoolDemand;
+import com.infenia.yukta.service.worker.PoolLoad;
+import com.infenia.yukta.service.worker.RegistryPoolDemand;
 import com.infenia.yukta.service.worker.WorkerRegistration;
 import com.infenia.yukta.service.worker.WorkerRegistry;
 import com.infenia.yukta.startup.DefaultsAutoConfiguration;
@@ -31,6 +34,7 @@ import org.springframework.boot.rsocket.server.RSocketServerCustomizer;
 import org.springframework.boot.ssl.SslBundle;
 import org.springframework.boot.ssl.SslBundles;
 import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Primary;
 import org.springframework.core.env.Environment;
 import org.springframework.messaging.rsocket.RSocketRequester;
 import org.springframework.messaging.rsocket.annotation.support.RSocketMessageHandler;
@@ -53,6 +57,10 @@ import tools.jackson.databind.ObjectMapper;
 })
 @SuppressWarnings({"PMD.CouplingBetweenObjects", "PMD.ExcessiveImports"}) // wires both roles
 public class WorkersAutoConfiguration {
+
+  /** The control plane role: a token to check and no control plane to connect to. */
+  private static final String CONTROL_PLANE_ONLY =
+      "!'${yukta.workers.token:}'.isEmpty() && '${yukta.workers.control-plane:}'.isEmpty()";
 
   /** Default constructor. */
   public WorkersAutoConfiguration() {
@@ -95,8 +103,7 @@ public class WorkersAutoConfiguration {
    * @return the handler
    */
   @Bean
-  @ConditionalOnExpression(
-      "!'${yukta.workers.token:}'.isEmpty() && '${yukta.workers.control-plane:}'.isEmpty()")
+  @ConditionalOnExpression(CONTROL_PLANE_ONLY)
   public WorkerSessionHandler workerSessionHandler(
       final WorkerRegistry registry,
       final WorkerConnections connections,
@@ -124,8 +131,7 @@ public class WorkersAutoConfiguration {
    * @return the connections
    */
   @Bean
-  @ConditionalOnExpression(
-      "!'${yukta.workers.token:}'.isEmpty() && '${yukta.workers.control-plane:}'.isEmpty()")
+  @ConditionalOnExpression(CONTROL_PLANE_ONLY)
   public WorkerConnections workerConnections() {
     return new WorkerConnections();
   }
@@ -143,8 +149,7 @@ public class WorkersAutoConfiguration {
    * @return the executor
    */
   @Bean
-  @ConditionalOnExpression(
-      "!'${yukta.workers.token:}'.isEmpty() && '${yukta.workers.control-plane:}'.isEmpty()")
+  @ConditionalOnExpression(CONTROL_PLANE_ONLY)
   public WorkerNodeExecutor remoteNodeExecutor(
       final WorkerRegistry registry,
       final WorkerConnections connections,
@@ -167,6 +172,26 @@ public class WorkersAutoConfiguration {
               .map(Plugin::apiVersion)
               .orElse(null);
         });
+  }
+
+  /**
+   * The pool load an autoscaler reads: the registry's slots plus the attempts that wait for one.
+   *
+   * @param registry the workers that are connected
+   * @param executor holds the queue of waiting attempts
+   * @return the load, with the pending attempts of each pool
+   */
+  @Bean
+  @Primary
+  @ConditionalOnExpression(CONTROL_PLANE_ONLY)
+  public PoolDemand workerPoolDemand(
+      final WorkerRegistry registry, final WorkerNodeExecutor executor) {
+    final RegistryPoolDemand base = new RegistryPoolDemand(registry);
+    return () ->
+        base.pools().stream()
+            .map(load ->
+                new PoolLoad(load.pool(), executor.pending(load.pool()), load.used(), load.free()))
+            .toList();
   }
 
   /**

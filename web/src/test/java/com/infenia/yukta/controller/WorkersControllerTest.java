@@ -6,6 +6,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import com.infenia.yukta.service.worker.PoolDemand;
+import com.infenia.yukta.service.worker.PoolLoad;
 import com.infenia.yukta.service.worker.WorkerInfo;
 import com.infenia.yukta.service.worker.WorkerRegistry;
 import java.time.Instant;
@@ -34,10 +36,25 @@ class WorkersControllerTest {
             Instant.EPOCH);
     when(registry.list()).thenReturn(List.of(info));
 
-    StepVerifier.create(new WorkersController(registry).list())
+    StepVerifier.create(new WorkersController(registry, mock(PoolDemand.class)).list())
         .assertNext(response -> {
           assertThat(response.status()).isEqualTo(200);
           assertThat(response.data()).containsExactly(info);
+        })
+        .verifyComplete();
+  }
+
+  @Test
+  void pools_listsTheLoadOfEachPoolInOrder() {
+    final PoolDemand demand = mock(PoolDemand.class);
+    when(demand.pools())
+        .thenReturn(List.of(new PoolLoad("a", 0, 1, 4), new PoolLoad("b", 2, 0, 1)));
+
+    StepVerifier.create(new WorkersController(mock(WorkerRegistry.class), demand).pools())
+        .assertNext(response -> {
+          assertThat(response.status()).isEqualTo(200);
+          assertThat(response.data())
+              .containsExactly(new PoolLoad("a", 0, 1, 4), new PoolLoad("b", 2, 0, 1));
         })
         .verifyComplete();
   }

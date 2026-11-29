@@ -414,6 +414,29 @@ class WorkerNodeExecutorTest {
   }
 
   @Test
+  void pendingCountsTheAttemptsWaitingForSlotOfThePool() {
+    final WorkerRegistry registry =
+        WorkerRegistryFixture.create(Duration.ofSeconds(15), new SimpleMeterRegistry());
+    register(registry, "w1", 1);
+    final WorkerConnections connections = new WorkerConnections();
+    connections.put("w1", requesterAnswering(reactor.core.publisher.Flux.never()));
+    final WorkerNodeExecutor queuing =
+        new WorkerNodeExecutor(
+            registry,
+            connections,
+            new ObjectMapper(),
+            (executionId, nodeId) -> null,
+            ObservationRegistry.NOOP,
+            new SimpleMeterRegistry());
+    assertThat(queuing.pending("default")).isZero();
+
+    queuing.run("T", "default", reactor.core.publisher.Flux.empty(), Map.of()).subscribe();
+    queuing.run("T", "default", reactor.core.publisher.Flux.empty(), Map.of()).subscribe();
+
+    assertThat(queuing.pending("default")).isOne();
+  }
+
+  @Test
   void slotGauges_countTheUsedAndFreeSlotsOfTheWorkersOfThePool() {
     final WorkerRegistry registry =
         WorkerRegistryFixture.create(Duration.ofSeconds(15), new SimpleMeterRegistry());

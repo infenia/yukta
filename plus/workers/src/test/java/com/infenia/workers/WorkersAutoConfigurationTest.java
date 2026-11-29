@@ -10,6 +10,7 @@ import com.infenia.yukta.service.leader.LeaderElection;
 import com.infenia.yukta.service.leader.SingleServerLeader;
 import com.infenia.yukta.service.orchestrator.tracker.TaskTrackerService;
 import com.infenia.yukta.service.plugin.PluginRegistry;
+import com.infenia.yukta.service.worker.PoolDemand;
 import com.infenia.yukta.service.worker.WorkerRegistration;
 import com.infenia.yukta.service.worker.WorkerRegistry;
 import com.infenia.yukta.service.worker.WorkerRegistryFixture;
@@ -34,6 +35,7 @@ import tools.jackson.databind.ObjectMapper;
 class WorkersAutoConfigurationTest {
 
   private static final String SECRET = "secret";
+  private static final String POOL = "default";
 
   private final WorkersAutoConfiguration config = new WorkersAutoConfiguration();
 
@@ -122,6 +124,24 @@ class WorkersAutoConfigurationTest {
   }
 
   @Test
+  void workerPoolDemandCountsTheAttemptsWaitingForEachPool() {
+    final WorkerRegistry registry =
+        WorkerRegistryFixture.create(Duration.ofSeconds(15), new SimpleMeterRegistry());
+    registry.register(new WorkerRegistration("w1", Set.of(POOL), Set.of("T"), 2));
+    final WorkerNodeExecutor executor = mock(WorkerNodeExecutor.class);
+    when(executor.pending(POOL)).thenReturn(3);
+
+    final PoolDemand demand = config.workerPoolDemand(registry, executor);
+
+    assertThat(demand.pools())
+        .singleElement()
+        .satisfies(load -> {
+          assertThat(load.pool()).isEqualTo(POOL);
+          assertThat(load.pending()).isEqualTo(3);
+        });
+  }
+
+  @Test
   void workerAgentAnnouncesTheApiVersionsOfItsPluginTypes() {
     final com.infenia.yukta.plugin.core.Plugin plugin =
         mock(com.infenia.yukta.plugin.core.Plugin.class);
@@ -138,7 +158,7 @@ class WorkersAutoConfigurationTest {
             "127.0.0.1:7000, ,127.0.0.1:7001",
             SECRET,
             "w3",
-            "default",
+            POOL,
             "T",
             2,
             Duration.ofSeconds(15),
@@ -179,7 +199,7 @@ class WorkersAutoConfigurationTest {
                 mock(RSocketRequester.class),
                 Flux.just(
                     WorkerFrame.register(
-                        SECRET, new WorkerRegistration("w2", Set.of("default"), Set.of("T"), 2)))))
+                        SECRET, new WorkerRegistration("w2", Set.of(POOL), Set.of("T"), 2)))))
         .assertNext(frame -> assertThat(frame.type()).isEqualTo(WorkerFrame.Type.ACK))
         .verifyComplete();
   }
@@ -210,7 +230,7 @@ class WorkersAutoConfigurationTest {
                 mock(RSocketRequester.class),
                 Flux.just(
                     WorkerFrame.register(
-                        SECRET, new WorkerRegistration("w1", Set.of("default"), Set.of("T"), 2)))))
+                        SECRET, new WorkerRegistration("w1", Set.of(POOL), Set.of("T"), 2)))))
         .assertNext(frame -> assertThat(frame.type()).isEqualTo(WorkerFrame.Type.ACK))
         .verifyComplete();
   }
