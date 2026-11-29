@@ -24,6 +24,7 @@ import { nodeExample } from '../lib/nodeExample';
 import { getPluginUsage } from '../api/plugins';
 import { PluginCanvasPreview } from './PluginCanvasPreview';
 import { Tip } from '@/components/ui/tooltip';
+import { errorDetail, isNotFound } from '@/lib/apiClient';
 
 const CATEGORIES: { key: PluginCategory; label: string }[] = [
   { key: 'TRIGGER', label: 'Triggers' },
@@ -42,7 +43,7 @@ const defaultText = (value: unknown) =>
       : String(value);
 
 function PluginDetail({ type }: { type: string }) {
-  const { data: plugin, isPending, error } = usePlugin(type);
+  const { data: plugin, isPending, error, refetch } = usePlugin(type);
   const [chosen, setChosen] = useState<Tab | null>(null);
   const { status: copied, copy } = useCopyCommand();
   const usage = useQuery({
@@ -51,7 +52,19 @@ function PluginDetail({ type }: { type: string }) {
   });
   if (isPending) return <StateMessage tone="loading" title="Loading…" />;
   if (error || !plugin) {
-    return <StateMessage tone="error" title={`Failed to load ${type}.`} />;
+    return (
+      <StateMessage
+        tone="error"
+        title={
+          isNotFound(error)
+            ? `There is no plugin ${type}`
+            : `Failed to load ${type}.`
+        }
+        onRetry={() => void refetch()}
+      >
+        {errorDetail(error)}
+      </StateMessage>
+    );
   }
 
   const ports =
@@ -216,8 +229,11 @@ function PluginDetail({ type }: { type: string }) {
             <StateMessage
               tone="error"
               title="Failed to load where it is used."
+              onRetry={() => void usage.refetch()}
               compact
-            />
+            >
+              {errorDetail(usage.error)}
+            </StateMessage>
           ) : usage.isPending ? (
             <StateMessage tone="loading" title="Loading…" compact />
           ) : usage.data.length === 0 ? (
@@ -250,7 +266,12 @@ function PluginDetail({ type }: { type: string }) {
 }
 
 export function PluginsPage() {
-  const { data: plugins = [], isPending, error } = usePlugins();
+  const {
+    data: plugins = [],
+    isPending,
+    error,
+    refetch: refetchPlugins,
+  } = usePlugins();
   const [params, setParams] = useSearchParams();
   const [filter, setFilter] = useState('');
 
@@ -263,7 +284,13 @@ export function PluginsPage() {
   if (error) {
     return (
       <div className="px-4 py-6 sm:px-6">
-        <StateMessage tone="error" title="Failed to load plugins." />
+        <StateMessage
+          tone="error"
+          title="Failed to load plugins."
+          onRetry={() => void refetchPlugins()}
+        >
+          {errorDetail(error)}
+        </StateMessage>
       </div>
     );
   }

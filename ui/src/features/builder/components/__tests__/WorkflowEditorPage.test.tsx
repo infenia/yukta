@@ -70,6 +70,7 @@ const session = (): SessionDraft => ({
 });
 
 let sessionFails = false;
+let failStatus = 500;
 let validation: ValidationResult = {
   valid: true,
   message: null,
@@ -82,7 +83,7 @@ const saved: SessionDraft[] = [];
 const server = setupServer(
   http.get('/api/sessions/:sid/config', () =>
     sessionFails
-      ? HttpResponse.json({ message: 'x' }, { status: 500 })
+      ? HttpResponse.json({ message: 'x' }, { status: failStatus })
       : ok(session())
   ),
   http.get('/api/plugins', () =>
@@ -120,6 +121,7 @@ afterEach(() => {
   sessionStorage.clear();
   server.resetHandlers();
   sessionFails = false;
+  failStatus = 500;
   validateFails = false;
   saveFails = false;
   validation = {
@@ -238,11 +240,24 @@ describe('WorkflowEditorPage', () => {
     );
   });
 
-  it('reports a session that cannot be loaded', async () => {
+  it('reports a session that cannot be loaded, and loads it on Retry', async () => {
     sessionFails = true;
     renderEditor();
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'Failed to load session'
+    );
+
+    sessionFails = false;
+    await userEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    expect(await screen.findByLabelText('Description')).toBeInTheDocument();
+  });
+
+  it('says when the session does not exist', async () => {
+    sessionFails = true;
+    failStatus = 404;
+    renderEditor();
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'There is no such session'
     );
   });
 

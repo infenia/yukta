@@ -917,6 +917,35 @@ describe('WorkflowDetailsPage', () => {
     expect(screen.getByTestId('streaming-pill')).toBeInTheDocument();
   });
 
+  it('shows why when the runs cannot be read though the graph can', async () => {
+    server.use(
+      http.get(
+        '/api/sessions/:sessionId/workflows/:workflowId/executions',
+        () =>
+          HttpResponse.json({ message: 'runs store offline' }, { status: 500 })
+      )
+    );
+    renderPage();
+
+    expect(
+      await screen.findByText('Failed to load workflow')
+    ).toBeInTheDocument();
+    expect(screen.getByText('runs store offline')).toBeInTheDocument();
+  });
+
+  it('says when the workflow does not exist', async () => {
+    server.use(
+      http.get('/api/sessions/:sessionId/workflows/:workflowId/graph', () =>
+        HttpResponse.json({ message: 'Workflow not found' }, { status: 404 })
+      )
+    );
+    renderPage();
+
+    expect(
+      await screen.findByText(/^There is no workflow .* in this session$/)
+    ).toBeInTheDocument();
+  });
+
   it('shows the error state when the graph fails to load', async () => {
     server.use(
       http.get('/api/sessions/:sessionId/workflows/:workflowId/graph', () =>
@@ -931,6 +960,11 @@ describe('WorkflowDetailsPage', () => {
     );
     renderPage();
 
+    expect(
+      await screen.findByText('Failed to load workflow')
+    ).toBeInTheDocument();
+    // Retry asks again (the server still fails here, so the message stays)
+    await userEvent.click(screen.getByRole('button', { name: 'Retry' }));
     expect(
       await screen.findByText('Failed to load workflow')
     ).toBeInTheDocument();

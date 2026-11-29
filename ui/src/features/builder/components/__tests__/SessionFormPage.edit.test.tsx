@@ -30,6 +30,7 @@ const stored = (): SessionDraft => ({
 
 let current: SessionDraft = stored();
 let loadFails = false;
+let failStatus = 500;
 const posted: SessionDraft[] = [];
 
 const ok = (data: unknown) =>
@@ -62,7 +63,7 @@ const server = setupServer(
   ),
   http.get('/api/sessions/:sid/config', () =>
     loadFails
-      ? HttpResponse.json({ message: 'x' }, { status: 500 })
+      ? HttpResponse.json({ message: 'x' }, { status: failStatus })
       : ok(current)
   ),
   http.post('/api/sessions', async ({ request }) => {
@@ -76,6 +77,7 @@ afterEach(() => {
   server.resetHandlers();
   current = stored();
   loadFails = false;
+  failStatus = 500;
   posted.length = 0;
   window.history.pushState({}, '', '/');
 });
@@ -194,11 +196,24 @@ describe('SessionFormPage in edit mode', () => {
     expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled();
   });
 
-  it('reports a session that cannot be loaded', async () => {
+  it('reports a session that cannot be loaded, and loads it on Retry', async () => {
     loadFails = true;
     renderEdit();
     expect(
       await screen.findByText('Failed to load the session')
+    ).toBeInTheDocument();
+
+    loadFails = false;
+    await userEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    expect(await screen.findByLabelText('Name')).toBeInTheDocument();
+  });
+
+  it('says when the session to edit does not exist', async () => {
+    loadFails = true;
+    failStatus = 404;
+    renderEdit();
+    expect(
+      await screen.findByText('There is no such session')
     ).toBeInTheDocument();
   });
 

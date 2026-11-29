@@ -34,6 +34,7 @@ import {
   copyTone,
   useCopyCommand,
 } from '@/features/workflow/hooks/useCopyCommand';
+import { errorDetail, isNotFound } from '@/lib/apiClient';
 
 /** Asks for the new workflow's ID, then opens the editor on it. */
 function NewWorkflowDialog({
@@ -150,11 +151,13 @@ export function SessionDetailsPage() {
     data: session,
     isLoading: sessionLoading,
     error: sessionError,
+    refetch: refetchSession,
   } = useSessionDetails(sessionId || '');
   const {
     data: workflows = [],
     isLoading: workflowsLoading,
     error: workflowsError,
+    refetch: refetchWorkflows,
   } = useSessionWorkflows(sessionId || '');
   const [workflowFilter, setWorkflowFilter] = useState('');
   const [creating, setCreating] = useState(false);
@@ -174,7 +177,20 @@ export function SessionDetailsPage() {
   if (sessionError || workflowsError) {
     return (
       <div className="px-4 py-6 sm:px-6">
-        <StateMessage tone="error" title="Failed to load session details" />
+        <StateMessage
+          tone="error"
+          title={
+            isNotFound(sessionError)
+              ? `There is no session ${sessionId}`
+              : 'Failed to load session details'
+          }
+          onRetry={() => {
+            void refetchSession();
+            void refetchWorkflows();
+          }}
+        >
+          {errorDetail(sessionError ?? workflowsError)}
+        </StateMessage>
       </div>
     );
   }

@@ -6,6 +6,7 @@ import { flushSync } from 'react-dom';
 import { Outlet, useLocation } from 'react-router';
 import AppHeader, { MobileNav, Sidebar } from '@/components/layout/AppHeader';
 import { CommandPalette } from '@/components/layout/CommandPalette';
+import { ConnectionBanner } from '@/components/layout/ConnectionBanner';
 import ApiKeyPrompt from '@/components/common/ApiKeyPrompt';
 import AppFooter from '@/components/layout/AppFooter';
 import { loadMe } from '@/features/auth/me';
@@ -56,6 +57,7 @@ export default function App() {
           ref={mainRef}
           className="mt-header relative isolate flex w-full flex-1 flex-col"
         >
+          <ConnectionBanner />
           <Outlet />
         </main>
         {showFooter && <AppFooter />}

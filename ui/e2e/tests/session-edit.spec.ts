@@ -73,6 +73,6 @@ test.describe('Edit session', () => {
 
     await new SessionDetailPage(page).gotoEdit('gone');
 
-    await expect(page.getByText('Failed to load the session')).toBeVisible();
+    await expect(page.getByText('There is no such session')).toBeVisible();
   });
 });
