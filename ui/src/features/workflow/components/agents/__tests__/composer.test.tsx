@@ -10,7 +10,12 @@ import { renderWithProviders } from '@/test/utils/testUtils';
 import { ApiError } from '@/lib/apiClient';
 import { createConversation } from '@/test/factories/conversationFactory';
 import { isForbidden, steerErrorMessage } from '../../../lib/steerErrors';
-import { resizeTerminal, sendTerminalInput } from '../../../api/conversations';
+import {
+  endConversation,
+  interruptConversation,
+  resizeTerminal,
+  sendTerminalInput,
+} from '../../../api/conversations';
 import { AgentComposer } from '../AgentComposer';
 import { OpenRequest } from '../OpenRequest';
 import { AgentList } from '../AgentList';
@@ -209,6 +214,17 @@ describe('terminal calls', () => {
     expect(posts).toEqual([
       { url: 'c1/input', body: { data: 'bHMN' } },
       { url: 'c1/resize', body: { cols: 100, rows: 30 } },
+    ]);
+  });
+
+  // held back for a future release (no caller yet), kept working until the feature returns
+  it('interrupt with no body and end with an empty one', async () => {
+    await interruptConversation('c1');
+    await endConversation('c1');
+
+    expect(posts).toEqual([
+      { url: 'c1/interrupt', body: null },
+      { url: 'c1/end', body: {} },
     ]);
   });
 });
