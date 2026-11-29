@@ -36,3 +36,12 @@ export const useControlEvents = () => useContext(ControlEventsContext);
 export function useFallbackPoll(): number | false {
   return useControlEvents().connected ? false : FALLBACK_POLL_MS;
 }
+
+/**
+ * Polling for a live panel whose data the event stream refreshes (the `['control', 'scheduler']`
+ * keys): `ms` only while the stream is down, so the panel stays current either way.
+ */
+export function useLivePoll(ms: number, live: boolean): number | false {
+  const { connected } = useControlEvents();
+  return live && !connected ? ms : false;
+}
