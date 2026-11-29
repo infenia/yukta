@@ -24,6 +24,13 @@ import { ControlEventsContext, FLUSH_MS } from './ControlEventsContext';
 /** Past events asked for at a time. */
 const HISTORY_PAGE = 200;
 
+// slots are taken and freed as runs start and end; limits change by a control command
+const STATUS_KEYS = [['inputs'], ['runs'], ['control', 'scheduler']];
+const OUTCOME_KEYS = [
+  ['control', 'audit'],
+  ['control', 'supervisors'],
+];
+
 /**
  * One connection to the global event stream for the Control page. Events are collected and added
  * to the list a few times a second (so 50 events/s do not mean 50 renders/s); a ControlOutcome
@@ -34,6 +41,8 @@ const HISTORY_PAGE = 200;
 export function ControlEventsProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
   const pending = useRef<Entry[]>([]);
+  /** Query keys to refetch at the next flush. */
+  const stale = useRef(new Set<string[]>());
   const seq = useRef(0);
   const [state, setState] = useState<{ events: Entry[]; dropped: number }>({
     events: [],
@@ -81,36 +90,42 @@ export function ControlEventsProvider({ children }: { children: ReactNode }) {
     };
   }, [loadOlder]);
 
-  const onEvent = useCallback(
-    (event: ActivityEvent) => {
-      pending.current.push({ ...event, seq: seq.current++ });
-      if (
-        event.type === 'ControlOutcome' ||
-        event.type === 'WorkflowStatusChanged'
-      ) {
-        void queryClient.invalidateQueries({ queryKey: ['inputs'] });
-        void queryClient.invalidateQueries({ queryKey: ['runs'] });
-        // slots are taken and freed as runs start and end; limits change by a control command
-        void queryClient.invalidateQueries({
-          queryKey: ['control', 'scheduler'],
-        });
-      }
-      if (event.type === 'ControlOutcome') {
-        void queryClient.invalidateQueries({ queryKey: ['control', 'audit'] });
-        void queryClient.invalidateQueries({
-          queryKey: ['control', 'supervisors'],
-        });
-      }
-    },
-    [queryClient]
-  );
+  const onEvent = useCallback((event: ActivityEvent) => {
+    pending.current.push({ ...event, seq: seq.current++ });
+    // Refetched once per flush, not per event: a busy server sends dozens a second
+    if (
+      event.type === 'ControlOutcome' ||
+      event.type === 'WorkflowStatusChanged'
+    ) {
+      STATUS_KEYS.forEach((key) => stale.current.add(key));
+    }
+    if (event.type === 'ControlOutcome') {
+      OUTCOME_KEYS.forEach((key) => stale.current.add(key));
+    }
+  }, []);
   const { status } = useEventSourceJson<ActivityEvent>(
     '/api/events/stream',
     onEvent
   );
 
+  // Panels stop polling while the stream is up, and a reconnect does not replay the gap: catch up
+  const wasOpen = useRef(false);
+  useEffect(() => {
+    if (status !== 'open') return;
+    if (wasOpen.current) {
+      [...STATUS_KEYS, ...OUTCOME_KEYS].forEach((key) =>
+        stale.current.add(key)
+      );
+    }
+    wasOpen.current = true;
+  }, [status]);
+
   useEffect(() => {
     const timer = setInterval(() => {
+      for (const key of stale.current) {
+        void queryClient.invalidateQueries({ queryKey: key });
+      }
+      stale.current.clear();
       if (pending.current.length === 0) return;
       const added = pending.current;
       pending.current = [];
@@ -123,7 +138,7 @@ export function ControlEventsProvider({ children }: { children: ReactNode }) {
       });
     }, FLUSH_MS);
     return () => clearInterval(timer);
-  }, []);
+  }, [queryClient]);
 
   const value = useMemo(
     () => ({

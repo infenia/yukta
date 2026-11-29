@@ -15,6 +15,7 @@ import { inScope } from './scopes';
 import { MetricDrawer, type DrillSpec } from './MetricDrawer';
 import { useNow } from './useNow';
 import { getOpenInputs } from '@/features/workflow/api/inputs';
+import { useLivePoll } from '../context/ControlEventsContext';
 import { getLimits, limitText } from '../api/scheduler';
 import {
   failedHours,
@@ -77,7 +78,7 @@ export function CommandStrip({ scope, live }: { scope: Scope; live: boolean }) {
   const limits = useQuery({
     queryKey: ['control', 'scheduler', 'limits'],
     queryFn: getLimits,
-    refetchInterval: live ? 5000 : false,
+    refetchInterval: useLivePoll(5000, live),
   }).data;
   const { text: waitingText, samples: waitingSamples } = useWaitingText(
     scope,
