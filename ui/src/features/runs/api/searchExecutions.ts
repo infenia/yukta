@@ -38,6 +38,8 @@ export async function searchRunPage(
   filters: RunFilters,
   page: number,
   pageSize: number,
+  /** Aborts the request when the query is dropped (a newer filter, a page left). */
+  signal?: AbortSignal,
   now = Date.now()
 ): Promise<RunPage> {
   const params = new URLSearchParams({
@@ -55,7 +57,8 @@ export async function searchRunPage(
     if (value) params.set(key, value);
   }
   const { data, total } = await fetchApiPage<RunHit[]>(
-    `/api/executions?${params}`
+    `/api/executions?${params}`,
+    { signal }
   );
   return { runs: data, total: total ?? data.length };
 }
@@ -64,7 +67,8 @@ export async function searchRunPage(
 export async function searchExecutions(
   filters: RunFilters,
   limit: number,
+  signal?: AbortSignal,
   now = Date.now()
 ): Promise<RunHit[]> {
-  return (await searchRunPage(filters, 0, limit, now)).runs;
+  return (await searchRunPage(filters, 0, limit, signal, now)).runs;
 }

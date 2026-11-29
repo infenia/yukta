@@ -563,6 +563,8 @@ describe('RunsPage', () => {
     await waitFor(() => expect(requests.at(-1)?.get('offset')).toBe('50'));
     expect(await screen.findByText(/51–60 of 60 runs/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Next' })).toBeDisabled();
+    await user.click(screen.getByRole('button', { name: 'Previous' }));
+    await waitFor(() => expect(requests.at(-1)?.get('offset')).toBe('25'));
 
     await choose(user, screen.getByLabelText('Status'), 'ERROR');
     await waitFor(() => expect(requests.at(-1)?.get('offset')).toBe('0'));

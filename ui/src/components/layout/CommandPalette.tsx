@@ -87,10 +87,11 @@ function PaletteDialog({ onClose }: { onClose: () => void }) {
   });
   const runs = useQuery({
     queryKey: ['runs', 'palette', deferred],
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       searchExecutions(
         parseFilters(new URLSearchParams({ text: deferred })),
-        PER_GROUP
+        PER_GROUP,
+        signal
       ),
     enabled: deferred.length >= MIN_RUN_QUERY,
   });
