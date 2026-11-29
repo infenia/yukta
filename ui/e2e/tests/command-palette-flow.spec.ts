@@ -224,15 +224,15 @@ test.describe('Command palette - what it lists', () => {
     page,
   }) => {
     const options = palette(page).getByRole('option');
-    await expect(options.first()).toHaveAttribute('aria-selected', 'true');
+    await expect(options.first()).toHaveAttribute('data-highlighted');
 
     await page.keyboard.press('ArrowDown');
-    await expect(options.nth(1)).toHaveAttribute('aria-selected', 'true');
-    await expect(options.first()).toHaveAttribute('aria-selected', 'false');
+    await expect(options.nth(1)).toHaveAttribute('data-highlighted');
+    await expect(options.first()).not.toHaveAttribute('data-highlighted');
 
     await page.keyboard.press('ArrowUp');
     await page.keyboard.press('ArrowUp');
-    await expect(options.last()).toHaveAttribute('aria-selected', 'true');
+    await expect(options.last()).toHaveAttribute('data-highlighted');
     await expect(search(page)).toHaveAttribute('aria-activedescendant', /.+/);
   });
 
@@ -260,8 +260,7 @@ test.describe('Command palette - doing things', () => {
     await open(page);
     await search(page).fill('runs');
     await expect(option(page, 'Runs').first()).toHaveAttribute(
-      'aria-selected',
-      'true'
+      'data-highlighted'
     );
 
     await page.keyboard.press('Enter');

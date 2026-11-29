@@ -179,7 +179,7 @@ describe('CommandPalette', () => {
     const selected = () =>
       screen
         .getAllByRole('option')
-        .findIndex((o) => o.getAttribute('aria-selected') === 'true');
+        .findIndex((o) => o.hasAttribute('data-highlighted'));
     expect(selected()).toBe(0);
     await user.keyboard('{ArrowDown}');
     expect(selected()).toBe(1);
