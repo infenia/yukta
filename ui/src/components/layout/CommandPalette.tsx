@@ -309,7 +309,6 @@ function PaletteDialog({ onClose }: { onClose: () => void }) {
               items={shown}
               value={query}
               onValueChange={setQuery}
-              itemToStringValue={(item: PaletteItem) => item.label}
             >
               <div className="border-border flex h-13 items-center gap-2.5 border-b px-4">
                 <span
