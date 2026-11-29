@@ -58,7 +58,11 @@ describe('Modal', () => {
       </Modal>
     );
     const backdrop = screen.getByRole('dialog').parentElement as HTMLElement;
-    fireEvent.mouseDown(screen.getByLabelText('field'));
+    const field = screen.getByLabelText('field');
+    fireEvent.pointerDown(field);
+    fireEvent.mouseDown(field);
+    fireEvent.pointerUp(backdrop);
+    fireEvent.mouseUp(backdrop);
     fireEvent.click(backdrop);
     expect(onClose).not.toHaveBeenCalled();
   });
