@@ -17,6 +17,7 @@ import { formatDuration } from '../lib/timeFormat';
 import { DateTimeStamp, Stamp } from './DateTimeStamp';
 import type { TaskProgress, WorkflowGraphNode } from '../types/workflow';
 import { Button } from '@/components/ui/button';
+import { Tabs, type TabItem } from '@/components/ui/tabs';
 import { Tip } from '@/components/ui/tooltip';
 import { ICON_TONE } from '@/components/ui/iconTone';
 import { nodeActionSlots, type NodeCommand } from './NodeControlsMenu';
@@ -207,9 +208,9 @@ const NODE_CAPABILITY: Record<string, string> = {
 
 export type SheetTab = 'node' | 'supervisor';
 
-const TABS: [SheetTab, string][] = [
-  ['node', 'Overview'],
-  ['supervisor', 'Supervisor'],
+const TABS: readonly TabItem<SheetTab>[] = [
+  { id: 'node', label: 'Overview' },
+  { id: 'supervisor', label: 'Supervisor' },
 ];
 
 export function NodeSheet({
@@ -322,29 +323,14 @@ export function NodeSheet({
           </div>
         </div>
 
-        <div
-          role="tablist"
-          aria-label="Node details"
-          className="border-border flex gap-x-4 border-b"
-        >
-          {TABS.map(([id, label]) => (
-            <button
-              key={id}
-              type="button"
-              role="tab"
-              aria-selected={tab === id}
-              onClick={() => onTab(id)}
-              className={cn(
-                'text-label-md -mb-px h-9 shrink-0 border-b-2 px-0.5',
-                tab === id
-                  ? 'border-primary text-on-surface'
-                  : 'text-on-surface-variant hover:text-on-surface border-transparent'
-              )}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
+        <Tabs
+          items={TABS}
+          value={tab}
+          onChange={onTab}
+          ariaLabel="Node details"
+          className="gap-x-4"
+          tabClassName="h-9 shrink-0 px-0.5 py-0"
+        />
 
         {tab === 'supervisor' ? (
           <NodeSupervisorTab

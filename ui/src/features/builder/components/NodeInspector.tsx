@@ -21,6 +21,7 @@ import { textareaFieldClassName } from '@/components/ui/native-select';
 import type { DraftEdge, DraftNode } from '../types';
 import { ConfigForm, JsonField } from './ConfigForm';
 import { StateMessage } from '@/components/common/StateMessage';
+import { Tabs, type TabItem } from '@/components/ui/tabs';
 import { ENGINE_FIELDS } from './NodeInspector.helpers';
 import { TestPanel } from './TestPanel';
 import { payloadPaths, readPin, type StepReference } from '../lib/testPins';
@@ -29,12 +30,12 @@ import type { DraftWorkflow } from '../types';
 type Config = Record<string, unknown>;
 
 type Tab = InspectorTab;
-const TABS: [Tab, string][] = [
-  ['config', 'Config'],
-  ['connections', 'Connections'],
-  ['policy', 'Policy'],
-  ['json', 'JSON'],
-  ['test', 'Test'],
+const TABS: readonly TabItem<Tab>[] = [
+  { id: 'config', label: 'Config' },
+  { id: 'connections', label: 'Connections' },
+  { id: 'policy', label: 'Policy' },
+  { id: 'json', label: 'JSON' },
+  { id: 'test', label: 'Test' },
 ];
 
 /**
@@ -258,30 +259,13 @@ export function NodeInspector({
         )}
       </header>
 
-      <div
-        role="tablist"
-        aria-label="Node"
-        className="border-border flex gap-4 border-b"
-      >
-        {TABS.filter(([key]) => key !== 'test' || testRun).map(
-          ([key, label]) => (
-            <button
-              key={key}
-              type="button"
-              role="tab"
-              aria-selected={tab === key}
-              onClick={() => setTab(key)}
-              className={`text-label-md -mb-px border-b-2 py-2 ${
-                tab === key
-                  ? 'border-primary text-on-surface'
-                  : 'text-on-surface-variant hover:text-on-surface border-transparent'
-              }`}
-            >
-              {label}
-            </button>
-          )
-        )}
-      </div>
+      <Tabs
+        items={TABS.filter(({ id }) => id !== 'test' || testRun)}
+        value={tab}
+        onChange={setTab}
+        ariaLabel="Node"
+        className="gap-4"
+      />
 
       {tab === 'config' && (
         <>

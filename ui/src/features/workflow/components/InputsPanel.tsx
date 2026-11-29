@@ -28,6 +28,7 @@ import {
 } from '../lib/timeFormat';
 import { InputRow } from './InputRow';
 import { Tip } from '@/components/ui/tooltip';
+import { Tabs } from '@/components/ui/tabs';
 
 type Tab = 'open' | 'history';
 
@@ -293,34 +294,26 @@ export function InputsPanel({
           : ''}
       </p>
       <div className="flex items-center gap-3">
-        <div
-          role="tablist"
-          className="bg-muted flex gap-0.5 rounded-full p-0.5"
-        >
-          {(
+        <Tabs
+          items={(
             [
               ['open', 'Waiting', waiting],
               ['history', 'History', done],
             ] as const
-          ).map(([name, label, count]) => (
-            <button
-              key={name}
-              type="button"
-              role="tab"
-              aria-selected={tab === name}
-              onClick={() => show(name)}
-              className={cn(
-                'text-label-md transition-standard flex h-7 items-center gap-1.5 rounded-full px-3',
-                tab === name
-                  ? 'bg-card text-on-surface shadow-card'
-                  : 'text-on-surface-variant'
-              )}
-            >
-              {label}
-              <Count n={count} hot={name === 'open' && count > 0} />
-            </button>
-          ))}
-        </div>
+          ).map(([id, label, count]) => ({
+            id,
+            label: (
+              <>
+                {label}
+                <Count n={count} hot={id === 'open' && count > 0} />
+              </>
+            ),
+          }))}
+          value={tab}
+          onChange={show}
+          ariaLabel="Input requests"
+          variant="segmented"
+        />
         {newArrived && (
           <button
             type="button"
