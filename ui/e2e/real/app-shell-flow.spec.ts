@@ -16,7 +16,9 @@ test('the real server serves the single page app on a deep link and on an unknow
   );
 
   await page.goto('/no/such/page');
-  await expect(page.getByText('Not Found').first()).toBeVisible();
+  await expect(
+    page.getByText('There is no page at this address')
+  ).toBeVisible();
 });
 
 test('old addresses redirect and the breadcrumb of a real workflow leads back', async ({

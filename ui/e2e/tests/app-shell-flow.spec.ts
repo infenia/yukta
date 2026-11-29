@@ -36,13 +36,20 @@ test.describe('App shell - routes and redirects', () => {
     ).toBeVisible();
   });
 
-  test('an address that matches no page shows the router 404 page', async ({
+  test('an address that matches no page says so inside the app, with the way back', async ({
     page,
   }) => {
     await page.goto('/no/such/page');
 
     await expect(page).toHaveURL(/\/no\/such\/page$/);
-    await expect(page.getByText(/404|Not Found/i).first()).toBeVisible();
+    await expect(
+      page.getByText('There is no page at this address')
+    ).toBeVisible();
+    await expect(
+      page.getByRole('link', { name: 'Sessions' }).first()
+    ).toBeVisible();
+    await page.getByRole('link', { name: 'Go to sessions' }).click();
+    await expect(page).toHaveURL(/\/sessions$/);
   });
 
   test('the dashboard showcase renders its sample panels', async ({ page }) => {

@@ -9,7 +9,23 @@ vi.mock('@/features/sessions/components/SessionListPage', () => ({
 
 import router, { AppRouter } from '../router';
 
+/** The pages sit under a pathless route that shows a page's error inside the shell. */
+const pages = router.routes[0].children?.[0].children;
+
 describe('router', () => {
+  it('shows an error inside the shell for a page, and in place of the shell for the shell', () => {
+    expect(router.routes[0].errorElement).toBeDefined();
+    expect(router.routes[0].children?.[0].errorElement).toBeDefined();
+    expect(router.routes[0].children?.[0].path).toBeUndefined();
+  });
+
+  it('answers an unknown address with a 404 inside the shell', () => {
+    const unknown = pages?.find((r) => r.path === '*');
+    expect(() => (unknown?.loader as () => never)()).toThrow(
+      expect.objectContaining({ status: 404 })
+    );
+  });
+
   it('should be a valid router instance', () => {
     expect(router).toBeDefined();
   });
@@ -27,32 +43,26 @@ describe('router', () => {
   });
 
   it('should have child routes under root', () => {
-    const rootRoute = router.routes[0];
-    expect(rootRoute.children).toBeDefined();
-    expect(Array.isArray(rootRoute.children)).toBe(true);
-    expect(rootRoute.children?.length).toBeGreaterThan(0);
+    expect(pages).toBeDefined();
+    expect(Array.isArray(pages)).toBe(true);
+    expect(pages?.length).toBeGreaterThan(0);
   });
 
   describe('route configuration', () => {
     it('should have index route for home', () => {
-      const rootRoute = router.routes[0];
-      const indexRoute = rootRoute.children?.find((r) => r.index === true);
+      const indexRoute = pages?.find((r) => r.index === true);
       expect(indexRoute).toBeDefined();
       expect(indexRoute?.element).toBeDefined();
     });
 
     it('should have session detail route', () => {
-      const rootRoute = router.routes[0];
-      const sessionRoute = rootRoute.children?.find(
-        (r) => r.path === 'sessions/:sessionId'
-      );
+      const sessionRoute = pages?.find((r) => r.path === 'sessions/:sessionId');
       expect(sessionRoute).toBeDefined();
       expect(sessionRoute?.lazy).toBeDefined();
     });
 
     it('should have workflow route', () => {
-      const rootRoute = router.routes[0];
-      const workflowRoute = rootRoute.children?.find(
+      const workflowRoute = pages?.find(
         (r) => r.path === 'sessions/:sessionId/workflow/:workflowId'
       );
       expect(workflowRoute).toBeDefined();
@@ -60,50 +70,36 @@ describe('router', () => {
     });
 
     it('should have control bus route', () => {
-      const rootRoute = router.routes[0];
-      const controlRoute = rootRoute.children?.find(
-        (r) => r.path === 'control'
-      );
+      const controlRoute = pages?.find((r) => r.path === 'control');
       expect(controlRoute).toBeDefined();
       expect(controlRoute?.lazy).toBeDefined();
     });
 
     it('should have runs route, and history redirects to it', () => {
-      const rootRoute = router.routes[0];
-      const runsRoute = rootRoute.children?.find((r) => r.path === 'runs');
+      const runsRoute = pages?.find((r) => r.path === 'runs');
       expect(runsRoute?.lazy).toBeDefined();
-      const historyRoute = rootRoute.children?.find(
-        (r) => r.path === 'history'
-      );
+      const historyRoute = pages?.find((r) => r.path === 'history');
       expect(historyRoute?.element).toBeDefined();
     });
   });
 
   describe('route paths', () => {
-    it('should have 19 child routes', () => {
-      const rootRoute = router.routes[0];
-      expect(rootRoute.children?.length).toBe(19);
+    it('should have 20 child routes', () => {
+      expect(pages?.length).toBe(20);
     });
 
     it('should have correct number of parameterized routes', () => {
-      const rootRoute = router.routes[0];
-      const parameterizedRoutes = rootRoute.children?.filter((r) =>
-        r.path?.includes(':')
-      );
+      const parameterizedRoutes = pages?.filter((r) => r.path?.includes(':'));
       expect(parameterizedRoutes?.length).toBe(6);
     });
 
     it('should have correct session ID parameter', () => {
-      const rootRoute = router.routes[0];
-      const sessionRoute = rootRoute.children?.find(
-        (r) => r.path === 'sessions/:sessionId'
-      );
+      const sessionRoute = pages?.find((r) => r.path === 'sessions/:sessionId');
       expect(sessionRoute?.path).toContain(':sessionId');
     });
 
     it('should have correct workflow ID parameter', () => {
-      const rootRoute = router.routes[0];
-      const workflowRoute = rootRoute.children?.find(
+      const workflowRoute = pages?.find(
         (r) => r.path === 'sessions/:sessionId/workflow/:workflowId'
       );
       expect(workflowRoute?.path).toContain(':sessionId');
@@ -113,21 +109,18 @@ describe('router', () => {
 
   describe('route elements', () => {
     it('should have JSX element for index route', () => {
-      const rootRoute = router.routes[0];
-      const indexRoute = rootRoute.children?.find((r) => r.index === true);
+      const indexRoute = pages?.find((r) => r.index === true);
       expect(indexRoute?.element).not.toBeNull();
     });
 
     it('should redirect /sessions to the list at the root', () => {
-      const rootRoute = router.routes[0];
-      const route = rootRoute.children?.find((r) => r.path === 'sessions');
+      const route = pages?.find((r) => r.path === 'sessions');
       expect(route?.element).toBeDefined();
     });
 
     it('should lazy-load the detail pages', async () => {
-      const rootRoute = router.routes[0];
       const load = async (path: string) => {
-        const route = rootRoute.children?.find((r) => r.path === path);
+        const route = pages?.find((r) => r.path === path);
         const lazyRoute = await (
           route?.lazy as () => Promise<{ Component: { name: string } }>
         )();
@@ -171,8 +164,7 @@ describe('router', () => {
     });
 
     it('should have all child routes under root', () => {
-      const rootRoute = router.routes[0];
-      const childPaths = rootRoute.children?.map((r) => r.path || 'index');
+      const childPaths = pages?.map((r) => r.path || 'index');
       expect(childPaths).toContain('sessions/:sessionId');
       expect(childPaths).toContain('control');
       expect(childPaths).toContain('history');

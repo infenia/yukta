@@ -9,6 +9,7 @@ import { CommandPalette } from '@/components/layout/CommandPalette';
 import ApiKeyPrompt from '@/components/common/ApiKeyPrompt';
 import AppFooter from '@/components/layout/AppFooter';
 import { loadMe } from '@/features/auth/me';
+import { onPreloadError } from '@/lib/chunkReload';
 import { useApiKeyRequired } from '@/lib/apiKey';
 import { usePageTransition } from '@/lib/usePageTransition';
 import { NotificationsProvider } from '@/features/inbox/NotificationsProvider';
@@ -27,6 +28,12 @@ export default function App() {
     // flushSync: the shell's effects (Ctrl+K, Ctrl+J listeners) run in the same commit, so a
     // shortcut works as soon as the shell shows
     void loadMe().finally(() => flushSync(() => setChecked(true)));
+  }, []);
+  // a preloaded module or stylesheet of an older build is gone (the server was upgraded)
+  useEffect(() => {
+    window.addEventListener('vite:preloadError', onPreloadError);
+    return () =>
+      window.removeEventListener('vite:preloadError', onPreloadError);
   }, []);
 
   // The run page fills the screen with the logs terminal docked at its bottom; a footer below
