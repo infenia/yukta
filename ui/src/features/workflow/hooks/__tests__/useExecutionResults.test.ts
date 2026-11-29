@@ -125,4 +125,35 @@ describe('useExecutionResults', () => {
     expect(result.current.results).toHaveLength(MAX_RESULT_EVENTS);
     expect(result.current.results[0].payload).toBe(20);
   });
+
+  it('shares one stream between the components that show the same results', () => {
+    const results = () =>
+      MockEventSource.instances.filter(
+        (s) => s.url.endsWith('/e7/results') && s.readyState !== 2
+      );
+    const tab = renderHook(() => useExecutionResults('s1', 'e7'));
+    const sheet = renderHook(() => useExecutionResults('s1', 'e7'));
+    expect(results()).toHaveLength(1);
+
+    act(() => {
+      results()[0].open();
+      results()[0].emit(event({ kind: 'RESULT', sequence: 1, payload: 'a' }));
+    });
+    expect(tab.result.current.results).toHaveLength(1);
+    expect(sheet.result.current.results).toHaveLength(1);
+    expect(sheet.result.current.isStreaming).toBe(true);
+
+    // the holder goes: the other opens the stream again and keeps what it had
+    tab.unmount();
+    expect(results()).toHaveLength(1);
+    act(() => {
+      results()[0].open();
+      results()[0].emit(event({ kind: 'RESULT', sequence: 1, payload: 'a' }));
+      results()[0].emit(event({ kind: 'RESULT', sequence: 2, payload: 'b' }));
+    });
+    expect(sheet.result.current.results.map((r) => r.payload)).toEqual([
+      'a',
+      'b',
+    ]);
+  });
 });
