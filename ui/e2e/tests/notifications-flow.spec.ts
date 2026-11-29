@@ -436,3 +436,51 @@ test.describe('Notifications - the preferences', () => {
     });
   });
 });
+
+test.describe('Notifications - several tabs', () => {
+  const created = `data: ${JSON.stringify({
+    type: 'created',
+    notification: FAILED,
+    notificationId: FAILED['id'],
+    readAt: null,
+    dismissedAt: null,
+  })}\n\n`;
+
+  test('share one stream: the first tab holds it, the others get its events, and one takes over when it closes', async ({
+    page,
+    context,
+    mockSessionsApi,
+  }) => {
+    const second = await context.newPage();
+    // the fixture mocks only `page`: give the second tab the same quiet answers (later routes win)
+    await second.route(
+      (url) => url.pathname.startsWith('/api/'),
+      (r) =>
+        /\/api\/(edition|me)$/.test(r.request().url())
+          ? r.fulfill({ status: 404, body: '{}' })
+          : r.fulfill(envelope('/', []))
+    );
+    const asked = new Map<Page, number>();
+    for (const tab of [page, second]) {
+      await mockSessionsApi(tab, {});
+      await mockNotifications(tab, [], { stream: created });
+      tab.on('request', (r) => {
+        if (r.url().endsWith('/api/notifications/stream')) {
+          asked.set(tab, (asked.get(tab) ?? 0) + 1);
+        }
+      });
+    }
+    await page.goto('/sessions');
+    await expect(bell(page)).toHaveAccessibleName('Notifications, 1 unread');
+
+    await second.goto('/sessions');
+    // its own list is empty: the alert can only come from the first tab's stream
+    await expect(bell(second)).toHaveAccessibleName('Notifications, 1 unread', {
+      timeout: 15_000,
+    });
+    expect(asked.get(second) ?? 0).toBe(0);
+
+    await page.close();
+    await expect.poll(() => asked.get(second) ?? 0).toBeGreaterThan(0);
+  });
+});
