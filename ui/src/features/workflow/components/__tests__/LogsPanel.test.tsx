@@ -102,15 +102,18 @@ describe('LogsPanel', () => {
     expect(screen.getByRole('heading', { name: 'Execution logs' })).toHaveClass(
       'sr-only'
     );
-    expect(screen.getByRole('tab', { name: 'Logs' })).toHaveClass(
-      'border-primary'
+    expect(screen.getByRole('tab', { name: 'Logs' })).toHaveAttribute(
+      'aria-selected',
+      'true'
     );
-    expect(screen.getByRole('tab', { name: 'Events' })).toHaveClass(
-      'border-transparent'
+    expect(screen.getByRole('tab', { name: 'Events' })).toHaveAttribute(
+      'aria-selected',
+      'false'
     );
     await user.click(screen.getByRole('tab', { name: 'Events' }));
-    expect(screen.getByRole('tab', { name: 'Events' })).toHaveClass(
-      'border-primary'
+    expect(screen.getByRole('tab', { name: 'Events' })).toHaveAttribute(
+      'aria-selected',
+      'true'
     );
     await user.click(screen.getByRole('tab', { name: 'Logs' }));
 

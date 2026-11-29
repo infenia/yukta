@@ -8,6 +8,7 @@ import { StateMessage } from '@/components/common/StateMessage';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { usePlugins } from '@/features/plugins/hooks/usePlugins';
+import { Tabs } from '@/components/ui/tabs';
 import { getTemplate, listTemplates } from '../api';
 import { flowLayout } from '../lib/flowLayout';
 import { TemplateFlow } from './TemplateFlow';
@@ -189,24 +190,16 @@ function TemplateCanvas({
   return (
     <div className="mb-4 flex flex-col gap-2">
       {workflows.length > 1 && (
-        <div role="tablist" aria-label="Workflows" className="flex gap-1">
-          {workflows.map((w) => (
-            <button
-              key={w.workflowId}
-              type="button"
-              role="tab"
-              aria-selected={w.workflowId === chosen}
-              onClick={() => setChosen(w.workflowId)}
-              className={`text-label-md rounded-lg px-3 py-1 ${
-                w.workflowId === chosen
-                  ? 'bg-muted text-on-surface'
-                  : 'text-on-surface-variant hover:bg-muted'
-              }`}
-            >
-              {w.workflowId}
-            </button>
-          ))}
-        </div>
+        <Tabs
+          items={workflows.map((w) => ({
+            id: w.workflowId,
+            label: w.workflowId,
+          }))}
+          value={chosen}
+          onChange={setChosen}
+          ariaLabel="Workflows"
+          variant="soft"
+        />
       )}
       <div
         data-testid="template-canvas"

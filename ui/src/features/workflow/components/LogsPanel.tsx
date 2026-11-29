@@ -23,6 +23,7 @@ import { copyIcon, copyTone, useCopyCommand } from '../hooks/useCopyCommand';
 import { runEvents, type RunEvent } from '../lib/runEvents';
 import type { LogEntry, WorkflowProgress } from '../types/workflow';
 import { Tip } from '@/components/ui/tooltip';
+import { Tabs } from '@/components/ui/tabs';
 
 /** Fixed row height (leading-5) so only the visible window of the buffered lines is in the DOM. */
 const ROW_HEIGHT = 20;
@@ -368,42 +369,34 @@ export function LogsPanel({
         {/* The design has no icon or title here; the heading stays for screen readers */}
         <h2 className="sr-only">Execution logs</h2>
         {(progress || agents || inputs) && (
-          <div
-            role="tablist"
-            aria-label="Logs, events or agents"
-            className="border-outline-variant flex gap-4 self-stretch"
-          >
-            {(
+          <Tabs
+            items={(
               [
                 ['logs', 'Logs', 0],
                 ...(progress ? [['events', 'Events', 0]] : []),
                 ...(agents ? [['agents', 'Agents', agents.waiting]] : []),
                 ...(inputs ? [['inputs', 'Inputs', inputs.waiting]] : []),
               ] as [DockTab, string, number][]
-            ).map(([key, label, waiting]) => (
-              <button
-                key={key}
-                type="button"
-                role="tab"
-                aria-selected={view === key}
-                onClick={() => setView(key)}
-                className={cn(
-                  'text-label-md -mb-px border-b-2 px-0.5',
-                  view === key
-                    ? 'border-primary text-on-surface'
-                    : 'text-on-surface-variant hover:text-on-surface border-transparent'
-                )}
-              >
-                {label}
-                {waiting > 0 && (
-                  <span className="bg-warning text-label-sm text-on-primary ml-1.5 rounded-full px-1.5 tabular-nums">
-                    {waiting}
-                    <span className="sr-only"> waiting</span>
-                  </span>
-                )}
-              </button>
-            ))}
-          </div>
+            ).map(([id, label, waiting]) => ({
+              id,
+              label: (
+                <>
+                  {label}
+                  {waiting > 0 && (
+                    <span className="bg-warning text-label-sm text-on-primary ml-1.5 rounded-full px-1.5 tabular-nums">
+                      {waiting}
+                      <span className="sr-only"> waiting</span>
+                    </span>
+                  )}
+                </>
+              ),
+            }))}
+            value={view}
+            onChange={setView}
+            ariaLabel="Logs, events or agents"
+            className="border-outline-variant gap-4 self-stretch border-b-0"
+            tabClassName="px-0.5 py-0"
+          />
         )}
         {isStreaming && (
           <Tip label="Receiving new lines as they are written">

@@ -49,6 +49,7 @@ import {
 } from './WorkflowEditorPage.helpers';
 import { readDraft, writeDraft } from './workflowDraft';
 import { Tip } from '@/components/ui/tooltip';
+import { Tabs } from '@/components/ui/tabs';
 
 const BUTTON = buttonVariants({ variant: 'outline' });
 const NO_TASKS = {};
@@ -622,32 +623,16 @@ function Editor({
           aria-label="Nodes and edges"
           className="border-border flex w-full shrink-0 flex-col gap-4 border-b p-4 lg:w-80 lg:overflow-y-auto lg:border-r lg:border-b-0"
         >
-          <div role="tablist" aria-label="Outline" className="flex gap-1">
-            {(
-              [
-                ['nodes', 'Nodes', workflow.nodes.length],
-                ['edges', 'Edges', workflow.edges.length],
-              ] as const
-            ).map(([id, label, count]) => (
-              <button
-                key={id}
-                type="button"
-                role="tab"
-                aria-selected={listTab === id}
-                onClick={() => setListTab(id)}
-                className={`text-label-md flex items-center gap-1.5 rounded-lg px-3 py-1 ${
-                  listTab === id
-                    ? 'bg-muted text-on-surface'
-                    : 'text-on-surface-variant hover:bg-muted'
-                }`}
-              >
-                {label}
-                <span className="text-body-sm text-muted-foreground tabular-nums">
-                  {count}
-                </span>
-              </button>
-            ))}
-          </div>
+          <Tabs
+            items={[
+              { id: 'nodes', label: 'Nodes', count: workflow.nodes.length },
+              { id: 'edges', label: 'Edges', count: workflow.edges.length },
+            ]}
+            value={listTab}
+            onChange={setListTab}
+            ariaLabel="Outline"
+            variant="soft"
+          />
 
           {listTab === 'nodes' && (
             <>

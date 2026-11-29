@@ -25,15 +25,16 @@ import {
 } from '../../../components/common/TagEditor.helpers';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { ApiError } from '@/lib/apiClient';
+import { Tabs, type TabItem } from '@/components/ui/tabs';
 import { checkProjectPath, getSessionDraft, saveSession } from '../api';
 import type { SessionDraft, TemplateDetail } from '../types';
 import { newSession, slugify, templatePath } from './SessionFormPage.helpers';
 import { TemplateGallery } from './TemplateGallery';
 
-const FORMATS: [CommandFormat, string][] = [
-  ['mcp', 'MCP'],
-  ['curl', 'curl'],
-  ['cli', 'CLI'],
+const FORMATS: readonly TabItem<CommandFormat>[] = [
+  { id: 'mcp', label: 'MCP' },
+  { id: 'curl', label: 'curl' },
+  { id: 'cli', label: 'CLI' },
 ];
 
 /** The session this form would create, as an MCP call, curl or the CLI; it updates as you type. */
@@ -47,25 +48,13 @@ function ScriptedPanel({ session }: { session: SessionDraft }) {
       <h2 id="scripted-heading" className="text-label-md text-on-surface">
         Same thing, scripted
       </h2>
-      <div role="tablist" className="flex gap-1">
-        {FORMATS.map(([key, label]) => (
-          <button
-            key={key}
-            type="button"
-            role="tab"
-            aria-selected={format === key}
-            onClick={() => setFormat(key)}
-            className={cn(
-              'text-label-md rounded-lg px-3 py-1',
-              format === key
-                ? 'bg-muted text-on-surface'
-                : 'text-on-surface-variant hover:bg-muted'
-            )}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
+      <Tabs
+        items={FORMATS}
+        value={format}
+        onChange={setFormat}
+        ariaLabel="Command format"
+        variant="soft"
+      />
       {/* On wide screens the command fills the height left under the tabs; the code scrolls inside. */}
       <div className="lg:min-h-0 lg:flex-1 lg:[&_pre]:h-full lg:[&_pre]:max-h-none lg:[&>div]:h-full">
         <CodeBlock

@@ -4,6 +4,7 @@
 import { useContext, useState } from 'react';
 import { Link } from 'react-router';
 import { Callout } from '@/components/common/Callout';
+import { Tabs, type TabItem } from '@/components/ui/tabs';
 import { SubWorkflowLinks } from '../hooks/useSubWorkflowLinks';
 import {
   isTerminalExecStatus,
@@ -67,6 +68,12 @@ function FailureCallout({
 
 type Tab = 'progress' | 'result' | 'details';
 
+const TABS: readonly TabItem<Tab>[] = [
+  { id: 'progress', label: 'Progress' },
+  { id: 'result', label: 'Result' },
+  { id: 'details', label: 'Details' },
+];
+
 /** The closable WORKFLOW PROGRESS side panel: the task sequence, the result and the run details. */
 export function ProgressPanel({
   graph,
@@ -118,30 +125,14 @@ export function ProgressPanel({
           <span className="material-symbols-outlined">close</span>
         </button>
       </div>
-      <div role="tablist" className="border-border flex gap-x-4 border-b px-4">
-        {(
-          [
-            ['progress', 'Progress'],
-            ['result', 'Result'],
-            ['details', 'Details'],
-          ] as const
-        ).map(([name, label]) => (
-          <button
-            key={name}
-            type="button"
-            role="tab"
-            aria-selected={tab === name}
-            onClick={() => setTab(name)}
-            className={`text-label-md -mb-px h-9 shrink-0 border-b-2 px-0.5 ${
-              tab === name
-                ? 'border-primary text-on-surface'
-                : 'text-on-surface-variant hover:text-on-surface border-transparent'
-            }`}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
+      <Tabs
+        items={TABS}
+        value={tab}
+        onChange={setTab}
+        ariaLabel="Workflow progress"
+        className="gap-x-4 px-4"
+        tabClassName="h-9 shrink-0 px-0.5 py-0"
+      />
       <div className="flex flex-col gap-6 p-4">
         {tab === 'progress' && (
           <>
