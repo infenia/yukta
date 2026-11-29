@@ -10,7 +10,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { useEventSourceJson } from '@/hooks/useEventSourceJson';
+import { useSharedEventStream } from '@/hooks/useSharedEventStream';
 import {
   dismissNotification,
   listNotifications,
@@ -86,7 +86,7 @@ function useTitleCount(count: number) {
 }
 
 /**
- * One notification stream for the whole app: the list, the counts for the bell and the toasts for
+ * One notification stream for the whole app (and for every tab with the same key): the list, the counts for the bell and the toasts for
  * what arrives. While the stream is down the list is read every 30 s. A reset (the server cannot
  * replay what was missed) reads the list again.
  */
@@ -147,9 +147,11 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
     [load, queryClient]
   );
 
-  const { status } = useEventSourceJson<NotificationEvent>(
+  // one connection for all tabs with this API key (the server allows 8 per key)
+  const { status } = useSharedEventStream<NotificationEvent>(
     NOTIFICATIONS_STREAM,
-    onEvent
+    onEvent,
+    load
   );
   const connected = status === 'open';
 
