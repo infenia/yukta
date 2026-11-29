@@ -50,9 +50,13 @@ public class AgentSessionAutoConfiguration {
   }
 
   /**
-   * The terminal tier: off unless {@code yukta.agents.pty.enabled} says so.
+   * The terminal tier: off in this release, whatever {@code yukta.agents.pty.enabled} says.
    *
-   * @param enabled whether a terminal agent may run
+   * <p>DEFERRED(agent-control): held back for a future release, needs more testing. Not dead code:
+   * the terminal engine ({@code PtyAdapter}, {@code PtySession}, the {@code pty-host} command)
+   * stays in the tree. To turn the tier on again, pass {@code enabled} through below.
+   *
+   * @param enabled the {@code yukta.agents.pty.enabled} setting, ignored for now
    * @param host the executable that provides {@code pty-host}
    * @param cols the width of a new terminal
    * @param rows the height of a new terminal
@@ -65,7 +69,7 @@ public class AgentSessionAutoConfiguration {
       @Value("${yukta.agents.pty.host:yukta-cli}") final String host,
       @Value("${yukta.agents.pty.cols:120}") final int cols,
       @Value("${yukta.agents.pty.rows:40}") final int rows) {
-    return new PtySettings(enabled, host, cols, rows);
+    return new PtySettings(false, host, cols, rows);
   }
 
   /**

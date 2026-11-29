@@ -3502,49 +3502,6 @@
         },
         "type" : "object"
       },
-      "ApiResponseTerminalScreenResponse" : {
-        "description" : "Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields.",
-        "properties" : {
-          "data" : {
-            "$ref" : "#/components/schemas/TerminalScreenResponse",
-            "description" : "The response data"
-          },
-          "error" : {
-            "description" : "The HTTP status error name",
-            "example" : "Bad Request",
-            "type" : "string"
-          },
-          "errors" : {
-            "description" : "The list of field validation errors",
-            "items" : {
-              "$ref" : "#/components/schemas/FieldError"
-            },
-            "type" : "array"
-          },
-          "message" : {
-            "description" : "A human-readable message",
-            "example" : "Operation successful",
-            "type" : "string"
-          },
-          "path" : {
-            "description" : "The request path",
-            "example" : "/api/files",
-            "type" : "string"
-          },
-          "status" : {
-            "description" : "The HTTP status code",
-            "example" : 200,
-            "format" : "int32",
-            "type" : "integer"
-          },
-          "timestamp" : {
-            "description" : "The time the response was generated",
-            "format" : "date-time",
-            "type" : "string"
-          }
-        },
-        "type" : "object"
-      },
       "ApiResponseTestReport" : {
         "description" : "Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields.",
         "properties" : {
@@ -4503,23 +4460,6 @@
             "type" : "string"
           },
           "workflowId" : {
-            "type" : "string"
-          }
-        },
-        "type" : "object"
-      },
-      "ConversationEndRequest" : {
-        "description" : "Ends a conversation",
-        "properties" : {
-          "outcome" : {
-            "description" : "success, failure or incomplete; default the last turn's status",
-            "pattern" : "success|failure|incomplete",
-            "type" : "string"
-          },
-          "reason" : {
-            "description" : "Why it ends",
-            "maxLength" : 8192,
-            "minLength" : 0,
             "type" : "string"
           }
         },
@@ -7761,77 +7701,6 @@
         },
         "type" : "object"
       },
-      "TerminalInputRequest" : {
-        "description" : "Keys typed into the terminal of an agent",
-        "properties" : {
-          "data" : {
-            "description" : "The bytes typed, base64 encoded; up to 8192 bytes",
-            "example" : "bHMNCg==",
-            "maxLength" : 12000,
-            "minLength" : 0,
-            "type" : "string"
-          }
-        },
-        "required" : [ "data" ],
-        "type" : "object"
-      },
-      "TerminalResizeRequest" : {
-        "description" : "The size of the terminal of an agent",
-        "properties" : {
-          "cols" : {
-            "description" : "Columns",
-            "example" : 120,
-            "format" : "int32",
-            "maximum" : 1000,
-            "minimum" : 1,
-            "type" : "integer"
-          },
-          "rows" : {
-            "description" : "Rows",
-            "example" : 40,
-            "format" : "int32",
-            "maximum" : 1000,
-            "minimum" : 1,
-            "type" : "integer"
-          }
-        },
-        "type" : "object"
-      },
-      "TerminalScreenResponse" : {
-        "description" : "The latest settled screen of a terminal agent",
-        "properties" : {
-          "cols" : {
-            "description" : "The width in characters",
-            "format" : "int32",
-            "type" : "integer"
-          },
-          "cursorCol" : {
-            "description" : "The column of the cursor, from 0",
-            "format" : "int32",
-            "type" : "integer"
-          },
-          "cursorRow" : {
-            "description" : "The row of the cursor, from 0",
-            "format" : "int32",
-            "type" : "integer"
-          },
-          "rows" : {
-            "description" : "The height in lines",
-            "format" : "int32",
-            "type" : "integer"
-          },
-          "seq" : {
-            "description" : "The sequence number of the screen",
-            "format" : "int64",
-            "type" : "integer"
-          },
-          "text" : {
-            "description" : "The screen as text, one line per row",
-            "type" : "string"
-          }
-        },
-        "type" : "object"
-      },
       "TestReport" : {
         "properties" : {
           "assertions" : {
@@ -9555,44 +9424,6 @@
         "tags" : [ "Agent Conversations API" ]
       }
     },
-    "/api/conversations/{id}/end" : {
-      "post" : {
-        "description" : "Closes the agent; the node goes on with the outcome given, else the last turn's status. Errors as for sending a message.",
-        "operationId" : "end",
-        "parameters" : [ {
-          "description" : "Conversation ID",
-          "in" : "path",
-          "name" : "id",
-          "required" : true,
-          "schema" : {
-            "type" : "string"
-          }
-        } ],
-        "requestBody" : {
-          "content" : {
-            "application/json" : {
-              "schema" : {
-                "$ref" : "#/components/schemas/ConversationEndRequest"
-              }
-            }
-          }
-        },
-        "responses" : {
-          "202" : {
-            "content" : {
-              "*/*" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/ApiResponseVoid"
-                }
-              }
-            },
-            "description" : "Accepted"
-          }
-        },
-        "summary" : "End a conversation",
-        "tags" : [ "Agent Conversations API" ]
-      }
-    },
     "/api/conversations/{id}/events" : {
       "get" : {
         "description" : "A page of events in the order of their sequence numbers, after the event whose number is given in after (default: from the start). limit defaults to 100, at most 500. When more events follow, the X-Next-Cursor header holds the number to pass as after. Terminal output is kept in a ring of bytes, so an old chunk may be gone.",
@@ -9649,38 +9480,9 @@
         "tags" : [ "Agent Conversations API" ]
       }
     },
-    "/api/conversations/{id}/interrupt" : {
-      "post" : {
-        "description" : "Stops the agent's current turn; the conversation stays open. Errors as for sending a message.",
-        "operationId" : "interrupt",
-        "parameters" : [ {
-          "description" : "Conversation ID",
-          "in" : "path",
-          "name" : "id",
-          "required" : true,
-          "schema" : {
-            "type" : "string"
-          }
-        } ],
-        "responses" : {
-          "202" : {
-            "content" : {
-              "*/*" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/ApiResponseVoid"
-                }
-              }
-            },
-            "description" : "Accepted"
-          }
-        },
-        "summary" : "Interrupt an agent",
-        "tags" : [ "Agent Conversations API" ]
-      }
-    },
     "/api/conversations/{id}/messages" : {
       "post" : {
-        "description" : "A control command: ordered, reviewed and audited. The message waits for the end of the agent's turn (queued) unless the agent takes it during the turn or interrupt is true. 403 when the caller may not steer this conversation (role OPERATOR and the steerAudience), 404 when it is unknown or not reachable, 409 not_live or unsupported (with the capability), 413 over max-message-bytes, 429 over messages-per-minute.",
+        "description" : "A control command: ordered, reviewed and audited. The message waits for the end of the agent's turn (queued) unless the agent takes it during the turn. 403 when the caller may not steer this conversation (role OPERATOR and the steerAudience), 404 when it is unknown or not reachable, 409 not_live or unsupported (with the capability), 413 over max-message-bytes, 429 over messages-per-minute.",
         "operationId" : "sendMessage",
         "parameters" : [ {
           "description" : "Conversation ID",
@@ -9714,99 +9516,6 @@
           }
         },
         "summary" : "Send a message to an agent",
-        "tags" : [ "Agent Conversations API" ]
-      }
-    },
-    "/api/conversations/{id}/terminal/input" : {
-      "post" : {
-        "description" : "Writes the keys to the terminal of a pty agent. Not reviewed: what is typed cannot be checked, so the volume is audited once a minute per caller and conversation. 400 when data is not base64, 403 when the caller may not steer this conversation, 404 unknown or not reachable, 409 not_live or unsupported (no terminal), 413 over 8 KB.",
-        "operationId" : "terminalInput",
-        "parameters" : [ {
-          "description" : "Conversation ID",
-          "in" : "path",
-          "name" : "id",
-          "required" : true,
-          "schema" : {
-            "type" : "string"
-          }
-        } ],
-        "requestBody" : {
-          "content" : {
-            "application/json" : {
-              "schema" : {
-                "$ref" : "#/components/schemas/TerminalInputRequest"
-              }
-            }
-          },
-          "required" : true
-        },
-        "responses" : {
-          "204" : {
-            "description" : "No Content"
-          }
-        },
-        "summary" : "Type into the terminal of an agent",
-        "tags" : [ "Agent Conversations API" ]
-      }
-    },
-    "/api/conversations/{id}/terminal/resize" : {
-      "post" : {
-        "description" : "Errors as for typing into the terminal.",
-        "operationId" : "terminalResize",
-        "parameters" : [ {
-          "description" : "Conversation ID",
-          "in" : "path",
-          "name" : "id",
-          "required" : true,
-          "schema" : {
-            "type" : "string"
-          }
-        } ],
-        "requestBody" : {
-          "content" : {
-            "application/json" : {
-              "schema" : {
-                "$ref" : "#/components/schemas/TerminalResizeRequest"
-              }
-            }
-          },
-          "required" : true
-        },
-        "responses" : {
-          "204" : {
-            "description" : "No Content"
-          }
-        },
-        "summary" : "Resize the terminal of an agent",
-        "tags" : [ "Agent Conversations API" ]
-      }
-    },
-    "/api/conversations/{id}/terminal/screen" : {
-      "get" : {
-        "description" : "The latest settled screen as text with the size and the cursor. 404 when the conversation is unknown or has not drawn a screen yet, 409 when it has no terminal.",
-        "operationId" : "getScreen",
-        "parameters" : [ {
-          "description" : "Conversation ID",
-          "in" : "path",
-          "name" : "id",
-          "required" : true,
-          "schema" : {
-            "type" : "string"
-          }
-        } ],
-        "responses" : {
-          "200" : {
-            "content" : {
-              "*/*" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/ApiResponseTerminalScreenResponse"
-                }
-              }
-            },
-            "description" : "OK"
-          }
-        },
-        "summary" : "Read the screen of a terminal agent",
         "tags" : [ "Agent Conversations API" ]
       }
     },

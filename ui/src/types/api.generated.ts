@@ -405,26 +405,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/conversations/{id}/end": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * End a conversation
-         * @description Closes the agent; the node goes on with the outcome given, else the last turn's status. Errors as for sending a message.
-         */
-        post: operations["end"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/conversations/{id}/events": {
         parameters: {
             query?: never;
@@ -445,26 +425,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/conversations/{id}/interrupt": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Interrupt an agent
-         * @description Stops the agent's current turn; the conversation stays open. Errors as for sending a message.
-         */
-        post: operations["interrupt"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/conversations/{id}/messages": {
         parameters: {
             query?: never;
@@ -476,69 +436,9 @@ export interface paths {
         put?: never;
         /**
          * Send a message to an agent
-         * @description A control command: ordered, reviewed and audited. The message waits for the end of the agent's turn (queued) unless the agent takes it during the turn or interrupt is true. 403 when the caller may not steer this conversation (role OPERATOR and the steerAudience), 404 when it is unknown or not reachable, 409 not_live or unsupported (with the capability), 413 over max-message-bytes, 429 over messages-per-minute.
+         * @description A control command: ordered, reviewed and audited. The message waits for the end of the agent's turn (queued) unless the agent takes it during the turn. 403 when the caller may not steer this conversation (role OPERATOR and the steerAudience), 404 when it is unknown or not reachable, 409 not_live or unsupported (with the capability), 413 over max-message-bytes, 429 over messages-per-minute.
          */
         post: operations["sendMessage"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/conversations/{id}/terminal/input": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Type into the terminal of an agent
-         * @description Writes the keys to the terminal of a pty agent. Not reviewed: what is typed cannot be checked, so the volume is audited once a minute per caller and conversation. 400 when data is not base64, 403 when the caller may not steer this conversation, 404 unknown or not reachable, 409 not_live or unsupported (no terminal), 413 over 8 KB.
-         */
-        post: operations["terminalInput"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/conversations/{id}/terminal/resize": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Resize the terminal of an agent
-         * @description Errors as for typing into the terminal.
-         */
-        post: operations["terminalResize"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/conversations/{id}/terminal/screen": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Read the screen of a terminal agent
-         * @description The latest settled screen as text with the size and the cursor. 404 when the conversation is unknown or has not drawn a screen yet, 409 when it has no terminal.
-         */
-        get: operations["getScreen"];
-        put?: never;
-        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -5118,39 +5018,6 @@ export interface components {
             timestamp?: string;
         };
         /** @description Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields. */
-        ApiResponseTerminalScreenResponse: {
-            /** @description The response data */
-            data?: components["schemas"]["TerminalScreenResponse"];
-            /**
-             * @description The HTTP status error name
-             * @example Bad Request
-             */
-            error?: string;
-            /** @description The list of field validation errors */
-            errors?: components["schemas"]["FieldError"][];
-            /**
-             * @description A human-readable message
-             * @example Operation successful
-             */
-            message?: string;
-            /**
-             * @description The request path
-             * @example /api/files
-             */
-            path?: string;
-            /**
-             * Format: int32
-             * @description The HTTP status code
-             * @example 200
-             */
-            status?: number;
-            /**
-             * Format: date-time
-             * @description The time the response was generated
-             */
-            timestamp?: string;
-        };
-        /** @description Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields. */
         ApiResponseTestReport: {
             /** @description The response data */
             data?: components["schemas"]["TestReport"];
@@ -5730,13 +5597,6 @@ export interface components {
             nodeId?: string;
             sessionId?: string;
             workflowId?: string;
-        };
-        /** @description Ends a conversation */
-        ConversationEndRequest: {
-            /** @description success, failure or incomplete; default the last turn's status */
-            outcome?: string;
-            /** @description Why it ends */
-            reason?: string;
         };
         /** @description One thing that happened in a conversation */
         ConversationEventResponse: {
@@ -7078,59 +6938,6 @@ export interface components {
             summary?: string;
             title?: string;
         };
-        /** @description Keys typed into the terminal of an agent */
-        TerminalInputRequest: {
-            /**
-             * @description The bytes typed, base64 encoded; up to 8192 bytes
-             * @example bHMNCg==
-             */
-            data: string;
-        };
-        /** @description The size of the terminal of an agent */
-        TerminalResizeRequest: {
-            /**
-             * Format: int32
-             * @description Columns
-             * @example 120
-             */
-            cols?: number;
-            /**
-             * Format: int32
-             * @description Rows
-             * @example 40
-             */
-            rows?: number;
-        };
-        /** @description The latest settled screen of a terminal agent */
-        TerminalScreenResponse: {
-            /**
-             * Format: int32
-             * @description The width in characters
-             */
-            cols?: number;
-            /**
-             * Format: int32
-             * @description The column of the cursor, from 0
-             */
-            cursorCol?: number;
-            /**
-             * Format: int32
-             * @description The row of the cursor, from 0
-             */
-            cursorRow?: number;
-            /**
-             * Format: int32
-             * @description The height in lines
-             */
-            rows?: number;
-            /**
-             * Format: int64
-             * @description The sequence number of the screen
-             */
-            seq?: number;
-            /** @description The screen as text, one line per row */
-            text?: string;
-        };
         TestReport: {
             assertions?: components["schemas"]["Check"][];
             passed?: boolean;
@@ -8111,33 +7918,6 @@ export interface operations {
             };
         };
     };
-    end: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description Conversation ID */
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["ConversationEndRequest"];
-            };
-        };
-        responses: {
-            /** @description Accepted */
-            202: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["ApiResponseVoid"];
-                };
-            };
-        };
-    };
     getEvents: {
         parameters: {
             query?: {
@@ -8168,29 +7948,6 @@ export interface operations {
             };
         };
     };
-    interrupt: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description Conversation ID */
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Accepted */
-            202: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["ApiResponseVoid"];
-                };
-            };
-        };
-    };
     sendMessage: {
         parameters: {
             query?: never;
@@ -8214,79 +7971,6 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ApiResponseConversationSteerResponse"];
-                };
-            };
-        };
-    };
-    terminalInput: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description Conversation ID */
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["TerminalInputRequest"];
-            };
-        };
-        responses: {
-            /** @description No Content */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    terminalResize: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description Conversation ID */
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["TerminalResizeRequest"];
-            };
-        };
-        responses: {
-            /** @description No Content */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    getScreen: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description Conversation ID */
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["ApiResponseTerminalScreenResponse"];
                 };
             };
         };

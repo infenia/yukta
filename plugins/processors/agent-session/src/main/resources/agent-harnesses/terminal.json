@@ -1,7 +1,7 @@
 {
   "id": "terminal",
   "protocol": "pty",
-  "description": "Any program in a terminal. The node gives the command.",
+  "description": "Not available in this release (deferred, needs more testing). Any program in a terminal. The node gives the command.",
   "command": [],
   "pty": {
     "type": "{prompt}\r",

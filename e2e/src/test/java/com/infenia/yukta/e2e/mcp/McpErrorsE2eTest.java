@@ -107,14 +107,7 @@ class McpErrorsE2eTest {
                   .path("conversations")
                   .isArray())
           .isTrue();
-      final List<String> tools =
-          List.of(
-              "get_agent_conversation",
-              "read_agent_screen",
-              "send_agent_message",
-              "interrupt_agent",
-              "end_agent_conversation",
-              "send_agent_keys");
+      final List<String> tools = List.of("get_agent_conversation", "send_agent_message");
       for (final McpSchema.Tool tool : mcp.tools()) {
         if (tools.contains(tool.name())) {
           final Map<String, Object> args = new java.util.concurrent.ConcurrentHashMap<>();

@@ -31,8 +31,17 @@ type recorder struct {
 	next http.RoundTripper
 }
 
+// deferredPaths are the endpoints of the DEFERRED(agent-control) client methods: the server no
+// longer serves them in this release. Drop each entry when its endpoint comes back.
+var deferredPaths = map[string]bool{
+	"/api/conversations/c1/end":             true,
+	"/api/conversations/c1/interrupt":       true,
+	"/api/conversations/c1/terminal/input":  true,
+	"/api/conversations/c1/terminal/resize": true,
+}
+
 func (r *recorder) RoundTrip(req *http.Request) (*http.Response, error) {
-	if p := req.URL.EscapedPath(); strings.HasPrefix(p, "/api/") && !genericHelperPaths[p] {
+	if p := req.URL.EscapedPath(); strings.HasPrefix(p, "/api/") && !genericHelperPaths[p] && !deferredPaths[p] {
 		r.mu.Lock()
 		r.seen[req.Method+" "+p] = true
 		r.mu.Unlock()

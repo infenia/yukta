@@ -34,12 +34,7 @@ type attacher struct {
 	interactive bool
 	filter      string
 
-	// term shows the raw terminal of an agent until the person leaves it; nil without a terminal
-	term func(client.Conversation) error
-
 	mu       sync.Mutex
-	hold     bool
-	held     []string
 	agents   []*agentView
 	byID     map[string]*agentView
 	selected string
@@ -63,8 +58,6 @@ With a terminal on standard input and output it also reads commands and messages
   /agent <n|node> select an agent by number or node id
   /approve [request] [rationale]   approve the request the agent waits on
   /reject  [request] [rationale]   reject it
-  /interrupt     stop the selected agent's turn
-  /end           end the selected agent's conversation
   /quit          leave (the run goes on)
 
 With --json, or when the input or output is not a terminal, it only prints (one JSON object per
@@ -81,7 +74,7 @@ What an agent writes is untrusted text; control characters are not printed.`,
 				filter:      agent,
 				byID:        map[string]*agentView{},
 			}
-			lines, restore := a.lineSource(cmd.Context(), cmd.InOrStdin(), cmd.OutOrStdout())
+			lines, restore := a.lineSource(cmd.InOrStdin(), cmd.OutOrStdout())
 			defer restore()
 			return a.run(cmd.Context(), args[0], lines)
 		},
@@ -169,11 +162,6 @@ func (a *attacher) onEvent(event client.ConversationEvent) error {
 func (a *attacher) print(agent *agentView, line string) {
 	c := agent.conversation
 	text := fmt.Sprintf("[%s %s] %s\n", clean(c.NodeID), clean(c.Harness), line)
-	if a.hold {
-		// the raw terminal owns the screen: what comes meanwhile is shown after it
-		a.held = append(a.held, text)
-		return
-	}
 	_, _ = io.WriteString(a.out, text)
 }
 
@@ -264,24 +252,8 @@ func (a *attacher) handle(line string) string {
 		return a.answer(fields[1:], "approve")
 	case "/reject":
 		return a.answer(fields[1:], "reject")
-	case "/interrupt":
-		return a.withSelected(func(c client.Conversation, _ *agentView) string {
-			if err := a.c.InterruptConversation(c.ID); err != nil {
-				return "not interrupted: " + clean(err.Error())
-			}
-			return "interrupt sent"
-		})
-	case "/end":
-		return a.withSelected(func(c client.Conversation, _ *agentView) string {
-			if err := a.c.EndConversation(c.ID, "", ""); err != nil {
-				return "not ended: " + clean(err.Error())
-			}
-			return "end sent"
-		})
-	case "/term":
-		return a.rawTerminal()
 	default:
-		return "unknown command " + clean(fields[0]) + "; try /agents, /agent, /approve, /reject, /interrupt, /end, /quit"
+		return "unknown command " + clean(fields[0]) + "; try /agents, /agent, /approve, /reject, /quit"
 	}
 }
 
@@ -376,33 +348,5 @@ func (a *attacher) answer(args []string, decision string) string {
 			return "not answered: " + clean(err.Error())
 		}
 		return strings.TrimSuffix(decision, "e") + "ed request " + clean(request)
-	})
-}
-
-// rawTerminal hands the screen to the terminal of the selected agent until the person presses Ctrl-].
-func (a *attacher) rawTerminal() string {
-	return a.withSelected(func(c client.Conversation, _ *agentView) string {
-		switch {
-		case a.term == nil:
-			return "/term needs a terminal on standard input and output"
-		case !c.Can("terminal"):
-			return "this agent has no terminal"
-		}
-		a.mu.Lock()
-		a.hold = true
-		a.mu.Unlock()
-		err := a.term(c)
-		a.mu.Lock()
-		a.hold = false
-		held := a.held
-		a.held = nil
-		for _, text := range held {
-			_, _ = io.WriteString(a.out, text)
-		}
-		a.mu.Unlock()
-		if err != nil {
-			return "left the terminal: " + clean(err.Error())
-		}
-		return "back from the terminal"
 	})
 }

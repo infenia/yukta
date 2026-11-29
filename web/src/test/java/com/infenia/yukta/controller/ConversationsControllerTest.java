@@ -107,8 +107,7 @@ class ConversationsControllerTest {
             new AgentConversationQueries(store, service, tracker, controlBus),
             new ConversationMapper(),
             new ExecutionAccess(controlBus),
-            mock(com.infenia.yukta.service.control.SupervisedControl.class),
-            mock(com.infenia.yukta.service.agent.AgentSteering.class));
+            mock(com.infenia.yukta.service.control.SupervisedControl.class));
     open =
         WebTestClient.bindToController(controller)
             .controllerAdvice(new GlobalExceptionHandler())
@@ -323,45 +322,6 @@ class ConversationsControllerTest {
     get("/api/conversations/nope/events").expectStatus().isNotFound();
   }
 
-  @Test
-  void theScreenOfTheTerminalIsReadWithItsCursor() {
-    final AgentConversationHandle plain = conversation("root", "s1");
-    final AgentConversationHandle pty = conversation("root", "s1", AgentCapability.TERMINAL);
-
-    get("/api/conversations/" + plain.id() + "/terminal/screen").expectStatus().isEqualTo(409);
-    get("/api/conversations/" + pty.id() + "/terminal/screen").expectStatus().isNotFound();
-    pty.emit(
-        AgentEventKind.TERMINAL,
-        null,
-        Map.of(
-            "screen",
-            "$ ",
-            "cols",
-            80,
-            "rows",
-            24,
-            "cursorRow",
-            0,
-            "cursorCol",
-            2,
-            "settled",
-            true));
-    service.flush().block();
-
-    get("/api/conversations/" + pty.id() + "/terminal/screen")
-        .expectStatus()
-        .isOk()
-        .expectBody()
-        .jsonPath("$.data.text")
-        .isEqualTo("$ ")
-        .jsonPath("$.data.cols")
-        .isEqualTo(80)
-        .jsonPath("$.data.rows")
-        .isEqualTo(24)
-        .jsonPath("$.data.cursorCol")
-        .isEqualTo(2);
-  }
-
   // --- the stream ---
 
   @Test
@@ -527,8 +487,7 @@ class ConversationsControllerTest {
                     new AgentConversationQueries(store, service, tracker, controlBus),
                     new ConversationMapper(),
                     new ExecutionAccess(controlBus),
-                    mock(com.infenia.yukta.service.control.SupervisedControl.class),
-                    mock(com.infenia.yukta.service.agent.AgentSteering.class)))
+                    mock(com.infenia.yukta.service.control.SupervisedControl.class)))
             .webFilter((exchange, chain) ->
                 chain
                     .filter(exchange)
@@ -560,19 +519,5 @@ class ConversationsControllerTest {
         .expectBody()
         .jsonPath("$.data.length()")
         .isEqualTo(0);
-  }
-
-  @Test
-  void screenEventWithoutNumbersOrTextMapsToZerosAndEmptyText() {
-    final var screen =
-        new ConversationMapper()
-            .toScreen(
-                new com.infenia.yukta.plugin.agent.AgentEvent(
-                    7, "c", Instant.now(), AgentEventKind.TERMINAL, null, Map.of()));
-
-    assertThat(screen.cols()).isZero();
-    assertThat(screen.cursorRow()).isZero();
-    assertThat(screen.text()).isEmpty();
-    assertThat(screen.seq()).isEqualTo(7);
   }
 }

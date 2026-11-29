@@ -350,6 +350,8 @@ public record YuktaProperties(
       }
     }
 
+    // DEFERRED(agent-control): held back for a future release, needs more testing. Not dead code:
+    // the terminal tier is forced off in this release; these settings are ignored.
     /**
      * The terminal tier: a pseudo-terminal for agents with no structured mode.
      *

@@ -124,50 +124,20 @@ describe('AgentComposer', () => {
     expect(posts).toEqual([]);
   });
 
-  it('offers to queue or to interrupt and send while the agent works', async () => {
+  it('only queues while the agent works, and offers no interrupt or end', async () => {
     renderWithProviders(
       <AgentComposer conversation={chat({ state: 'RUNNING' })} />
     );
-    await userEvent.type(screen.getByRole('textbox'), 'stop that');
+    await userEvent.type(screen.getByRole('textbox'), 'next');
 
-    expect(screen.getByRole('button', { name: 'Queue' })).toBeEnabled();
-    await userEvent.click(
-      screen.getByRole('button', { name: 'Interrupt and send' })
-    );
+    // DEFERRED(agent-control): interrupt and end are held back for a future release
+    for (const name of ['Interrupt', 'Interrupt and send', 'End']) {
+      expect(screen.queryByRole('button', { name })).not.toBeInTheDocument();
+    }
+    await userEvent.click(screen.getByRole('button', { name: 'Queue' }));
 
     await waitFor(() => expect(posts).toHaveLength(1));
-    expect(posts[0].body).toEqual({ text: 'stop that', interrupt: true });
-  });
-
-  it('just sends when the agent takes a message during its turn, and cannot be interrupted without the capability', () => {
-    renderWithProviders(
-      <AgentComposer
-        conversation={chat({
-          state: 'RUNNING',
-          capabilities: ['message', 'steer'],
-        })}
-      />
-    );
-
-    expect(screen.getByRole('button', { name: 'Send' })).toBeInTheDocument();
-    expect(
-      screen.queryByRole('button', { name: 'Interrupt and send' })
-    ).not.toBeInTheDocument();
-    expect(
-      screen.queryByRole('button', { name: 'Interrupt' })
-    ).not.toBeInTheDocument();
-  });
-
-  it('interrupts and ends', async () => {
-    renderWithProviders(
-      <AgentComposer conversation={chat({ state: 'RUNNING' })} />
-    );
-
-    await userEvent.click(screen.getByRole('button', { name: 'Interrupt' }));
-    await userEvent.click(screen.getByRole('button', { name: 'End' }));
-
-    await waitFor(() => expect(posts).toHaveLength(2));
-    expect(posts.map((p) => p.url)).toEqual(['c1/interrupt', 'c1/end']);
+    expect(posts[0].body).toEqual({ text: 'next', interrupt: false });
   });
 
   it('is disabled, with the reason, when it cannot send, and sends no request', async () => {
@@ -184,9 +154,6 @@ describe('AgentComposer', () => {
     expect(
       screen.getByPlaceholderText('This conversation has ended.')
     ).toBeInTheDocument();
-    expect(
-      screen.queryByRole('button', { name: 'End' })
-    ).not.toBeInTheDocument();
     unmount();
 
     renderWithProviders(
@@ -231,17 +198,6 @@ describe('AgentComposer', () => {
     expect(screen.getByRole('alert')).toHaveTextContent(
       'You may not steer this agent'
     );
-  });
-
-  it('reports a failed interrupt and a failed end', async () => {
-    failure = { status: 500, message: 'down' };
-    renderWithProviders(
-      <AgentComposer conversation={chat({ state: 'RUNNING' })} />
-    );
-
-    await userEvent.click(screen.getByRole('button', { name: 'End' }));
-
-    expect(await screen.findByRole('alert')).toHaveTextContent('down');
   });
 });
 

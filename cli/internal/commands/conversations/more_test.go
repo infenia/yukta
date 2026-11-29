@@ -25,8 +25,6 @@ func TestEveryCommandReportsAFailingServer(t *testing.T) {
 	for _, args := range [][]string{
 		{"show", "c1"},
 		{"send", "c1", "x"},
-		{"interrupt", "c1"},
-		{"end", "c1"},
 	} {
 		if _, err := run(t, ConversationsCmd(c), args...); err == nil {
 			t.Errorf("%v: expected an error", args)
@@ -236,10 +234,8 @@ func TestACommandReportsWhatTheServerRefuses(t *testing.T) {
 	_ = a.onEvent(client.ConversationEvent{ConversationID: "c1", Kind: "REQUEST", ItemID: "r1",
 		Data: map[string]any{"inputRequestId": "r1", "state": "open"}})
 	for line, want := range map[string]string{
-		"hello":      "not sent: ",
-		"/interrupt": "not interrupted: ",
-		"/end":       "not ended: ",
-		"/approve":   "not answered: ",
+		"hello":    "not sent: ",
+		"/approve": "not answered: ",
 	} {
 		if got := a.handle(line); !strings.HasPrefix(got, want) {
 			t.Errorf("%s = %q, want %q...", line, got, want)

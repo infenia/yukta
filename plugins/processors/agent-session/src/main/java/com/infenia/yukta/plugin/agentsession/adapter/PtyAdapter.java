@@ -13,6 +13,8 @@ import java.util.Map;
 import reactor.core.publisher.Mono;
 import tools.jackson.databind.ObjectMapper;
 
+// DEFERRED(agent-control): held back for a future release, needs more testing. Not dead code:
+// the terminal tier is switched off in this release (AgentSessionAutoConfiguration#ptySettings).
 /**
  * Runs any program in a terminal: the process is {@code yukta-cli pty-host} (the {@code launcher}
  * of the spec), which owns the pseudo-terminal and speaks {@link PtyFrames} on its standard input

@@ -28,6 +28,8 @@ import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 import reactor.core.publisher.Sinks;
 
+// DEFERRED(agent-control): held back for a future release, needs more testing. Not dead code:
+// the terminal tier is switched off in this release (AgentSessionAutoConfiguration#ptySettings).
 /**
  * One run of a program in a terminal. It reads the frames of the host as the process writes them,
  * turns them into events of the conversation and types what the clients send. The run log gets two

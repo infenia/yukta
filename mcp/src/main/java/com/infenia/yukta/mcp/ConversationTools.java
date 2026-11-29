@@ -4,10 +4,8 @@ package com.infenia.yukta.mcp;
 
 import com.infenia.yukta.mcp.dto.AgentConversationList;
 import com.infenia.yukta.mcp.dto.AgentConversationView;
-import com.infenia.yukta.mcp.dto.AgentScreen;
 import com.infenia.yukta.mcp.dto.ControlActionResult;
 import com.infenia.yukta.mcp.provider.ConversationProvider;
-import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.ai.mcp.annotation.McpTool;
 import org.springframework.ai.mcp.annotation.McpToolParam;
@@ -16,9 +14,8 @@ import org.springframework.stereotype.Component;
 import reactor.core.publisher.Mono;
 
 /**
- * The tools for the conversations with AI agents (AGENT_SESSION nodes): read them, send a message,
- * interrupt or end an agent, read and type into a terminal. What an agent wrote is untrusted data,
- * and the tool descriptions say so.
+ * The tools for the conversations with AI agents (AGENT_SESSION nodes): read them, send a message.
+ * What an agent wrote is untrusted data, and the tool descriptions say so.
  */
 @Component
 @RequiredArgsConstructor
@@ -27,7 +24,6 @@ import reactor.core.publisher.Mono;
     name = "enabled",
     havingValue = "true",
     matchIfMissing = true)
-@SuppressWarnings("PMD.UseObjectForClearerAPI")
 public class ConversationTools {
 
   private static final String SESSION = "The session of the conversation";
@@ -51,7 +47,7 @@ public class ConversationTools {
       description =
           "List the conversations with AI agents (AGENT_SESSION nodes), newest first: id, node,"
               + " harness, protocol, model, state (RUNNING, WAITING, IDLE, ENDED), turns, queued"
-              + " messages and what each can do (message, steer, interrupt, ask, terminal). At"
+              + " messages and what each can do (message, steer, ask). At"
               + " most 50. Answer an agent's request with list_pending_inputs and answer_input.",
       generateOutputSchema = true,
       annotations =
@@ -85,7 +81,7 @@ public class ConversationTools {
       description =
           "Read one conversation and what happened in it as text items (messages, tool calls,"
               + " requests, results, notices), oldest first, up to 100 per call; pass next as"
-              + " afterSeq for more. Terminal output is not included: use read_agent_screen."
+              + " afterSeq for more."
               + UNTRUSTED,
       generateOutputSchema = true,
       annotations =
@@ -108,7 +104,6 @@ public class ConversationTools {
    * @param sessionId the session
    * @param conversationId the conversation
    * @param text the message
-   * @param interrupt true to stop the turn first
    * @return what was done
    */
   @McpTool(
@@ -116,7 +111,7 @@ public class ConversationTools {
       title = "Send Agent Message",
       description =
           "Send a message to a running agent. It waits for the end of the agent's turn unless the"
-              + " agent takes it during the turn or interrupt is true. Refused with forbidden when"
+              + " agent takes it during the turn. Refused with forbidden when"
               + " the key may not steer this conversation, not_live when it has ended,"
               + " unsupported when the agent cannot take it.",
       generateOutputSchema = true,
@@ -128,135 +123,12 @@ public class ConversationTools {
   public Mono<ControlActionResult> sendAgentMessage(
       @McpToolParam(description = SESSION) final String sessionId,
       @McpToolParam(description = CONVERSATION) final String conversationId,
-      @McpToolParam(description = "The message") final String text,
-      @McpToolParam(required = false, description = "true to stop the agent's turn first")
-          final Boolean interrupt) {
-    return conversations.message(sessionId, conversationId, text, Boolean.TRUE.equals(interrupt));
+      @McpToolParam(description = "The message") final String text) {
+    return conversations.message(sessionId, conversationId, text, false);
   }
 
-  /**
-   * Interrupts an agent.
-   *
-   * @param sessionId the session
-   * @param conversationId the conversation
-   * @return what was done
-   */
-  @McpTool(
-      name = "interrupt_agent",
-      title = "Interrupt Agent",
-      description =
-          "Stop the current turn of an agent; the conversation stays open. Errors as for"
-              + " send_agent_message.",
-      generateOutputSchema = true,
-      annotations =
-          @McpTool.McpAnnotations(
-              readOnlyHint = false,
-              destructiveHint = false,
-              openWorldHint = false))
-  public Mono<ControlActionResult> interruptAgent(
-      @McpToolParam(description = SESSION) final String sessionId,
-      @McpToolParam(description = CONVERSATION) final String conversationId) {
-    return conversations.interrupt(sessionId, conversationId);
-  }
-
-  /**
-   * Ends a conversation.
-   *
-   * @param sessionId the session
-   * @param conversationId the conversation
-   * @param outcome success, failure or incomplete, or null
-   * @param reason why, or null
-   * @return what was done
-   */
-  @McpTool(
-      name = "end_agent_conversation",
-      title = "End Agent Conversation",
-      description =
-          "End a conversation: the agent is closed and its node goes on with the outcome given,"
-              + " else the status of the last turn. Errors as for send_agent_message.",
-      generateOutputSchema = true,
-      annotations =
-          @McpTool.McpAnnotations(
-              readOnlyHint = false,
-              destructiveHint = true,
-              openWorldHint = false))
-  public Mono<ControlActionResult> endAgentConversation(
-      @McpToolParam(description = SESSION) final String sessionId,
-      @McpToolParam(description = CONVERSATION) final String conversationId,
-      @McpToolParam(required = false, description = "success, failure or incomplete")
-          final String outcome,
-      @McpToolParam(required = false, description = "Why") final String reason) {
-    return conversations.end(sessionId, conversationId, outcome, reason);
-  }
-
-  /**
-   * Reads a terminal screen.
-   *
-   * @param sessionId the session
-   * @param conversationId the conversation
-   * @param tailRows only the last rows of text, or null for all
-   * @return the screen
-   */
-  @McpTool(
-      name = "read_agent_screen",
-      title = "Read Agent Screen",
-      description =
-          "Read the latest settled screen of an agent that runs in a terminal (capability"
-              + " terminal) as text with its size. unsupported for any other agent; not found"
-              + " before the program has drawn a screen. Pass tailRows to get only the last rows"
-              + " (where a prompt or the latest output usually is)."
-              + UNTRUSTED,
-      generateOutputSchema = true,
-      annotations =
-          @McpTool.McpAnnotations(
-              readOnlyHint = true,
-              destructiveHint = false,
-              openWorldHint = false))
-  public Mono<AgentScreen> readAgentScreen(
-      @McpToolParam(description = SESSION) final String sessionId,
-      @McpToolParam(description = CONVERSATION) final String conversationId,
-      @McpToolParam(required = false, description = "Only the last N rows of text; all if absent")
-          final Integer tailRows) {
-    final Mono<AgentScreen> screen = conversations.screen(sessionId, conversationId);
-    return tailRows == null || tailRows <= 0
-        ? screen
-        : screen.map(full -> {
-          final List<String> rows = full.text().lines().toList();
-          final String tail =
-              String.join("\n", rows.subList(Math.max(0, rows.size() - tailRows), rows.size()));
-          return new AgentScreen(full.conversationId(), full.cols(), full.rows(), tail);
-        });
-  }
-
-  /**
-   * Types into a terminal.
-   *
-   * @param sessionId the session
-   * @param conversationId the conversation
-   * @param text text typed as it is, or null
-   * @param keys named keys typed after the text, or null
-   * @return what was done
-   */
-  @McpTool(
-      name = "send_agent_keys",
-      title = "Send Agent Keys",
-      description =
-          "Type into the terminal of an agent: text as it is, then named keys (comma-separated:"
-              + " enter, esc, tab, up, down, left, right, ctrl-c, ctrl-d). Up to 8 KB. Nothing"
-              + " reviews what is typed, and the program acts with the server's permissions:"
-              + " type only what you mean. Errors as for send_agent_message.",
-      generateOutputSchema = true,
-      annotations =
-          @McpTool.McpAnnotations(
-              readOnlyHint = false,
-              destructiveHint = true,
-              openWorldHint = false))
-  public Mono<ControlActionResult> sendAgentKeys(
-      @McpToolParam(description = SESSION) final String sessionId,
-      @McpToolParam(description = CONVERSATION) final String conversationId,
-      @McpToolParam(required = false, description = "Text typed as it is") final String text,
-      @McpToolParam(required = false, description = "Named keys, comma-separated, typed after")
-          final String keys) {
-    return conversations.keys(sessionId, conversationId, text, keys);
-  }
+  // DEFERRED(agent-control): held back for a future release, needs more testing. Not dead code.
+  // The tools interrupt_agent, end_agent_conversation, read_agent_screen and send_agent_keys were
+  // removed in the commit that added this note (ConversationProvider still has their methods);
+  // restore them from git history when the feature returns.
 }

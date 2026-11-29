@@ -42,14 +42,11 @@ class McpToolAccessTest {
 
   @Test
   void viewerReadsAgentConversationsButOnlyOperatorSteersThem() {
-    for (final String read :
-        List.of("list_agent_conversations", "get_agent_conversation", "read_agent_screen")) {
+    for (final String read : List.of("list_agent_conversations", "get_agent_conversation")) {
       assertThat(McpToolAccess.permitted(key("VIEWER", null), read, "a")).isTrue();
       assertThat(McpToolAccess.permitted(key("VIEWER", "a"), read, "b")).isFalse();
     }
-    for (final String write :
-        List.of(
-            "send_agent_message", "interrupt_agent", "end_agent_conversation", "send_agent_keys")) {
+    for (final String write : List.of("send_agent_message")) {
       assertThat(McpToolAccess.permitted(key("VIEWER", null), write, "a")).isFalse();
       assertThat(McpToolAccess.permitted(key("OPERATOR", null), write, "a")).isTrue();
       assertThat(McpToolAccess.permitted(key("OPERATOR", "a"), write, "b")).isFalse();

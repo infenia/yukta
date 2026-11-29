@@ -204,7 +204,7 @@ class AgentSessionConfigTest {
   void validate_refusesTheTerminalHarnessWhileTheTierIsOff() {
     assertThatThrownBy(() ->
             config.validate(Map.of("harness", "terminal", "prompt", "p", "command", List.of("sh"))))
-        .hasMessageContaining("yukta.agents.pty.enabled=true");
+        .hasMessageContaining("not available in this release");
   }
 
   @Test
