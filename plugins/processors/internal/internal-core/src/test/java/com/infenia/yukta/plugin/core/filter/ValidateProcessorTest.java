@@ -73,7 +73,7 @@ class ValidateProcessorTest {
   @Test
   void metadataAndConfigValidation() {
     assertThat(processor.getType()).isEqualTo("VALIDATE");
-    assertThat(processor.getOutputPorts(java.util.Map.of())).containsExactly("default", "invalid");
+    assertThat(processor.getOutputPorts(Map.of())).containsExactly("default", "invalid");
     assertThat(processor.describe().usagePattern()).contains("required");
     StepVerifier.create(processor.validateConfig(config)).verifyComplete();
     StepVerifier.create(processor.validateConfig(Map.of()))

@@ -400,12 +400,12 @@ class ExternalPluginsTest {
     assertThat(echo.getConfigSchema())
         .extracting(ConfigField::name)
         .containsExactly("greeting", "tone");
-    assertThat(echo.getOutputPorts(java.util.Map.of())).containsExactly("default");
-    assertThat(echo.getDefaultTimeout(java.util.Map.of())).isEqualTo(Duration.ofSeconds(15));
+    assertThat(echo.getOutputPorts(Map.of())).containsExactly("default");
+    assertThat(echo.getDefaultTimeout(Map.of())).isEqualTo(Duration.ofSeconds(15));
     assertThat(echo.getTier()).isEqualTo(PluginTier.SPECIFIC);
     assertThat(echo.isRestricted()).isTrue();
     assertThat(sink.getCategory()).isEqualTo(PluginCategory.TERMINAL);
-    assertThat(sink.getOutputPorts(java.util.Map.of())).isEmpty();
+    assertThat(sink.getOutputPorts(Map.of())).isEmpty();
     StepVerifier.create(echo.validateConfig(null))
         .expectErrorMessage("ECHO: required config 'greeting' is missing")
         .verify();

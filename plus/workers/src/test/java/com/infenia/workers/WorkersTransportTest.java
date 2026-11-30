@@ -23,7 +23,7 @@ import org.springframework.context.annotation.Import;
 
 /** A control plane and a worker in one JVM, over a real RSocket connection. */
 @NoArgsConstructor
-@SuppressWarnings({"PMD.AvoidDuplicateLiterals", "PMD.CloseResource"})
+@SuppressWarnings({"PMD.AvoidDuplicateLiterals"})
 @ExpectedErrorLog(sometimes = "dropped error: .*ClosedChannelException")
 class WorkersTransportTest {
 

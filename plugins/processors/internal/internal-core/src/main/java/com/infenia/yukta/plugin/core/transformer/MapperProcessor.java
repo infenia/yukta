@@ -36,7 +36,6 @@ import reactor.core.publisher.Mono;
   "PMD.TooManyMethods",
   "PMD.AvoidCatchingGenericException",
   "PMD.GodClass",
-  "PMD.CyclomaticComplexity",
   "PMD.CollapsibleIfStatements",
   "PMD.GuardLogStatement"
 })

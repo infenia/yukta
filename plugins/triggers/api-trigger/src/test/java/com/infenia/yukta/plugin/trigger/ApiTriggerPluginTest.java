@@ -54,8 +54,8 @@ class ApiTriggerPluginTest {
         "Test metadata");
     org.junit.jupiter.api.Assertions.assertTrue(
         plugin.describe().usagePattern().contains("REST API"), "Test metadata (2)");
-    assertEquals(1, plugin.getOutputPorts(java.util.Map.of()).size(), "Test metadata (3)");
-    assertEquals("default", plugin.getOutputPorts(java.util.Map.of()).get(0), "Test metadata (4)");
+    assertEquals(1, plugin.getOutputPorts(Map.of()).size(), "Test metadata (3)");
+    assertEquals("default", plugin.getOutputPorts(Map.of()).get(0), "Test metadata (4)");
     org.junit.jupiter.api.Assertions.assertTrue(
         plugin.describe().uiDesign().isPresent(), "Test metadata (5)");
     assertEquals(140, plugin.describe().uiDesign().get().width(), "Test metadata (6)");
