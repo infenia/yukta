@@ -10,6 +10,7 @@ import com.infenia.yukta.plugin.core.PluginGuard;
 import com.infenia.yukta.plugin.core.PluginMetricsReporter;
 import com.infenia.yukta.plugin.core.UiDesign;
 import com.infenia.yukta.plugin.type.ProcessorPlugin;
+import com.infenia.yukta.plugin.type.StreamMode;
 import java.time.Duration;
 import java.util.Comparator;
 import java.util.List;
@@ -119,6 +120,12 @@ public final class AggregateProcessor implements ProcessorPlugin {
         size(config);
       }
     });
+  }
+
+  /** It batches and groups messages across the stream. */
+  @Override
+  public StreamMode streamMode() {
+    return StreamMode.STREAM;
   }
 
   @Override

@@ -60,6 +60,9 @@ Any node's config may carry a reserved `engine` object; plugins never see these 
 - A processor skipped from the start (queued run, supervisor) can be unskipped later; a terminal's
   idle timeout and `deadlineMs` also cover what it does after its last input. Applying a
   configuration drops the cached prepared workflow if the stored definition has moved on.
+- A processor whose `streamMode()` is `STREAM` (plugin-spi `StreamMode`; `AGGREGATE`) handles its whole
+  input at once: `PolicyRules` refuses `retry`, `onError` and `elementTimeoutMs` on it
+  (`POLICY_NOT_SUPPORTED`). The default is `PER_MESSAGE`.
 - With `retry`/`onError`/`elementTimeoutMs` the plugin is called once per message and the message
   carries an `attempt` header (1, 2, ...) next to its `id`, so a plugin can de-duplicate side effects.
 Malformed policies are rejected by `WorkflowValidator` with the node id and option. Parsing lives in

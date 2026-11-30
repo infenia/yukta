@@ -23,4 +23,16 @@ public interface ProcessorPlugin extends Plugin {
    * @return the transformed Flux
    */
   Flux<Message<?>> process(Flux<Message<?>> input, Map<String, Object> config);
+
+  /**
+   * How the plugin handles its input. A plugin that batches, groups or compares messages across the
+   * stream returns {@link StreamMode#STREAM}; the validator then refuses {@code engine.retry},
+   * {@code onError} and {@code elementTimeoutMs} on its nodes, which would call it once per
+   * message.
+   *
+   * @return {@link StreamMode#PER_MESSAGE} unless overridden
+   */
+  default StreamMode streamMode() {
+    return StreamMode.PER_MESSAGE;
+  }
 }
