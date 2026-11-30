@@ -1100,7 +1100,7 @@ class ProcessExecutorPluginTest {
     final Map<String, Object> metadata = new HashMap<>();
     metadata.put("present", "yes");
     metadata.put("absent", null);
-    final Message<?> input = mock(com.infenia.yukta.message.DefaultMessage.class);
+    final Message<?> input = mock(DefaultMessage.class);
     // First call (env export) sees the null value; later calls (output message construction)
     // get a null-free view since DefaultMessage rejects null metadata values
     when(input.metadata()).thenReturn(metadata, Map.of("present", "yes"));
