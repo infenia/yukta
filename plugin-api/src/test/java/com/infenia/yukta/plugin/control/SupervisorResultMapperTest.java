@@ -202,6 +202,33 @@ class SupervisorResultMapperTest {
   }
 
   @Test
+  void opKeyWinsOverTypeAndNonTextNamesAreDropped() {
+    final var mapped =
+        map(
+            Set.of(),
+            Map.of("op", "run.pause", "type", "Nonsense"),
+            Map.of("type", 5),
+            Map.of("op", 5));
+    assertThat(mapped.commands())
+        .containsExactly(new ExecutionControlCommand.PauseWorkflowCommand("run"));
+    assertThat(mapped.dropped()).isEqualTo(2);
+  }
+
+  @Test
+  void grantedNamesThatAreNoCommandGrantNothing() {
+    final var mapped = map(Set.of("NonsenseCommand"), entry("StopWorkflow", "reason", "x"));
+    assertThat(mapped.commands()).isEmpty();
+    assertThat(mapped.dropped()).isEqualTo(1);
+  }
+
+  @Test
+  void knownOpWithoutAMappingIsDroppedEvenWhenGranted() {
+    final var mapped = map(Set.of("run.start"), entry("StartWorkflow"));
+    assertThat(mapped.commands()).isEmpty();
+    assertThat(mapped.dropped()).isEqualTo(1);
+  }
+
+  @Test
   void resultWithoutCommandsGivesNothing() {
     assertThat(SupervisorResultMapper.map(List.of(), Set.of(), "run", 10).commands()).isEmpty();
     assertThat(

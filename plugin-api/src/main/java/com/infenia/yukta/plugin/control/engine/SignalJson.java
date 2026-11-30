@@ -36,10 +36,9 @@ public class SignalJson {
     switch (signal) {
       case Signal.Event event when out.get("event") instanceof Map<?, ?> map ->
           ((Map<String, Object>) map).put(TYPE, event.event().getClass().getSimpleName());
-      case Signal.Review review
-          when out.get("request") instanceof Map<?, ?> request
-              && request.get("command") instanceof Map<?, ?> command ->
-          ((Map<String, Object>) command).put("op", review.request().command().opName());
+      case Signal.Review review when out.get("request") instanceof Map<?, ?> request ->
+          ((Map<String, Object>) request.get("command"))
+              .put("op", review.request().command().opName());
       default -> {
         // no nested names to add
       }

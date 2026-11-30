@@ -199,6 +199,30 @@ class SupervisorSettingsValidatorTest {
     }
 
     @Test
+    void listOfChoicesAcceptsOlderJavaNamesOfOptions() {
+      assertThatCode(() ->
+              SupervisorSettingsValidator.check(
+                  Map.of(URL, "u", "allowedCommands", List.of("PauseWorkflowCommand", "run.pause")),
+                  SCHEMA))
+          .doesNotThrowAnyException();
+    }
+
+    @Test
+    void javaNameIsAcceptedOnlyWhenItsOpIsAnOption() {
+      final List<ConfigField> listed =
+          List.of(new ConfigField("cmds", Type.LIST, false, null, List.of("run.pause"), "x"));
+      assertThatCode(() ->
+              SupervisorSettingsValidator.check(
+                  Map.of("cmds", List.of("PauseWorkflowCommand")), listed))
+          .doesNotThrowAnyException();
+      assertThatThrownBy(() ->
+              SupervisorSettingsValidator.check(
+                  Map.of("cmds", List.of("StopWorkflowCommand")), listed))
+          .isInstanceOf(SettingsValidationException.class)
+          .hasMessageContaining("settings.cmds");
+    }
+
+    @Test
     void listOfChoicesRefusesItemsThatAreNotNamedOptions() {
       assertThat(issues(Map.of(URL, "u", ALLOWED_COMMANDS, List.of(5))))
           .extracting(Issue::field)

@@ -201,6 +201,42 @@ class SupervisorHostDirectivesTest {
   }
 
   @Test
+  void theEngineHearsAForbiddenCommandAsRejectedWithItsOutcomeAsReason() {
+    when(dispatcher.dispatchOrdered(any())).thenReturn(Mono.empty());
+    when(dispatcher.target(any())).thenReturn(Mono.just(new CommandTarget("s", "w", null)));
+    final List<Signal.Result> heard = new java.util.concurrent.CopyOnWriteArrayList<>();
+    final Listening supervisor =
+        new Listening() {
+          @Override
+          @SuppressWarnings("PMD.ShortMethodName")
+          public String id() {
+            return "unused";
+          }
+
+          @Override
+          public Flux<Directive.Command> directives(final Flux<ExecutionEvent> events) {
+            return Flux.just(command("nope", Cause.event("e1"), null))
+                .concatWith(events.then(Mono.empty()));
+          }
+
+          @Override
+          public void outcome(final Signal.Result result) {
+            heard.add(result);
+          }
+        };
+    host.attach(
+        Fixtures.boundSupervisor(
+            new SupervisorAttachment("eng", "p", new SupervisorScope.Workflow("w", "s"), true),
+            supervisor,
+            false,
+            new SupervisorCapabilities(Set.of("run.resume"), false, InputRisk.LOW)));
+
+    await().atMost(3, TimeUnit.SECONDS).until(() -> heard.size() == 1);
+    assertThat(heard.getFirst().outcome()).isEqualTo(Outcome.REJECTED);
+    assertThat(heard.getFirst().reason()).startsWith("not-allowed");
+  }
+
+  @Test
   void anInitiativeNeedsReason() {
     attach(pausing(10), command("k", Cause.initiative(), " "));
     await().atMost(3, TimeUnit.SECONDS).until(() -> count("reason-required") == 1);
