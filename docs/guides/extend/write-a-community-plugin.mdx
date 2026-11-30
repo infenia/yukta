@@ -22,12 +22,24 @@ For each message, Yukta starts the command in the plugin's directory and:
 
 | Channel | What |
 |---|---|
-| stdin | One JSON object: `{"apiVersion": "yukta/message/v1", "config": {...}, "message": {"id", "traceId", "metadata", "payload"}}`. `config` holds only the fields the manifest declares, with `${...}` placeholders and `decrypted:` secrets already filled in. |
-| stdout | One output object per line: `{"payload": ..., "port": "...", "metadata": {...}}`. `port` and `metadata` are optional; without `port` the message goes to the first declared port. No line means no output. A terminal's stdout is ignored. |
+| stdin | One JSON object: `{"apiVersion": "yukta/message/v1", "config": {...}, "context": {...}, "message": {"id", "traceId", "metadata", "payload"}}`. `config` holds only the fields the manifest declares, with `${...}` placeholders and `decrypted:` secrets already filled in. `context` holds `executionId`, `sessionId`, `workflowId`, `nodeId`, `attempt` (0 on the first try, one more per retry) and `deadline` (when Yukta stops the command); `executionId`, `nodeId`, `message.id` and `attempt` make an idempotency key. |
+| stdout | One output object per line: `{"payload": ..., "port": "...", "metadata": {...}}`. `port` and `metadata` are optional; without `port` the message goes to the first declared port. No line means no output. A terminal's stdout is ignored. Metadata keys starting with `yukta.` belong to the engine and are refused. |
 | stderr | Log lines, shown with the node's output. |
-| exit code | Anything but 0 fails the message; the node's `engine` policy (retry, `onError`) decides what follows. |
+| exit code | 0 succeeds. Anything else fails the message, and the node's `engine` policy (retry, `onError`) decides what follows: `2` means the input is wrong and is never retried, `75` means try again later, and any other code is retried like `75`. |
 
-Ignore properties you do not know (later v1 releases may add some) and refuse an `apiVersion` you do not know. Yukta checks each output line against the schema and refuses anything else: a line that is not JSON, an unknown property such as `traceId`, an undeclared port. The schemas are in [`plugin-api/src/main/resources/schema/plugin/v1`](https://github.com/infenia/yukta/tree/main/plugin-api/src/main/resources/schema/plugin/v1).
+### Failures
+
+To say why a message failed, write an error line instead of outputs: `{"error": {"message": "price is negative", "code": "INVALID_PRICE", "retryable": false}}`. Any other output of that message is dropped. `retryable` defaults to `false`, which the retry policy does not retry; set it to `true` for a failure worth another attempt, such as a busy upstream. It works with any exit code; the error line wins over the exit code.
+
+### Binary payloads
+
+Bytes travel as `{"$binary": "<base64>"}`, in both directions: a binary input payload arrives that way, and an output payload of that shape becomes bytes. You may add `"contentType"` beside `$binary`. `{"$ref": ...}` is reserved for payloads passed by reference.
+
+### Versions
+
+Ignore properties you do not know (later v1 releases may add some) and refuse an `apiVersion` you do not know. Yukta checks each output line against the schema and refuses anything else: a line that is not JSON, an unknown property such as `traceId`, an undeclared port. Properties whose name starts with `x-` are allowed in the manifest and in output lines, and ignored. `progress` and `input` output properties are reserved for later releases.
+
+Each addition to v1 raises its release (this guide describes 1.1). A plugin that needs an addition sets `"requires": "1.1"` in its manifest: an older server then refuses it at startup with "needs plugin wire 1.1", instead of failing on a property it does not know. Without `requires` a plugin needs 1.0. A breaking change would come as `yukta/plugin/v2`, served next to v1 for a deprecation window (see [ADR 0014](https://github.com/infenia/yukta/blob/main/design/decisions/0014-interface-compatibility.md)). The schemas are in [`plugin-api/src/main/resources/schema/plugin/v1`](https://github.com/infenia/yukta/tree/main/plugin-api/src/main/resources/schema/plugin/v1).
 
 ## Steps
 
