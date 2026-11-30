@@ -26,7 +26,7 @@ import reactor.core.publisher.Sinks;
  */
 @SuppressWarnings({"PMD.TooManyMethods", "PMD.CouplingBetweenObjects"})
 public final class EngineBackedSupervisor
-    implements DirectiveSupervisor, ReadsAware, ConsultAware, AutoCloseable {
+    implements DirectiveSupervisor, ReadsAware, ConsultAware, OutcomeAware, AutoCloseable {
 
   private static final Duration REVIEW_TIMEOUT = Duration.ofSeconds(10);
 
@@ -220,6 +220,11 @@ public final class EngineBackedSupervisor
         .filter(answer -> !answer.isEmpty())
         .timeout(timeout, Mono.empty())
         .doFinally(done -> delegations.remove(id));
+  }
+
+  @Override
+  public void outcome(final Signal.Result result) {
+    asked.tryEmitNext(result);
   }
 
   @Override

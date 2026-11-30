@@ -15,6 +15,9 @@ import com.infenia.yukta.plugin.control.SupervisorScope;
 import com.infenia.yukta.plugin.control.engine.Cause;
 import com.infenia.yukta.plugin.control.engine.Directive;
 import com.infenia.yukta.plugin.control.engine.DirectiveSupervisor;
+import com.infenia.yukta.plugin.control.engine.Outcome;
+import com.infenia.yukta.plugin.control.engine.OutcomeAware;
+import com.infenia.yukta.plugin.control.engine.Signal;
 import com.infenia.yukta.security.AuditRecord;
 import com.infenia.yukta.security.AuditSink;
 import com.infenia.yukta.service.control.SupervisedControl;
@@ -908,6 +911,44 @@ public class SupervisorHost implements DryRunRecorder {
     while (!recentDecisions.offerLast(decision)) {
       recentDecisions.pollFirst();
     }
+    if (origin != null) {
+      tellEngine(supervisorId, origin.key(), outcome, reason, command.executionId());
+    }
+  }
+
+  /** The engine that sent a command hears its outcome, once per command and target. */
+  private void tellEngine(
+      final String supervisorId,
+      final String key,
+      final String outcome,
+      @Nullable final String reason,
+      final String executionId) {
+    attached(supervisorId)
+        .map(BoundSupervisor::delegate)
+        .filter(OutcomeAware.class::isInstance)
+        .map(OutcomeAware.class::cast)
+        .ifPresent(engine ->
+            engine.outcome(
+                new Signal.Result(
+                    key,
+                    outcomeOf(outcome),
+                    "applied".equals(outcome)
+                        ? null
+                        : reason == null ? outcome : outcome + ": " + reason,
+                    executionId)));
+  }
+
+  /** The contract outcome of a host outcome; the host's own code stays in the reason. */
+  private static Outcome outcomeOf(final String outcome) {
+    return switch (outcome) {
+      case "applied" -> Outcome.APPLIED;
+      case DRY_RUN -> Outcome.DRY_RUN;
+      case "rate-limited", "initiative-rate-limited", "flapping-blocked" -> Outcome.RATE_LIMITED;
+      case "not-owned", OUT_OF_SCOPE -> Outcome.NOT_OWNED;
+      case "precondition-failed" -> Outcome.PRECONDITION_FAILED;
+      case AWAITING_APPROVAL -> Outcome.AWAITING_APPROVAL;
+      default -> Outcome.REJECTED;
+    };
   }
 
   /**

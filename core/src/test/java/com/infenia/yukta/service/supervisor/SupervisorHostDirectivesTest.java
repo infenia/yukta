@@ -20,6 +20,9 @@ import com.infenia.yukta.plugin.control.SupervisorScope;
 import com.infenia.yukta.plugin.control.engine.Cause;
 import com.infenia.yukta.plugin.control.engine.Directive;
 import com.infenia.yukta.plugin.control.engine.DirectiveSupervisor;
+import com.infenia.yukta.plugin.control.engine.Outcome;
+import com.infenia.yukta.plugin.control.engine.OutcomeAware;
+import com.infenia.yukta.plugin.control.engine.Signal;
 import com.infenia.yukta.plugin.input.InputRisk;
 import com.infenia.yukta.service.control.directive.CommandTarget;
 import com.infenia.yukta.service.control.directive.DirectiveDispatcher;
@@ -29,6 +32,7 @@ import com.infenia.yukta.service.supervisor.engine.SupervisorQueries;
 import com.infenia.yukta.testing.Fixtures;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.time.Instant;
+import java.util.List;
 import java.util.Set;
 import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.AfterEach;
@@ -147,6 +151,53 @@ class SupervisorHostDirectivesTest {
           assertThat(d.because()).isEqualTo("3 failures");
           assertThat(d.nodeId()).isNull();
         });
+  }
+
+  /** A directive supervisor that also hears what became of its commands. */
+  private abstract static class Listening implements DirectiveSupervisor, OutcomeAware {}
+
+  @Test
+  void theEngineHearsTheOutcomeOfEachCommand() {
+    when(dispatcher.dispatchOrdered(any())).thenReturn(Mono.empty());
+    when(dispatcher.target(any())).thenReturn(Mono.just(new CommandTarget("s", "w", null)));
+    final List<Signal.Result> heard = new java.util.concurrent.CopyOnWriteArrayList<>();
+    final Listening supervisor =
+        new Listening() {
+          @Override
+          @SuppressWarnings("PMD.ShortMethodName")
+          public String id() {
+            return "unused";
+          }
+
+          @Override
+          public Flux<Directive.Command> directives(final Flux<ExecutionEvent> events) {
+            return Flux.just(
+                    command("ok", Cause.event("e1"), null), command("why", Cause.initiative(), " "))
+                .concatWith(events.then(Mono.empty()));
+          }
+
+          @Override
+          public void outcome(final Signal.Result result) {
+            heard.add(result);
+          }
+        };
+    host.attach(
+        Fixtures.boundSupervisor(
+            new SupervisorAttachment("eng", "p", new SupervisorScope.Workflow("w", "s"), true),
+            supervisor,
+            false,
+            pausing(10)));
+
+    await().atMost(3, TimeUnit.SECONDS).until(() -> heard.size() == 2);
+    assertThat(heard)
+        .extracting(Signal.Result::key, Signal.Result::outcome)
+        .containsExactlyInAnyOrder(
+            org.assertj.core.groups.Tuple.tuple("ok", Outcome.APPLIED),
+            org.assertj.core.groups.Tuple.tuple("why", Outcome.REJECTED));
+    assertThat(heard)
+        .filteredOn(result -> result.outcome() == Outcome.REJECTED)
+        .singleElement()
+        .satisfies(result -> assertThat(result.reason()).startsWith("reason-required"));
   }
 
   @Test

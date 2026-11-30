@@ -69,6 +69,46 @@ class SupervisorResultMapperTest {
   }
 
   @Test
+  void everyOpAnEngineMaySendIsMapped_whenGranted() {
+    final var mapped =
+        map(
+            Set.copyOf(ExecutionControlCommand.OPS.values()),
+            entry("node.stepMode.enable", "nodeId", "n"),
+            entry("node.stepMode.disable", "nodeId", "n"),
+            entry("node.step", "nodeId", "n"),
+            entry("agent.message", "nodeId", "n", "conversationId", "c", "text", "hi"),
+            entry("agent.interrupt", "nodeId", "n", "conversationId", "c"),
+            entry("agent.end", "nodeId", "n", "conversationId", "c", "outcome", "done"),
+            entry("run.recover"),
+            entry("server.drain", "draining", false));
+    assertThat(mapped.dropped()).isZero();
+    assertThat(mapped.commands())
+        .containsExactly(
+            new ExecutionControlCommand.EnableStepModeCommand("run", "n"),
+            new ExecutionControlCommand.DisableStepModeCommand("run", "n"),
+            new ExecutionControlCommand.StepNodeCommand("run", "n"),
+            new ExecutionControlCommand.AgentMessageCommand("run", "n", "c", "hi", false),
+            new ExecutionControlCommand.AgentInterruptCommand("run", "n", "c"),
+            new ExecutionControlCommand.AgentEndCommand("run", "n", "c", "done", null),
+            new ExecutionControlCommand.RecoverCommand("run"),
+            new ExecutionControlCommand.DrainCommand(false));
+    assertThat(
+            SupervisorContract.ACT_OPERATIONS.stream()
+                .filter(op -> map(Set.of(op), entry(op, "nodeId", "n")).dropped() > 0)
+                .toList())
+        .as("ops that need more fields than a node id")
+        .containsExactlyInAnyOrder(
+            "run.priority",
+            "input.answer",
+            "input.escalate",
+            "agent.message",
+            "agent.interrupt",
+            "agent.end",
+            "server.setLimits",
+            "run.restartFromNode");
+  }
+
+  @Test
   void answerInputOptionalPartsMayBeLeftOut() {
     final var mapped = map(Set.of(), entry("AnswerInput", "requestId", "r", "decision", "d"));
     assertThat(mapped.commands())

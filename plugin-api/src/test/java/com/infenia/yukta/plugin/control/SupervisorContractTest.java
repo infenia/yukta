@@ -35,7 +35,6 @@ class SupervisorContractTest {
             "scheduler");
     assertThat(SupervisorContract.ACT_OPERATIONS)
         .containsExactlyInAnyOrder(
-            "run.start",
             "run.pause",
             "run.resume",
             "run.stop",

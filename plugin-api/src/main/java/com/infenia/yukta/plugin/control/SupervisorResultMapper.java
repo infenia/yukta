@@ -23,6 +23,9 @@ import org.jspecify.annotations.Nullable;
 @UtilityClass
 public class SupervisorResultMapper {
 
+  private static final String NODE_ID = "nodeId";
+  private static final String CONVERSATION_ID = "conversationId";
+
   /** Types any supervisor workflow may send. */
   private static final Set<String> ALWAYS =
       Set.of(
@@ -156,6 +159,31 @@ public class SupervisorResultMapper {
       case "server.setLimits" ->
           new ExecutionControlCommand.SetLimitsCommand(
               number(m, "maxConcurrent"), number(m, "maxPerWorkflow"));
+      case "node.stepMode.enable" ->
+          new ExecutionControlCommand.EnableStepModeCommand(run, text(m, NODE_ID));
+      case "node.stepMode.disable" ->
+          new ExecutionControlCommand.DisableStepModeCommand(run, text(m, NODE_ID));
+      case "node.step" -> new ExecutionControlCommand.StepNodeCommand(run, text(m, NODE_ID));
+      case "agent.message" ->
+          new ExecutionControlCommand.AgentMessageCommand(
+              run,
+              text(m, NODE_ID),
+              text(m, CONVERSATION_ID),
+              text(m, "text"),
+              Boolean.TRUE.equals(m.get("interrupt")));
+      case "agent.interrupt" ->
+          new ExecutionControlCommand.AgentInterruptCommand(
+              run, text(m, NODE_ID), text(m, CONVERSATION_ID));
+      case "agent.end" ->
+          new ExecutionControlCommand.AgentEndCommand(
+              run,
+              text(m, NODE_ID),
+              text(m, CONVERSATION_ID),
+              optional(m, "outcome"),
+              optional(m, "reason"));
+      case "run.recover" -> new ExecutionControlCommand.RecoverCommand(run);
+      case "server.drain" ->
+          new ExecutionControlCommand.DrainCommand(!Boolean.FALSE.equals(m.get("draining")));
       case "node.breakpoint" ->
           new ExecutionControlCommand.SetBreakpointCommand(
               run, text(m, "nodeId"), optional(m, "field"), optional(m, "equalsValue"));
