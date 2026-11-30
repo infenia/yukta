@@ -133,8 +133,8 @@ public class SupervisorResultMapper {
               run, text(m, "requestId"), text(m, "reason"), optional(m, "advice"));
       case "run.pause" -> new ExecutionControlCommand.PauseWorkflowCommand(run);
       case "run.resume" -> new ExecutionControlCommand.ResumeWorkflowCommand(run);
-      case "node.pause" -> new ExecutionControlCommand.PauseNodeCommand(run, text(m, "nodeId"));
-      case "node.resume" -> new ExecutionControlCommand.ResumeNodeCommand(run, text(m, "nodeId"));
+      case "node.pause" -> new ExecutionControlCommand.PauseNodeCommand(run, text(m, NODE_ID));
+      case "node.resume" -> new ExecutionControlCommand.ResumeNodeCommand(run, text(m, NODE_ID));
       case "run.priority" ->
           new ExecutionControlCommand.SetPriorityCommand(run, number(m, "priority"));
       case "run.stop" ->
@@ -145,12 +145,12 @@ public class SupervisorResultMapper {
       case "node.stop" ->
           new ExecutionControlCommand.StopNodeCommand(
               run,
-              text(m, "nodeId"),
+              text(m, NODE_ID),
               Boolean.TRUE.equals(m.get("immediate")),
               optional(m, "reason"));
       case "node.skip" ->
           new ExecutionControlCommand.SkipNodeCommand(
-              run, text(m, "nodeId"), !Boolean.FALSE.equals(m.get("skip")));
+              run, text(m, NODE_ID), !Boolean.FALSE.equals(m.get("skip")));
       case "run.restart" ->
           new ExecutionControlCommand.RestartCommand(run, UUID.randomUUID().toString());
       case "run.restartFromNode" ->
@@ -186,7 +186,7 @@ public class SupervisorResultMapper {
           new ExecutionControlCommand.DrainCommand(!Boolean.FALSE.equals(m.get("draining")));
       case "node.breakpoint" ->
           new ExecutionControlCommand.SetBreakpointCommand(
-              run, text(m, "nodeId"), optional(m, "field"), optional(m, "equalsValue"));
+              run, text(m, NODE_ID), optional(m, "field"), optional(m, "equalsValue"));
       default -> null;
     };
   }

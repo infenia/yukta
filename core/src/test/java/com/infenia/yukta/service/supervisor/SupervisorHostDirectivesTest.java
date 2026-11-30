@@ -154,7 +154,7 @@ class SupervisorHostDirectivesTest {
   }
 
   /** A directive supervisor that also hears what became of its commands. */
-  private abstract static class Listening implements DirectiveSupervisor, OutcomeAware {}
+  private interface Listening extends DirectiveSupervisor, OutcomeAware {}
 
   @Test
   void theEngineHearsTheOutcomeOfEachCommand() {

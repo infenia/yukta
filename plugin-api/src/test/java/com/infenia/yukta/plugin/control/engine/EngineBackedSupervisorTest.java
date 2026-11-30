@@ -370,7 +370,7 @@ class EngineBackedSupervisorTest {
   }
 
   @Test
-  void anOutcomeReachesTheEngineAsAResult() {
+  void anOutcomeReachesTheEngineAsResult() {
     final Sinks.Many<Signal> seen = Sinks.many().replay().all();
     final var sup =
         supervisor(

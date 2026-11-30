@@ -19,7 +19,9 @@ class SupervisorContractControllerTest {
         .assertNext(r -> {
           assertThat(r.data().version()).isEqualTo(1);
           assertThat(r.data().operations()).isEqualTo(SupervisorContract.operations());
-          assertThat(r.data().operations().get("act")).contains("run.pause", "run.start");
+          assertThat(r.data().operations().get("act"))
+              .contains("run.pause")
+              .doesNotContain("run.start");
         })
         .verifyComplete();
   }

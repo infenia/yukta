@@ -102,6 +102,8 @@ public class SupervisorHost implements DryRunRecorder {
   private static final String COMMANDS_METRIC = "yukta.supervisor.commands";
 
   /** Outcome recorded for a command a dry-run supervisor would have refused. */
+  private static final String APPLIED = "applied";
+
   private static final String DRY_RUN = "dry-run";
 
   /** Outcome recorded for a command that a review parked until it is approved. */
@@ -109,6 +111,28 @@ public class SupervisorHost implements DryRunRecorder {
 
   /** Outcome recorded for a command whose target is outside the supervisor's scope. */
   private static final String OUT_OF_SCOPE = "out-of-scope";
+
+  /** The contract outcome of each host outcome; the host's own code stays in the reason. */
+  private static final Map<String, Outcome> OUTCOMES =
+      Map.of(
+          APPLIED,
+          Outcome.APPLIED,
+          DRY_RUN,
+          Outcome.DRY_RUN,
+          "rate-limited",
+          Outcome.RATE_LIMITED,
+          "initiative-rate-limited",
+          Outcome.RATE_LIMITED,
+          "flapping-blocked",
+          Outcome.RATE_LIMITED,
+          "not-owned",
+          Outcome.NOT_OWNED,
+          OUT_OF_SCOPE,
+          Outcome.NOT_OWNED,
+          "precondition-failed",
+          Outcome.PRECONDITION_FAILED,
+          AWAITING_APPROVAL,
+          Outcome.AWAITING_APPROVAL);
 
   /** Key of the supervisor in log entries. */
   private static final String SUPERVISOR_KEY = "supervisor";
@@ -497,7 +521,7 @@ public class SupervisorHost implements DryRunRecorder {
               real.engineType(),
               dryRun || supervisor instanceof BoundSupervisor bound && bound.dryRun(),
               maxCommandsPerSecond,
-              commands(supervisor.id(), "applied"),
+              commands(supervisor.id(), APPLIED),
               commands(supervisor.id(), "rejected"),
               commands(supervisor.id(), DRY_RUN),
               commands(supervisor.id(), "rate-limited"),
@@ -836,8 +860,8 @@ public class SupervisorHost implements DryRunRecorder {
                 ControlActor.KIND_KEY,
                 ControlActor.Kind.SUPERVISOR))
         .doOnSuccess(_ -> {
-          count(supervisorId, "applied");
-          decided(supervisorId, "applied", command, null);
+          count(supervisorId, APPLIED);
+          decided(supervisorId, APPLIED, command, null);
           holds.applied(supervisorId, command);
         })
         .onErrorResume(
@@ -932,7 +956,7 @@ public class SupervisorHost implements DryRunRecorder {
                 new Signal.Result(
                     key,
                     outcomeOf(outcome),
-                    "applied".equals(outcome)
+                    APPLIED.equals(outcome)
                         ? null
                         : reason == null ? outcome : outcome + ": " + reason,
                     executionId)));
@@ -940,15 +964,7 @@ public class SupervisorHost implements DryRunRecorder {
 
   /** The contract outcome of a host outcome; the host's own code stays in the reason. */
   private static Outcome outcomeOf(final String outcome) {
-    return switch (outcome) {
-      case "applied" -> Outcome.APPLIED;
-      case DRY_RUN -> Outcome.DRY_RUN;
-      case "rate-limited", "initiative-rate-limited", "flapping-blocked" -> Outcome.RATE_LIMITED;
-      case "not-owned", OUT_OF_SCOPE -> Outcome.NOT_OWNED;
-      case "precondition-failed" -> Outcome.PRECONDITION_FAILED;
-      case AWAITING_APPROVAL -> Outcome.AWAITING_APPROVAL;
-      default -> Outcome.REJECTED;
-    };
+    return OUTCOMES.getOrDefault(outcome, Outcome.REJECTED);
   }
 
   /**

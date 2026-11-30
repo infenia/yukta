@@ -113,7 +113,6 @@ public final class EngineBackedSupervisor
               case Directive.NoOpinion none -> answer(none);
               case Directive.DelegationAnswer reply -> answer(reply);
               case Directive.Delegate question -> pass(question);
-              default -> Mono.empty();
             });
   }
 
