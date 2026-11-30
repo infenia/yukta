@@ -98,7 +98,7 @@ class ProcessExecutorPluginTest {
   }
 
   private void gatewayReturns(final ProcessExecutionResult result) {
-    when(gateway.executeForResult(any())).thenReturn(Mono.just(result));
+    when(gateway.executeForResult(any(), any())).thenReturn(Mono.just(result));
   }
 
   private static Message<?> message(final Object payload) {
@@ -124,7 +124,8 @@ class ProcessExecutorPluginTest {
   void process_exportsTheIdsOfTheRun_andTheWorkflowsOwnEntryWins() {
     final ArgumentCaptor<ProcessExecutionSpec> specCaptor =
         ArgumentCaptor.forClass(ProcessExecutionSpec.class);
-    when(gateway.executeForResult(specCaptor.capture())).thenReturn(Mono.just(successResult("ok")));
+    when(gateway.executeForResult(specCaptor.capture(), any()))
+        .thenReturn(Mono.just(successResult("ok")));
 
     StepVerifier.create(
             plugin
@@ -149,7 +150,8 @@ class ProcessExecutorPluginTest {
   void process_withoutRunContext_addsNoIds() {
     final ArgumentCaptor<ProcessExecutionSpec> specCaptor =
         ArgumentCaptor.forClass(ProcessExecutionSpec.class);
-    when(gateway.executeForResult(specCaptor.capture())).thenReturn(Mono.just(successResult("ok")));
+    when(gateway.executeForResult(specCaptor.capture(), any()))
+        .thenReturn(Mono.just(successResult("ok")));
 
     StepVerifier.create(
             plugin.process(Flux.just(message("in")), Map.of("command", List.of("echo"))))
@@ -164,7 +166,7 @@ class ProcessExecutorPluginTest {
   private int peakConcurrency(final Map<String, Object> config, final int count) {
     final AtomicInteger inFlight = new AtomicInteger();
     final AtomicInteger peak = new AtomicInteger();
-    when(gateway.executeForResult(any()))
+    when(gateway.executeForResult(any(), any()))
         .thenAnswer(invocation ->
             Mono.defer(() -> {
               peak.accumulateAndGet(inFlight.incrementAndGet(), Math::max);
@@ -210,7 +212,8 @@ class ProcessExecutorPluginTest {
     config.put("useShell", true);
     final ArgumentCaptor<ProcessExecutionSpec> specCaptor =
         ArgumentCaptor.forClass(ProcessExecutionSpec.class);
-    when(gateway.executeForResult(specCaptor.capture())).thenReturn(Mono.just(successResult("1")));
+    when(gateway.executeForResult(specCaptor.capture(), any()))
+        .thenReturn(Mono.just(successResult("1")));
 
     StepVerifier.create(plugin.process(Flux.just(message("in")), config))
         .expectNextCount(1)
@@ -225,7 +228,7 @@ class ProcessExecutorPluginTest {
     when(resolver.resolve(eq("${payload.q}"), any())).thenReturn(Mono.just("a b"));
     final ArgumentCaptor<ProcessExecutionSpec> specCaptor =
         ArgumentCaptor.forClass(ProcessExecutionSpec.class);
-    when(gateway.executeForResult(specCaptor.capture()))
+    when(gateway.executeForResult(specCaptor.capture(), any()))
         .thenReturn(Mono.just(successResult("a b")));
 
     StepVerifier.create(
@@ -547,7 +550,8 @@ class ProcessExecutorPluginTest {
   void process_useShellWrittenAsText_reachesTheSpec() {
     final ArgumentCaptor<ProcessExecutionSpec> specCaptor =
         ArgumentCaptor.forClass(ProcessExecutionSpec.class);
-    when(gateway.executeForResult(specCaptor.capture())).thenReturn(Mono.just(successResult("ok")));
+    when(gateway.executeForResult(specCaptor.capture(), any()))
+        .thenReturn(Mono.just(successResult("ok")));
 
     for (final String text : List.of("true", "false")) {
       StepVerifier.create(
@@ -567,7 +571,7 @@ class ProcessExecutorPluginTest {
   void process_nonZeroExitWithCapturedStderr_errorMessageIncludesStderr() {
     final Map<String, Object> config =
         Map.of("command", List.of("false"), "failureMode", "ERROR", "captureStderr", true);
-    when(gateway.executeForResult(any()))
+    when(gateway.executeForResult(any(), any()))
         .thenReturn(
             Mono.just(
                 ProcessExecutionResult.of(
@@ -766,7 +770,7 @@ class ProcessExecutorPluginTest {
     final Map<String, Object> config = Map.of("command", List.of("echo", "hello"));
     final ArgumentCaptor<ProcessExecutionSpec> specCaptor =
         ArgumentCaptor.forClass(ProcessExecutionSpec.class);
-    when(gateway.executeForResult(specCaptor.capture()))
+    when(gateway.executeForResult(specCaptor.capture(), any()))
         .thenReturn(Mono.just(successResult("hello")));
 
     StepVerifier.create(plugin.process(Flux.just(message("test")), config))
@@ -797,7 +801,7 @@ class ProcessExecutorPluginTest {
     config.put("maxOutputBytes", 2048);
     final ArgumentCaptor<ProcessExecutionSpec> specCaptor =
         ArgumentCaptor.forClass(ProcessExecutionSpec.class);
-    when(gateway.executeForResult(specCaptor.capture()))
+    when(gateway.executeForResult(specCaptor.capture(), any()))
         .thenReturn(Mono.just(successResult("hello")));
 
     StepVerifier.create(plugin.process(Flux.just(message("test")), config))
@@ -820,7 +824,7 @@ class ProcessExecutorPluginTest {
     final Map<String, Object> config = Map.of("command", List.of("echo"), "workingDir", "");
     final ArgumentCaptor<ProcessExecutionSpec> specCaptor =
         ArgumentCaptor.forClass(ProcessExecutionSpec.class);
-    when(gateway.executeForResult(specCaptor.capture()))
+    when(gateway.executeForResult(specCaptor.capture(), any()))
         .thenReturn(Mono.just(successResult("out")));
 
     StepVerifier.create(plugin.process(Flux.just(message("test")), config))
@@ -850,7 +854,7 @@ class ProcessExecutorPluginTest {
     final Map<String, Object> config = Map.of("command", List.of("echo"), "env", envWithNull);
     final ArgumentCaptor<ProcessExecutionSpec> specCaptor =
         ArgumentCaptor.forClass(ProcessExecutionSpec.class);
-    when(gateway.executeForResult(specCaptor.capture()))
+    when(gateway.executeForResult(specCaptor.capture(), any()))
         .thenReturn(Mono.just(successResult("out")));
 
     StepVerifier.create(plugin.process(Flux.just(message("test")), config))
@@ -869,7 +873,7 @@ class ProcessExecutorPluginTest {
     config.put("env", null);
     final ArgumentCaptor<ProcessExecutionSpec> specCaptor =
         ArgumentCaptor.forClass(ProcessExecutionSpec.class);
-    when(gateway.executeForResult(specCaptor.capture()))
+    when(gateway.executeForResult(specCaptor.capture(), any()))
         .thenReturn(Mono.just(successResult("out")));
 
     StepVerifier.create(plugin.process(Flux.just(message("test")), config))
@@ -906,7 +910,7 @@ class ProcessExecutorPluginTest {
   @Test
   void process_gatewayGenericError_propagates() {
     final Map<String, Object> config = Map.of("command", List.of("bad-command"));
-    when(gateway.executeForResult(any()))
+    when(gateway.executeForResult(any(), any()))
         .thenReturn(Mono.error(new RuntimeException("Generic execution error")));
 
     StepVerifier.create(plugin.process(Flux.just(message("test")), config))
@@ -916,7 +920,7 @@ class ProcessExecutorPluginTest {
   @Test
   void process_gatewayWorkflowExecutionException_propagatesWithDetails() {
     final Map<String, Object> config = Map.of("command", List.of("fail"));
-    when(gateway.executeForResult(any()))
+    when(gateway.executeForResult(any(), any()))
         .thenReturn(Mono.error(new WorkflowExecutionException("Workflow failed: exit code 5")));
 
     StepVerifier.create(plugin.process(Flux.just(message("test")), config))
@@ -1019,7 +1023,8 @@ class ProcessExecutorPluginTest {
     final Map<String, Object> config = Map.of("command", List.of("deploy", "${payload.version}"));
     final ArgumentCaptor<ProcessExecutionSpec> specCaptor =
         ArgumentCaptor.forClass(ProcessExecutionSpec.class);
-    when(gateway.executeForResult(specCaptor.capture())).thenReturn(Mono.just(successResult("ok")));
+    when(gateway.executeForResult(specCaptor.capture(), any()))
+        .thenReturn(Mono.just(successResult("ok")));
 
     StepVerifier.create(plugin.process(Flux.just(input), config))
         .expectNextCount(1)
@@ -1040,7 +1045,8 @@ class ProcessExecutorPluginTest {
     final Map<String, Object> config = Map.of("command", List.of("echo"), "inputMode", "ENV");
     final ArgumentCaptor<ProcessExecutionSpec> specCaptor =
         ArgumentCaptor.forClass(ProcessExecutionSpec.class);
-    when(gateway.executeForResult(specCaptor.capture())).thenReturn(Mono.just(successResult("ok")));
+    when(gateway.executeForResult(specCaptor.capture(), any()))
+        .thenReturn(Mono.just(successResult("ok")));
 
     StepVerifier.create(plugin.process(Flux.just(input), config))
         .expectNextCount(1)
@@ -1058,7 +1064,8 @@ class ProcessExecutorPluginTest {
     final Map<String, Object> config = Map.of("command", List.of("echo"), "inputMode", "env");
     final ArgumentCaptor<ProcessExecutionSpec> specCaptor =
         ArgumentCaptor.forClass(ProcessExecutionSpec.class);
-    when(gateway.executeForResult(specCaptor.capture())).thenReturn(Mono.just(successResult("ok")));
+    when(gateway.executeForResult(specCaptor.capture(), any()))
+        .thenReturn(Mono.just(successResult("ok")));
 
     StepVerifier.create(plugin.process(Flux.just(input), config))
         .expectNextCount(1)
@@ -1077,7 +1084,8 @@ class ProcessExecutorPluginTest {
             "env", Map.of("YUKTA_PAYLOAD", "explicit-override"));
     final ArgumentCaptor<ProcessExecutionSpec> specCaptor =
         ArgumentCaptor.forClass(ProcessExecutionSpec.class);
-    when(gateway.executeForResult(specCaptor.capture())).thenReturn(Mono.just(successResult("ok")));
+    when(gateway.executeForResult(specCaptor.capture(), any()))
+        .thenReturn(Mono.just(successResult("ok")));
 
     StepVerifier.create(plugin.process(Flux.just(input), config))
         .expectNextCount(1)
@@ -1100,7 +1108,8 @@ class ProcessExecutorPluginTest {
     final Map<String, Object> config = Map.of("command", List.of("echo"), "inputMode", "ENV");
     final ArgumentCaptor<ProcessExecutionSpec> specCaptor =
         ArgumentCaptor.forClass(ProcessExecutionSpec.class);
-    when(gateway.executeForResult(specCaptor.capture())).thenReturn(Mono.just(successResult("ok")));
+    when(gateway.executeForResult(specCaptor.capture(), any()))
+        .thenReturn(Mono.just(successResult("ok")));
 
     StepVerifier.create(plugin.process(Flux.just(input), config))
         .expectNextCount(1)
@@ -1120,7 +1129,8 @@ class ProcessExecutorPluginTest {
     final Map<String, Object> config = Map.of("command", List.of("cat"), "inputMode", "STDIN");
     final ArgumentCaptor<ProcessExecutionSpec> specCaptor =
         ArgumentCaptor.forClass(ProcessExecutionSpec.class);
-    when(gateway.executeForResult(specCaptor.capture())).thenReturn(Mono.just(successResult("ok")));
+    when(gateway.executeForResult(specCaptor.capture(), any()))
+        .thenReturn(Mono.just(successResult("ok")));
 
     StepVerifier.create(plugin.process(Flux.just(input), config))
         .expectNextCount(1)
@@ -1135,7 +1145,8 @@ class ProcessExecutorPluginTest {
     final Map<String, Object> config = Map.of("command", List.of("cat"), "inputMode", "stdin");
     final ArgumentCaptor<ProcessExecutionSpec> specCaptor =
         ArgumentCaptor.forClass(ProcessExecutionSpec.class);
-    when(gateway.executeForResult(specCaptor.capture())).thenReturn(Mono.just(successResult("ok")));
+    when(gateway.executeForResult(specCaptor.capture(), any()))
+        .thenReturn(Mono.just(successResult("ok")));
 
     StepVerifier.create(plugin.process(Flux.just(input), config))
         .expectNextCount(1)
@@ -1150,7 +1161,8 @@ class ProcessExecutorPluginTest {
     final Map<String, Object> config = Map.of("command", List.of("cat"), "inputMode", "STDIN");
     final ArgumentCaptor<ProcessExecutionSpec> specCaptor =
         ArgumentCaptor.forClass(ProcessExecutionSpec.class);
-    when(gateway.executeForResult(specCaptor.capture())).thenReturn(Mono.just(successResult("ok")));
+    when(gateway.executeForResult(specCaptor.capture(), any()))
+        .thenReturn(Mono.just(successResult("ok")));
 
     StepVerifier.create(plugin.process(Flux.just(input), config))
         .expectNextCount(1)
@@ -1165,7 +1177,8 @@ class ProcessExecutorPluginTest {
     final Map<String, Object> config = Map.of("command", List.of("echo"), "inputMode", "NONE");
     final ArgumentCaptor<ProcessExecutionSpec> specCaptor =
         ArgumentCaptor.forClass(ProcessExecutionSpec.class);
-    when(gateway.executeForResult(specCaptor.capture())).thenReturn(Mono.just(successResult("ok")));
+    when(gateway.executeForResult(specCaptor.capture(), any()))
+        .thenReturn(Mono.just(successResult("ok")));
 
     StepVerifier.create(plugin.process(Flux.just(input), config))
         .expectNextCount(1)
@@ -1242,7 +1255,7 @@ class ProcessExecutorPluginTest {
   void process_routeByExitCodeCommandNotInstalled_stampsFailurePort() {
     final Map<String, Object> config =
         Map.of("command", List.of("uv"), "failureMode", "CONTINUE", "routeByExitCode", true);
-    when(gateway.executeForResult(any()))
+    when(gateway.executeForResult(any(), any()))
         .thenReturn(Mono.error(new IOException("Cannot run program \"uv\"")));
 
     StepVerifier.create(plugin.process(Flux.just(message("input")), config))
@@ -1255,7 +1268,7 @@ class ProcessExecutorPluginTest {
 
   @Test
   void process_commandNotInstalled_errorsWhenFailureModeIsError() {
-    when(gateway.executeForResult(any())).thenReturn(Mono.error(new IOException("no such")));
+    when(gateway.executeForResult(any(), any())).thenReturn(Mono.error(new IOException("no such")));
 
     StepVerifier.create(
             plugin.process(Flux.just(message("input")), Map.of("command", List.of("uv"))))

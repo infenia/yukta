@@ -16,10 +16,9 @@ import com.infenia.yukta.plugin.agentsession.adapter.AgentRun;
 import com.infenia.yukta.plugin.agentsession.adapter.JsonlAdapter;
 import com.infenia.yukta.plugin.agentsession.adapter.PtyAdapter;
 import com.infenia.yukta.plugin.core.ConfigField;
+import com.infenia.yukta.plugin.core.NodeContext;
 import com.infenia.yukta.plugin.core.PluginDescriptor;
-import com.infenia.yukta.plugin.core.PluginLogSink;
 import com.infenia.yukta.plugin.core.PluginTier;
-import com.infenia.yukta.plugin.core.WorkflowContext;
 import com.infenia.yukta.plugin.input.InputGateway;
 import com.infenia.yukta.plugin.input.InputIdentity;
 import com.infenia.yukta.plugin.process.ProcessExecutionSpec;
@@ -63,7 +62,6 @@ public final class AgentSessionPlugin implements ProcessorPlugin {
   private static final String TYPE = "AGENT_SESSION";
 
   private static final long DEFAULT_BEAT_SECONDS = 10;
-  private static final Runnable NO_BEAT = () -> {};
   private static final String FAILURE = "failure";
   private static final String STATUS = "status";
   private static final Duration BUSY_POLL = Duration.ofMillis(250);
@@ -370,12 +368,11 @@ public final class AgentSessionPlugin implements ProcessorPlugin {
                           approvals,
                           timeout,
                           conversation,
-                          ctx.<PluginLogSink>getOrEmpty(WorkflowContext.LOG_SINK_KEY)
-                              .orElse(PluginLogSink.NOOP),
+                          NodeContext.from(ctx).log(),
                           who,
                           chat,
                           AgentSessionConfig.idleTimeout(config),
-                          ctx.<Runnable>getOrDefault(WorkflowContext.HEARTBEAT_KEY, NO_BEAT),
+                          NodeContext.from(ctx).heartbeat(),
                           token,
                           inArgs))
                   .map(outcome -> reply(message, outcome, lease, attempt, conversation)));

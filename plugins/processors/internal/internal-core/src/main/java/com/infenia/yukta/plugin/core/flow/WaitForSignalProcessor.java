@@ -5,6 +5,7 @@ package com.infenia.yukta.plugin.core.flow;
 import com.infenia.yukta.message.DefaultMessage;
 import com.infenia.yukta.message.Message;
 import com.infenia.yukta.plugin.core.ConfigField;
+import com.infenia.yukta.plugin.core.NodeContext;
 import com.infenia.yukta.plugin.core.PluginDescriptor;
 import com.infenia.yukta.plugin.input.Audience;
 import com.infenia.yukta.plugin.input.InputAsk;
@@ -22,7 +23,6 @@ import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
@@ -183,8 +183,10 @@ public final class WaitForSignalProcessor implements ProcessorPlugin {
     final boolean dropOnReject = CONTINUE.equals(config.get(ON_REJECT));
     return input.concatMap(message ->
         Mono.deferContextual(ctx -> {
-          final String executionId = ctx.getOrDefault("executionId", "unknown");
-          final String nodeId = ctx.getOrDefault("nodeId", "unknown");
+          final String executionId =
+              Optional.ofNullable(NodeContext.from(ctx).executionId()).orElse("unknown");
+          final String nodeId =
+              Optional.ofNullable(NodeContext.from(ctx).nodeId()).orElse("unknown");
           return remembered(executionId, nodeId, name, message)
               .switchIfEmpty(
                   Mono.defer(() ->
@@ -232,7 +234,7 @@ public final class WaitForSignalProcessor implements ProcessorPlugin {
   }
 
   private static Decision decision(final InputResponse response) {
-    return new Decision(response.decision(), Objects.requireNonNullElse(response.text(), ""));
+    return new Decision(response.decision(), Optional.ofNullable(response.text()).orElse(""));
   }
 
   /** What a signal answered: the decision and its text. */

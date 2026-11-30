@@ -4,6 +4,7 @@ package com.infenia.yukta.plugin.core.flow;
 
 import com.infenia.yukta.message.Message;
 import com.infenia.yukta.plugin.core.ConfigField;
+import com.infenia.yukta.plugin.core.NodeContext;
 import com.infenia.yukta.plugin.core.PluginDescriptor;
 import com.infenia.yukta.plugin.gateway.SubWorkflowGateway;
 import com.infenia.yukta.plugin.type.ProcessorPlugin;
@@ -12,6 +13,7 @@ import java.time.Duration;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.function.Function;
 import org.springframework.beans.factory.ObjectProvider;
@@ -159,10 +161,11 @@ public final class SubWorkflowProcessor implements ProcessorPlugin {
               return startPayload(message, config)
                   .flatMap(start ->
                       runner.run(
-                          ctx.getOrDefault("sessionId", "unknown"),
+                          Objects.requireNonNullElse(NodeContext.from(ctx).sessionId(), "unknown"),
                           workflowId,
                           start,
-                          ctx.getOrDefault("executionId", "unknown"),
+                          Objects.requireNonNullElse(
+                              NodeContext.from(ctx).executionId(), "unknown"),
                           depth + 1))
                   .timeout(timeout)
                   .onErrorResume(
@@ -178,7 +181,7 @@ public final class SubWorkflowProcessor implements ProcessorPlugin {
 
   /** How deep the running workflow is nested, from the start payload of the run. */
   private static int depthOf(final ContextView ctx) {
-    final Object payload = ctx.getOrDefault("payload", null);
+    final Object payload = NodeContext.from(ctx).runPayload();
     final Object depth =
         payload instanceof Map<?, ?> map ? map.get(SubWorkflowGateway.DEPTH_KEY) : null;
     return depth instanceof Number number ? number.intValue() : 0;

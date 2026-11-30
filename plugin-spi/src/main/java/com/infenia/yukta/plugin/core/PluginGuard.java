@@ -4,6 +4,7 @@ package com.infenia.yukta.plugin.core;
 
 import com.infenia.yukta.message.Message;
 import com.infenia.yukta.plugin.exception.RunAbortedException;
+import java.util.Objects;
 import lombok.experimental.UtilityClass;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
@@ -37,7 +38,7 @@ public class PluginGuard {
       final PluginMetricsReporter reporter,
       final String metric) {
     return Mono.deferContextual(ctx -> {
-      final String nodeId = ctx.getOrDefault("nodeId", "unknown");
+      final String nodeId = Objects.requireNonNullElse(NodeContext.from(ctx).nodeId(), "unknown");
       return operation
           .doOnNext(m -> reporter.increment(nodeId, metric, "OK"))
           .onErrorResume(e -> {
@@ -67,7 +68,7 @@ public class PluginGuard {
   public static <T> Flux<T> counted(
       final Flux<T> flux, final PluginMetricsReporter reporter, final String metric) {
     return Flux.deferContextual(ctx -> {
-      final String nodeId = ctx.getOrDefault("nodeId", "unknown");
+      final String nodeId = Objects.requireNonNullElse(NodeContext.from(ctx).nodeId(), "unknown");
       return flux.doOnNext(m -> reporter.increment(nodeId, metric, "OK"))
           .doOnError(e -> reporter.increment(nodeId, metric, "ERROR"));
     });

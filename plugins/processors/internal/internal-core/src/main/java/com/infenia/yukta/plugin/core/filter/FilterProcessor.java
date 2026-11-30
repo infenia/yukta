@@ -4,6 +4,7 @@ package com.infenia.yukta.plugin.core.filter;
 
 import com.infenia.yukta.message.Message;
 import com.infenia.yukta.plugin.core.ConfigField;
+import com.infenia.yukta.plugin.core.NodeContext;
 import com.infenia.yukta.plugin.core.PluginDescriptor;
 import com.infenia.yukta.plugin.core.PluginMetricsReporter;
 import com.infenia.yukta.plugin.core.UiDesign;
@@ -15,6 +16,7 @@ import com.infenia.yukta.plugin.util.SpelUtils;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.ObjectProvider;
@@ -154,7 +156,8 @@ public final class FilterProcessor implements ProcessorPlugin {
 
     return input.flatMap(message ->
         Mono.deferContextual(ctx -> {
-          final String nodeId = ctx.getOrDefault("nodeId", "unknown");
+          final String nodeId =
+              Objects.requireNonNullElse(NodeContext.from(ctx).nodeId(), "unknown");
           return executeFilter(message, nodeId, condition, engine, strictMode, discardPort);
         }));
   }

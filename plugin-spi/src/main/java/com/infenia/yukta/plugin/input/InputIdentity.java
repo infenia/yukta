@@ -18,16 +18,16 @@ public record InputIdentity(
     String sessionId, String workflowId, String executionId, String nodeId) {
 
   /** Context key of the session id; the same string as the engine's {@code CTX_SESSION_ID}. */
-  public static final String SESSION_ID_KEY = "sessionId";
+  private static final String SESSION_ID_KEY = "sessionId";
 
   /** Context key of the workflow id. */
-  public static final String WORKFLOW_ID_KEY = "workflowId";
+  private static final String WORKFLOW_ID_KEY = "workflowId";
 
   /** Context key of the execution id. */
-  public static final String EXECUTION_ID_KEY = "executionId";
+  private static final String EXECUTION_ID_KEY = "executionId";
 
   /** Context key of the node id. */
-  public static final String NODE_ID_KEY = "nodeId";
+  private static final String NODE_ID_KEY = "nodeId";
 
   /**
    * Checks the parts.

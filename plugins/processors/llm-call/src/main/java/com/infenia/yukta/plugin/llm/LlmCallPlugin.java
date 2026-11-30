@@ -6,6 +6,7 @@ import com.infenia.yukta.message.DefaultMessage;
 import com.infenia.yukta.message.Message;
 import com.infenia.yukta.plugin.core.ConfigField;
 import com.infenia.yukta.plugin.core.FailureMode;
+import com.infenia.yukta.plugin.core.NodeContext;
 import com.infenia.yukta.plugin.core.PluginDescriptor;
 import com.infenia.yukta.plugin.core.PluginGuard;
 import com.infenia.yukta.plugin.core.PluginMetricsReporter;
@@ -328,8 +329,11 @@ public final class LlmCallPlugin implements ProcessorPlugin {
   private Flux<Message<?>> call(final Message<?> message, final Map<String, Object> config) {
     final FailureMode failureMode = FailureMode.from(config.get(FAILURE_MODE));
     return Flux.deferContextual(ctx -> {
-      final String runId = String.valueOf(ctx.getOrDefault("executionId", "unknown"));
-      final String nodeId = String.valueOf(ctx.getOrDefault("nodeId", "unknown"));
+      final String runId =
+          String.valueOf(
+              Objects.requireNonNullElse(NodeContext.from(ctx).executionId(), "unknown"));
+      final String nodeId =
+          String.valueOf(Objects.requireNonNullElse(NodeContext.from(ctx).nodeId(), "unknown"));
       return resolveRequest(message, config)
           .flatMapMany(request -> {
             final long start = System.nanoTime();
