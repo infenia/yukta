@@ -45,6 +45,61 @@ const renderPage = (url = '/plugins') =>
   );
 
 describe('PluginsPage states', () => {
+  it('shows a plugin the server has disabled as disabled, without asking for its details', async () => {
+    const details = vi.fn();
+    server.use(
+      http.get('*/api/plugins', () =>
+        HttpResponse.json(
+          envelope([
+            {
+              type: 'HTTP_REQUEST',
+              category: 'PROCESSOR',
+              enabled: false,
+              enableWith: 'YUKTA_PLUGINS_ENABLED=HTTP_REQUEST',
+            },
+          ])
+        )
+      ),
+      http.get('*/api/plugins/HTTP_REQUEST', () => {
+        details();
+        return new HttpResponse(null, { status: 404 });
+      })
+    );
+    renderPage();
+
+    expect(
+      await screen.findByText(/Disabled on this server/)
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText('YUKTA_PLUGINS_ENABLED=HTTP_REQUEST')
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Failed to load/)).not.toBeInTheDocument();
+    expect(details).not.toHaveBeenCalled();
+  });
+
+  it('shows the summary description of a disabled plugin that has one', async () => {
+    server.use(
+      http.get('*/api/plugins', () =>
+        HttpResponse.json(
+          envelope([
+            {
+              type: 'HTTP_REQUEST',
+              category: 'PROCESSOR',
+              enabled: false,
+              description: 'Calls an HTTP endpoint.',
+            },
+          ])
+        )
+      )
+    );
+    renderPage();
+
+    expect(
+      await screen.findByText(/Disabled on this server/)
+    ).toBeInTheDocument();
+    expect(screen.getByText('Calls an HTTP endpoint.')).toBeInTheDocument();
+  });
+
   it('shows an error when the list fails to load, and asks again on Retry', async () => {
     let asked = 0;
     server.use(

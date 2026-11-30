@@ -20,6 +20,7 @@ import {
   useCopyCommand,
 } from '@/features/workflow/hooks/useCopyCommand';
 import { usePlugin, usePlugins } from '../hooks/usePlugins';
+import type { PluginSummary } from '../types';
 import { nodeExample } from '../lib/nodeExample';
 import { getPluginUsage } from '../api/plugins';
 import { PluginCanvasPreview } from './PluginCanvasPreview';
@@ -41,6 +42,30 @@ const defaultText = (value: unknown) =>
     : typeof value === 'object'
       ? JSON.stringify(value)
       : String(value);
+
+/** A plugin the operator has not enabled: the server has no details to give, so show the summary. */
+function DisabledPlugin({ plugin }: { plugin: PluginSummary }) {
+  return (
+    <article className="mx-auto flex max-w-5xl min-w-0 flex-col gap-3">
+      <h2 className="text-headline-lg text-on-surface">
+        {pluginLabel(plugin.type)}
+      </h2>
+      <p className="text-body-md text-on-surface-variant">
+        Disabled on this server.
+        {plugin.enableWith && (
+          <>
+            {' '}
+            To enable it, set{' '}
+            <code className="text-code-sm">{plugin.enableWith}</code>.
+          </>
+        )}
+      </p>
+      {plugin.description && (
+        <p className="text-body-md text-on-surface">{plugin.description}</p>
+      )}
+    </article>
+  );
+}
 
 function PluginDetail({ type }: { type: string }) {
   const { data: plugin, isPending, error, refetch } = usePlugin(type);
@@ -295,7 +320,11 @@ export function PluginsPage() {
     );
   }
 
-  const selected = params.get('type') ?? plugins[0]?.type ?? null;
+  const selected =
+    params.get('type') ??
+    (plugins.find((p) => p.enabled !== false) ?? plugins[0])?.type ??
+    null;
+  const selectedPlugin = plugins.find((p) => p.type === selected);
   const needle = filter.trim().toLowerCase();
 
   return (
@@ -362,12 +391,14 @@ export function PluginsPage() {
                           'text-body-md transition-standard w-full rounded-lg px-3 py-1.5 text-left',
                           p.type === selected
                             ? 'bg-accent text-accent-foreground font-semibold'
-                            : 'text-on-surface-variant hover:bg-muted hover:text-on-surface'
+                            : 'text-on-surface-variant hover:bg-muted hover:text-on-surface',
+                          p.enabled === false && 'opacity-60'
                         )}
                       >
                         <span className="block">{pluginLabel(p.type)}</span>
                         <span className="text-code-sm block text-[11px] opacity-75">
                           {p.type}
+                          {p.enabled === false && ' · disabled'}
                         </span>
                       </button>
                     </li>
@@ -378,7 +409,9 @@ export function PluginsPage() {
           })}
         </nav>
         <div className="min-w-0 flex-1">
-          {selected ? (
+          {selectedPlugin?.enabled === false ? (
+            <DisabledPlugin plugin={selectedPlugin} />
+          ) : selected ? (
             <PluginDetail key={selected} type={selected} />
           ) : (
             <StateMessage title="No plugins available." icon="extension" />
