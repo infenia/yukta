@@ -36,6 +36,8 @@ public final class ModuleRules {
   private static final String MCP = "Mcp";
   private static final String PLUGIN_SUPPORT = "PluginSupport";
   private static final String PLUGINS_DIR = "/plugins/";
+  private static final String CORE = "Core";
+  private static final String PLUGINS = "Plugins";
 
   /** The plugin-to-plugin dependencies that exist today ("from>to", by module directory). */
   private static final Set<String> ALLOWED =
@@ -85,26 +87,26 @@ public final class ModuleRules {
           .definedBy(Modules.inModule("/plugin-spi/"))
           .layer(PLUGIN_SUPPORT)
           .definedBy(Modules.inModule("/plugin-support/"))
-          .layer("Core")
+          .layer(CORE)
           .definedBy(Modules.inModule("/core/"))
-          .layer("Plugins")
+          .layer(PLUGINS)
           .definedBy(Modules.inModule(PLUGINS_DIR))
           .layer(WEB)
           .definedBy(Modules.inModule("/web/"))
           .layer(MCP)
           .definedBy(Modules.inModule("/mcp/"))
-          .whereLayer("Plugins")
+          .whereLayer(PLUGINS)
           .mayNotBeAccessedByAnyLayer()
           .whereLayer(WEB)
           .mayNotBeAccessedByAnyLayer()
           .whereLayer(MCP)
           .mayNotBeAccessedByAnyLayer()
-          .whereLayer("Core")
+          .whereLayer(CORE)
           .mayOnlyBeAccessedByLayers(WEB, MCP)
           .whereLayer(PLUGIN_SUPPORT)
-          .mayOnlyBeAccessedByLayers("Core", "Plugins", WEB, MCP)
+          .mayOnlyBeAccessedByLayers(CORE, PLUGINS, WEB, MCP)
           .whereLayer("PluginApi")
-          .mayOnlyBeAccessedByLayers(PLUGIN_SUPPORT, "Core", "Plugins", WEB, MCP)
+          .mayOnlyBeAccessedByLayers(PLUGIN_SUPPORT, CORE, PLUGINS, WEB, MCP)
           .because(
               "dependencies point one way: interfaces <- core <- web/mcp, plugins <- plugin-spi");
 

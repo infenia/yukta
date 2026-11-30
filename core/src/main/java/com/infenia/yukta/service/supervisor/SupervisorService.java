@@ -193,10 +193,9 @@ public class SupervisorService {
    */
   @Autowired(required = false)
   public void setEngines(final List<SupervisorEngineFactory> engines) {
-    for (final SupervisorEngineFactory engine : engines) {
-      final SupervisorFactory factory = new EngineSupervisorFactory(engine);
-      factories.putIfAbsent(factory.type(), factory);
-    }
+    engines.stream()
+        .map(EngineSupervisorFactory::new)
+        .forEach(factory -> factories.putIfAbsent(factory.type(), factory));
   }
 
   /**

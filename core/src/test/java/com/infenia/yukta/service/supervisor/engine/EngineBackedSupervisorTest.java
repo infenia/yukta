@@ -23,7 +23,6 @@ import com.infenia.yukta.plugin.control.engine.Signal;
 import com.infenia.yukta.plugin.control.engine.SupervisorEngine;
 import com.infenia.yukta.plugin.control.engine.SupervisorEngineFactory;
 import java.time.Duration;
-import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.TimeoutException;
@@ -72,7 +71,7 @@ class EngineBackedSupervisorTest {
     assertThat(sup.id()).isEqualTo("s1");
     assertThat(sup.scope()).isInstanceOf(SupervisorScope.Global.class);
     final ExecutionEvent event =
-        new ExecutionEvent.WorkflowStatusChanged("x", "s", "w", "RUNNING", Instant.EPOCH);
+        new ExecutionEvent.WorkflowStatusChanged("x", "s", "w", "RUNNING", java.time.Instant.EPOCH);
     StepVerifier.create(sup.supervise(Flux.just(event)).take(1)).expectNext(STOP).verifyComplete();
   }
 

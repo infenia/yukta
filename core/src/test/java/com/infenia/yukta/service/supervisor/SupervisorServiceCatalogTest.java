@@ -161,8 +161,7 @@ class SupervisorServiceCatalogTest {
     final ExecutionSupervisor aware =
         mock(
             ExecutionSupervisor.class,
-            org.mockito.Mockito.withSettings()
-                .extraInterfaces(com.infenia.yukta.service.supervisor.AttachmentAware.class));
+            org.mockito.Mockito.withSettings().extraInterfaces(AttachmentAware.class));
     final SupervisorService service = service(factory("t", () -> aware));
     service.saveSupervisor(new Supervisor("s1", "t", Map.of(), false)).block();
 
@@ -172,7 +171,6 @@ class SupervisorServiceCatalogTest {
                 "att-1", "s1", new com.infenia.yukta.plugin.control.SupervisorScope.Global(), true))
         .block();
 
-    org.mockito.Mockito.verify((com.infenia.yukta.service.supervisor.AttachmentAware) aware)
-        .bindTo("att-1");
+    org.mockito.Mockito.verify((AttachmentAware) aware).bindTo("att-1");
   }
 }
