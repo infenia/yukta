@@ -222,7 +222,7 @@ class SupervisorResultMapperTest {
   }
 
   @Test
-  void knownOpWithoutAMappingIsDroppedEvenWhenGranted() {
+  void knownOpWithNoMappingIsDroppedEvenWhenGranted() {
     final var mapped = map(Set.of("run.start"), entry("StartWorkflow"));
     assertThat(mapped.commands()).isEmpty();
     assertThat(mapped.dropped()).isEqualTo(1);

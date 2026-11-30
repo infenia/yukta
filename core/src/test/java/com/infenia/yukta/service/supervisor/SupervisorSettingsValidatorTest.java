@@ -120,6 +120,53 @@ class SupervisorSettingsValidatorTest {
   /* default */
   @Nested
   @NoArgsConstructor
+  class CommandNameTests {
+
+    @Test
+    void listOfChoicesAcceptsOlderJavaNamesOfOptions() {
+      assertThatCode(() ->
+              SupervisorSettingsValidator.check(
+                  Map.of(URL, "u", "allowedCommands", List.of("PauseWorkflowCommand", "run.pause")),
+                  SCHEMA))
+          .doesNotThrowAnyException();
+    }
+
+    @Test
+    void javaNameIsAcceptedOnlyWhenItsOpIsAnOption() {
+      final List<ConfigField> listed =
+          List.of(new ConfigField("cmds", Type.LIST, false, null, List.of("run.pause"), "x"));
+      assertThatCode(() ->
+              SupervisorSettingsValidator.check(
+                  Map.of("cmds", List.of("PauseWorkflowCommand")), listed))
+          .doesNotThrowAnyException();
+      assertThatThrownBy(() ->
+              SupervisorSettingsValidator.check(
+                  Map.of("cmds", List.of("StopWorkflowCommand")), listed))
+          .isInstanceOf(SettingsValidationException.class)
+          .hasMessageContaining("settings.cmds");
+    }
+
+    @Test
+    void listOfChoicesRefusesItemsThatAreNotNamedOptions() {
+      assertThat(issues(Map.of(URL, "u", ALLOWED_COMMANDS, List.of(5))))
+          .extracting(Issue::field)
+          .containsExactly("settings." + ALLOWED_COMMANDS);
+      assertThat(issues(Map.of(URL, "u", TAGS, List.of("a", 5)))).isEmpty();
+    }
+
+    @Test
+    void commandListAcceptsOpsAndOlderJavaNamesButNotUnknownNames() {
+      assertThat(issues(Map.of(URL, "u", ALLOWED_COMMANDS, List.of("run.stop", "PauseWorkflow"))))
+          .isEmpty();
+      assertThat(issues(Map.of(URL, "u", ALLOWED_COMMANDS, List.of("run.stop", "bogus"))))
+          .extracting(Issue::field)
+          .containsExactly("settings." + ALLOWED_COMMANDS);
+    }
+  }
+
+  /* default */
+  @Nested
+  @NoArgsConstructor
   class ValueTests {
 
     @Test
@@ -196,47 +243,6 @@ class SupervisorSettingsValidatorTest {
                   Map.of("free", "anything"),
                   List.of(ConfigField.choice("free", false, null, "any"))))
           .doesNotThrowAnyException();
-    }
-
-    @Test
-    void listOfChoicesAcceptsOlderJavaNamesOfOptions() {
-      assertThatCode(() ->
-              SupervisorSettingsValidator.check(
-                  Map.of(URL, "u", "allowedCommands", List.of("PauseWorkflowCommand", "run.pause")),
-                  SCHEMA))
-          .doesNotThrowAnyException();
-    }
-
-    @Test
-    void javaNameIsAcceptedOnlyWhenItsOpIsAnOption() {
-      final List<ConfigField> listed =
-          List.of(new ConfigField("cmds", Type.LIST, false, null, List.of("run.pause"), "x"));
-      assertThatCode(() ->
-              SupervisorSettingsValidator.check(
-                  Map.of("cmds", List.of("PauseWorkflowCommand")), listed))
-          .doesNotThrowAnyException();
-      assertThatThrownBy(() ->
-              SupervisorSettingsValidator.check(
-                  Map.of("cmds", List.of("StopWorkflowCommand")), listed))
-          .isInstanceOf(SettingsValidationException.class)
-          .hasMessageContaining("settings.cmds");
-    }
-
-    @Test
-    void listOfChoicesRefusesItemsThatAreNotNamedOptions() {
-      assertThat(issues(Map.of(URL, "u", ALLOWED_COMMANDS, List.of(5))))
-          .extracting(Issue::field)
-          .containsExactly("settings." + ALLOWED_COMMANDS);
-      assertThat(issues(Map.of(URL, "u", TAGS, List.of("a", 5)))).isEmpty();
-    }
-
-    @Test
-    void commandListAcceptsOpsAndOlderJavaNamesButNotUnknownNames() {
-      assertThat(issues(Map.of(URL, "u", ALLOWED_COMMANDS, List.of("run.stop", "PauseWorkflow"))))
-          .isEmpty();
-      assertThat(issues(Map.of(URL, "u", ALLOWED_COMMANDS, List.of("run.stop", "bogus"))))
-          .extracting(Issue::field)
-          .containsExactly("settings." + ALLOWED_COMMANDS);
     }
 
     @Test
