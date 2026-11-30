@@ -114,8 +114,8 @@ public class SupervisorSettingsValidator {
             .filter(item ->
                 !(item instanceof String text
                     && (field.options().contains(text)
-                        || ExecutionControlCommand.op(text) != null
-                            && field.options().contains(ExecutionControlCommand.op(text)))))
+                        || ExecutionControlCommand.opOf(text) != null
+                            && field.options().contains(ExecutionControlCommand.opOf(text)))))
             .findFirst()
             .map(item -> "holds '" + item + "', which is not one of " + field.options())
             .orElse(null);

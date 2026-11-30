@@ -10,12 +10,7 @@ export const COMMAND_GROUPS: {
   {
     label: 'Pause and resume',
     icon: 'pause',
-    commands: [
-      'run.pause',
-      'run.resume',
-      'node.pause',
-      'node.resume',
-    ],
+    commands: ['run.pause', 'run.resume', 'node.pause', 'node.resume'],
   },
   {
     label: 'Stop',

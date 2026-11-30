@@ -100,6 +100,36 @@ public record SupervisorCapabilities(
   }
 
   /**
+   * The commands it may send, as a copy.
+   *
+   * @return the op names, or {@code null} for every command
+   */
+  @Override
+  public @Nullable Set<String> allowedCommands() {
+    return allowedCommands == null ? null : Set.copyOf(allowedCommands);
+  }
+
+  /**
+   * The people-access command types, as a copy.
+   *
+   * @return the op names
+   */
+  @Override
+  public Set<String> operatorAccess() {
+    return Set.copyOf(operatorAccess);
+  }
+
+  /**
+   * The command types it may send with no triggering signal, as a copy.
+   *
+   * @return the op names
+   */
+  @Override
+  public Set<String> initiative() {
+    return Set.copyOf(initiative);
+  }
+
+  /**
    * Capabilities with the people-access list and no initiative.
    *
    * @param allowedCommands the command names, or {@code null} for every command
@@ -142,7 +172,7 @@ public record SupervisorCapabilities(
    * @return true if its type is in {@code initiative}
    */
   public boolean mayInitiate(final ExecutionControlCommand command) {
-    return initiative.contains(command.op());
+    return initiative.contains(command.opName());
   }
 
   /**
@@ -152,7 +182,7 @@ public record SupervisorCapabilities(
    * @return true if its type is listed in {@code operatorAccess}
    */
   public boolean allowsOperator(final ExecutionControlCommand command) {
-    return operatorAccess.contains(command.op());
+    return operatorAccess.contains(command.opName());
   }
 
   /**
@@ -232,7 +262,7 @@ public record SupervisorCapabilities(
    * @return true if every command is allowed or the command's type is listed
    */
   public boolean allows(final ExecutionControlCommand command) {
-    return allowedCommands == null || allowedCommands.contains(command.op());
+    return allowedCommands == null || allowedCommands.contains(command.opName());
   }
 
   /**
@@ -255,7 +285,8 @@ public record SupervisorCapabilities(
     }
     final Set<String> allowed = new LinkedHashSet<>();
     for (final Object name : names) {
-      final String op = name instanceof final String text ? ExecutionControlCommand.op(text) : null;
+      final String op =
+          name instanceof final String text ? ExecutionControlCommand.opOf(text) : null;
       if (op == null) {
         throw new IllegalArgumentException(
             "Unknown command in "
@@ -274,7 +305,7 @@ public record SupervisorCapabilities(
   private static Set<String> ops(final Set<String> names) {
     final Set<String> ops = new LinkedHashSet<>();
     for (final String name : names) {
-      ops.add(Objects.requireNonNullElse(ExecutionControlCommand.op(name), name));
+      ops.add(Objects.requireNonNullElse(ExecutionControlCommand.opOf(name), name));
     }
     return Set.copyOf(ops);
   }

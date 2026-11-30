@@ -21,10 +21,8 @@ import java.io.OutputStreamWriter;
 import java.io.Writer;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.Set;
 import lombok.extern.slf4j.Slf4j;
 import reactor.core.Disposable;
@@ -90,7 +88,7 @@ public final class ProcessEngineFactory implements SupervisorEngineFactory {
         SupervisorCategory.ON_THIS_SERVER,
         "Use it for a decision program you install next to Yukta, in any language. Allow its"
             + " executable in yukta.process.allowed-commands first.",
-        Optional.of(new UiDesign("green", "terminal", "Program", 140, 80)),
+        java.util.Optional.of(new UiDesign("green", "terminal", "Program", 140, 80)),
         Map.of(COMMAND, "/opt/yukta/decide"));
   }
 
@@ -166,11 +164,15 @@ public final class ProcessEngineFactory implements SupervisorEngineFactory {
   /* default */ static void write(final Writer stdin, final Signal signal) {
     // the signals arrive one at a time on one subscription, so the writes never interleave
     try {
-      final Map<String, Object> line = new LinkedHashMap<>();
-      line.put("v", SupervisorContract.VERSION);
-      line.put("kind", signal.kind().name());
-      line.put("signal", SignalJson.toWire(signal, JSON));
-      stdin.write(JSON.writeValueAsString(line));
+      stdin.write(
+          JSON.writeValueAsString(
+              Map.of(
+                  "v",
+                  SupervisorContract.VERSION,
+                  "kind",
+                  signal.kind().name(),
+                  "signal",
+                  SignalJson.toWire(signal, JSON))));
       stdin.write('\n');
       stdin.flush();
     } catch (final IOException | JacksonException e) {

@@ -98,7 +98,18 @@ public class AgentApiController {
    * @param kind the signal kind
    * @param signal the signal in its wire form ({@link SignalJson}), with {@code type}
    */
-  public record SignalEnvelope(long cursor, String kind, Map<String, Object> signal) {}
+  public record SignalEnvelope(long cursor, String kind, Map<String, Object> signal) {
+
+    /**
+     * The signal in its wire form, as a copy so the envelope cannot be changed through it.
+     *
+     * @return a copy of the signal
+     */
+    @Override
+    public Map<String, Object> signal() {
+      return new LinkedHashMap<>(signal);
+    }
+  }
 
   /**
    * Who the credential is.

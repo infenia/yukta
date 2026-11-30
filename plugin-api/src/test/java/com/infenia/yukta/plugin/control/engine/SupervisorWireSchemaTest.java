@@ -39,6 +39,12 @@ class SupervisorWireSchemaTest {
   private static final TypeReference<Map<String, Object>> MAP = new TypeReference<>() {};
   private static final JsonSchemaValidator VALIDATOR = new DefaultJsonSchemaValidator();
   private static final Pattern JSON_BLOCK = Pattern.compile("```json\\n(.*?)```", Pattern.DOTALL);
+  private static final String SIGNAL = "signal";
+  private static final String DIRECTIVE = "directive";
+  private static final String TYPE = "type";
+  private static final String COMMAND = "command";
+  private static final String PROPERTIES = "properties";
+  private static final String ENUM = "enum";
 
   @Test
   void everySignalTheServerWrites_isValid() {
@@ -61,30 +67,30 @@ class SupervisorWireSchemaTest {
 
     for (final Signal signal : signals) {
       final Map<String, Object> wire = SignalJson.toWire(signal, JSON);
-      assertThat(refusal("signal", wire)).as(wire.toString()).isNull();
+      assertThat(refusal(SIGNAL, wire)).as(wire.toString()).isNull();
     }
     final Map<String, Object> review = SignalJson.toWire(signals.get(2), JSON);
-    assertThat(review).containsEntry("type", "Review");
-    assertThat(((Map<?, ?>) ((Map<?, ?>) review.get("request")).get("command")).get("op"))
+    assertThat(review).containsEntry(TYPE, "Review");
+    assertThat(((Map<?, ?>) ((Map<?, ?>) review.get("request")).get(COMMAND)).get("op"))
         .isEqualTo("node.stop");
-    assertThat(((Map<?, ?>) SignalJson.toWire(signals.get(0), JSON).get("event")).get("type"))
+    assertThat(((Map<?, ?>) SignalJson.toWire(signals.get(0), JSON).get("event")).get(TYPE))
         .isEqualTo("EventsMissed");
   }
 
   @Test
   void schemasNameEveryOpEventAndSignal() {
-    final Map<String, Object> signal = schema("signal");
-    final Map<String, Object> directive = schema("directive");
-    assertThat(enumAt(signal, "$defs", "command", "properties", "op", "enum"))
+    final Map<String, Object> signal = schema(SIGNAL);
+    final Map<String, Object> directive = schema(DIRECTIVE);
+    assertThat(enumAt(signal, "$defs", COMMAND, PROPERTIES, "op", ENUM))
         .containsExactlyInAnyOrderElementsOf(ExecutionControlCommand.OPS.values());
-    assertThat(enumAt(directive, "$defs", "command", "properties", "op", "enum"))
+    assertThat(enumAt(directive, "$defs", COMMAND, PROPERTIES, "op", ENUM))
         .containsExactlyInAnyOrderElementsOf(ExecutionControlCommand.OPS.values());
-    assertThat(enumAt(signal, "$defs", "event", "properties", "type", "enum"))
+    assertThat(enumAt(signal, "$defs", "event", PROPERTIES, TYPE, ENUM))
         .containsExactlyInAnyOrderElementsOf(
             Arrays.stream(ExecutionEvent.class.getPermittedSubclasses())
                 .map(Class::getSimpleName)
                 .toList());
-    assertThat(enumAt(signal, "properties", "type", "enum"))
+    assertThat(enumAt(signal, PROPERTIES, TYPE, ENUM))
         .containsExactlyElementsOf(SupervisorContract.SIGNAL_KINDS);
   }
 
@@ -92,23 +98,23 @@ class SupervisorWireSchemaTest {
   void directiveLines_areCheckedBySchema() {
     assertThat(
             refusal(
-                "directive",
+                DIRECTIVE,
                 Map.of(
-                    "type",
-                    "command",
+                    TYPE,
+                    COMMAND,
                     "key",
                     "k1",
                     "cause",
                     "tick",
-                    "command",
+                    COMMAND,
                     Map.of("op", "run.pause", "executionId", "x1"))))
         .isNull();
     assertThat(
             refusal(
-                "directive",
-                Map.of("type", "command", "key", "k1", "command", Map.of("op", "PauseWorkflow"))))
+                DIRECTIVE,
+                Map.of(TYPE, COMMAND, "key", "k1", COMMAND, Map.of("op", "PauseWorkflow"))))
         .isNotNull();
-    assertThat(refusal("directive", Map.of("type", "verdict", "answers", "r1", "verdict", "deny")))
+    assertThat(refusal(DIRECTIVE, Map.of(TYPE, "verdict", "answers", "r1", "verdict", "deny")))
         .isNull();
   }
 
@@ -122,11 +128,11 @@ class SupervisorWireSchemaTest {
     assertThat(examples(section(text, "## Signals", "## Directives")))
         .isNotEmpty()
         .allSatisfy(
-            example -> assertThat(refusal("signal", example)).as(example.toString()).isNull());
+            example -> assertThat(refusal(SIGNAL, example)).as(example.toString()).isNull());
     assertThat(examples(section(text, "## Directives", "### Causes")))
         .isNotEmpty()
         .allSatisfy(
-            example -> assertThat(refusal("directive", example)).as(example.toString()).isNull());
+            example -> assertThat(refusal(DIRECTIVE, example)).as(example.toString()).isNull());
   }
 
   private static String section(final String text, final String from, final String to) {
@@ -139,14 +145,9 @@ class SupervisorWireSchemaTest {
     while (m.find()) {
       final Map<String, Object> doc = JSON.readValue(m.group(1), MAP);
       // a process-engine line carries the signal in an envelope
-      out.add(doc.get("signal") instanceof Map<?, ?> inner ? cast(inner) : doc);
+      out.add(doc.get(SIGNAL) instanceof Map<?, ?> inner ? JSON.convertValue(inner, MAP) : doc);
     }
     return out;
-  }
-
-  @SuppressWarnings("unchecked")
-  private static Map<String, Object> cast(final Map<?, ?> map) {
-    return (Map<String, Object>) map;
   }
 
   private static String refusal(final String name, final Object doc) {

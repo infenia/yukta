@@ -2,7 +2,6 @@
 // SPDX-FileCopyrightText: 2026 Infenia Private Limited
 package com.infenia.yukta.plugin.control.engine;
 
-import java.util.LinkedHashMap;
 import java.util.Map;
 import lombok.experimental.UtilityClass;
 import tools.jackson.core.type.TypeReference;
@@ -20,7 +19,7 @@ import tools.jackson.databind.ObjectMapper;
 @UtilityClass
 public class SignalJson {
 
-  private static final TypeReference<LinkedHashMap<String, Object>> MAP = new TypeReference<>() {};
+  private static final TypeReference<Map<String, Object>> MAP = new TypeReference<>() {};
   private static final String TYPE = "type";
 
   /**
@@ -40,7 +39,7 @@ public class SignalJson {
       case Signal.Review review
           when out.get("request") instanceof Map<?, ?> request
               && request.get("command") instanceof Map<?, ?> command ->
-          ((Map<String, Object>) command).put("op", review.request().command().op());
+          ((Map<String, Object>) command).put("op", review.request().command().opName());
       default -> {
         // no nested names to add
       }

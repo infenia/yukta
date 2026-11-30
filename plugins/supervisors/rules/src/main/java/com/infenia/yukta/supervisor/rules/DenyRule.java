@@ -38,7 +38,7 @@ public final class DenyRule {
     if (deny.command() == null || deny.command().isBlank()) {
       throw new IllegalArgumentException("Rule '" + ruleId + "' must name the command to deny");
     }
-    final String named = ExecutionControlCommand.op(deny.command().strip());
+    final String named = ExecutionControlCommand.opOf(deny.command().strip());
     if (named == null) {
       throw new IllegalArgumentException(
           "Rule '"

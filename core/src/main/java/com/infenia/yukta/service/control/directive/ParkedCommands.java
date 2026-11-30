@@ -236,7 +236,7 @@ public class ParkedCommands implements CommandProposals {
   @Override
   public Optional<Proposal> find(final String requestId) {
     return Optional.ofNullable(parked.get(requestId))
-        .map(held -> new Proposal(held.command.op(), held.proposer, held.askedBy));
+        .map(held -> new Proposal(held.command.opName(), held.proposer, held.askedBy));
   }
 
   /**
@@ -364,7 +364,7 @@ public class ParkedCommands implements CommandProposals {
       final CommandTarget run,
       final @Nullable String actor,
       final ReviewVerdict.NeedsApproval needs) {
-    final String name = command.op();
+    final String name = command.opName();
     final Map<String, Object> context = new LinkedHashMap<>();
     context.put("command", name);
     context.put("summary", command.toString());
@@ -467,7 +467,7 @@ public class ParkedCommands implements CommandProposals {
       Context sender) {
 
     private String name() {
-      return command.op();
+      return command.opName();
     }
   }
 

@@ -93,9 +93,8 @@ public class SupervisorResultMapper {
       return null;
     }
     final Object given = raw.get("op") != null ? raw.get("op") : raw.get("type");
-    final String name = given instanceof String text ? ExecutionControlCommand.op(text) : null;
-    if (name == null
-        || !ALWAYS.contains(name) && (allowed == null || !opsOf(allowed).contains(name))) {
+    final String name = given instanceof String text ? ExecutionControlCommand.opOf(text) : null;
+    if (name == null || !granted(name, allowed)) {
       return null;
     }
     final Map<String, Object> m = new HashMap<>();
@@ -105,6 +104,11 @@ public class SupervisorResultMapper {
     } catch (IllegalArgumentException e) {
       return null;
     }
+  }
+
+  /** Whether a type is always allowed, or the profile grants it. */
+  private static boolean granted(final String name, final @Nullable Set<String> allowed) {
+    return ALWAYS.contains(name) || (allowed != null && opsOf(allowed).contains(name));
   }
 
   @SuppressWarnings({"PMD.CyclomaticComplexity", "PMD.AvoidDuplicateLiterals"})
@@ -162,7 +166,7 @@ public class SupervisorResultMapper {
   private static Set<String> opsOf(final Set<String> names) {
     final Set<String> ops = new java.util.HashSet<>();
     for (final String name : names) {
-      final String op = ExecutionControlCommand.op(name);
+      final String op = ExecutionControlCommand.opOf(name);
       ops.add(op == null ? name : op);
     }
     return ops;

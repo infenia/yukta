@@ -32,8 +32,7 @@ class AgentMcpControllerTest {
       org.mockito.Mockito.mock(com.infenia.yukta.service.supervisor.SupervisorHost.class);
   private final AgentMcpController mcp =
       new AgentMcpController(
-          new AgentApiController(hub, host, new tools.jackson.databind.ObjectMapper()),
-          new ObjectMapper());
+          new AgentApiController(hub, host, new ObjectMapper()), new ObjectMapper());
   private final List<Directive> received = new ArrayList<>();
 
   private MockServerWebExchange running() {
@@ -204,8 +203,7 @@ class AgentMcpControllerTest {
     org.mockito.Mockito.when(broken.writeValueAsString(org.mockito.ArgumentMatchers.any()))
         .thenThrow(new tools.jackson.core.JacksonException("boom") {});
     final AgentMcpController failing =
-        new AgentMcpController(
-            new AgentApiController(hub, host, new tools.jackson.databind.ObjectMapper()), broken);
+        new AgentMcpController(new AgentApiController(hub, host, new ObjectMapper()), broken);
     final MockServerWebExchange exchange = running();
     final Map<String, Object> message =
         Map.of(

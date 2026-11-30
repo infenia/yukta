@@ -128,7 +128,7 @@ class SupervisorCapabilitiesTest {
         .containsExactlyInAnyOrder("run.pause", "run.stop", "node.skip");
     assertThat(caps.allows(new ExecutionControlCommand.PauseWorkflowCommand("e"))).isTrue();
     assertThat(caps.allowsOperator(new ExecutionControlCommand.RestartCommand("e", "n"))).isTrue();
-    assertThat(ExecutionControlCommand.op("Nope")).isNull();
+    assertThat(ExecutionControlCommand.opOf("Nope")).isNull();
   }
 
   @Test

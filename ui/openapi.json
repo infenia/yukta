@@ -14,171 +14,6 @@
         },
         "type" : "object"
       },
-      "AgentConversation" : {
-        "properties" : {
-          "capabilities" : {
-            "items" : {
-              "type" : "string"
-            },
-            "type" : "array",
-            "uniqueItems" : true
-          },
-          "ended" : {
-            "type" : "boolean"
-          },
-          "endedAt" : {
-            "format" : "date-time",
-            "type" : "string"
-          },
-          "executionId" : {
-            "type" : "string"
-          },
-          "harness" : {
-            "type" : "string"
-          },
-          "id" : {
-            "type" : "string"
-          },
-          "messageId" : {
-            "type" : "string"
-          },
-          "model" : {
-            "type" : "string"
-          },
-          "nodeId" : {
-            "type" : "string"
-          },
-          "outcome" : {
-            "type" : "string"
-          },
-          "protocol" : {
-            "enum" : [ "JSONL", "ACP", "PTY" ],
-            "type" : "string"
-          },
-          "queued" : {
-            "format" : "int32",
-            "type" : "integer"
-          },
-          "reason" : {
-            "type" : "string"
-          },
-          "rootExecutionId" : {
-            "type" : "string"
-          },
-          "seq" : {
-            "format" : "int64",
-            "type" : "integer"
-          },
-          "sessionId" : {
-            "type" : "string"
-          },
-          "startedAt" : {
-            "format" : "date-time",
-            "type" : "string"
-          },
-          "state" : {
-            "enum" : [ "STARTING", "RUNNING", "WAITING", "IDLE", "ENDED" ],
-            "type" : "string"
-          },
-          "steerAudience" : {
-            "$ref" : "#/components/schemas/Audience"
-          },
-          "turn" : {
-            "format" : "int32",
-            "type" : "integer"
-          },
-          "updatedAt" : {
-            "format" : "date-time",
-            "type" : "string"
-          },
-          "workflowId" : {
-            "type" : "string"
-          }
-        },
-        "type" : "object"
-      },
-      "AgentConversationChanged" : {
-        "allOf" : [ {
-          "$ref" : "#/components/schemas/ExecutionEvent"
-        }, {
-          "properties" : {
-            "conversation" : {
-              "$ref" : "#/components/schemas/AgentConversation"
-            },
-            "timestamp" : {
-              "format" : "date-time",
-              "type" : "string"
-            }
-          },
-          "type" : "object"
-        } ]
-      },
-      "AgentEndCommand" : {
-        "allOf" : [ {
-          "$ref" : "#/components/schemas/ExecutionControlCommand"
-        }, {
-          "properties" : {
-            "conversationId" : {
-              "type" : "string"
-            },
-            "executionId" : {
-              "type" : "string"
-            },
-            "nodeId" : {
-              "type" : [ "string", "null" ]
-            },
-            "outcome" : {
-              "type" : [ "string", "null" ]
-            },
-            "reason" : {
-              "type" : [ "string", "null" ]
-            }
-          },
-          "type" : "object"
-        } ]
-      },
-      "AgentInterruptCommand" : {
-        "allOf" : [ {
-          "$ref" : "#/components/schemas/ExecutionControlCommand"
-        }, {
-          "properties" : {
-            "conversationId" : {
-              "type" : "string"
-            },
-            "executionId" : {
-              "type" : "string"
-            },
-            "nodeId" : {
-              "type" : [ "string", "null" ]
-            }
-          },
-          "type" : "object"
-        } ]
-      },
-      "AgentMessageCommand" : {
-        "allOf" : [ {
-          "$ref" : "#/components/schemas/ExecutionControlCommand"
-        }, {
-          "properties" : {
-            "conversationId" : {
-              "type" : "string"
-            },
-            "executionId" : {
-              "type" : "string"
-            },
-            "interrupt" : {
-              "type" : "boolean"
-            },
-            "nodeId" : {
-              "type" : [ "string", "null" ]
-            },
-            "text" : {
-              "type" : "string"
-            }
-          },
-          "type" : "object"
-        } ]
-      },
       "Annotation" : {
         "properties" : {
           "actor" : {
@@ -217,42 +52,6 @@
           }
         },
         "type" : "object"
-      },
-      "AnswerInputCommand" : {
-        "allOf" : [ {
-          "$ref" : "#/components/schemas/ExecutionControlCommand"
-        }, {
-          "properties" : {
-            "confidence" : {
-              "format" : "double",
-              "type" : [ "number", "null" ]
-            },
-            "data" : {
-              "additionalProperties" : { },
-              "type" : "object"
-            },
-            "decision" : {
-              "type" : "string"
-            },
-            "executionId" : {
-              "type" : "string"
-            },
-            "expectedVersion" : {
-              "format" : "int64",
-              "type" : [ "integer", "null" ]
-            },
-            "rationale" : {
-              "type" : [ "string", "null" ]
-            },
-            "requestId" : {
-              "type" : "string"
-            },
-            "text" : {
-              "type" : [ "string", "null" ]
-            }
-          },
-          "type" : "object"
-        } ]
       },
       "ApiResponseCatalog" : {
         "description" : "Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields.",
@@ -4334,29 +4133,6 @@
         },
         "type" : "object"
       },
-      "Consulted" : {
-        "allOf" : [ {
-          "$ref" : "#/components/schemas/Signal"
-        }, {
-          "properties" : {
-            "answers" : {
-              "additionalProperties" : {
-                "additionalProperties" : { },
-                "type" : "object"
-              },
-              "type" : "object"
-            },
-            "delegation" : {
-              "enum" : [ "APPROVAL", "INPUT", "CONSULT" ],
-              "type" : "string"
-            },
-            "id" : {
-              "type" : "string"
-            }
-          },
-          "type" : "object"
-        } ]
-      },
       "ContractView" : {
         "properties" : {
           "operations" : {
@@ -4397,112 +4173,6 @@
           },
           "time" : {
             "format" : "date-time",
-            "type" : "string"
-          },
-          "workflowId" : {
-            "type" : "string"
-          }
-        },
-        "type" : "object"
-      },
-      "ControlOutcome" : {
-        "allOf" : [ {
-          "$ref" : "#/components/schemas/ExecutionEvent"
-        }, {
-          "properties" : {
-            "actor" : {
-              "type" : "string"
-            },
-            "applied" : {
-              "type" : "boolean"
-            },
-            "channel" : {
-              "type" : "string"
-            },
-            "command" : {
-              "type" : "string"
-            },
-            "executionId" : {
-              "type" : "string"
-            },
-            "nodeId" : {
-              "type" : "string"
-            },
-            "reason" : {
-              "type" : "string"
-            },
-            "sessionId" : {
-              "type" : "string"
-            },
-            "timestamp" : {
-              "format" : "date-time",
-              "type" : "string"
-            },
-            "workflowId" : {
-              "type" : "string"
-            }
-          },
-          "type" : "object"
-        } ]
-      },
-      "ControlRequest" : {
-        "properties" : {
-          "actor" : {
-            "type" : "string"
-          },
-          "command" : {
-            "oneOf" : [ {
-              "$ref" : "#/components/schemas/AgentEndCommand"
-            }, {
-              "$ref" : "#/components/schemas/AgentInterruptCommand"
-            }, {
-              "$ref" : "#/components/schemas/AgentMessageCommand"
-            }, {
-              "$ref" : "#/components/schemas/AnswerInputCommand"
-            }, {
-              "$ref" : "#/components/schemas/DisableStepModeCommand"
-            }, {
-              "$ref" : "#/components/schemas/DrainCommand"
-            }, {
-              "$ref" : "#/components/schemas/EnableStepModeCommand"
-            }, {
-              "$ref" : "#/components/schemas/EscalateInputCommand"
-            }, {
-              "$ref" : "#/components/schemas/PauseNodeCommand"
-            }, {
-              "$ref" : "#/components/schemas/PauseWorkflowCommand"
-            }, {
-              "$ref" : "#/components/schemas/RecoverCommand"
-            }, {
-              "$ref" : "#/components/schemas/RestartCommand"
-            }, {
-              "$ref" : "#/components/schemas/RestartFromNodeCommand"
-            }, {
-              "$ref" : "#/components/schemas/ResumeNodeCommand"
-            }, {
-              "$ref" : "#/components/schemas/ResumeWorkflowCommand"
-            }, {
-              "$ref" : "#/components/schemas/SetBreakpointCommand"
-            }, {
-              "$ref" : "#/components/schemas/SetLimitsCommand"
-            }, {
-              "$ref" : "#/components/schemas/SetPriorityCommand"
-            }, {
-              "$ref" : "#/components/schemas/SkipNodeCommand"
-            }, {
-              "$ref" : "#/components/schemas/StartWorkflowCommand"
-            }, {
-              "$ref" : "#/components/schemas/StepNodeCommand"
-            }, {
-              "$ref" : "#/components/schemas/StopNodeCommand"
-            }, {
-              "$ref" : "#/components/schemas/StopWorkflowCommand"
-            } ]
-          },
-          "nodeId" : {
-            "type" : "string"
-          },
-          "sessionId" : {
             "type" : "string"
           },
           "workflowId" : {
@@ -4729,29 +4399,6 @@
         },
         "type" : "object"
       },
-      "Delegated" : {
-        "allOf" : [ {
-          "$ref" : "#/components/schemas/Signal"
-        }, {
-          "properties" : {
-            "delegation" : {
-              "enum" : [ "APPROVAL", "INPUT", "CONSULT" ],
-              "type" : "string"
-            },
-            "fromSupervisor" : {
-              "type" : "string"
-            },
-            "id" : {
-              "type" : "string"
-            },
-            "payload" : {
-              "additionalProperties" : { },
-              "type" : "object"
-            }
-          },
-          "type" : "object"
-        } ]
-      },
       "DelegationBody" : {
         "properties" : {
           "mode" : {
@@ -4818,33 +4465,6 @@
           }
         },
         "type" : "object"
-      },
-      "DisableStepModeCommand" : {
-        "allOf" : [ {
-          "$ref" : "#/components/schemas/ExecutionControlCommand"
-        }, {
-          "properties" : {
-            "executionId" : {
-              "type" : "string"
-            },
-            "nodeId" : {
-              "type" : [ "string", "null" ]
-            }
-          },
-          "type" : "object"
-        } ]
-      },
-      "DrainCommand" : {
-        "allOf" : [ {
-          "$ref" : "#/components/schemas/ExecutionControlCommand"
-        }, {
-          "properties" : {
-            "draining" : {
-              "type" : "boolean"
-            }
-          },
-          "type" : "object"
-        } ]
       },
       "Edge" : {
         "description" : "A connection between two nodes",
@@ -4920,101 +4540,6 @@
         },
         "type" : "object"
       },
-      "EnableStepModeCommand" : {
-        "allOf" : [ {
-          "$ref" : "#/components/schemas/ExecutionControlCommand"
-        }, {
-          "properties" : {
-            "executionId" : {
-              "type" : "string"
-            },
-            "nodeId" : {
-              "type" : [ "string", "null" ]
-            }
-          },
-          "type" : "object"
-        } ]
-      },
-      "EscalateInputCommand" : {
-        "allOf" : [ {
-          "$ref" : "#/components/schemas/ExecutionControlCommand"
-        }, {
-          "properties" : {
-            "advice" : {
-              "type" : [ "string", "null" ]
-            },
-            "executionId" : {
-              "type" : "string"
-            },
-            "reason" : {
-              "type" : "string"
-            },
-            "requestId" : {
-              "type" : "string"
-            }
-          },
-          "type" : "object"
-        } ]
-      },
-      "Event" : {
-        "allOf" : [ {
-          "$ref" : "#/components/schemas/Signal"
-        }, {
-          "properties" : {
-            "cursor" : {
-              "type" : "string"
-            },
-            "event" : {
-              "oneOf" : [ {
-                "$ref" : "#/components/schemas/AgentConversationChanged"
-              }, {
-                "$ref" : "#/components/schemas/ControlOutcome"
-              }, {
-                "$ref" : "#/components/schemas/EventsMissed"
-              }, {
-                "$ref" : "#/components/schemas/InputAnswered"
-              }, {
-                "$ref" : "#/components/schemas/InputCancelled"
-              }, {
-                "$ref" : "#/components/schemas/InputEscalated"
-              }, {
-                "$ref" : "#/components/schemas/InputExpired"
-              }, {
-                "$ref" : "#/components/schemas/InputRequested"
-              }, {
-                "$ref" : "#/components/schemas/LogLine"
-              }, {
-                "$ref" : "#/components/schemas/NodeStatusChanged"
-              }, {
-                "$ref" : "#/components/schemas/WorkflowStatusChanged"
-              } ]
-            },
-            "id" : {
-              "type" : "string"
-            }
-          },
-          "type" : "object"
-        } ]
-      },
-      "EventsMissed" : {
-        "allOf" : [ {
-          "$ref" : "#/components/schemas/ExecutionEvent"
-        }, {
-          "properties" : {
-            "count" : {
-              "format" : "int64",
-              "type" : "integer"
-            },
-            "timestamp" : {
-              "format" : "date-time",
-              "type" : "string"
-            }
-          },
-          "type" : "object"
-        } ]
-      },
-      "ExecutionControlCommand" : { },
-      "ExecutionEvent" : { },
       "ExecutionResults" : {
         "properties" : {
           "complete" : {
@@ -5358,71 +4883,6 @@
         },
         "type" : "object"
       },
-      "InputAnswered" : {
-        "allOf" : [ {
-          "$ref" : "#/components/schemas/ExecutionEvent"
-        }, {
-          "properties" : {
-            "decision" : {
-              "type" : "string"
-            },
-            "executionId" : {
-              "type" : "string"
-            },
-            "nodeId" : {
-              "type" : "string"
-            },
-            "requestId" : {
-              "type" : "string"
-            },
-            "responder" : {
-              "$ref" : "#/components/schemas/Responder"
-            },
-            "sessionId" : {
-              "type" : "string"
-            },
-            "timestamp" : {
-              "format" : "date-time",
-              "type" : "string"
-            },
-            "workflowId" : {
-              "type" : "string"
-            }
-          },
-          "type" : "object"
-        } ]
-      },
-      "InputCancelled" : {
-        "allOf" : [ {
-          "$ref" : "#/components/schemas/ExecutionEvent"
-        }, {
-          "properties" : {
-            "executionId" : {
-              "type" : "string"
-            },
-            "nodeId" : {
-              "type" : "string"
-            },
-            "reason" : {
-              "type" : "string"
-            },
-            "requestId" : {
-              "type" : "string"
-            },
-            "sessionId" : {
-              "type" : "string"
-            },
-            "timestamp" : {
-              "format" : "date-time",
-              "type" : "string"
-            },
-            "workflowId" : {
-              "type" : "string"
-            }
-          },
-          "type" : "object"
-        } ]
-      },
       "InputEscalateRequest" : {
         "description" : "Hands an input request up to the next tier",
         "properties" : {
@@ -5442,53 +4902,6 @@
         },
         "required" : [ "reason" ],
         "type" : "object"
-      },
-      "InputEscalated" : {
-        "allOf" : [ {
-          "$ref" : "#/components/schemas/ExecutionEvent"
-        }, {
-          "properties" : {
-            "reason" : {
-              "type" : "string"
-            },
-            "request" : {
-              "$ref" : "#/components/schemas/InputRequest"
-            },
-            "timestamp" : {
-              "format" : "date-time",
-              "type" : "string"
-            }
-          },
-          "type" : "object"
-        } ]
-      },
-      "InputExpired" : {
-        "allOf" : [ {
-          "$ref" : "#/components/schemas/ExecutionEvent"
-        }, {
-          "properties" : {
-            "executionId" : {
-              "type" : "string"
-            },
-            "nodeId" : {
-              "type" : "string"
-            },
-            "requestId" : {
-              "type" : "string"
-            },
-            "sessionId" : {
-              "type" : "string"
-            },
-            "timestamp" : {
-              "format" : "date-time",
-              "type" : "string"
-            },
-            "workflowId" : {
-              "type" : "string"
-            }
-          },
-          "type" : "object"
-        } ]
       },
       "InputOption" : {
         "properties" : {
@@ -5731,22 +5144,6 @@
         },
         "type" : "object"
       },
-      "InputRequested" : {
-        "allOf" : [ {
-          "$ref" : "#/components/schemas/ExecutionEvent"
-        }, {
-          "properties" : {
-            "request" : {
-              "$ref" : "#/components/schemas/InputRequest"
-            },
-            "timestamp" : {
-              "format" : "date-time",
-              "type" : "string"
-            }
-          },
-          "type" : "object"
-        } ]
-      },
       "IssuedView" : {
         "properties" : {
           "expiresAt" : {
@@ -5896,38 +5293,6 @@
           }
         },
         "type" : "object"
-      },
-      "LogLine" : {
-        "allOf" : [ {
-          "$ref" : "#/components/schemas/ExecutionEvent"
-        }, {
-          "properties" : {
-            "executionId" : {
-              "type" : "string"
-            },
-            "level" : {
-              "enum" : [ "DEBUG", "INFO", "WARN", "ERROR" ],
-              "type" : "string"
-            },
-            "line" : {
-              "type" : "string"
-            },
-            "nodeId" : {
-              "type" : "string"
-            },
-            "sessionId" : {
-              "type" : "string"
-            },
-            "timestamp" : {
-              "format" : "date-time",
-              "type" : "string"
-            },
-            "workflowId" : {
-              "type" : "string"
-            }
-          },
-          "type" : "object"
-        } ]
       },
       "Me" : {
         "properties" : {
@@ -6229,41 +5594,6 @@
         },
         "type" : "object"
       },
-      "NodeStatusChanged" : {
-        "allOf" : [ {
-          "$ref" : "#/components/schemas/ExecutionEvent"
-        }, {
-          "properties" : {
-            "executionId" : {
-              "type" : "string"
-            },
-            "metadata" : {
-              "additionalProperties" : { },
-              "type" : "object"
-            },
-            "module" : {
-              "type" : "string"
-            },
-            "nodeId" : {
-              "type" : "string"
-            },
-            "sessionId" : {
-              "type" : "string"
-            },
-            "status" : {
-              "type" : "string"
-            },
-            "timestamp" : {
-              "format" : "date-time",
-              "type" : "string"
-            },
-            "workflowId" : {
-              "type" : "string"
-            }
-          },
-          "type" : "object"
-        } ]
-      },
       "NodeView" : {
         "properties" : {
           "group" : {
@@ -6465,33 +5795,6 @@
         },
         "type" : "object"
       },
-      "PauseNodeCommand" : {
-        "allOf" : [ {
-          "$ref" : "#/components/schemas/ExecutionControlCommand"
-        }, {
-          "properties" : {
-            "executionId" : {
-              "type" : "string"
-            },
-            "nodeId" : {
-              "type" : [ "string", "null" ]
-            }
-          },
-          "type" : "object"
-        } ]
-      },
-      "PauseWorkflowCommand" : {
-        "allOf" : [ {
-          "$ref" : "#/components/schemas/ExecutionControlCommand"
-        }, {
-          "properties" : {
-            "executionId" : {
-              "type" : "string"
-            }
-          },
-          "type" : "object"
-        } ]
-      },
       "Permissions" : {
         "properties" : {
           "changeLimits" : {
@@ -6574,18 +5877,6 @@
         "required" : [ "projectPath" ],
         "type" : "object"
       },
-      "RecoverCommand" : {
-        "allOf" : [ {
-          "$ref" : "#/components/schemas/ExecutionControlCommand"
-        }, {
-          "properties" : {
-            "executionId" : {
-              "type" : "string"
-            }
-          },
-          "type" : "object"
-        } ]
-      },
       "ReplayBody" : {
         "properties" : {
           "executionId" : {
@@ -6621,51 +5912,6 @@
         },
         "type" : "object"
       },
-      "Responder" : {
-        "properties" : {
-          "id" : {
-            "type" : "string"
-          },
-          "type" : {
-            "enum" : [ "SUPERVISOR", "HUMAN", "EXTERNAL", "SYSTEM" ],
-            "type" : "string"
-          }
-        },
-        "type" : "object"
-      },
-      "RestartCommand" : {
-        "allOf" : [ {
-          "$ref" : "#/components/schemas/ExecutionControlCommand"
-        }, {
-          "properties" : {
-            "executionId" : {
-              "type" : "string"
-            },
-            "newExecutionId" : {
-              "type" : "string"
-            }
-          },
-          "type" : "object"
-        } ]
-      },
-      "RestartFromNodeCommand" : {
-        "allOf" : [ {
-          "$ref" : "#/components/schemas/ExecutionControlCommand"
-        }, {
-          "properties" : {
-            "executionId" : {
-              "type" : "string"
-            },
-            "fromNodeId" : {
-              "type" : "string"
-            },
-            "newExecutionId" : {
-              "type" : "string"
-            }
-          },
-          "type" : "object"
-        } ]
-      },
       "ResultEvent" : {
         "properties" : {
           "kind" : {
@@ -6692,52 +5938,6 @@
           }
         },
         "type" : "object"
-      },
-      "ResumeNodeCommand" : {
-        "allOf" : [ {
-          "$ref" : "#/components/schemas/ExecutionControlCommand"
-        }, {
-          "properties" : {
-            "executionId" : {
-              "type" : "string"
-            },
-            "nodeId" : {
-              "type" : [ "string", "null" ]
-            }
-          },
-          "type" : "object"
-        } ]
-      },
-      "ResumeWorkflowCommand" : {
-        "allOf" : [ {
-          "$ref" : "#/components/schemas/ExecutionControlCommand"
-        }, {
-          "properties" : {
-            "executionId" : {
-              "type" : "string"
-            }
-          },
-          "type" : "object"
-        } ]
-      },
-      "Review" : {
-        "allOf" : [ {
-          "$ref" : "#/components/schemas/Signal"
-        }, {
-          "properties" : {
-            "id" : {
-              "type" : "string"
-            },
-            "request" : {
-              "$ref" : "#/components/schemas/ControlRequest"
-            },
-            "timeout" : {
-              "format" : "duration",
-              "type" : "string"
-            }
-          },
-          "type" : "object"
-        } ]
       },
       "RulesView" : {
         "properties" : {
@@ -7057,61 +6257,6 @@
         },
         "type" : "object"
       },
-      "SetBreakpointCommand" : {
-        "allOf" : [ {
-          "$ref" : "#/components/schemas/ExecutionControlCommand"
-        }, {
-          "properties" : {
-            "equalsValue" : {
-              "type" : [ "string", "null" ]
-            },
-            "executionId" : {
-              "type" : "string"
-            },
-            "field" : {
-              "type" : [ "string", "null" ]
-            },
-            "nodeId" : {
-              "type" : [ "string", "null" ]
-            }
-          },
-          "type" : "object"
-        } ]
-      },
-      "SetLimitsCommand" : {
-        "allOf" : [ {
-          "$ref" : "#/components/schemas/ExecutionControlCommand"
-        }, {
-          "properties" : {
-            "maxConcurrent" : {
-              "format" : "int32",
-              "type" : "integer"
-            },
-            "maxPerWorkflow" : {
-              "format" : "int32",
-              "type" : "integer"
-            }
-          },
-          "type" : "object"
-        } ]
-      },
-      "SetPriorityCommand" : {
-        "allOf" : [ {
-          "$ref" : "#/components/schemas/ExecutionControlCommand"
-        }, {
-          "properties" : {
-            "executionId" : {
-              "type" : "string"
-            },
-            "priority" : {
-              "format" : "int32",
-              "type" : "integer"
-            }
-          },
-          "type" : "object"
-        } ]
-      },
-      "Signal" : { },
       "SignalBatch" : {
         "properties" : {
           "cursor" : {
@@ -7137,40 +6282,11 @@
             "type" : "string"
           },
           "signal" : {
-            "oneOf" : [ {
-              "$ref" : "#/components/schemas/Consulted"
-            }, {
-              "$ref" : "#/components/schemas/Delegated"
-            }, {
-              "$ref" : "#/components/schemas/Event"
-            }, {
-              "$ref" : "#/components/schemas/Review"
-            }, {
-              "$ref" : "#/components/schemas/Started"
-            }, {
-              "$ref" : "#/components/schemas/Tick"
-            } ]
+            "additionalProperties" : { },
+            "type" : "object"
           }
         },
         "type" : "object"
-      },
-      "SkipNodeCommand" : {
-        "allOf" : [ {
-          "$ref" : "#/components/schemas/ExecutionControlCommand"
-        }, {
-          "properties" : {
-            "executionId" : {
-              "type" : "string"
-            },
-            "nodeId" : {
-              "type" : [ "string", "null" ]
-            },
-            "skip" : {
-              "type" : "boolean"
-            }
-          },
-          "type" : "object"
-        } ]
       },
       "SnapshotView" : {
         "properties" : {
@@ -7228,116 +6344,6 @@
           }
         },
         "type" : "object"
-      },
-      "StartWorkflowCommand" : {
-        "allOf" : [ {
-          "$ref" : "#/components/schemas/ExecutionControlCommand"
-        }, {
-          "properties" : {
-            "idempotencyKey" : {
-              "type" : [ "string", "null" ]
-            },
-            "payload" : {
-              "additionalProperties" : { },
-              "type" : "object"
-            },
-            "sessionId" : {
-              "type" : "string"
-            },
-            "workflowId" : {
-              "type" : "string"
-            }
-          },
-          "type" : "object"
-        } ]
-      },
-      "Started" : {
-        "allOf" : [ {
-          "$ref" : "#/components/schemas/Signal"
-        }, {
-          "properties" : {
-            "cursor" : {
-              "type" : "string"
-            },
-            "executions" : {
-              "items" : {
-                "type" : "string"
-              },
-              "type" : "array"
-            },
-            "held" : {
-              "items" : {
-                "type" : "string"
-              },
-              "type" : "array"
-            },
-            "openInputs" : {
-              "items" : {
-                "type" : "string"
-              },
-              "type" : "array"
-            },
-            "reason" : {
-              "type" : "string"
-            }
-          },
-          "type" : "object"
-        } ]
-      },
-      "StepNodeCommand" : {
-        "allOf" : [ {
-          "$ref" : "#/components/schemas/ExecutionControlCommand"
-        }, {
-          "properties" : {
-            "executionId" : {
-              "type" : "string"
-            },
-            "nodeId" : {
-              "type" : [ "string", "null" ]
-            }
-          },
-          "type" : "object"
-        } ]
-      },
-      "StopNodeCommand" : {
-        "allOf" : [ {
-          "$ref" : "#/components/schemas/ExecutionControlCommand"
-        }, {
-          "properties" : {
-            "executionId" : {
-              "type" : "string"
-            },
-            "immediate" : {
-              "type" : "boolean"
-            },
-            "nodeId" : {
-              "type" : [ "string", "null" ]
-            },
-            "reason" : {
-              "type" : [ "string", "null" ]
-            }
-          },
-          "type" : "object"
-        } ]
-      },
-      "StopWorkflowCommand" : {
-        "allOf" : [ {
-          "$ref" : "#/components/schemas/ExecutionControlCommand"
-        }, {
-          "properties" : {
-            "executionId" : {
-              "type" : "string"
-            },
-            "mode" : {
-              "enum" : [ "DRAIN", "CANCEL", "KILL" ],
-              "type" : [ "string", "null" ]
-            },
-            "reason" : {
-              "type" : [ "string", "null" ]
-            }
-          },
-          "type" : "object"
-        } ]
       },
       "Stub" : {
         "properties" : {
@@ -7847,19 +6853,6 @@
           }
         },
         "type" : "object"
-      },
-      "Tick" : {
-        "allOf" : [ {
-          "$ref" : "#/components/schemas/Signal"
-        }, {
-          "properties" : {
-            "at" : {
-              "format" : "date-time",
-              "type" : "string"
-            }
-          },
-          "type" : "object"
-        } ]
       },
       "TokenAnswerRequest" : {
         "description" : "An answer sent with the one-time token of a delivery",
@@ -8551,31 +7544,6 @@
           }
         },
         "type" : "object"
-      },
-      "WorkflowStatusChanged" : {
-        "allOf" : [ {
-          "$ref" : "#/components/schemas/ExecutionEvent"
-        }, {
-          "properties" : {
-            "executionId" : {
-              "type" : "string"
-            },
-            "sessionId" : {
-              "type" : "string"
-            },
-            "status" : {
-              "type" : "string"
-            },
-            "timestamp" : {
-              "format" : "date-time",
-              "type" : "string"
-            },
-            "workflowId" : {
-              "type" : "string"
-            }
-          },
-          "type" : "object"
-        } ]
       },
       "WorkflowStopResponse" : {
         "description" : "Response object for stopping workflow executions",

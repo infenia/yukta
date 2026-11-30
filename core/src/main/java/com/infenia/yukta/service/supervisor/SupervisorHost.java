@@ -759,7 +759,7 @@ public class SupervisorHost implements DryRunRecorder {
               supervisorId,
               "forbidden",
               command,
-              command.op() + " is not in allowedCommands of this supervisor");
+              command.opName() + " is not in allowedCommands of this supervisor");
     } else {
       // out of scope is dropped before the rate limit too, and in dry-run, so the record is the
       // same either way
@@ -853,7 +853,7 @@ public class SupervisorHost implements DryRunRecorder {
           decided(supervisorId, "rejected", command, error.getMessage());
           log.atWarn()
               .addKeyValue(SUPERVISOR_KEY, supervisorId)
-              .addKeyValue("command", command.op())
+              .addKeyValue("command", command.opName())
               .addKeyValue("reason", error.getMessage())
               .log("Supervisor command rejected");
           return Mono.empty();
@@ -872,7 +872,7 @@ public class SupervisorHost implements DryRunRecorder {
         executionLog,
         auditSink,
         new AuditRecord(
-            false, command.executionId(), command.op(), supervisorId, reason, Instant.now()));
+            false, command.executionId(), command.opName(), supervisorId, reason, Instant.now()));
     return Mono.empty();
   }
 
@@ -897,7 +897,7 @@ public class SupervisorHost implements DryRunRecorder {
             Instant.now(),
             supervisorId,
             outcome,
-            command.op(),
+            command.opName(),
             command.executionId(),
             reason,
             command.nodeId(),

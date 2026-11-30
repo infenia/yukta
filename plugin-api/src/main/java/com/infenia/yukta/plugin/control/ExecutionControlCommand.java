@@ -51,6 +51,12 @@ public sealed interface ExecutionControlCommand
         ExecutionControlCommand.RecoverCommand,
         ExecutionControlCommand.DrainCommand {
 
+  /** Execution id the commands that belong to no run carry. */
+  String SCHEDULER = "scheduler";
+
+  /** Execution id the start of a run carries: the run does not exist yet. */
+  String START = "start";
+
   /**
    * The contract name of each command, the one name every surface uses: the supervisor wire, {@code
    * allowedCommands}, {@code operatorAccess}, {@code initiative}, rules, the audit and MCP. A test
@@ -89,7 +95,7 @@ public sealed interface ExecutionControlCommand
    *
    * @return the name from {@link #OPS}
    */
-  default String op() {
+  default String opName() {
     return OPS.get(getClass());
   }
 
@@ -100,7 +106,8 @@ public sealed interface ExecutionControlCommand
    * @param name a command name
    * @return the op, or {@code null} when the name is no command
    */
-  static @Nullable String op(final String name) {
+  @Nullable
+  static String opOf(final String name) {
     for (final Map.Entry<Class<? extends ExecutionControlCommand>, String> e : OPS.entrySet()) {
       final String simple = e.getKey().getSimpleName();
       if (e.getValue().equals(name) || simple.equals(name) || simple.equals(name + "Command")) {
@@ -109,12 +116,6 @@ public sealed interface ExecutionControlCommand
     }
     return null;
   }
-
-  /** Execution id the commands that belong to no run carry. */
-  String SCHEDULER = "scheduler";
-
-  /** Execution id the start of a run carries: the run does not exist yet. */
-  String START = "start";
 
   /**
    * Returns the execution identifier this command targets.

@@ -4,16 +4,12 @@ package com.infenia.yukta.supervisor.rules;
 
 import com.infenia.yukta.plugin.control.ExecutionControlCommand;
 import com.infenia.yukta.plugin.control.ExecutionEvent;
-import com.infenia.yukta.plugin.control.StopMode;
 import com.infenia.yukta.plugin.input.InputRequest;
-import com.infenia.yukta.supervisor.rules.RuleSet.Answer;
-import com.infenia.yukta.supervisor.rules.RuleSet.Escalate;
 import com.infenia.yukta.supervisor.rules.RuleSet.Then;
 import com.infenia.yukta.supervisor.rules.RuleSet.When;
 import java.time.Duration;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Set;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
@@ -34,12 +30,6 @@ public final class EventRule {
   /** Start of every message about a rule. */
   private static final String RULE = "Rule '";
 
-  /** Prefix of a {@code from} that reads the event's metadata. */
-  private static final String METADATA_PREFIX = "metadata.";
-
-  /** A {@code from} that restarts the whole run. */
-  private static final String START = "START";
-
   /** The events that carry an input request, the only ones an answer or escalation can act on. */
   private static final Set<String> INPUT_EVENTS = Set.of("InputRequested", "InputEscalated");
 
@@ -48,9 +38,6 @@ public final class EventRule {
 
   /** Stands in for the ids while a rule is checked at load time. */
   private static final String PROBE = "probe";
-
-  /** Confidence of a rule's answer that does not give one: a rule is sure. */
-  private static final Double RULE_CONFIDENCE = 1.0;
 
   /** The rule's id. */
   private final String identifier;
@@ -81,7 +68,7 @@ public final class EventRule {
     if (actsOnInput()) {
       checkInputAction();
     } else {
-      commandFor(then, PROBE, "node", "new", Map.of());
+      RuleCommands.commandFor(then, PROBE, "node", "new", Map.of());
       if (steersAgent() && when.event() != null && !AGENT_EVENT.equals(when.event())) {
         throw new IllegalArgumentException(
             RULE + identifier + "' steers an agent, so it must react to " + AGENT_EVENT);
@@ -120,7 +107,7 @@ public final class EventRule {
               + "' answers or escalates, so it must react to InputRequested or InputEscalated");
     }
     try {
-      inputCommand(PROBE, PROBE, 0);
+      RuleCommands.inputCommand(identifier, then, PROBE, PROBE, 0);
     } catch (final IllegalArgumentException e) {
       throw new IllegalArgumentException(
           RULE + identifier + "' has an invalid answer or escalation: " + e.getMessage(), e);
@@ -221,11 +208,12 @@ public final class EventRule {
   public ExecutionControlCommand command(final ExecutionEvent event, final String newExecutionId) {
     final InputRequest request = requestOf(event);
     if (actsOnInput() && request != null) {
-      return inputCommand(request.executionId(), request.id(), request.version());
+      return RuleCommands.inputCommand(
+          identifier, then, request.executionId(), request.id(), request.version());
     }
     final Map<String, Object> fields = Fields.eventFields(event);
     final Object nodeId = fields.get(Fields.NODE_ID);
-    return commandFor(
+    return RuleCommands.commandFor(
         then,
         event.executionId(),
         nodeId == null ? null : nodeId.toString(),
@@ -240,11 +228,6 @@ public final class EventRule {
    */
   public boolean restarts() {
     return commandName().startsWith("restart");
-  }
-
-  /** The id of the conversation of the event, or a stand-in while the rule is checked. */
-  private static String conversationOf(final Map<String, Object> fields) {
-    return String.valueOf(fields.getOrDefault("conversationId", PROBE));
   }
 
   /** True for a rule that steers an agent: it can only react to a change of a conversation. */
@@ -271,41 +254,6 @@ public final class EventRule {
     };
   }
 
-  /**
-   * The answer or escalation for a request. The answer names the version the rule saw, so it is
-   * refused if the request changed in between; its rationale starts with the rule's id, for the
-   * audit.
-   */
-  private ExecutionControlCommand inputCommand(
-      final String executionId, final String requestId, final long version) {
-    final Answer answer = then.answer();
-    final ExecutionControlCommand command;
-    if (answer == null) {
-      final Escalate escalate = Objects.requireNonNull(then.escalate(), "escalate");
-      final String reason = escalate.reason();
-      command =
-          new ExecutionControlCommand.EscalateInputCommand(
-              executionId,
-              requestId,
-              reason == null || reason.isBlank() ? "escalated by rule " + identifier : reason,
-              escalate.advice());
-    } else {
-      final Double confidence = answer.confidence();
-      final String rationale = answer.rationale();
-      command =
-          new ExecutionControlCommand.AnswerInputCommand(
-              executionId,
-              requestId,
-              version,
-              answer.decision(),
-              answer.text(),
-              Map.of(),
-              "rule " + identifier + (rationale == null ? "" : ": " + rationale),
-              Objects.requireNonNullElse(confidence, RULE_CONFIDENCE));
-    }
-    return command;
-  }
-
   private boolean conditionHolds(final Map<String, Object> fields) {
     boolean holds = true;
     if (condition != null) {
@@ -324,82 +272,5 @@ public final class EventRule {
 
   private static boolean same(final String wanted, final Object actual) {
     return wanted == null || wanted.equals(actual);
-  }
-
-  @SuppressWarnings("PMD.CyclomaticComplexity")
-  private static ExecutionControlCommand commandFor(
-      final Then then,
-      final String executionId,
-      final String nodeId,
-      final String newExecutionId,
-      final Map<String, Object> fields) {
-    final String command = then.command();
-    final String name = command == null ? "" : opOf(command);
-    final String reason = then.reason() == null ? "Stopped by rule" : then.reason();
-    return switch (name) {
-      case "run.pause" -> new ExecutionControlCommand.PauseWorkflowCommand(executionId);
-      case "run.resume" -> new ExecutionControlCommand.ResumeWorkflowCommand(executionId);
-      case "run.stop" ->
-          new ExecutionControlCommand.StopWorkflowCommand(
-              executionId, reason, StopMode.valueOf(then.mode() == null ? "DRAIN" : then.mode()));
-      case "node.pause" -> new ExecutionControlCommand.PauseNodeCommand(executionId, nodeId);
-      case "node.resume" -> new ExecutionControlCommand.ResumeNodeCommand(executionId, nodeId);
-      case "node.stop" ->
-          new ExecutionControlCommand.StopNodeCommand(
-              executionId, nodeId, Boolean.TRUE.equals(then.immediate()), reason);
-      case "run.restart" -> new ExecutionControlCommand.RestartCommand(executionId, newExecutionId);
-      case "run.restartFromNode" -> restart(then, executionId, nodeId, newExecutionId, fields);
-      case "agent.message" ->
-          new ExecutionControlCommand.AgentMessageCommand(
-              executionId,
-              nodeId,
-              conversationOf(fields),
-              Objects.requireNonNull(then.text(), "an agentMessage rule needs then.text"),
-              Boolean.TRUE.equals(then.interrupt()));
-      case "agent.interrupt" ->
-          new ExecutionControlCommand.AgentInterruptCommand(
-              executionId, nodeId, conversationOf(fields));
-      case "agent.end" ->
-          new ExecutionControlCommand.AgentEndCommand(
-              executionId, nodeId, conversationOf(fields), then.outcome(), reason);
-      default ->
-          throw new IllegalArgumentException("Unknown command in rule: '" + then.command() + "'");
-    };
-  }
-
-  /**
-   * The op of a rule's {@code then.command}: an op ({@code run.pause}) or an older Java name in any
-   * case ({@code pauseWorkflow}, {@code PauseWorkflow}).
-   */
-  private static String opOf(final String command) {
-    final String op = ExecutionControlCommand.op(command);
-    if (op != null || command.isEmpty()) {
-      return op == null ? "" : op;
-    }
-    final String capital = command.substring(0, 1).toUpperCase(Locale.ROOT) + command.substring(1);
-    return java.util.Objects.requireNonNullElse(ExecutionControlCommand.op(capital), command);
-  }
-
-  private static ExecutionControlCommand restart(
-      final Then then,
-      final String executionId,
-      final String nodeId,
-      final String newExecutionId,
-      final Map<String, Object> fields) {
-    final String from = then.from();
-    final String target =
-        from == null
-            ? nodeId
-            : from.startsWith(METADATA_PREFIX)
-                ? metadataValue(fields, from.substring(METADATA_PREFIX.length()))
-                : from;
-    return target == null || START.equalsIgnoreCase(target)
-        ? new ExecutionControlCommand.RestartCommand(executionId, newExecutionId)
-        : new ExecutionControlCommand.RestartFromNodeCommand(executionId, target, newExecutionId);
-  }
-
-  private static String metadataValue(final Map<String, Object> fields, final String key) {
-    final Object value = fields.get("metadata") instanceof Map<?, ?> map ? map.get(key) : null;
-    return value == null ? null : value.toString();
   }
 }
