@@ -2,30 +2,36 @@
 // SPDX-FileCopyrightText: 2026 Infenia Private Limited
 package com.infenia.yukta.plugin.exception;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import java.io.IOException;
+import lombok.NoArgsConstructor;
 import org.junit.jupiter.api.Test;
 
-@SuppressWarnings({"PMD.LocalVariableCouldBeFinal", "PMD.UnitTestAssertionsShouldIncludeMessage"})
+/** A plugin failure with a stable code and a verdict on retrying. */
+@NoArgsConstructor
 class PluginExceptionTest {
 
   @Test
-  void testExceptions() {
-    Throwable cause = new RuntimeException("cause");
+  void carriesItsCodeAndWhetherToRetry() {
+    final PluginException fatal = PluginException.fatal("BAD_PRICE", "negative");
+    assertThat(fatal.code()).isEqualTo("BAD_PRICE");
+    assertThat(fatal.retryable()).isFalse();
+    assertThat(fatal).hasMessage("negative").hasNoCause();
 
-    FilterEvaluationException e1 = new FilterEvaluationException("m1");
-    assertEquals("m1", e1.getMessage());
-    FilterEvaluationException e1c = new FilterEvaluationException("m1", cause);
-    assertEquals("m1", e1c.getMessage());
-    assertEquals(cause, e1c.getCause());
+    final IOException cause = new IOException("503");
+    final PluginException busy = PluginException.retryable("UPSTREAM_BUSY", "busy", cause);
+    assertThat(busy.retryable()).isTrue();
+    assertThat(busy).hasCause(cause).isInstanceOf(WorkflowExecutionException.class);
+  }
 
-    NoMatchingBranchException e3 = new NoMatchingBranchException("m3");
-    assertEquals("m3", e3.getMessage());
-
-    WorkflowExecutionException e4 = new WorkflowExecutionException("m4");
-    assertEquals("m4", e4.getMessage());
-    WorkflowExecutionException e4c = new WorkflowExecutionException("m4", cause);
-    assertEquals("m4", e4c.getMessage());
-    assertEquals(cause, e4c.getCause());
+  @Test
+  void theCodeIsUpperSnakeCase() {
+    assertThatThrownBy(() -> PluginException.fatal("badPrice", "x"))
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessageContaining("upper snake case");
+    assertThatThrownBy(() -> PluginException.fatal(null, "x"))
+        .isInstanceOf(NullPointerException.class);
   }
 }

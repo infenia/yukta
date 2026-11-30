@@ -36,9 +36,11 @@ Any node's config may carry a reserved `engine` object; plugins never see these 
   tagged with its failure, to the node's `error` output port; wire an edge with `sourcePort: "error"`
   to a dead-letter node; an edge without a `sourcePort` never carries a dead letter). A routed message carries the headers `failure.attempts`,
   `failure.exception` (class name), `failure.message` (error text) and `failure.time` (ISO-8601) next to `origDest`/`failureReason`.
-- `retry.retryOn` / `retry.noRetryOn`: lists of exception class names (simple or fully qualified;
-  subclasses and causes match). `noRetryOn` wins; with `retryOn` only those are retried; otherwise
-  everything except `IllegalArgumentException`. The two must not share a class.
+- `retry.retryOn` / `retry.noRetryOn`: lists of `PluginException` codes (`BAD_PRICE`, upper snake
+  case; the stable choice) or exception class names (simple or fully qualified; subclasses and causes
+  match). `noRetryOn` wins; with `retryOn` only those are retried; otherwise a `PluginException`
+  (plugin-spi) decides by its own `retryable()`, and everything else except `IllegalArgumentException`
+  is retried. The two lists must not share a name. A worker's failure does not carry the code yet.
 - `failureBudget {maxFailures, windowMs}` (needs `onError` CONTINUE or ROUTE): when more than
   `maxFailures` messages fail within the window, the node fails instead of dropping or routing the
   next one. Counted per run (`FailureLedger`).

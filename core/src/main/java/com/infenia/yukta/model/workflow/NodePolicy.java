@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Infenia Private Limited
 package com.infenia.yukta.model.workflow;
 
+import com.infenia.yukta.plugin.exception.PluginException;
 import com.infenia.yukta.plugin.exception.RemoteFailureException;
 import jakarta.annotation.Nullable;
 import java.time.Duration;
@@ -53,9 +54,11 @@ import java.util.Set;
  *   <li>{@code failureBudget} (with {@code onError} CONTINUE or ROUTE): when more than {@code
  *       maxFailures} messages fail within {@code windowMs}, the node fails instead of dropping or
  *       routing yet another one, so a poisoned stream does not run on unnoticed.
- *   <li>{@code retry.retryOn} / {@code retry.noRetryOn}: class names (simple or fully qualified,
- *       matched against the exception and its causes' types) that are, or are not, retried. {@code
- *       IllegalArgumentException} is never retried unless it is listed in {@code retryOn}.
+ *   <li>{@code retry.retryOn} / {@code retry.noRetryOn}: error codes of a {@code PluginException}
+ *       ({@code INVALID_PRICE}, the stable choice) or class names (simple or fully qualified),
+ *       matched against the exception and its causes, that are, or are not, retried. With neither
+ *       list, a {@code PluginException} is retried when it says it is {@code retryable}, and {@code
+ *       IllegalArgumentException} is never retried.
  * </ul>
  *
  * @param retry the retry policy, or null for none
@@ -202,7 +205,23 @@ public record NodePolicy(
       if (!retryOn.isEmpty()) {
         return matches(retryOn, error);
       }
+      final PluginException typed = typed(error);
+      if (typed != null) {
+        return typed.retryable();
+      }
       return !(error instanceof IllegalArgumentException);
+    }
+
+    /** The first {@link PluginException} in the cause chain, which says whether to retry. */
+    private static @Nullable PluginException typed(final Throwable error) {
+      Throwable cause = error;
+      for (int depth = 0; cause != null && depth < MAX_CAUSES; depth++) {
+        if (cause instanceof PluginException plugin) {
+          return plugin;
+        }
+        cause = cause.getCause();
+      }
+      return null;
     }
 
     private static boolean matches(final Set<String> names, final Throwable error) {
@@ -216,6 +235,9 @@ public record NodePolicy(
           if (names.contains(type.getName()) || names.contains(type.getSimpleName())) {
             return true;
           }
+        }
+        if (cause instanceof PluginException plugin && names.contains(plugin.code())) {
+          return true;
         }
         if (cause instanceof RemoteFailureException remote
             && remote.remoteTypes().stream().anyMatch(type -> matchesName(names, type))) {
@@ -496,7 +518,7 @@ public record NodePolicy(
     final Set<String> noRetryOn = names(retry.get("noRetryOn"), "engine.retry.noRetryOn");
     if (!java.util.Collections.disjoint(retryOn, noRetryOn)) {
       throw new IllegalArgumentException(
-          "engine.retry.retryOn and engine.retry.noRetryOn must not share a class");
+          "engine.retry.retryOn and engine.retry.noRetryOn must not share a name");
     }
     return new Retry(
         (int) attempts, Duration.ofMillis(backoff), Duration.ofMillis(max), retryOn, noRetryOn);
