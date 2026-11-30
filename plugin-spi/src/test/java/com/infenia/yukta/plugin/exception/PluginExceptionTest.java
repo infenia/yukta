@@ -28,10 +28,16 @@ class PluginExceptionTest {
 
   @Test
   void theCodeIsUpperSnakeCase() {
-    assertThatThrownBy(() -> PluginException.fatal("badPrice", "x"))
+    assertThatThrownBy(
+            () -> {
+              throw PluginException.fatal("badPrice", "x");
+            })
         .isInstanceOf(IllegalArgumentException.class)
         .hasMessageContaining("upper snake case");
-    assertThatThrownBy(() -> PluginException.fatal(null, "x"))
+    assertThatThrownBy(
+            () -> {
+              throw PluginException.fatal(null, "x");
+            })
         .isInstanceOf(NullPointerException.class);
   }
 }

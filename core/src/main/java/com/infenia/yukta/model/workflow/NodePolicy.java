@@ -213,7 +213,8 @@ public record NodePolicy(
     }
 
     /** The first {@link PluginException} in the cause chain, which says whether to retry. */
-    private static @Nullable PluginException typed(final Throwable error) {
+    @Nullable
+    private static PluginException typed(final Throwable error) {
       Throwable cause = error;
       for (int depth = 0; cause != null && depth < MAX_CAUSES; depth++) {
         if (cause instanceof PluginException plugin) {
@@ -231,21 +232,24 @@ public record NodePolicy(
       Throwable cause = error;
       // bounded, so a cause chain that loops back on itself cannot spin forever
       for (int depth = 0; cause != null && depth < MAX_CAUSES; depth++) {
-        for (Class<?> type = cause.getClass(); type != null; type = type.getSuperclass()) {
-          if (names.contains(type.getName()) || names.contains(type.getSimpleName())) {
-            return true;
-          }
-        }
-        if (cause instanceof PluginException plugin && names.contains(plugin.code())) {
-          return true;
-        }
-        if (cause instanceof RemoteFailureException remote
-            && remote.remoteTypes().stream().anyMatch(type -> matchesName(names, type))) {
+        if (matchesCause(names, cause)) {
           return true;
         }
         cause = cause.getCause();
       }
       return false;
+    }
+
+    /** Whether one cause matches by its class hierarchy, its plugin code or its remote types. */
+    private static boolean matchesCause(final Set<String> names, final Throwable cause) {
+      for (Class<?> type = cause.getClass(); type != null; type = type.getSuperclass()) {
+        if (names.contains(type.getName()) || names.contains(type.getSimpleName())) {
+          return true;
+        }
+      }
+      return cause instanceof PluginException plugin && names.contains(plugin.code())
+          || cause instanceof RemoteFailureException remote
+              && remote.remoteTypes().stream().anyMatch(type -> matchesName(names, type));
     }
 
     /** Whether the list names a remote class, by full name or by simple name. */
