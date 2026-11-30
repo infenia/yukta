@@ -100,36 +100,6 @@ public record SupervisorCapabilities(
   }
 
   /**
-   * The commands it may send, as a copy.
-   *
-   * @return the op names, or {@code null} for every command
-   */
-  @Override
-  public @Nullable Set<String> allowedCommands() {
-    return allowedCommands == null ? null : Set.copyOf(allowedCommands);
-  }
-
-  /**
-   * The people-access command types, as a copy.
-   *
-   * @return the op names
-   */
-  @Override
-  public Set<String> operatorAccess() {
-    return Set.copyOf(operatorAccess);
-  }
-
-  /**
-   * The command types it may send with no triggering signal, as a copy.
-   *
-   * @return the op names
-   */
-  @Override
-  public Set<String> initiative() {
-    return Set.copyOf(initiative);
-  }
-
-  /**
    * Capabilities with the people-access list and no initiative.
    *
    * @param allowedCommands the command names, or {@code null} for every command
@@ -163,6 +133,36 @@ public record SupervisorCapabilities(
       final boolean canAnswer,
       final InputRisk maxRisk) {
     this(allowedCommands, canAnswer, maxRisk, Set.of());
+  }
+
+  /**
+   * The commands it may send, as a copy.
+   *
+   * @return the op names, or {@code null} for every command
+   */
+  @Override
+  public @Nullable Set<String> allowedCommands() {
+    return allowedCommands == null ? null : Set.copyOf(allowedCommands);
+  }
+
+  /**
+   * The people-access command types, as a copy.
+   *
+   * @return the op names
+   */
+  @Override
+  public Set<String> operatorAccess() {
+    return Set.copyOf(operatorAccess);
+  }
+
+  /**
+   * The command types it may send with no triggering signal, as a copy.
+   *
+   * @return the op names
+   */
+  @Override
+  public Set<String> initiative() {
+    return Set.copyOf(initiative);
   }
 
   /**

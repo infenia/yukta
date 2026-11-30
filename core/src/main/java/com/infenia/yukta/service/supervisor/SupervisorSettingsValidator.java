@@ -11,6 +11,7 @@ import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import lombok.experimental.UtilityClass;
 
@@ -110,14 +111,18 @@ public class SupervisorSettingsValidator {
     return field.options().isEmpty()
         ? null
         : items.stream()
-            // a command list may still name a command by its older Java name, read as its op
-            .filter(item ->
-                !(item instanceof String text
-                    && (field.options().contains(text)
-                        || ExecutionControlCommand.opOf(text) != null
-                            && field.options().contains(ExecutionControlCommand.opOf(text)))))
+            .filter(item -> !(item instanceof String text && named(field.options(), text)))
             .findFirst()
             .map(item -> "holds '" + item + "', which is not one of " + field.options())
             .orElse(null);
+  }
+
+  /**
+   * Whether a list item is one of the options, by its name or, for a command list that still names
+   * a command by its older Java name, by its op.
+   */
+  private static boolean named(final List<String> options, final String text) {
+    return options.contains(text)
+        || options.contains(Objects.requireNonNullElse(ExecutionControlCommand.opOf(text), text));
   }
 }

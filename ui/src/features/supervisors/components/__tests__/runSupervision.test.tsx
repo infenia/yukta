@@ -172,4 +172,17 @@ describe('ActionsTimeline', () => {
     expect(screen.getByText('Loading…')).toBeInTheDocument();
     expect(screen.queryByText('Nothing.')).toBeNull();
   });
+
+  it('shows a command with no operation name as it was sent', () => {
+    render(
+      <MemoryRouter>
+        <ActionsTimeline
+          actions={[decision({ command: 'Mystery' })]}
+          loading={false}
+          empty="Nothing."
+        />
+      </MemoryRouter>
+    );
+    expect(screen.getByText('Mystery')).toBeInTheDocument();
+  });
 });
