@@ -40,7 +40,7 @@ import reactor.test.StepVerifier;
  * run} echoes stdin as the payload or sleeps for the image {@code sleepy}.
  */
 @DisabledOnOs(OS.WINDOWS)
-@SuppressWarnings({"PMD.TooManyStaticImports", "PMD.TooManyMethods"})
+@SuppressWarnings({"PMD.TooManyStaticImports", "PMD.TooManyMethods", "PMD.ExcessiveImports"})
 class ImagePluginsTest {
 
   private static final String IMG = "IMG";

@@ -27,12 +27,13 @@ public final class NodeConfig extends AbstractMap<String, Object> {
   /** A node without configuration. */
   public static final NodeConfig EMPTY = new NodeConfig(Map.of());
 
-  private static final Pattern DURATION = Pattern.compile("(\\d+)\\s*(ms|s|m|h)?");
+  private static final Pattern DURATION_TEXT = Pattern.compile("(\\d+)\\s*(ms|s|m|h)?");
 
-  private final Map<String, Object> values;
+  private final Map<String, Object> settings;
 
-  private NodeConfig(final Map<String, Object> values) {
-    this.values = values;
+  private NodeConfig(final Map<String, Object> settings) {
+    super();
+    this.settings = settings;
   }
 
   /**
@@ -41,6 +42,7 @@ public final class NodeConfig extends AbstractMap<String, Object> {
    * @param values the configuration, or {@code null} for none
    * @return the configuration
    */
+  @SuppressWarnings("PMD.ShortMethodName") // Map.of, List.of, NodeConfig.of
   public static NodeConfig of(final @Nullable Map<String, ?> values) {
     if (values instanceof NodeConfig config) {
       return config;
@@ -53,17 +55,17 @@ public final class NodeConfig extends AbstractMap<String, Object> {
 
   @Override
   public Set<Entry<String, Object>> entrySet() {
-    return values.entrySet();
+    return settings.entrySet();
   }
 
   @Override
   public @Nullable Object get(final Object key) {
-    return values.get(key);
+    return settings.get(key);
   }
 
   @Override
   public boolean containsKey(final Object key) {
-    return values.containsKey(key);
+    return settings.containsKey(key);
   }
 
   /**
@@ -73,7 +75,7 @@ public final class NodeConfig extends AbstractMap<String, Object> {
    * @return the text, or empty when absent or not a scalar
    */
   public Optional<String> text(final String key) {
-    final Object value = values.get(key);
+    final Object value = settings.get(key);
     return value instanceof String || value instanceof Number || value instanceof Boolean
         ? Optional.of(value.toString())
         : Optional.empty();
@@ -86,7 +88,7 @@ public final class NodeConfig extends AbstractMap<String, Object> {
    * @return the number, or empty when absent or not a number
    */
   public Optional<Double> number(final String key) {
-    final Object value = values.get(key);
+    final Object value = settings.get(key);
     if (value instanceof Number number) {
       return Optional.of(number.doubleValue());
     }
@@ -108,7 +110,7 @@ public final class NodeConfig extends AbstractMap<String, Object> {
    * @return the value
    */
   public boolean flag(final String key, final boolean fallback) {
-    final Object value = values.get(key);
+    final Object value = settings.get(key);
     if (value instanceof Boolean bool) {
       return bool;
     }
@@ -123,14 +125,14 @@ public final class NodeConfig extends AbstractMap<String, Object> {
    * @return the duration, or empty when absent or unreadable
    */
   public Optional<Duration> duration(final String key) {
-    final Object value = values.get(key);
+    final Object value = settings.get(key);
     if (value instanceof Number number) {
       return Optional.of(Duration.ofMillis(Math.round(number.doubleValue() * 1000)));
     }
     if (!(value instanceof String text)) {
       return Optional.empty();
     }
-    final Matcher m = DURATION.matcher(text.strip());
+    final Matcher m = DURATION_TEXT.matcher(text.strip());
     if (!m.matches()) {
       return Optional.empty();
     }
@@ -152,7 +154,7 @@ public final class NodeConfig extends AbstractMap<String, Object> {
    * @return the list, empty when absent or not a list
    */
   public List<?> list(final String key) {
-    return values.get(key) instanceof List<?> list ? list : List.of();
+    return settings.get(key) instanceof List<?> list ? list : List.of();
   }
 
   /**
@@ -163,6 +165,6 @@ public final class NodeConfig extends AbstractMap<String, Object> {
    */
   @SuppressWarnings("unchecked")
   public NodeConfig section(final String key) {
-    return values.get(key) instanceof Map<?, ?> map ? of((Map<String, ?>) map) : EMPTY;
+    return settings.get(key) instanceof Map<?, ?> map ? of((Map<String, ?>) map) : EMPTY;
   }
 }

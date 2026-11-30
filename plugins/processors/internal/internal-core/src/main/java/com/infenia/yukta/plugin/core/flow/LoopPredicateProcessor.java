@@ -35,7 +35,7 @@ import reactor.core.scheduler.Schedulers;
  */
 @Slf4j
 @Component
-@SuppressWarnings("PMD.TooManyMethods")
+@SuppressWarnings({"PMD.TooManyMethods", "PMD.CouplingBetweenObjects"})
 @RequiredArgsConstructor
 public class LoopPredicateProcessor implements ProcessorPlugin {
 

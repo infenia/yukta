@@ -39,7 +39,7 @@ import reactor.core.publisher.Mono;
  */
 @Component
 @Slf4j
-@SuppressWarnings("PMD.TooManyMethods")
+@SuppressWarnings({"PMD.TooManyMethods", "PMD.CouplingBetweenObjects"})
 public final class NotifyTerminal implements TerminalPlugin {
 
   /** Config key of the failure mode. */

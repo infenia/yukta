@@ -36,7 +36,7 @@ import reactor.util.context.Context;
 
 /** Loop predicate processor test. */
 @ExtendWith(MockitoExtension.class)
-@SuppressWarnings({"PMD.TooManyMethods", "PMD.TooManyStaticImports"})
+@SuppressWarnings({"PMD.TooManyMethods", "PMD.TooManyStaticImports", "PMD.ExcessiveImports"})
 @NoArgsConstructor
 class LoopPredicateProcessorTest {
 

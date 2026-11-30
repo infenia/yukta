@@ -72,7 +72,6 @@ import tools.jackson.databind.json.JsonMapper;
   "PMD.CouplingBetweenObjects",
   "PMD.ExcessiveImports",
   "PMD.GodClass",
-  "PMD.LooseCoupling",
   "PMD.TooManyMethods",
   "PMD.UseConcurrentHashMap"
 })

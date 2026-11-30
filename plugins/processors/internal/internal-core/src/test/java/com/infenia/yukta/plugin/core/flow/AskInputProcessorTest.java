@@ -40,7 +40,8 @@ import reactor.test.StepVerifier;
   "PMD.AvoidDuplicateLiterals",
   "PMD.TooManyMethods",
   "PMD.UseConcurrentHashMap",
-  "PMD.TooManyStaticImports"
+  "PMD.TooManyStaticImports",
+  "PMD.ExcessiveImports"
 })
 class AskInputProcessorTest {
 

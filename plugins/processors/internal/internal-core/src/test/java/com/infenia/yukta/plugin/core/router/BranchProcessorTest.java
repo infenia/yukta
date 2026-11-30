@@ -26,7 +26,6 @@ import reactor.util.context.Context;
 /** Branch processor test. */
 @SuppressWarnings({
   "PMD.AvoidDuplicateLiterals",
-  "PMD.LooseCoupling",
   "PMD.TooManyMethods",
   "PMD.UnitTestAssertionsShouldIncludeMessage",
   "PMD.UnnecessaryFullyQualifiedName",

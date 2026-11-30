@@ -44,7 +44,8 @@ import tools.jackson.databind.ObjectMapper;
   "PMD.AvoidDuplicateLiterals",
   "PMD.TooManyMethods",
   "PMD.CouplingBetweenObjects",
-  "PMD.GodClass"
+  "PMD.GodClass",
+  "PMD.ExcessiveImports"
 })
 class AgentSessionPluginTest {
 

@@ -41,7 +41,8 @@ import reactor.core.scheduler.Schedulers;
 @SuppressWarnings({
   "PMD.UseConcurrentHashMap",
   "PMD.AvoidInstantiatingObjectsInLoops",
-  "PMD.CouplingBetweenObjects"
+  "PMD.CouplingBetweenObjects",
+  "PMD.ExcessiveImports"
 }) // ordered rows
 public final class SqlQueryPlugin implements ProcessorPlugin {
 

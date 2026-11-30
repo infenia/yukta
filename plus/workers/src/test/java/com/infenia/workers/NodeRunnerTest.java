@@ -157,8 +157,7 @@ class NodeRunnerTest {
         .assertNext(frame -> assertThat(frame.kind()).isEqualTo(NodeFrame.Kind.COMPLETE))
         .verifyComplete();
 
-    verify(perNode)
-        .process(any(), eq(com.infenia.yukta.plugin.core.NodeConfig.of(Map.of("k", "v"))));
+    verify(perNode).process(any(), eq(NodeConfig.of(Map.of("k", "v"))));
     verify(shared, never()).process(any(), any());
   }
 

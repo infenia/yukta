@@ -40,7 +40,12 @@ import tools.jackson.databind.ObjectMapper;
  * Config values (url, method, headers, body) support variable expressions and {@code decrypted:}
  * secrets.
  */
-@SuppressWarnings({"PMD.TooManyMethods", "PMD.UseConcurrentHashMap"})
+@SuppressWarnings({
+  "PMD.TooManyMethods",
+  "PMD.UseConcurrentHashMap",
+  "PMD.ExcessiveImports",
+  "PMD.CouplingBetweenObjects"
+})
 @Slf4j
 @Component
 @SuppressFBWarnings(

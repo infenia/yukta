@@ -52,7 +52,7 @@ import reactor.core.publisher.Mono;
  * finished); a message that is produced again waits again. A timeout is not recorded.
  */
 @Component
-@SuppressWarnings("PMD.TooManyMethods")
+@SuppressWarnings({"PMD.TooManyMethods", "PMD.ExcessiveImports"})
 public final class WaitForSignalProcessor implements ProcessorPlugin {
 
   /** Action that fails the message. */
