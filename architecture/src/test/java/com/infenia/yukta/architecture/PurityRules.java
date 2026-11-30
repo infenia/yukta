@@ -29,7 +29,7 @@ class PurityRules {
   @ArchTest
   /* default */ static final ArchRule PLUGIN_API_IS_PURE =
       noClasses()
-          .that(Modules.inModule("/plugin-api/"))
+          .that(Modules.inModule("/plugin-spi/"))
           .should()
           .dependOnClassesThat()
           .resideInAnyPackage(STACKS);

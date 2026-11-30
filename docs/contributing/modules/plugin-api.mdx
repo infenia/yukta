@@ -2,10 +2,10 @@
 title: "Plugin API module: the plugin contract"
 sidebarTitle: "Plugin API module"
 description: "The contract between Yukta's engine and the code that does the work: triggers, processors, terminals, supervisors and control planes."
-keywords: ["plugin-api", "plugin contract", "SPI"]
+keywords: ["plugin-spi", "plugin contract", "SPI"]
 ---
 
-plugin-api is the contract between Yukta's engine and the code that does the actual work. Every node in a workflow (call an API, ask a model, wait for a person) is a plugin that implements one of three small interfaces here, and every supervisor that watches or steers runs implements another. The module holds almost no logic of its own: it holds the shape of the conversation. This page is for thinking about that contract: open a component, replay a scenario, then challenge the weak spots.
+plugin-spi is the contract between Yukta's engine and the code that does the actual work. Every node in a workflow (call an API, ask a model, wait for a person) is a plugin that implements one of three small interfaces here, and every supervisor that watches or steers runs implements another. The module holds almost no logic of its own: it holds the shape of the conversation. This page is for thinking about that contract: open a component, replay a scenario, then challenge the weak spots.
 
 | Property | What it means |
 |---|---|
@@ -15,28 +15,28 @@ plugin-api is the contract between Yukta's engine and the code that does the act
 | A thin, sandboxed toolbox | Expression evaluation, failure routing and config checks are shared helpers, so plugins do not each invent them. The expression helper cannot call static code or construct objects. |
 
 <Note>
-  Open work for this module is tracked in GitHub issues: [risks](https://github.com/infenia/yukta/issues?q=is%3Aissue%20is%3Aopen%20label%3Arisk%20label%3Aplugin-api), [bugs](https://github.com/infenia/yukta/issues?q=is%3Aissue%20is%3Aopen%20type%3ABug%20label%3Aplugin-api) and [all open issues](https://github.com/infenia/yukta/issues?q=is%3Aissue%20is%3Aopen%20label%3Aplugin-api).
+  Open work for this module is tracked in GitHub issues: [risks](https://github.com/infenia/yukta/issues?q=is%3Aissue%20is%3Aopen%20label%3Arisk%20label%3Aplugin-spi), [bugs](https://github.com/infenia/yukta/issues?q=is%3Aissue%20is%3Aopen%20type%3ABug%20label%3Aplugin-spi) and [all open issues](https://github.com/infenia/yukta/issues?q=is%3Aissue%20is%3Aopen%20label%3Aplugin-spi).
 </Note>
 
 ## Primer
 
-Yukta runs workflows: graphs of steps such as 'receive a webhook, classify with a model, call an API, notify someone'. The engine (core) should not know how to call every API or model, and the people who write those steps should not need to know how the engine schedules, retries or stops things. **plugin-api** is the agreement between the two sides. It is a small Java library of interfaces and helpers that core, the REST layer and the built-in plugins all compile against. A new plugin is a class that implements one interface; the engine discovers it and calls it.
+Yukta runs workflows: graphs of steps such as 'receive a webhook, classify with a model, call an API, notify someone'. The engine (core) should not know how to call every API or model, and the people who write those steps should not need to know how the engine schedules, retries or stops things. **plugin-spi** is the agreement between the two sides. It is a small Java library of interfaces and helpers that core, the REST layer and the built-in plugins all compile against. A new plugin is a class that implements one interface; the engine discovers it and calls it.
 
 <Tip>
   Think of a power socket standard. The socket (this module) defines the shape of the pins, the voltage and what a safety cut-off looks like. Appliances (plugins) can be anything as long as they fit. The building (core) provides power and can cut it. There is also a smoke detector standard (supervisors): any detector that fits the socket can listen to what is happening and trip a breaker, and a second kind of device can refuse to let a breaker be tripped.
 </Tip>
 
-### Where plugin-api sits
+### Where plugin-spi sits
 
 | Layer | Role |
 |---|---|
 | plugins | The code that does the work: HTTP_REQUEST, LLM_CALL, rule-based control planes. They implement this contract. |
-| plugin-api | The contract: three plugin kinds, control commands, supervisor and store interfaces, small helpers. This page. (this module) |
+| plugin-spi | The contract: three plugin kinds, control commands, supervisor and store interfaces, small helpers. This page. (this module) |
 | core | The engine. Finds plugins, validates and runs them, applies control commands, hosts supervisors. |
 | web / mcp / ui | Read plugin descriptors and config schemas to build forms and API answers, and send control commands. |
-| messaging | The Message type that flows through every plugin. plugin-api exposes it to its users. |
+| messaging | The Message type that flows through every plugin. plugin-spi exposes it to its users. |
 
-plugin-api has no running code of its own: no threads, no server, no database. Its only dependencies are Reactor (streams), the jakarta annotations, the messaging module, and Spring's expression library (kept private).
+plugin-spi has no running code of its own: no threads, no server, no database. Its only dependencies are Reactor (streams), the jakarta annotations, the messaging module, and Spring's expression library (kept private).
 
 ### The vocabulary in eight cards
 
@@ -122,7 +122,7 @@ A processor plugin called HTTP_REQUEST used in one workflow. Click a stage to se
 </Step>
 </Steps>
 
-### plugin-api in plain words
+### plugin-spi in plain words
 
 <Steps>
 <Step title="Describe">
@@ -311,8 +311,8 @@ Two storage interfaces that core implements: NodeCheckpointStore (each node's ou
 
 Declares what the library depends on and how it is tested, since every other module compiles against it.
 
-- Dependencies: reactor-core, the jakarta annotation API and the messaging module are exposed to everything that uses plugin-api (api scope). spring-expression is internal (implementation scope), so plugins do not get Spring's expression classes for free.
-- Core exposes plugin-api to its own users with api scope, so web, mcp and boot get it transitively.
+- Dependencies: reactor-core, the jakarta annotation API and the messaging module are exposed to everything that uses plugin-spi (api scope). spring-expression is internal (implementation scope), so plugins do not get Spring's expression classes for free.
+- Core exposes plugin-spi to its own users with api scope, so web, mcp and boot get it transitively.
 - Tests are plain JUnit 5 with Reactor's StepVerifier. They cover the defaults of the contract, PluginGuard, FailureMode, ConfigField, the sandbox (rejected expressions, cache bound), the checkpoint defaults, the command records, the supervisor defaults and the control-plane plugin.
 - The java-test-fixtures plugin is applied but the module has no fixtures source, so a plugin author gets no ready-made test kit (a fake Message factory, a harness that runs a plugin as the engine would).
 - pmdTest is switched off with a note until test-source PMD violations are fixed. Checkstyle and SpotBugs still apply.
@@ -322,7 +322,7 @@ Declares what the library depends on and how it is tested, since every other mod
 - **Ceiling.** The contract carries an SPI version (`PluginApi.VERSION`, `MAJOR.MINOR`; a minor release only adds). `Plugin.apiVersion()` defaults to the server's own version, so only a plugin built outside this repository that overrides it with `return PluginApi.VERSION;` reports what it was built against; `PluginRegistry` then fails startup, naming the plugin, on another major or a newer minor. No test yet checks that a minor release stays binary compatible.
 - **On failure.** A change to a default method's behaviour can silently change every plugin that relied on it; only tests in this module guard that.
 
-**Settings:** `./gradlew :plugin-api:test`
+**Settings:** `./gradlew :plugin-spi:test`
 
 ## Scenarios
 
@@ -524,7 +524,7 @@ Eighteen things the contract lets a plugin or a supervisor do, grouped by where 
 
 ## Guarantees and limits
 
-plugin-api is an interface, so most guarantees are promises that other modules must keep. Each row says who keeps the promise: the compiler, a test, core at runtime, or only the reader's discipline.
+plugin-spi is an interface, so most guarantees are promises that other modules must keep. Each row says who keeps the promise: the compiler, a test, core at runtime, or only the reader's discipline.
 
 
 ### What is enforced and what is only convention
@@ -750,7 +750,7 @@ The smallest correct plugin and the rules that follow from the contract.
 
 | Term | Meaning | Note |
 |---|---|---|
-| SPI (service provider interface) | A set of interfaces that others implement to extend a system, as opposed to an API that you call. | plugin-api is an SPI: core calls plugins, not the other way round. |
+| SPI (service provider interface) | A set of interfaces that others implement to extend a system, as opposed to an API that you call. | plugin-spi is an SPI: core calls plugins, not the other way round. |
 | Plugin | A class implementing a plugin interface, found by core and run as a workflow node. | Everything a workflow does is a plugin. |
 | Trigger / Processor / Terminal | The three node kinds: start (no input), transform (stream in, stream out), finish (stream in, nothing out). | Each has one required method with a different shape. |
 | Workflow / node / edge | A workflow is a graph; nodes are steps and edges connect one node's output to another's input. | validateInContext sees a node's edges. |

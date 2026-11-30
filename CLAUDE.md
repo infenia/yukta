@@ -4,7 +4,7 @@ This is the global repository guide for **Yukta**.
 
 ## Project Overview
 
-**Yukta** is a reactive, DAG-based workflow orchestration server: define workflows once (JSON nodes/edges) and run them via REST, a web UI, or an MCP server for AI agents. It ships with built-in Trigger/Processor/Terminal plugins (CI/CD, data pipelines, quality gates, etc.) and is extensible via `plugin-api`. Code-quality-gate enforcement for AI-driven development is one use case, not the whole product.
+**Yukta** is a reactive, DAG-based workflow orchestration server: define workflows once (JSON nodes/edges) and run them via REST, a web UI, or an MCP server for AI agents. It ships with built-in Trigger/Processor/Terminal plugins (CI/CD, data pipelines, quality gates, etc.) and is extensible via `plugin-spi`. Code-quality-gate enforcement for AI-driven development is one use case, not the whole product.
 
 ## Tech Stack
 
@@ -21,7 +21,7 @@ This is a multi-module Gradle monorepo. Launch Claude from the specific package 
 - **`core`**: Core services, DAG orchestration engine, and MCP tools.
 - **`mcp`**: MCP server implementation.
 - **`messaging`**: Shared messaging abstractions.
-- **`plugin-api`**: Abstraction interfaces for Yukta plugins.
+- **`plugin-spi`**: Abstraction interfaces for Yukta plugins.
 - **`plugins`**: Implementations of Processors, Triggers, and Terminals.
 - **`ui`**: React SPA (Vite, Tailwind CSS) built into a static JAR for `boot`.
 - **`web`**: REST controllers and web-layer mapping.

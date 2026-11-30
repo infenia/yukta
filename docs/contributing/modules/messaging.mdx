@@ -20,7 +20,7 @@ Messaging is the smallest and lowest module in Yukta. It answers two questions: 
 
 ## Primer
 
-A workflow in Yukta is a graph of steps. Something has to flow from one step to the next, and that thing must be safe to hand to several steps at once. If steps could change a shared object in place, a step on one branch could silently break a step on another. Teams also need to know where a piece of data came from, which request it belongs to and which steps it passed through. **Messaging** defines that unit of data (the **message**) and a hook (the **channel**) that core wraps around every step. It is the lowest module: core, plugin-api and every plugin depend on it, and it depends on nobody in Yukta.
+A workflow in Yukta is a graph of steps. Something has to flow from one step to the next, and that thing must be safe to hand to several steps at once. If steps could change a shared object in place, a step on one branch could silently break a step on another. Teams also need to know where a piece of data came from, which request it belongs to and which steps it passed through. **Messaging** defines that unit of data (the **message**) and a hook (the **channel**) that core wraps around every step. It is the lowest module: core, plugin-spi and every plugin depend on it, and it depends on nobody in Yukta.
 
 <Tip>
   Think of a postal service. A message is a sealed envelope with a label: sender, tracking number, priority stamp, and a sheet where each sorting office stamps its name. You never edit an envelope. If a sorting office wants to change something, it puts the content into a new envelope and copies the label. The **channel** is a customs gate at the door of each sorting office: today the gate is open and nobody checks anything, but the door frame is there, so a real checkpoint could be fitted later.
@@ -33,7 +33,7 @@ A workflow in Yukta is a graph of steps. Something has to flow from one step to 
 | Clients | REST, web UI, MCP agents |
 | web / mcp | A few control endpoints build control messages |
 | core | Routes messages along edges, stamps history, calls the channel hook |
-| plugin-api + plugins | Create and derive messages; plugin-api re-exports messaging |
+| plugin-spi + plugins | Create and derive messages; plugin-spi re-exports messaging |
 | messaging | The envelope and the channel hook. This page. (this module) |
 
 Messaging depends only on Reactor (streams) and Spring Boot autoconfigure (for one conditional bean). It knows nothing about workflows, plugins or HTTP.
@@ -308,14 +308,14 @@ A tiny Spring configuration that registers the direct provider unless another pr
 The module's two exported dependencies and its four test classes.
 
 - The module exports Reactor core (for `Flux`) and Spring Boot autoconfigure (for the conditional bean). Both are declared as 'api', so every module that depends on messaging sees them too.
-- Core and plugin-api both declare messaging as an 'api' dependency. That is why every plugin sees `Message` without adding anything: plugin-api re-exports it.
+- Core and plugin-spi both declare messaging as an 'api' dependency. That is why every plugin sees `Message` without adding anything: plugin-spi re-exports it.
 - One test class covers the record: accessors, withers, factories, immutability of maps and history, null handling, the 64 cap, and an oversized history passed to the constructor. Three small test classes cover the channel, the provider and the Spring configuration.
 - There is no test of a custom channel with real behaviour, because none exists yet.
 
 - **Guarantees.** The envelope rules in the Guarantees section are each pinned by a test.
 - **State.** None.
 - **Ceiling.** The module is tiny (about 7 main files); it cannot grow into a bottleneck by itself. Its weight is that everything depends on it, so a change here forces a rebuild and re-check of the whole repository.
-- **On failure.** A breaking change to the interface fails compilation in core, plugin-api and every plugin, which is a loud and early signal.
+- **On failure.** A breaking change to the interface fails compilation in core, plugin-spi and every plugin, which is a loud and early signal.
 
 **Settings:** `:messaging:test (Gradle task)`
 
@@ -482,7 +482,7 @@ What this module does, how, what it guarantees and where the guarantee stops.
 
 | Capability | What it does | How | Guarantee | Limit |
 |---|---|---|---|---|
-| Re-exported by plugin-api | Plugin authors need one dependency. | Messaging is an 'api' dependency of plugin-api, with Reactor and Spring autoconfigure. | Every plugin sees `Message` and `Flux` automatically. | The module's dependencies become part of every plugin's classpath. |
+| Re-exported by plugin-spi | Plugin authors need one dependency. | Messaging is an 'api' dependency of plugin-spi, with Reactor and Spring autoconfigure. | Every plugin sees `Message` and `Flux` automatically. | The module's dependencies become part of every plugin's classpath. |
 
 ## What is promised, and what is only carried
 
@@ -653,13 +653,13 @@ Short rules that follow from the guarantees.
 
 </Accordion>
 <Accordion title="Messaging as a tiny, dependency-light bottom module">
-**Context.** Core, plugin-api and every plugin share the envelope. Any dependency becomes everyone's dependency.
+**Context.** Core, plugin-spi and every plugin share the envelope. Any dependency becomes everyone's dependency.
 
-**Decision.** The module depends only on Reactor and Spring Boot autoconfigure, both as 'api', and plugin-api re-exports it.
+**Decision.** The module depends only on Reactor and Spring Boot autoconfigure, both as 'api', and plugin-spi re-exports it.
 
 **Consequences.** Plugins need one import; the module's two dependencies become part of every plugin's classpath; changes to the interface rebuild everything.
 
-**Alternatives considered.** Merge it into plugin-api: fewer modules but core would then depend on the plugin contract. Hide Reactor behind our own stream type: cleaner but heavy and slower.
+**Alternatives considered.** Merge it into plugin-spi: fewer modules but core would then depend on the plugin contract. Hide Reactor behind our own stream type: cleaner but heavy and slower.
 
 **Revisit when.** plugins need to ship without Reactor or Spring on their classpath.
 

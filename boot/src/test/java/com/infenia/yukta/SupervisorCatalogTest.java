@@ -35,7 +35,7 @@ class SupervisorCatalogTest {
   private static List<SupervisorFactory> factories() {
     return List.of(
         new RuleSupervisorFactory(),
-        new com.infenia.yukta.plugin.control.engine.EngineSupervisorFactory(
+        new com.infenia.yukta.service.supervisor.engine.EngineSupervisorFactory(
             new com.infenia.yukta.service.supervisor.agent.HttpEngineFactory(
                 new com.infenia.yukta.service.supervisor.agent.AgentHub(),
                 new com.infenia.yukta.service.supervisor.agent.Outbound(
@@ -44,7 +44,7 @@ class SupervisorCatalogTest {
                     org.springframework.web.reactive.function.client.WebClient.create(),
                     JSON,
                     name -> null))),
-        new com.infenia.yukta.plugin.control.engine.EngineSupervisorFactory(
+        new com.infenia.yukta.service.supervisor.engine.EngineSupervisorFactory(
             new com.infenia.yukta.supervisor.process.ProcessEngineFactory(
                 java.util.Set.of(), true)),
         new WorkflowSupervisorFactory(null, null, null));

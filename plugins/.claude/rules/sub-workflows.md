@@ -20,7 +20,7 @@ parent node, so cancelling the node cancels the child, which ends `CANCELLED`; t
 is the `yukta.parentExecutionId` in the child's start payload (and its `RUN_STARTED` log entry). After a restart auto-resume skips an aborted child (`ExecutionResumer.resume(id, max)`); the resumed parent re-runs the node and starts a fresh child.
 
 ### WAIT_FOR_SIGNAL and ASK_INPUT
-`WAIT_FOR_SIGNAL`, `ASK_INPUT` and `MCP_TOOL_CALL` `requireApproval` ask through `InputAsk` (plugin-api) on an
+`WAIT_FOR_SIGNAL`, `ASK_INPUT` and `MCP_TOOL_CALL` `requireApproval` ask through `InputAsk` (plugin-spi) on an
 `ObjectProvider<InputGateway>`; no gateway bean fails the node clearly. `WAIT_FOR_SIGNAL` and
 `requireApproval` ask a HIGH risk `APPROVAL` without options (any non-blank decision; `reject` rejects) whose context
 carries `signal`, so the older signal command still answers it. `ASK_INPUT` takes `prompt`, `kind`, `options`, `risk`,

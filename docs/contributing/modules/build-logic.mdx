@@ -240,7 +240,7 @@ Formats code and refuses code that breaks style or bug-pattern rules, using five
 - **Guarantees.** Any Spotless difference, any Checkstyle warning, any PMD or SpotBugs finding in the main or test code of a module fails its check.
 - **State.** Reports under each module's build/reports. Nothing persistent.
 - **Ceiling.** Static analysis runs per module, so total time grows with module count and code size. The tools see Java only; Go (cli) and TypeScript (ui) have their own tooling.
-- **On failure.** A module can switch a task off in its own build file and nothing in build-logic stops it: mcp and plugin-api turn off pmdTest, internal-core turns off pmdMain, pmdTest and checkstyleTest, and constant-source turns off pmdMain and pmdTest (each with a 'temporarily disabled' comment). Error Prone warnings do not fail a compile.
+- **On failure.** A module can switch a task off in its own build file and nothing in build-logic stops it: mcp and plugin-spi turn off pmdTest, internal-core turns off pmdMain, pmdTest and checkstyleTest, and constant-source turns off pmdMain and pmdTest (each with a 'temporarily disabled' comment). Error Prone warnings do not fail a compile.
 
 **Settings:** `./gradlew spotlessApply`, `config/checkstyle/checkstyle.xml`, `config/pmd/ruleset.xml`, `config/spotbugs/exclude.xml`, `config/license/header*.txt`
 
@@ -350,7 +350,7 @@ Runs the conventions' gates on every pull request and push, plus scans that are 
 
 - **Guarantees.** Pull requests cannot merge unless CI Gate is green; scans run with pinned tool versions, so a tool upgrade is a visible diff.
 - **State.** Reports and test results are uploaded as run artifacts for 7 days; Trivy SARIF goes to GitHub security. Nothing else persists.
-- **Ceiling.** A root-file change runs every module, now as four parallel shards (platform, infra, plugins, frontend) with a 30-minute timeout each and shared caches; a library change (core, web, messaging, plugin-api, mcp) re-runs every shard.
+- **Ceiling.** A root-file change runs every module, now as four parallel shards (platform, infra, plugins, frontend) with a 30-minute timeout each and shared caches; a library change (core, web, messaging, plugin-spi, mcp) re-runs every shard.
 - **On failure.** A skipped job counts as success, so a wrong build plan could skip a needed job. A failing Trivy vulnerability scan on a PR does not block the PR (main does).
 
 **Settings:** `OPENGREP_VERSION, OPENGREP_SHA256, Trivy version in ci.yml`, `root-file list in .github/scripts/ci-tasks.sh`, `timeout-minutes: 30`
@@ -639,7 +639,7 @@ The old guide listed eight modules with entries; none of that is true now. Verif
 | Module | Entries | Detail |
 |---|---|---|
 | web | 1 | com.infenia.yukta.mapper.\*MapperImpl, BRANCH 0.9: MapStruct null guards the request records already normalise |
-| messaging, plugin-api, decision, file-io, http-request, script-js, llm-call, mcp-tool-call, process-executor, agent-session, sql-query, schedule-trigger | 0 | An empty coverageConfig \{ \} block remains in each; it does nothing. |
+| messaging, plugin-spi, decision, file-io, http-request, script-js, llm-call, mcp-tool-call, process-executor, agent-session, sql-query, schedule-trigger | 0 | An empty coverageConfig \{ \} block remains in each; it does nothing. |
 | core, mcp, boot, ui, internal-core, constant-source and the other modules | 0 | No coverageConfig block. |
 
 ### OpenGrep rules

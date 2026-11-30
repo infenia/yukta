@@ -33,7 +33,7 @@ Yukta is built as many modules (engine, REST layer, MCP server, UI, plugins). So
 | Clients | Browser, REST callers, MCP agents, CLI |
 | web / mcp / ui | Controllers, the MCP endpoint, the built React app |
 | core | The workflow engine and control plane |
-| plugin-api + plugins | The contract and the node types |
+| plugin-spi + plugins | The contract and the node types |
 | boot | Starts it all in one process. This page. (this module) |
 
 Boot depends on every other module and nothing depends on boot. It owns the entry point, the YAML configuration, the single-page-app hosting and the native image.

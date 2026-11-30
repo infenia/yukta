@@ -33,7 +33,7 @@ Yukta runs workflows (graphs of steps) inside a Java server. People and programs
 | Clients | The web UI, the Go command-line tool (cli), scripts, curl |
 | web | REST and event streams. Binds, validates, calls core, wraps. This page. (this module) |
 | core | The engine and control plane that actually starts, steers and remembers runs |
-| plugin-api + plugins | The node types a workflow is made of |
+| plugin-spi + plugins | The node types a workflow is made of |
 | boot | Wires everything into one Spring Boot app and sets the bind address and settings |
 
 The mcp module is a parallel front door for AI agents. It calls core directly and has its own filter but the same keys; it does not go through web. Web knows nothing about plugins: it only calls core services.

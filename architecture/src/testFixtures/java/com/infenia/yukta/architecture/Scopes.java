@@ -57,11 +57,11 @@ public final class Scopes {
     }
   }
 
-  /** Only the {@code plugin-api} module. */
+  /** Only the {@code plugin-spi} module. */
   public static final class OnlyPluginApi extends ModuleScope {
     /** Creates the option. */
     public OnlyPluginApi() {
-      super("/plugin-api");
+      super("/plugin-spi");
     }
   }
 }

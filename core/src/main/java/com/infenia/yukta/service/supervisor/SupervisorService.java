@@ -3,7 +3,6 @@
 package com.infenia.yukta.service.supervisor;
 
 import com.infenia.yukta.config.YuktaProperties;
-import com.infenia.yukta.plugin.control.AttachmentAware;
 import com.infenia.yukta.plugin.control.ControlActor;
 import com.infenia.yukta.plugin.control.Delegation;
 import com.infenia.yukta.plugin.control.DelegationKind;
@@ -21,8 +20,8 @@ import com.infenia.yukta.plugin.control.SupervisorScope;
 import com.infenia.yukta.plugin.control.SupervisorSource;
 import com.infenia.yukta.plugin.control.engine.ConsultAware;
 import com.infenia.yukta.plugin.control.engine.DirectiveSupervisor;
-import com.infenia.yukta.plugin.control.engine.EngineBackedSupervisor;
 import com.infenia.yukta.plugin.control.engine.ReadsAware;
+import com.infenia.yukta.plugin.control.engine.SupervisorEngineFactory;
 import com.infenia.yukta.plugin.core.ConfigField;
 import com.infenia.yukta.security.AuditRecord;
 import com.infenia.yukta.security.AuditSink;
@@ -34,6 +33,8 @@ import com.infenia.yukta.service.log.ExecutionLogStore;
 import com.infenia.yukta.service.review.BoundSupervisor;
 import com.infenia.yukta.service.runtime.ControlAudit;
 import com.infenia.yukta.service.supervisor.agent.AgentCredentials;
+import com.infenia.yukta.service.supervisor.engine.EngineBackedSupervisor;
+import com.infenia.yukta.service.supervisor.engine.EngineSupervisorFactory;
 import com.infenia.yukta.service.supervisor.engine.SupervisorQueries;
 import com.infenia.yukta.service.supervisor.hierarchy.ParentConsulting;
 import com.infenia.yukta.service.supervisor.hierarchy.SupervisorHierarchy;
@@ -175,9 +176,27 @@ public class SupervisorService {
       final ExecutionLogStore executionLog) {
     this.store = store;
     this.factories =
-        factories.stream().collect(Collectors.toMap(SupervisorFactory::type, Function.identity()));
+        new java.util.concurrent.ConcurrentHashMap<>(
+            factories.stream()
+                .collect(Collectors.toMap(SupervisorFactory::type, Function.identity())));
     this.host = host;
     this.executionLog = executionLog;
+  }
+
+  /**
+   * Runs every engine a module provides as a supervisor type: a plugin declares a {@link
+   * SupervisorEngineFactory} bean (plugin-spi), and the server wraps it in an {@link
+   * EngineSupervisorFactory}, so engines never depend on the supervisor shell. A factory bean of
+   * the same type wins.
+   *
+   * @param engines the engine factories
+   */
+  @Autowired(required = false)
+  public void setEngines(final List<SupervisorEngineFactory> engines) {
+    for (final SupervisorEngineFactory engine : engines) {
+      final SupervisorFactory factory = new EngineSupervisorFactory(engine);
+      factories.putIfAbsent(factory.type(), factory);
+    }
   }
 
   /**
