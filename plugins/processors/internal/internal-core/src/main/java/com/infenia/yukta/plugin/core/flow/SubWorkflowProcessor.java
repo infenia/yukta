@@ -114,11 +114,11 @@ public final class SubWorkflowProcessor implements ProcessorPlugin {
 
   @Override
   public List<String> getOutputPorts(final Map<String, Object> config) {
-    return routeByOutcome(config) ? SubWorkflowResults.PORTS : getOutputPorts();
+    return routeByOutcome(config) ? SubWorkflowResults.PORTS : List.of("default");
   }
 
   @Override
-  public boolean requiresControlPlane() {
+  public boolean requiresControlPlane(final Map<String, Object> config) {
     return true;
   }
 

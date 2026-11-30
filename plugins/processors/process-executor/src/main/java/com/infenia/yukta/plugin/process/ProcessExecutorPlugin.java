@@ -317,7 +317,7 @@ public final class ProcessExecutorPlugin implements ProcessorPlugin {
     if (MapUtils.convert(config.getOrDefault(ROUTE_BY_EXIT_CODE, false), Boolean.class)) {
       return List.of(PORT_SUCCESS, PORT_FAILURE);
     }
-    return getOutputPorts();
+    return List.of("default");
   }
 
   @Override

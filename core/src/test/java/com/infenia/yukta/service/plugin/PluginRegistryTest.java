@@ -37,6 +37,21 @@ class PluginRegistryTest {
   }
 
   @Test
+  void closeClosesEveryPlugin_evenWhenOneFails() {
+    final Plugin failing = mock(Plugin.class);
+    when(failing.getType()).thenReturn("a-plugin");
+    org.mockito.Mockito.doThrow(new IllegalStateException("stuck")).when(failing).close();
+    final Plugin other = mock(Plugin.class);
+    when(other.getType()).thenReturn("b-plugin");
+    final PluginRegistry registry = new PluginRegistry(List.of(failing, other));
+
+    registry.close();
+
+    org.mockito.Mockito.verify(failing).close();
+    org.mockito.Mockito.verify(other).close();
+  }
+
+  @Test
   void testConstructorWithSinglePlugin() {
     final Plugin mockPlugin = mock(Plugin.class);
     when(mockPlugin.getType()).thenReturn("test-plugin");

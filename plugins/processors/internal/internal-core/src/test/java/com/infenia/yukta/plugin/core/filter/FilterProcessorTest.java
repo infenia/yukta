@@ -10,6 +10,7 @@ import static org.mockito.Mockito.verify;
 import com.infenia.yukta.message.DefaultMessage;
 import com.infenia.yukta.message.Message;
 import com.infenia.yukta.plugin.core.PluginMetricsReporter;
+import com.infenia.yukta.plugin.core.WorkflowContext;
 import com.infenia.yukta.testsupport.ExpectedErrorLog;
 import java.util.List;
 import java.util.Map;
@@ -248,12 +249,11 @@ class FilterProcessorTest {
   }
 
   @Test
-  void testOptimizationHints() {
-    assertTrue(
-        processor.suppressOptimizationHint(Map.of("allowAfterHeavy", true)),
-        "Test optimization hints");
-    assertEquals(
-        false, processor.suppressOptimizationHint(Map.of()), "Test optimization hints (2)");
+  void testAllowAfterHeavySkipsThePlacementCheck() {
+    StepVerifier.create(
+            processor.validateInContext(
+                new WorkflowContext("f", List.of(), List.of()), Map.of("allowAfterHeavy", true)))
+        .verifyComplete();
   }
 
   @Test
@@ -283,7 +283,7 @@ class FilterProcessorTest {
   @Test
   void testDefaultLifecycleMethods() {
     processor.prepare(Map.of()).block();
-    processor.shutdown(Map.of()).block();
+    processor.close();
     org.junit.jupiter.api.Assertions.assertNull(
         processor.onControlSignal(null).block(), "Completes empty");
   }

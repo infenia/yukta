@@ -205,7 +205,7 @@ public final class AskInputProcessor implements ProcessorPlugin {
   }
 
   @Override
-  public boolean requiresControlPlane() {
+  public boolean requiresControlPlane(final Map<String, Object> config) {
     return true;
   }
 

@@ -161,7 +161,7 @@ public final class SqlQueryPlugin implements ProcessorPlugin {
   public List<String> getOutputPorts(final Map<String, Object> config) {
     return FailureMode.from(config.get(FAILURE_MODE)) == FailureMode.CONTINUE
         ? List.of("default", PluginGuard.ERROR_PORT)
-        : getOutputPorts();
+        : List.of("default");
   }
 
   /** The node timeout follows {@code timeoutSeconds}, plus a margin to connect and read rows. */

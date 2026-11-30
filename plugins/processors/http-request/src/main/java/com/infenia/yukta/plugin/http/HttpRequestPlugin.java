@@ -206,7 +206,7 @@ public final class HttpRequestPlugin implements ProcessorPlugin {
     if (routeByStatus(config)) {
       return List.of(PORT_SUCCESS, PORT_FAILURE);
     }
-    return getOutputPorts();
+    return List.of("default");
   }
 
   @Override

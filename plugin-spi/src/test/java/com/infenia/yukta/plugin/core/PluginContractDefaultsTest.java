@@ -33,10 +33,10 @@ class PluginContractDefaultsTest {
 
   @Test
   void defaultsAreStable() {
-    assertThat(plugin.getDefaultTimeout()).isEqualTo(Duration.ofSeconds(30));
+    assertThat(plugin.getDefaultTimeout(java.util.Map.of())).isEqualTo(Duration.ofSeconds(30));
     assertThat(plugin.getMinimumTimeout(Map.of())).isEqualTo(Duration.ZERO);
     assertThat(plugin.getDefaultBufferSize()).isEqualTo(1024);
-    assertThat(plugin.getOutputPorts()).containsExactly("default");
+    assertThat(plugin.getOutputPorts(java.util.Map.of())).containsExactly("default");
     assertThat(plugin.getOutputPorts(Map.of())).containsExactly("default");
     assertThat(plugin.isBlocking()).isFalse();
     assertThat(plugin.getTier()).isEqualTo(PluginTier.CORE);
@@ -44,9 +44,7 @@ class PluginContractDefaultsTest {
     assertThat(PluginTier.values())
         .containsExactly(PluginTier.CORE, PluginTier.EXTENDED, PluginTier.SPECIFIC);
     assertThat(PluginTier.valueOf("SPECIFIC")).isSameAs(PluginTier.SPECIFIC);
-    assertThat(plugin.isComputationallyHeavy(Map.of())).isFalse();
-    assertThat(plugin.suppressOptimizationHint(Map.of())).isFalse();
-    assertThat(plugin.requiresControlPlane()).isFalse();
+    assertThat(plugin.requiresControlPlane(java.util.Map.of())).isFalse();
     assertThat(plugin.requiresControlPlane(Map.of("budget", Map.of()))).isFalse();
     assertThat(plugin.streamMode()).isEqualTo(StreamMode.PER_MESSAGE);
     assertThat(StreamMode.values()).containsExactly(StreamMode.PER_MESSAGE, StreamMode.STREAM);

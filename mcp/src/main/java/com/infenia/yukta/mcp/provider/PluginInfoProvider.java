@@ -105,7 +105,7 @@ public class PluginInfoProvider {
         plugin.describe().description(),
         plugin.describe().usagePattern(),
         plugin.describe().uiDesign().orElse(null),
-        config == null ? plugin.getOutputPorts() : plugin.getOutputPorts(config),
+        plugin.getOutputPorts(config == null ? Map.of() : config),
         plugin.getTier(),
         plugin.isRestricted(),
         enabledPlugin != null,

@@ -167,7 +167,7 @@ public final class PluginConformance {
     final Disposable run = output(node, config, input).subscribe(m -> {}, e -> {});
     pause(50);
     run.dispose();
-    node.shutdown(config).block(WAIT);
+    node.close();
   }
 
   private static void noSecretInLogs(final Plugin plugin, final ConformanceFixture fixture) {
@@ -241,7 +241,7 @@ public final class PluginConformance {
         out.collectList().onErrorResume(e -> Mono.empty()).block(WAIT);
       }
     } finally {
-      node.shutdown(config).block(WAIT);
+      node.close();
     }
   }
 

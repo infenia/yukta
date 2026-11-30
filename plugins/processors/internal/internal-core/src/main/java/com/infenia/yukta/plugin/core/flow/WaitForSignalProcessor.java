@@ -141,7 +141,7 @@ public final class WaitForSignalProcessor implements ProcessorPlugin {
   }
 
   @Override
-  public boolean requiresControlPlane() {
+  public boolean requiresControlPlane(final Map<String, Object> config) {
     return true;
   }
 

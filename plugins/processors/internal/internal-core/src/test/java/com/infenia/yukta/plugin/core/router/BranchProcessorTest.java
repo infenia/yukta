@@ -304,7 +304,7 @@ class BranchProcessorTest {
   void testDefaultLifecycle() {
     processor.initialize(Map.of()).block();
     processor.prepare(Map.of()).block();
-    processor.shutdown(Map.of()).block();
+    processor.close();
     org.junit.jupiter.api.Assertions.assertNull(
         processor.onControlSignal(null).block(), "Completes empty");
   }

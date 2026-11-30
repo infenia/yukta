@@ -538,7 +538,8 @@ class AgentSessionPluginTest {
   @Test
   void identityPortsAndTheStepTimeoutFollowTheProcessTimeout() {
     assertThat(plugin.getType()).isEqualTo("AGENT_SESSION");
-    assertThat(plugin.getOutputPorts()).containsExactly("success", "failure", "incomplete");
+    assertThat(plugin.getOutputPorts(java.util.Map.of()))
+        .containsExactly("success", "failure", "incomplete");
     assertThat(plugin.getDefaultTimeout(Map.of())).isEqualTo(Duration.ofSeconds(660));
     assertThat(plugin.getDefaultTimeout(Map.of("timeout", 10))).isEqualTo(Duration.ofSeconds(40));
   }

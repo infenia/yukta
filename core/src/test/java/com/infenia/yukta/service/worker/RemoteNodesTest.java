@@ -76,39 +76,31 @@ class RemoteNodesTest {
     when(local.getType()).thenReturn("T");
     when(local.describe()).thenReturn(new PluginDescriptor("d", "u", Optional.empty()));
     when(local.getConfigSchema()).thenReturn(List.of());
-    when(local.getOutputPorts()).thenReturn(List.of("out"));
     when(local.getOutputPorts(any())).thenReturn(List.of("a"));
-    when(local.getDefaultTimeout()).thenReturn(Duration.ofSeconds(7));
     when(local.getDefaultTimeout(any())).thenReturn(Duration.ofSeconds(8));
     when(local.getDefaultBufferSize()).thenReturn(5);
     when(local.validateConfig(any())).thenReturn(Mono.empty());
     when(local.initialize(any())).thenReturn(Mono.empty());
     when(local.prepare(any())).thenReturn(Mono.empty());
-    when(local.shutdown(any())).thenReturn(Mono.empty());
     when(local.validateInContext(any(), any())).thenReturn(Mono.empty());
-    when(local.isComputationallyHeavy(any())).thenReturn(true);
-    when(local.suppressOptimizationHint(any())).thenReturn(true);
     final ProcessorPlugin placed = (ProcessorPlugin) nodes(executor).place("T", PLACED, local);
 
     assertThat(placed.getType()).isEqualTo("T");
     assertThat(placed.describe().description()).isEqualTo("d");
     assertThat(placed.getConfigSchema()).isEmpty();
-    assertThat(placed.getOutputPorts()).containsExactly("out");
     assertThat(placed.getOutputPorts(Map.of())).containsExactly("a");
-    assertThat(placed.getDefaultTimeout()).isEqualTo(Duration.ofSeconds(7));
     assertThat(placed.getDefaultTimeout(Map.of())).isEqualTo(Duration.ofSeconds(8));
     assertThat(placed.getDefaultBufferSize()).isEqualTo(5);
     assertThat(placed.isBlocking()).isFalse();
-    assertThat(placed.isComputationallyHeavy(Map.of())).isTrue();
-    assertThat(placed.suppressOptimizationHint(Map.of())).isTrue();
     StepVerifier.create(
             placed
                 .validateConfig(Map.of())
                 .then(placed.initialize(Map.of()))
                 .then(placed.prepare(Map.of()))
-                .then(placed.shutdown(Map.of()))
                 .then(placed.validateInContext(mock(WorkflowContext.class), Map.of())))
         .verifyComplete();
+    placed.close();
+    org.mockito.Mockito.verify(local).close();
   }
 
   @Test

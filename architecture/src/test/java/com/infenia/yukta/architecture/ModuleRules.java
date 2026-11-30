@@ -60,11 +60,7 @@ public final class ModuleRules {
       Map.of("com.infenia.yukta.plugin.mcp.McpClientGateway", "closes the MCP clients at shutdown");
 
   /** Classes that may use deprecated API, with the reason; every entry is removed with its API. */
-  private static final Map<String, String> MAY_USE_DEPRECATED =
-      Map.of(
-          "com.infenia.yukta.service.worker.RemoteProcessor",
-          "forwards the deprecated shutdown and optimiser hooks to the local plugin until they are"
-              + " removed");
+  private static final Map<String, String> MAY_USE_DEPRECATED = Map.of();
 
   private static final String[] WEB_AND_DATA_STACKS = {
     "org.springframework.web..",
