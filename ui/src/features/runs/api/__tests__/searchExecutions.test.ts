@@ -56,8 +56,22 @@ afterEach(() => {
 afterAll(() => server.close());
 
 describe('searching runs', () => {
+  it('drops the request when the query is aborted', async () => {
+    const controller = new AbortController();
+    controller.abort();
+    await expect(
+      searchExecutions(filters(''), 5, controller.signal)
+    ).rejects.toThrow(/abort/i);
+  });
+
   it('asks for a page with all statuses in one request and reads the total', async () => {
-    const page = await searchRunPage(filters('running,failed'), 2, 25, 0);
+    const page = await searchRunPage(
+      filters('running,failed'),
+      2,
+      25,
+      undefined,
+      0
+    );
     expect(seen?.get('status')).toBe('running,failed');
     expect(seen?.get('limit')).toBe('25');
     expect(seen?.get('offset')).toBe('50');

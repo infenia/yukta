@@ -7,6 +7,7 @@ import { ArcGauge } from '@/components/dashboard/Gauges';
 import { Panel } from '@/components/dashboard/Tile';
 import { useMetricSnapshot } from '@/features/metrics/hooks';
 import { useMe } from '@/lib/identity';
+import { useLivePoll } from '../context/ControlEventsContext';
 import { getDrain } from '../api/drain';
 import { getLimits, limitText } from '../api/scheduler';
 import { PanelState } from './PanelState';
@@ -17,15 +18,16 @@ const DRAIN_KEY = ['control', 'scheduler', 'drain'];
 
 /** Running against the limit, the waiting queue and the refused starts. Read-only: the limits are set under Configuration. */
 export function CapacityPanel({ live }: { live: boolean }) {
+  const poll = useLivePoll(5000, live);
   const limits = useQuery({
     queryKey: LIMITS_KEY,
     queryFn: getLimits,
-    refetchInterval: live ? 5000 : false,
+    refetchInterval: poll,
   });
   const drain = useQuery({
     queryKey: DRAIN_KEY,
     queryFn: getDrain,
-    refetchInterval: live ? 5000 : false,
+    refetchInterval: poll,
   });
   const snapshot = useMetricSnapshot().data;
   const me = useMe();

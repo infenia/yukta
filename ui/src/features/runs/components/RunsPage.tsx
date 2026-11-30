@@ -121,7 +121,7 @@ function Runs() {
   );
   const runs = useQuery({
     queryKey: ['runs', filters, page, pageSize],
-    queryFn: () => searchRunPage(filters, page, pageSize),
+    queryFn: ({ signal }) => searchRunPage(filters, page, pageSize, signal),
     placeholderData: (previous) => previous,
     ...LIVE_LIST,
   });

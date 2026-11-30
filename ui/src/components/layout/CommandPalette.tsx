@@ -2,7 +2,9 @@
 // SPDX-FileCopyrightText: 2026 Infenia Private Limited
 
 import { useSupervisors } from '@/features/supervisors/hooks/useSupervisorTypes';
-import { useDeferredValue, useEffect, useId, useState } from 'react';
+import { useDeferredValue, useEffect, useState } from 'react';
+import { Autocomplete } from '@base-ui/react/autocomplete';
+import { Dialog } from '@base-ui/react/dialog';
 import { useQueries, useQuery } from '@tanstack/react-query';
 import { useMatch, useNavigate, useSearchParams } from 'react-router';
 import { useMe } from '@/lib/identity';
@@ -70,9 +72,7 @@ function PaletteDialog({ onClose }: { onClose: () => void }) {
   const navigate = useNavigate();
   const { theme, setTheme } = useTheme();
   const [query, setQuery] = useState('');
-  const [active, setActive] = useState(0);
   const deferred = useDeferredValue(query.trim().toLowerCase());
-  const listId = useId();
 
   const sessions = useSessionSummaries().data ?? [];
   const supervisors = useSupervisors().data ?? [];
@@ -87,10 +87,11 @@ function PaletteDialog({ onClose }: { onClose: () => void }) {
   });
   const runs = useQuery({
     queryKey: ['runs', 'palette', deferred],
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       searchExecutions(
         parseFilters(new URLSearchParams({ text: deferred })),
-        PER_GROUP
+        PER_GROUP,
+        signal
       ),
     enabled: deferred.length >= MIN_RUN_QUERY,
   });
@@ -287,126 +288,107 @@ function PaletteDialog({ onClose }: { onClose: () => void }) {
     const list = groups.get(item.group) ?? [];
     if (list.length < PER_GROUP) groups.set(item.group, [...list, item]);
   }
-  const shown = [...groups.values()].flat();
-  const current = Math.min(active, Math.max(shown.length - 1, 0));
-
-  const onKeyDown = (event: React.KeyboardEvent) => {
-    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
-      event.preventDefault();
-      const step = event.key === 'ArrowDown' ? 1 : -1;
-      setActive((current + step + shown.length) % Math.max(shown.length, 1));
-    } else if (event.key === 'Enter') {
-      event.preventDefault();
-      shown[current]?.perform();
-    } else if (event.key === 'Escape') {
-      event.preventDefault();
-      onClose();
-    }
-  };
+  const shown = [...groups.entries()].map(([group, items]) => ({
+    value: group,
+    items,
+  }));
 
   return (
-    <div
-      className="bg-overlay/50 fixed inset-0 z-70 flex justify-center p-4 pt-[12vh]"
-      onMouseDown={(event) => event.target === event.currentTarget && onClose()}
-    >
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-label="Command palette"
-        className="border-border bg-card shadow-raised flex h-fit max-h-[70vh] w-full max-w-xl flex-col overflow-hidden rounded-2xl border"
-      >
-        <div className="border-border flex h-13 items-center gap-2.5 border-b px-4">
-          <span
-            aria-hidden="true"
-            className="material-symbols-outlined text-muted-foreground"
+    <Dialog.Root open onOpenChange={(next) => !next && onClose()}>
+      <Dialog.Portal>
+        <Dialog.Backdrop className="bg-overlay/50 fixed inset-0 z-70" />
+        <Dialog.Viewport className="fixed inset-0 z-70 flex justify-center p-4 pt-[12vh]">
+          <Dialog.Popup
+            aria-label="Command palette"
+            className="border-border bg-card shadow-raised flex h-fit max-h-[70vh] w-full max-w-xl flex-col overflow-hidden rounded-2xl border outline-none"
           >
-            search
-          </span>
-          <input
-            autoFocus
-            role="combobox"
-            aria-expanded="true"
-            aria-controls={listId}
-            aria-activedescendant={
-              shown[current] ? `${listId}-${current}` : undefined
-            }
-            aria-label="Search pages, sessions, workflows, runs and actions"
-            placeholder="Search sessions, workflows, runs and actions"
-            value={query}
-            onChange={(event) => {
-              setQuery(event.target.value);
-              setActive(0);
-            }}
-            onKeyDown={onKeyDown}
-            className="text-on-surface placeholder:text-muted-foreground flex-1 bg-transparent text-base outline-none"
-          />
-          <kbd className="border-border bg-muted text-muted-foreground rounded border px-1.5 font-mono text-[11px]">
-            Esc
-          </kbd>
-        </div>
-        <div id={listId} role="listbox" className="overflow-y-auto p-1.5">
-          {shown.length === 0 && (
-            <p className="text-body-sm text-muted-foreground px-3 py-6 text-center">
-              Nothing matches “{query}”.
-            </p>
-          )}
-          {[...groups.entries()].map(([group, items]) => (
-            <div key={group} role="group" aria-label={group}>
-              <p className="text-overline px-2.5 pt-2.5 pb-1">{group}</p>
-              {items.map((item) => {
-                const index = shown.indexOf(item);
-                return (
-                  <div
-                    key={item.id}
-                    id={`${listId}-${index}`}
-                    role="option"
-                    aria-selected={index === current}
-                    data-testid={`palette-${item.id}`}
-                    onMouseMove={() => setActive(index)}
-                    onClick={item.perform}
-                    className={cn(
-                      'flex cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2',
-                      index === current && 'bg-accent text-accent-foreground'
-                    )}
-                  >
-                    <span
-                      aria-hidden="true"
-                      className="material-symbols-outlined text-muted-foreground text-lg"
-                    >
-                      {item.icon}
-                    </span>
-                    <span
-                      className={cn(
-                        'truncate',
-                        item.mono ? 'text-code-sm font-semibold' : 'font-medium'
+            <Autocomplete.Root
+              inline
+              open
+              mode="none"
+              autoHighlight="always"
+              items={shown}
+              value={query}
+              onValueChange={setQuery}
+            >
+              <div className="border-border flex h-13 items-center gap-2.5 border-b px-4">
+                <span
+                  aria-hidden="true"
+                  className="material-symbols-outlined text-muted-foreground"
+                >
+                  search
+                </span>
+                <Autocomplete.Input
+                  autoFocus
+                  aria-label="Search pages, sessions, workflows, runs and actions"
+                  placeholder="Search sessions, workflows, runs and actions"
+                  className="text-on-surface placeholder:text-muted-foreground flex-1 bg-transparent text-base outline-none"
+                />
+                <kbd className="border-border bg-muted text-muted-foreground rounded border px-1.5 font-mono text-[11px]">
+                  Esc
+                </kbd>
+              </div>
+              <Autocomplete.Empty className="text-body-sm text-muted-foreground px-3 py-6 text-center empty:hidden">
+                {shown.length === 0 && `Nothing matches “${query}”.`}
+              </Autocomplete.Empty>
+              <Autocomplete.List className="overflow-y-auto p-1.5 empty:hidden">
+                {(group: (typeof shown)[number]) => (
+                  <Autocomplete.Group key={group.value} items={group.items}>
+                    <Autocomplete.GroupLabel className="text-overline px-2.5 pt-2.5 pb-1">
+                      {group.value}
+                    </Autocomplete.GroupLabel>
+                    <Autocomplete.Collection>
+                      {(item: PaletteItem) => (
+                        <Autocomplete.Item
+                          key={item.id}
+                          value={item}
+                          data-testid={`palette-${item.id}`}
+                          onClick={item.perform}
+                          className="data-highlighted:bg-accent data-highlighted:text-accent-foreground flex cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2"
+                        >
+                          <span
+                            aria-hidden="true"
+                            className="material-symbols-outlined text-muted-foreground text-lg"
+                          >
+                            {item.icon}
+                          </span>
+                          <span
+                            className={cn(
+                              'truncate',
+                              item.mono
+                                ? 'text-code-sm font-semibold'
+                                : 'font-medium'
+                            )}
+                          >
+                            {item.label}
+                          </span>
+                          {item.hint && (
+                            <span className="text-body-sm text-muted-foreground truncate">
+                              {item.hint}
+                            </span>
+                          )}
+                          {item.status !== undefined && (
+                            <StatusPill
+                              status={item.status}
+                              testId="palette-status"
+                              className="ml-auto"
+                            />
+                          )}
+                        </Autocomplete.Item>
                       )}
-                    >
-                      {item.label}
-                    </span>
-                    {item.hint && (
-                      <span className="text-body-sm text-muted-foreground truncate">
-                        {item.hint}
-                      </span>
-                    )}
-                    {item.status !== undefined && (
-                      <StatusPill
-                        status={item.status}
-                        testId="palette-status"
-                        className="ml-auto"
-                      />
-                    )}
-                  </div>
-                );
-              })}
+                    </Autocomplete.Collection>
+                  </Autocomplete.Group>
+                )}
+              </Autocomplete.List>
+            </Autocomplete.Root>
+            <div className="border-border bg-muted text-body-sm text-muted-foreground flex flex-wrap gap-4 border-t px-4 py-2">
+              <span>↑ ↓ move</span>
+              <span>⏎ open</span>
+              <span>Esc close</span>
             </div>
-          ))}
-        </div>
-        <div className="border-border bg-muted text-body-sm text-muted-foreground flex flex-wrap gap-4 border-t px-4 py-2">
-          <span>↑ ↓ move</span>
-          <span>⏎ open</span>
-          <span>Esc close</span>
-        </div>
-      </div>
-    </div>
+          </Dialog.Popup>
+        </Dialog.Viewport>
+      </Dialog.Portal>
+    </Dialog.Root>
   );
 }
