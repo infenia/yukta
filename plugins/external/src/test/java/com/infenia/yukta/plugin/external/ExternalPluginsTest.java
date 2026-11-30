@@ -317,6 +317,9 @@ class ExternalPluginsTest {
         .verify();
     StepVerifier.create(echo.validateConfig(NodeConfig.of(Map.of("greeting", "x"))))
         .verifyComplete();
+    StepVerifier.create(echo.validateConfig(null))
+        .expectErrorMessage("ECHO: required config 'greeting' is missing")
+        .verify();
   }
 
   @Test

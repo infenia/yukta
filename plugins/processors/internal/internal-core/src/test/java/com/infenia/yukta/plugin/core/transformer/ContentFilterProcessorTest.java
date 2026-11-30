@@ -348,6 +348,8 @@ class ContentFilterProcessorTest {
   void testPrepare() {
     StepVerifier.create(processor.prepare(NodeConfig.of(Map.of(PATHS, List.of("#payload.a")))))
         .verifyComplete();
+    StepVerifier.create(processor.prepare(NodeConfig.of(Map.of(MODE, INCLUDE_2, PATHS, "a"))))
+        .verifyComplete();
   }
 
   private List<Message<?>> run(

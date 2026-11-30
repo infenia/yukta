@@ -149,12 +149,10 @@ public class ContentFilterProcessor implements ProcessorPlugin {
   }
 
   @Override
-  @SuppressWarnings(UNCHECKED)
   public Mono<Void> prepare(final NodeConfig config) {
     final String mode = (String) config.getOrDefault(CONFIG_MODE, MODE_INCLUDE);
-    if (MODE_INCLUDE.equalsIgnoreCase(mode)) {
-      final List<String> paths = (List<String>) config.get(CONFIG_PATHS);
-      paths.forEach(SpelUtils::preParse);
+    if (MODE_INCLUDE.equalsIgnoreCase(mode) && config.get(CONFIG_PATHS) instanceof List<?> paths) {
+      paths.forEach(path -> SpelUtils.preParse((String) path));
     }
     return Mono.empty();
   }
