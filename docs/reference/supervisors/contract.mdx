@@ -68,6 +68,8 @@ What an engine receives, limited to what its supervisor owns.
 
 Every signal has a `type`; an event has its own `type` (`NodeStatusChanged`, `WorkflowStatusChanged`, `ControlOutcome`, `LogLine`, `EventsMissed`, `InputRequested`, `InputEscalated`, `InputAnswered`, `InputExpired`, `InputCancelled`, `AgentConversationChanged`), and a reviewed command its `op`. The agent API sends `{"cursor": 41, "kind": "EVENT", "signal": {...}}`; the process engine writes one line per signal:
 
+Every signal has a `type`; an event has its own `type` (`NodeStatusChanged`, `WorkflowStatusChanged`, `ControlOutcome`, `LogLine`, `EventsMissed`, `InputRequested`, `InputEscalated`, `InputAnswered`, `InputExpired`, `InputCancelled`, `AgentConversationChanged`), and a reviewed command its `op`. The agent API sends `{"cursor": 41, "kind": "EVENT", "signal": {...}}`; the process engine writes one line per signal:
+
 ```json
 { "v": 1, "kind": "EVENT",
   "signal": { "type": "Event", "id": "e-4411", "cursor": "e-4411",

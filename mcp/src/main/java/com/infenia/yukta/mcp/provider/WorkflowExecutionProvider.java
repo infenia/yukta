@@ -20,6 +20,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicBoolean;
 import lombok.extern.slf4j.Slf4j;
+import org.jspecify.annotations.Nullable;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import reactor.core.publisher.Mono;
@@ -105,7 +106,7 @@ public class WorkflowExecutionProvider {
    * @return Mono containing the start result with the new execution ID
    */
   public Mono<WorkflowStartResult> startWorkflow(final String sessionId, final String workflowId) {
-    return startWorkflow(sessionId, workflowId, null);
+    return startWorkflow(sessionId, workflowId, null, null);
   }
 
   /**
@@ -115,20 +116,26 @@ public class WorkflowExecutionProvider {
    * @param workflowId the workflow identifier
    * @param idempotencyKey optional key; a repeat with the same key (same session and workflow,
    *     within the server's window) returns the first execution instead of starting another
+   * @param input the payload the trigger emits, as {@code POST /api/workflow/start} takes it; null
+   *     for none
    * @return Mono containing the start result with the new execution ID
    */
   public Mono<WorkflowStartResult> startWorkflow(
-      final String sessionId, final String workflowId, final String idempotencyKey) {
+      final String sessionId,
+      final String workflowId,
+      final String idempotencyKey,
+      final @Nullable Map<String, Object> input) {
     final boolean keyed = idempotencyKey != null && !idempotencyKey.isBlank();
     // Without a key the server derives one from the session and workflow: a model that repeats a
     // start it got no answer to is merged for a short window; a deliberate later start is not.
     return Mono.deferContextual(context -> {
-      final Map<String, Object> payload = StartOptions.withInitiator(Map.of(), initiator(context));
+      final Map<String, Object> given = input == null ? Map.of() : input;
+      final Map<String, Object> payload = StartOptions.withInitiator(given, initiator(context));
       return keyed
           ? workflowService
               .start(sessionId, workflowId, payload, idempotencyKey.strip())
               .map(executionId -> new WorkflowStartResult(executionId, false))
-          : startMergingRepeats(sessionId, workflowId, payload);
+          : startMergingRepeats(sessionId, workflowId, given, payload);
     });
   }
 
@@ -142,13 +149,19 @@ public class WorkflowExecutionProvider {
 
   /** Starts without a client key; a repeat inside the window gets the first run, marked reused. */
   private Mono<WorkflowStartResult> startMergingRepeats(
-      final String sessionId, final String workflowId, final Map<String, Object> payload) {
+      final String sessionId,
+      final String workflowId,
+      final Map<String, Object> given,
+      final Map<String, Object> payload) {
     // Only the call that really starts the run subscribes to the supplier; a merged repeat never
     // does.
     final AtomicBoolean started = new AtomicBoolean();
     return autoKey
         .once(
-            new WorkflowKey(sessionId, workflowId),
+            // a start with another payload is another request, never a repeat
+            given.isEmpty()
+                ? new WorkflowKey(sessionId, workflowId)
+                : List.of(new WorkflowKey(sessionId, workflowId), given),
             () ->
                 Mono.defer(() -> {
                   started.set(true);
