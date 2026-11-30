@@ -9,7 +9,6 @@ import java.util.Map;
 import reactor.core.publisher.Mono;
 
 /** Base interface for all workflow plugins. */
-@SuppressWarnings("PMD.TooManyMethods") // the plugin contract: each method is a documented hook
 public interface Plugin extends AutoCloseable {
 
   /**

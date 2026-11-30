@@ -54,6 +54,13 @@
     </rule>
     <rule ref="category/java/errorprone.xml">
     </rule>
+    <!-- A Plugin is AutoCloseable, but the registry owns and closes every plugin: code that looks one up
+         must not close it. -->
+    <rule ref="category/java/errorprone.xml/CloseResource">
+        <properties>
+            <property name="allowedResourceTypes" value="java.io.ByteArrayOutputStream|java.io.ByteArrayInputStream|java.io.StringWriter|java.io.CharArrayWriter|java.util.stream.Stream|java.util.stream.IntStream|java.util.stream.LongStream|java.util.stream.DoubleStream|com.infenia.yukta.plugin.core.Plugin|com.infenia.yukta.plugin.type.ProcessorPlugin|com.infenia.yukta.plugin.type.TriggerPlugin|com.infenia.yukta.plugin.type.TerminalPlugin"/>
+        </properties>
+    </rule>
     <rule ref="category/java/multithreading.xml">
         <exclude name="DoNotUseThreads"/>
     </rule>

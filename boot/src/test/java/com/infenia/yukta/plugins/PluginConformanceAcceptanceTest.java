@@ -68,11 +68,11 @@ class PluginConformanceAcceptanceTest {
       rules.add("category is null");
     }
     rules.addAll(schemaViolations(plugin.getConfigSchema()));
-    rules.addAll(portViolations("output ports", plugin.getOutputPorts(java.util.Map.of())));
+    rules.addAll(portViolations("output ports", plugin.getOutputPorts(Map.of())));
     rules.addAll(
         portViolations("output ports for an empty config", plugin.getOutputPorts(Map.of())));
-    if (plugin.getDefaultTimeout(java.util.Map.of()).isZero()
-        || plugin.getDefaultTimeout(java.util.Map.of()).isNegative()) {
+    if (plugin.getDefaultTimeout(Map.of()).isZero()
+        || plugin.getDefaultTimeout(Map.of()).isNegative()) {
       rules.add("default timeout is not positive");
     }
     if (plugin.getDefaultBufferSize() <= 0) {

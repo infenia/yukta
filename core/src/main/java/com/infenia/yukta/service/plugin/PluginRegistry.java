@@ -230,6 +230,8 @@ public class PluginRegistry implements PluginLookup, AutoCloseable {
    * PluginSource}'s). A plugin that fails to close is logged and the others still close.
    */
   @Override
+  // a plugin may fail to close in any way; the others must still close
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   public void close() {
     for (final Plugin plugin : plugins.values()) {
       try {
