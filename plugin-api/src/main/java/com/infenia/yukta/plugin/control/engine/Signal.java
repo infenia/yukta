@@ -26,7 +26,9 @@ public sealed interface Signal {
     /** The answers of the parents to a question this engine passed up. */
     CONSULTED,
     /** The engine started or reconnected. */
-    STARTED
+    STARTED,
+    /** What became of a command this engine sent. */
+    RESULT
   }
 
   /**
@@ -149,6 +151,28 @@ public sealed interface Signal {
     @Override
     public Kind kind() {
       return Kind.STARTED;
+    }
+  }
+
+  /**
+   * What became of a {@link Directive.Command} this engine sent: one result per target, after the
+   * supervisor checked and applied it. A command repeated with a key already used gets none.
+   *
+   * @param key the directive's key ({@code <key>#<execution>} for one run of a selector)
+   * @param outcome the outcome
+   * @param reason why, for anything but {@link Outcome#APPLIED}: the check that refused it and its
+   *     message
+   * @param executionId the run the command was for
+   */
+  record Result(
+      String key,
+      Outcome outcome,
+      @org.jspecify.annotations.Nullable String reason,
+      String executionId)
+      implements Signal {
+    @Override
+    public Kind kind() {
+      return Kind.RESULT;
     }
   }
 }

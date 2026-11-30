@@ -15,7 +15,8 @@
         "Review",
         "Delegated",
         "Consulted",
-        "Started"
+        "Started",
+        "Result"
       ]
     }
   },
@@ -234,6 +235,40 @@
             "items": {
               "type": "string"
             }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "Result"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "key",
+          "outcome",
+          "executionId"
+        ],
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "outcome": {
+            "description": "APPLIED, NOT_FOUND, NOT_OWNED, PRECONDITION_FAILED, ALREADY_IN_STATE, REJECTED, RATE_LIMITED, DRY_RUN or AWAITING_APPROVAL; more may be added: treat one you do not know as REJECTED.",
+            "type": "string"
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "executionId": {
+            "type": "string"
           }
         }
       }

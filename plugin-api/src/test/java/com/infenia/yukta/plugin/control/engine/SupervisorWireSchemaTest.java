@@ -63,7 +63,8 @@ class SupervisorWireSchemaTest {
                 Duration.ofSeconds(5)),
             new Signal.Delegated("d1", DelegationKind.CONSULT, "child", Map.of("q", "?")),
             new Signal.Consulted("k1", DelegationKind.CONSULT, Map.of("p", Map.of("a", 1))),
-            new Signal.Started("first", "c1", List.of("x1:RUNNING"), List.of(), List.of()));
+            new Signal.Started("first", "c1", List.of("x1:RUNNING"), List.of(), List.of()),
+            new Signal.Result("k1", Outcome.NOT_OWNED, "not-owned", "x1"));
 
     for (final Signal signal : signals) {
       final Map<String, Object> wire = SignalJson.toWire(signal, JSON);
@@ -129,6 +130,10 @@ class SupervisorWireSchemaTest {
         .isNotEmpty()
         .allSatisfy(
             example -> assertThat(refusal(SIGNAL, example)).as(example.toString()).isNull());
+    assertThat(examples(section(text, "### Outcomes", "### Selectors")))
+        .isNotEmpty()
+        .allSatisfy(
+            example -> assertThat(refusal("signal", example)).as(example.toString()).isNull());
     assertThat(examples(section(text, "## Directives", "### Causes")))
         .isNotEmpty()
         .allSatisfy(

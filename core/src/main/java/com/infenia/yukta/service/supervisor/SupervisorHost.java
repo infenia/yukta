@@ -15,6 +15,9 @@ import com.infenia.yukta.plugin.control.SupervisorScope;
 import com.infenia.yukta.plugin.control.engine.Cause;
 import com.infenia.yukta.plugin.control.engine.Directive;
 import com.infenia.yukta.plugin.control.engine.DirectiveSupervisor;
+import com.infenia.yukta.plugin.control.engine.Outcome;
+import com.infenia.yukta.plugin.control.engine.OutcomeAware;
+import com.infenia.yukta.plugin.control.engine.Signal;
 import com.infenia.yukta.security.AuditRecord;
 import com.infenia.yukta.security.AuditSink;
 import com.infenia.yukta.service.control.SupervisedControl;
@@ -99,6 +102,8 @@ public class SupervisorHost implements DryRunRecorder {
   private static final String COMMANDS_METRIC = "yukta.supervisor.commands";
 
   /** Outcome recorded for a command a dry-run supervisor would have refused. */
+  private static final String APPLIED = "applied";
+
   private static final String DRY_RUN = "dry-run";
 
   /** Outcome recorded for a command that a review parked until it is approved. */
@@ -106,6 +111,28 @@ public class SupervisorHost implements DryRunRecorder {
 
   /** Outcome recorded for a command whose target is outside the supervisor's scope. */
   private static final String OUT_OF_SCOPE = "out-of-scope";
+
+  /** The contract outcome of each host outcome; the host's own code stays in the reason. */
+  private static final Map<String, Outcome> OUTCOMES =
+      Map.of(
+          APPLIED,
+          Outcome.APPLIED,
+          DRY_RUN,
+          Outcome.DRY_RUN,
+          "rate-limited",
+          Outcome.RATE_LIMITED,
+          "initiative-rate-limited",
+          Outcome.RATE_LIMITED,
+          "flapping-blocked",
+          Outcome.RATE_LIMITED,
+          "not-owned",
+          Outcome.NOT_OWNED,
+          OUT_OF_SCOPE,
+          Outcome.NOT_OWNED,
+          "precondition-failed",
+          Outcome.PRECONDITION_FAILED,
+          AWAITING_APPROVAL,
+          Outcome.AWAITING_APPROVAL);
 
   /** Key of the supervisor in log entries. */
   private static final String SUPERVISOR_KEY = "supervisor";
@@ -494,7 +521,7 @@ public class SupervisorHost implements DryRunRecorder {
               real.engineType(),
               dryRun || supervisor instanceof BoundSupervisor bound && bound.dryRun(),
               maxCommandsPerSecond,
-              commands(supervisor.id(), "applied"),
+              commands(supervisor.id(), APPLIED),
               commands(supervisor.id(), "rejected"),
               commands(supervisor.id(), DRY_RUN),
               commands(supervisor.id(), "rate-limited"),
@@ -833,8 +860,8 @@ public class SupervisorHost implements DryRunRecorder {
                 ControlActor.KIND_KEY,
                 ControlActor.Kind.SUPERVISOR))
         .doOnSuccess(_ -> {
-          count(supervisorId, "applied");
-          decided(supervisorId, "applied", command, null);
+          count(supervisorId, APPLIED);
+          decided(supervisorId, APPLIED, command, null);
           holds.applied(supervisorId, command);
         })
         .onErrorResume(
@@ -908,6 +935,38 @@ public class SupervisorHost implements DryRunRecorder {
     while (!recentDecisions.offerLast(decision)) {
       recentDecisions.pollFirst();
     }
+    if (origin != null) {
+      tellEngine(supervisorId, origin.key(), outcome, reason, command.executionId());
+    }
+  }
+
+  /** The engine that sent a command hears its outcome, once per command and target. */
+  private void tellEngine(
+      final String supervisorId,
+      final String key,
+      final String outcome,
+      @Nullable final String reason,
+      final String executionId) {
+    attached(supervisorId)
+        .map(BoundSupervisor::delegate)
+        .filter(OutcomeAware.class::isInstance)
+        .map(OutcomeAware.class::cast)
+        .ifPresent(engine ->
+            engine.outcome(
+                new Signal.Result(
+                    key,
+                    outcomeOf(outcome),
+                    APPLIED.equals(outcome)
+                        ? null
+                        : Stream.of(outcome, reason)
+                            .filter(java.util.Objects::nonNull)
+                            .collect(java.util.stream.Collectors.joining(": ")),
+                    executionId)));
+  }
+
+  /** The contract outcome of a host outcome; the host's own code stays in the reason. */
+  private static Outcome outcomeOf(final String outcome) {
+    return OUTCOMES.getOrDefault(outcome, Outcome.REJECTED);
   }
 
   /**

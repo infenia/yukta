@@ -64,6 +64,9 @@ What an engine receives, limited to what its supervisor owns.
 | `Delegated` | A question from a child: kind, payload, id. The engine answers it. |
 | `Consulted` | The answers of the parents to a `Delegate` of this engine: the key it gave, and each parent's typed answer by parent id; empty when none answered. |
 | `Started` | The engine started or reconnected: the reason (`first`, `resubscribe`, `credential-rotated`) and a snapshot with a cursor. |
+| `Result` | What became of a command this engine sent: its `key`, the `outcome`, a `reason` (the check that refused it and its message) and the `executionId`. One per command and target. |
+
+Every signal has a `type`; an event has its own `type` (`NodeStatusChanged`, `WorkflowStatusChanged`, `ControlOutcome`, `LogLine`, `EventsMissed`, `InputRequested`, `InputEscalated`, `InputAnswered`, `InputExpired`, `InputCancelled`, `AgentConversationChanged`), and a reviewed command its `op`. The agent API sends `{"cursor": 41, "kind": "EVENT", "signal": {...}}`; the process engine writes one line per signal:
 
 Every signal has a `type`; an event has its own `type` (`NodeStatusChanged`, `WorkflowStatusChanged`, `ControlOutcome`, `LogLine`, `EventsMissed`, `InputRequested`, `InputEscalated`, `InputAnswered`, `InputExpired`, `InputCancelled`, `AgentConversationChanged`), and a reviewed command its `op`. The agent API sends `{"cursor": 41, "kind": "EVENT", "signal": {...}}`; the process engine writes one line per signal:
 
@@ -90,7 +93,6 @@ What an engine returns. The supervisor checks each before it has effect.
 | `ReviewVerdict` | `allow`, `deny` or `requireApproval`, for a `Review`. |
 | `DelegationAnswer` | The answer to a `Delegated` signal. |
 | `Delegate` | Passes a question up to the parents (`CONSULT`) with a payload and an optional `key`. Answers return as `Consulted`. |
-| `Notify` | An audited message that changes nothing. |
 | `NoOpinion` | Explicitly no answer. |
 
 On the process engine each directive is one line with a `type`: `command`, `verdict`, `noOpinion`, `delegationAnswer` or `delegate`. The agent API takes the same parts without `type`: `POST /directives` a command, `POST /reviews/{id}` a verdict, `POST /delegations/{id}` an answer. A command names its operation with `op` (the act table below) and its run with `executionId`; on the agent API `target` may name several runs instead (see Selectors).
@@ -103,7 +105,7 @@ On the process engine each directive is one line with a `type`: `command`, `verd
 { "type": "verdict", "answers": "r-77", "verdict": "DENY", "reason": "release in progress" }
 ```
 
-Every directive has an idempotency `key`; a repeat with the same key returns the first outcome.
+Every directive has an idempotency `key`; a repeat with the same key is applied once, and only the first gets a `Result`.
 
 ### Causes
 
@@ -118,7 +120,7 @@ A command caused by `tick` or `initiative` needs a `reason`, the command in the 
 
 ### Outcomes
 
-One outcome per target:
+One outcome per target, sent back to the engine as a `Result` signal:
 
 | Outcome | Meaning |
 |---|---|
@@ -127,6 +129,18 @@ One outcome per target:
 | `NOT_OWNED` | The supervisor does not own it. |
 | `PRECONDITION_FAILED` | `ifStatus` did not match. |
 | `ALREADY_IN_STATE` | Nothing to do; commands are idempotent in their end state. |
+| `REJECTED` | Refused: not in `allowedCommands`, no `reason` for an initiative, an answer given before, or the command itself failed. |
+| `RATE_LIMITED` | Refused for now: the rate limit, `maxInitiativePerMinute`, or turning one target around too often. |
+| `DRY_RUN` | Recorded only; the supervisor is in dry run. |
+| `AWAITING_APPROVAL` | Held until a parent or a person approves it. |
+
+Treat an outcome you do not know as `REJECTED`; more may be added.
+
+```json
+{ "v": 1, "kind": "RESULT",
+  "signal": { "type": "Result", "key": "k-1", "outcome": "REJECTED", "executionId": "x1",
+    "reason": "not-allowed: run.pause is not in allowedCommands" } }
+```
 
 ### Selectors
 
@@ -170,7 +184,7 @@ Run-level commands apply to the supervisor's run units, node commands to its nod
 - Commands for one run are applied in order.
 - A `Review` is answered within `yukta.supervisor.review-timeout` (default `5s`). On a timeout a stop is allowed and any other command is refused, unless the supervisor sets `onReviewTimeout: ALLOW`.
 - An engine that fails is resubscribed with backoff and never touches a run.
-- A supervisor never sees the outcomes of its own commands; internal sessions are hidden.
+- An engine gets a `Result` for each command it sent; internal sessions are hidden.
 
 ## Refusals
 

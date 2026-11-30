@@ -23,6 +23,9 @@ import org.jspecify.annotations.Nullable;
 @UtilityClass
 public class SupervisorResultMapper {
 
+  private static final String NODE_ID = "nodeId";
+  private static final String CONVERSATION_ID = "conversationId";
+
   /** Types any supervisor workflow may send. */
   private static final Set<String> ALWAYS =
       Set.of(
@@ -130,8 +133,8 @@ public class SupervisorResultMapper {
               run, text(m, "requestId"), text(m, "reason"), optional(m, "advice"));
       case "run.pause" -> new ExecutionControlCommand.PauseWorkflowCommand(run);
       case "run.resume" -> new ExecutionControlCommand.ResumeWorkflowCommand(run);
-      case "node.pause" -> new ExecutionControlCommand.PauseNodeCommand(run, text(m, "nodeId"));
-      case "node.resume" -> new ExecutionControlCommand.ResumeNodeCommand(run, text(m, "nodeId"));
+      case "node.pause" -> new ExecutionControlCommand.PauseNodeCommand(run, text(m, NODE_ID));
+      case "node.resume" -> new ExecutionControlCommand.ResumeNodeCommand(run, text(m, NODE_ID));
       case "run.priority" ->
           new ExecutionControlCommand.SetPriorityCommand(run, number(m, "priority"));
       case "run.stop" ->
@@ -142,12 +145,12 @@ public class SupervisorResultMapper {
       case "node.stop" ->
           new ExecutionControlCommand.StopNodeCommand(
               run,
-              text(m, "nodeId"),
+              text(m, NODE_ID),
               Boolean.TRUE.equals(m.get("immediate")),
               optional(m, "reason"));
       case "node.skip" ->
           new ExecutionControlCommand.SkipNodeCommand(
-              run, text(m, "nodeId"), !Boolean.FALSE.equals(m.get("skip")));
+              run, text(m, NODE_ID), !Boolean.FALSE.equals(m.get("skip")));
       case "run.restart" ->
           new ExecutionControlCommand.RestartCommand(run, UUID.randomUUID().toString());
       case "run.restartFromNode" ->
@@ -156,9 +159,34 @@ public class SupervisorResultMapper {
       case "server.setLimits" ->
           new ExecutionControlCommand.SetLimitsCommand(
               number(m, "maxConcurrent"), number(m, "maxPerWorkflow"));
+      case "node.stepMode.enable" ->
+          new ExecutionControlCommand.EnableStepModeCommand(run, text(m, NODE_ID));
+      case "node.stepMode.disable" ->
+          new ExecutionControlCommand.DisableStepModeCommand(run, text(m, NODE_ID));
+      case "node.step" -> new ExecutionControlCommand.StepNodeCommand(run, text(m, NODE_ID));
+      case "agent.message" ->
+          new ExecutionControlCommand.AgentMessageCommand(
+              run,
+              text(m, NODE_ID),
+              text(m, CONVERSATION_ID),
+              text(m, "text"),
+              Boolean.TRUE.equals(m.get("interrupt")));
+      case "agent.interrupt" ->
+          new ExecutionControlCommand.AgentInterruptCommand(
+              run, text(m, NODE_ID), text(m, CONVERSATION_ID));
+      case "agent.end" ->
+          new ExecutionControlCommand.AgentEndCommand(
+              run,
+              text(m, NODE_ID),
+              text(m, CONVERSATION_ID),
+              optional(m, "outcome"),
+              optional(m, "reason"));
+      case "run.recover" -> new ExecutionControlCommand.RecoverCommand(run);
+      case "server.drain" ->
+          new ExecutionControlCommand.DrainCommand(!Boolean.FALSE.equals(m.get("draining")));
       case "node.breakpoint" ->
           new ExecutionControlCommand.SetBreakpointCommand(
-              run, text(m, "nodeId"), optional(m, "field"), optional(m, "equalsValue"));
+              run, text(m, NODE_ID), optional(m, "field"), optional(m, "equalsValue"));
       default -> null;
     };
   }
