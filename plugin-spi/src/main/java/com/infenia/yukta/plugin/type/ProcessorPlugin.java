@@ -3,9 +3,9 @@
 package com.infenia.yukta.plugin.type;
 
 import com.infenia.yukta.message.Message;
+import com.infenia.yukta.plugin.core.NodeConfig;
 import com.infenia.yukta.plugin.core.Plugin;
 import com.infenia.yukta.plugin.core.PluginCategory;
-import java.util.Map;
 import reactor.core.publisher.Flux;
 
 /** Logic for transforming, filtering, or splitting data. */
@@ -22,7 +22,7 @@ public interface ProcessorPlugin extends Plugin {
    * @param config the plugin configuration
    * @return the transformed Flux
    */
-  Flux<Message<?>> process(Flux<Message<?>> input, Map<String, Object> config);
+  Flux<Message<?>> process(Flux<Message<?>> input, NodeConfig config);
 
   /**
    * How the plugin handles its input. A plugin that batches, groups or compares messages across the

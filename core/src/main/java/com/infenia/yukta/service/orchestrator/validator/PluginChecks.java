@@ -3,6 +3,7 @@
 package com.infenia.yukta.service.orchestrator.validator;
 
 import com.infenia.yukta.model.workflow.WorkflowDefinition;
+import com.infenia.yukta.plugin.core.NodeConfig;
 import com.infenia.yukta.plugin.core.Plugin;
 import com.infenia.yukta.plugin.core.WorkflowContext;
 import com.infenia.yukta.plugin.core.WorkflowContext.WorkflowEdge;
@@ -29,7 +30,7 @@ final class PluginChecks {
         .flatMap(node ->
             registry
                 .get(node.type())
-                .validateInContext(buildContext(node.nodeId(), def), node.config())
+                .validateInContext(buildContext(node.nodeId(), def), NodeConfig.of(node.config()))
                 .onErrorMap(
                     IllegalArgumentException.class,
                     e -> ValidationProblem.pluginError(node.nodeId(), "INVALID_CONTEXT", e)))
@@ -63,7 +64,7 @@ final class PluginChecks {
               .addKeyValue("pluginType", node.type())
               .log("Validating plugin configuration");
           return plugin
-              .validateConfig(node.config())
+              .validateConfig(NodeConfig.of(node.config()))
               .onErrorMap(
                   IllegalArgumentException.class,
                   e -> ValidationProblem.pluginError(node.nodeId(), "INVALID_CONFIG", e))

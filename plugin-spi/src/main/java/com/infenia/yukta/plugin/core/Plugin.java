@@ -5,7 +5,6 @@ package com.infenia.yukta.plugin.core;
 import com.infenia.yukta.message.Message;
 import java.time.Duration;
 import java.util.List;
-import java.util.Map;
 import reactor.core.publisher.Mono;
 
 /** Base interface for all workflow plugins. */
@@ -48,7 +47,7 @@ public interface Plugin extends AutoCloseable {
    * @param config the plugin configuration
    * @return the list of output port names
    */
-  default List<String> getOutputPorts(Map<String, Object> config) {
+  default List<String> getOutputPorts(NodeConfig config) {
     return List.of("default");
   }
 
@@ -60,7 +59,7 @@ public interface Plugin extends AutoCloseable {
    * @param config the node configuration
    * @return the default timeout
    */
-  default Duration getDefaultTimeout(final Map<String, Object> config) {
+  default Duration getDefaultTimeout(final NodeConfig config) {
     return Duration.ofSeconds(30);
   }
 
@@ -74,7 +73,7 @@ public interface Plugin extends AutoCloseable {
    * @param config the node configuration
    * @return the floor, {@link Duration#ZERO} for none
    */
-  default Duration getMinimumTimeout(final Map<String, Object> config) {
+  default Duration getMinimumTimeout(final NodeConfig config) {
     return Duration.ZERO;
   }
 
@@ -126,7 +125,7 @@ public interface Plugin extends AutoCloseable {
    * @param config the configuration to validate
    * @return a Mono that completes if valid, or emits an error
    */
-  default Mono<Void> validateConfig(Map<String, Object> config) {
+  default Mono<Void> validateConfig(NodeConfig config) {
     return Mono.empty();
   }
 
@@ -142,7 +141,7 @@ public interface Plugin extends AutoCloseable {
    * @param config the plugin configuration
    * @return a Mono that completes when initialization is done
    */
-  default Mono<Void> initialize(Map<String, Object> config) {
+  default Mono<Void> initialize(NodeConfig config) {
     return Mono.empty();
   }
 
@@ -153,7 +152,7 @@ public interface Plugin extends AutoCloseable {
    * @param config the plugin configuration
    * @return a Mono that completes when preparation is done
    */
-  default Mono<Void> prepare(Map<String, Object> config) {
+  default Mono<Void> prepare(NodeConfig config) {
     return Mono.empty();
   }
 
@@ -169,7 +168,7 @@ public interface Plugin extends AutoCloseable {
    * @param config the node configuration
    * @return the plugin to use for this node
    */
-  default Plugin forNode(final Map<String, Object> config) {
+  default Plugin forNode(final NodeConfig config) {
     return this;
   }
 
@@ -201,7 +200,7 @@ public interface Plugin extends AutoCloseable {
    * @param config the plugin configuration
    * @return a Mono that completes if validation is successful, or emits an error
    */
-  default Mono<Void> validateInContext(WorkflowContext context, Map<String, Object> config) {
+  default Mono<Void> validateInContext(WorkflowContext context, NodeConfig config) {
     return Mono.empty();
   }
 
@@ -213,7 +212,7 @@ public interface Plugin extends AutoCloseable {
    * @param config the node configuration
    * @return true if the node must run on the control plane, false otherwise
    */
-  default boolean requiresControlPlane(final Map<String, Object> config) {
+  default boolean requiresControlPlane(final NodeConfig config) {
     return false;
   }
 

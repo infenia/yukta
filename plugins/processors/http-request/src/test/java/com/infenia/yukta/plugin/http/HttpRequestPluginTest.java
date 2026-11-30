@@ -9,6 +9,7 @@ import static org.mockito.Mockito.when;
 
 import com.infenia.yukta.message.DefaultMessage;
 import com.infenia.yukta.message.Message;
+import com.infenia.yukta.plugin.core.NodeConfig;
 import com.infenia.yukta.plugin.core.PluginMetricsReporter;
 import com.infenia.yukta.plugin.exception.WorkflowExecutionException;
 import com.infenia.yukta.plugin.util.VariableResolver;
@@ -56,7 +57,7 @@ class HttpRequestPluginTest {
   }
 
   private Flux<Message<?>> run(final Map<String, Object> config) {
-    return plugin.process(Flux.just(input()), config);
+    return plugin.process(Flux.just(input()), NodeConfig.of(config));
   }
 
   private int peakConcurrency(final Map<String, Object> config, final int count) {
@@ -70,7 +71,8 @@ class HttpRequestPluginTest {
                   .delayElement(Duration.ofMillis(20))
                   .doOnTerminate(inFlight::decrementAndGet);
             }));
-    StepVerifier.create(plugin.process(Flux.range(0, count).map(i -> input()), config))
+    StepVerifier.create(
+            plugin.process(Flux.range(0, count).map(i -> input()), NodeConfig.of(config)))
         .expectNextCount(count)
         .verifyComplete();
     return peak.get();
@@ -90,7 +92,8 @@ class HttpRequestPluginTest {
 
   @Test
   void validateConfigRejectsNonPositiveConcurrency() {
-    StepVerifier.create(plugin.validateConfig(Map.of("url", "http://x/y", "concurrency", -1)))
+    StepVerifier.create(
+            plugin.validateConfig(NodeConfig.of(Map.of("url", "http://x/y", "concurrency", -1))))
         .expectErrorMessage("concurrency must be a positive whole number, got: -1")
         .verify();
   }
@@ -120,7 +123,9 @@ class HttpRequestPluginTest {
     StepVerifier.create(
             plugin.process(
                 Flux.just(input().withContentType(format)),
-                Map.of("url", "http://x/y", "method", "POST", "body", body, "headers", headers)))
+                NodeConfig.of(
+                    Map.of(
+                        "url", "http://x/y", "method", "POST", "body", body, "headers", headers))))
         .expectNextCount(1)
         .verifyComplete();
     return spec.getValue().headers();
@@ -145,8 +150,8 @@ class HttpRequestPluginTest {
 
   @Test
   void outputPortsFollowRouteByStatus() {
-    assertThat(plugin.getOutputPorts(Map.of())).containsExactly("default");
-    assertThat(plugin.getOutputPorts(Map.of("routeByStatus", true)))
+    assertThat(plugin.getOutputPorts(NodeConfig.of(Map.of()))).containsExactly("default");
+    assertThat(plugin.getOutputPorts(NodeConfig.of(Map.of("routeByStatus", true))))
         .containsExactly("success", "failure");
   }
 
@@ -273,10 +278,12 @@ class HttpRequestPluginTest {
 
   @Test
   void validateConfigAcceptsValid() {
-    StepVerifier.create(plugin.validateConfig(Map.of("url", "u", "timeout", 3))).verifyComplete();
+    StepVerifier.create(plugin.validateConfig(NodeConfig.of(Map.of("url", "u", "timeout", 3))))
+        .verifyComplete();
     StepVerifier.create(
             plugin.validateConfig(
-                Map.of("url", "u", "failureMode", "CONTINUE", "routeByStatus", true)))
+                NodeConfig.of(
+                    Map.of("url", "u", "failureMode", "CONTINUE", "routeByStatus", true))))
         .verifyComplete();
   }
 
@@ -288,7 +295,7 @@ class HttpRequestPluginTest {
             Map.of("url", "u", "timeout", 0),
             Map.of("url", "u", "routeByStatus", true),
             Map.of("url", "u", "failureMode", "nope"))) {
-      StepVerifier.create(plugin.validateConfig(bad))
+      StepVerifier.create(plugin.validateConfig(NodeConfig.of(bad)))
           .expectError(IllegalArgumentException.class)
           .verify();
     }
@@ -296,10 +303,12 @@ class HttpRequestPluginTest {
 
   @Test
   void defaultTimeout_followsTheRequestTimeoutPlusMargin() {
-    assertThat(plugin.getDefaultTimeout(Map.of())).isEqualTo(Duration.ofSeconds(35));
-    assertThat(plugin.getDefaultTimeout(Map.of("timeout", 120))).isEqualTo(Duration.ofSeconds(125));
-    assertThat(plugin.getDefaultTimeout(Map.of("timeout", 0))).isEqualTo(Duration.ofSeconds(35));
-    assertThat(plugin.getDefaultTimeout(Map.of("timeout", "#{expr}")))
+    assertThat(plugin.getDefaultTimeout(NodeConfig.of(Map.of()))).isEqualTo(Duration.ofSeconds(35));
+    assertThat(plugin.getDefaultTimeout(NodeConfig.of(Map.of("timeout", 120))))
+        .isEqualTo(Duration.ofSeconds(125));
+    assertThat(plugin.getDefaultTimeout(NodeConfig.of(Map.of("timeout", 0))))
+        .isEqualTo(Duration.ofSeconds(35));
+    assertThat(plugin.getDefaultTimeout(NodeConfig.of(Map.of("timeout", "#{expr}"))))
         .isEqualTo(Duration.ofSeconds(35));
   }
 

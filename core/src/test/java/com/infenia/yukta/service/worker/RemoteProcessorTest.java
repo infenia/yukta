@@ -8,6 +8,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.infenia.yukta.message.Message;
+import com.infenia.yukta.plugin.core.NodeConfig;
 import com.infenia.yukta.plugin.core.Plugin;
 import com.infenia.yukta.plugin.core.PluginCategory;
 import com.infenia.yukta.plugin.type.ProcessorPlugin;
@@ -42,7 +43,9 @@ class RemoteProcessorTest {
     final Flux<Message<?>> input = Flux.empty();
     when(executor.run(TYPE, POOL, input, CONFIG)).thenReturn(Flux.just(out));
 
-    StepVerifier.create(remote.process(input, CONFIG)).expectNext(out).verifyComplete();
+    StepVerifier.create(remote.process(input, NodeConfig.of(CONFIG)))
+        .expectNext(out)
+        .verifyComplete();
 
     verify(executor).run(TYPE, POOL, input, CONFIG);
   }
@@ -54,9 +57,11 @@ class RemoteProcessorTest {
     final Map<String, Object> config = placedConfig("LOCAL");
     when(executor.run(TYPE, POOL, input, config))
         .thenReturn(Flux.error(new NoFreeWorkerException("no slot")));
-    when(local.process(input, config)).thenReturn(Flux.just(out));
+    when(local.process(input, NodeConfig.of(config))).thenReturn(Flux.just(out));
 
-    StepVerifier.create(remote.process(input, config)).expectNext(out).verifyComplete();
+    StepVerifier.create(remote.process(input, NodeConfig.of(config)))
+        .expectNext(out)
+        .verifyComplete();
   }
 
   @Test
@@ -66,11 +71,11 @@ class RemoteProcessorTest {
     when(executor.run(TYPE, POOL, input, config))
         .thenReturn(Flux.error(new NoFreeWorkerException("no slot")));
 
-    StepVerifier.create(remote.process(input, config))
+    StepVerifier.create(remote.process(input, NodeConfig.of(config)))
         .expectError(NoFreeWorkerException.class)
         .verify();
 
-    verify(local, org.mockito.Mockito.never()).process(input, config);
+    verify(local, org.mockito.Mockito.never()).process(input, NodeConfig.of(config));
   }
 
   @Test
@@ -90,16 +95,16 @@ class RemoteProcessorTest {
 
   @Test
   void forNode_withoutPerNodeStateIsTheSameStandIn() {
-    when(local.forNode(CONFIG)).thenReturn(local);
+    when(local.forNode(NodeConfig.of(CONFIG))).thenReturn(local);
 
-    assertThat(remote.forNode(CONFIG)).isSameAs(remote);
+    assertThat(remote.forNode(NodeConfig.of(CONFIG))).isSameAs(remote);
   }
 
   @Test
   void forNode_withPerNodeStateStillSendsTheCallToWorker() {
     final ProcessorPlugin perNode = mock(ProcessorPlugin.class);
     final Message<?> out = mock(com.infenia.yukta.message.DefaultMessage.class);
-    when(local.forNode(CONFIG)).thenReturn(perNode);
+    when(local.forNode(NodeConfig.of(CONFIG))).thenReturn(perNode);
     when(perNode.getType()).thenReturn(TYPE);
     when(executor.run(
             ArgumentMatchers.eq(TYPE),
@@ -108,10 +113,10 @@ class RemoteProcessorTest {
             ArgumentMatchers.any()))
         .thenReturn(Flux.just(out));
 
-    final Plugin bound = remote.forNode(CONFIG);
+    final Plugin bound = remote.forNode(NodeConfig.of(CONFIG));
 
     assertThat(bound).isInstanceOf(RemoteProcessor.class).isNotSameAs(remote);
-    StepVerifier.create(((ProcessorPlugin) bound).process(Flux.empty(), CONFIG))
+    StepVerifier.create(((ProcessorPlugin) bound).process(Flux.empty(), NodeConfig.of(CONFIG)))
         .expectNext(out)
         .verifyComplete();
     verify(executor)

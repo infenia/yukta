@@ -7,6 +7,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.infenia.yukta.message.DefaultMessage;
 import com.infenia.yukta.message.Message;
+import com.infenia.yukta.plugin.core.NodeConfig;
 import com.infenia.yukta.plugin.core.flow.InputFakes.Gateway;
 import com.infenia.yukta.plugin.core.flow.InputFakes.ListStore;
 import com.infenia.yukta.plugin.input.InputExpiredException;
@@ -35,7 +36,7 @@ class WaitForSignalProcessorTest {
 
   private Flux<Message<?>> run(
       final WaitForSignalProcessor processor, final Map<String, Object> config) {
-    return processor.process(Flux.just(input), config).contextWrite(InputFakes.NODE);
+    return processor.process(Flux.just(input), NodeConfig.of(config)).contextWrite(InputFakes.NODE);
   }
 
   @Test
@@ -116,34 +117,41 @@ class WaitForSignalProcessorTest {
   @Test
   void validate_refusesBadConfig() {
     final var processor = new WaitForSignalProcessor(InputFakes.provider(null));
-    assertThatThrownBy(() -> processor.validateConfig(Map.of()).block())
+    assertThatThrownBy(() -> processor.validateConfig(NodeConfig.of(Map.of())).block())
         .isInstanceOf(IllegalArgumentException.class);
-    assertThatThrownBy(() -> processor.validateConfig(Map.of("signal", "a".repeat(129))).block())
+    assertThatThrownBy(() ->
+            processor.validateConfig(NodeConfig.of(Map.of("signal", "a".repeat(129)))).block())
         .isInstanceOf(IllegalArgumentException.class);
-    assertThatThrownBy(
-            () -> processor.validateConfig(Map.of("signal", "a", "timeoutSeconds", 0)).block())
+    assertThatThrownBy(() ->
+            processor
+                .validateConfig(NodeConfig.of(Map.of("signal", "a", "timeoutSeconds", 0)))
+                .block())
         .isInstanceOf(IllegalArgumentException.class);
-    assertThat(processor.validateConfig(Map.of("signal", "a")).block()).isNull();
+    assertThat(processor.validateConfig(NodeConfig.of(Map.of("signal", "a"))).block()).isNull();
   }
 
   @Test
   void minimumTimeoutIsTheWaitPlusMargin_soOnTimeoutRunsBeforeIdleTimeout() {
     final var processor = new WaitForSignalProcessor(InputFakes.provider(null));
 
-    assertThat(processor.getMinimumTimeout(Map.of("signal", "a", "timeoutSeconds", 2)))
+    assertThat(
+            processor.getMinimumTimeout(NodeConfig.of(Map.of("signal", "a", "timeoutSeconds", 2))))
         .isEqualTo(Duration.ofSeconds(32));
     // an expression is not known until the first message: no floor, and no failure
-    assertThat(processor.getMinimumTimeout(Map.of("signal", "a", "timeoutSeconds", "${payload.s}")))
+    assertThat(
+            processor.getMinimumTimeout(
+                NodeConfig.of(Map.of("signal", "a", "timeoutSeconds", "${payload.s}"))))
         .isEqualTo(Duration.ZERO);
   }
 
   @Test
   void defaultTimeoutOutlastsTheWait_andTheTypeIsRegistered() {
     final var processor = new WaitForSignalProcessor(InputFakes.provider(null));
-    assertThat(processor.getDefaultTimeout(Map.of("signal", "a", "timeoutSeconds", 10)))
+    assertThat(
+            processor.getDefaultTimeout(NodeConfig.of(Map.of("signal", "a", "timeoutSeconds", 10))))
         .isEqualTo(Duration.ofSeconds(40));
     assertThat(processor.getType()).isEqualTo("WAIT_FOR_SIGNAL");
-    assertThat(processor.requiresControlPlane(Map.of())).isTrue();
+    assertThat(processor.requiresControlPlane(NodeConfig.of(Map.of()))).isTrue();
     assertThat(processor.getConfigSchema())
         .extracting("name")
         .containsExactly("signal", "timeoutSeconds", "onTimeout", "onReject");
@@ -201,10 +209,12 @@ class WaitForSignalProcessorTest {
   @Test
   void blankSignalAndTextTimeoutAreRefused() {
     final var processor = new WaitForSignalProcessor(InputFakes.provider(null));
-    assertThatThrownBy(() -> processor.validateConfig(Map.of("signal", " ")).block())
+    assertThatThrownBy(() -> processor.validateConfig(NodeConfig.of(Map.of("signal", " "))).block())
         .isInstanceOf(IllegalArgumentException.class);
-    assertThatThrownBy(
-            () -> processor.validateConfig(Map.of("signal", "a", "timeoutSeconds", "soon")).block())
+    assertThatThrownBy(() ->
+            processor
+                .validateConfig(NodeConfig.of(Map.of("signal", "a", "timeoutSeconds", "soon")))
+                .block())
         .isInstanceOf(IllegalArgumentException.class);
   }
 }

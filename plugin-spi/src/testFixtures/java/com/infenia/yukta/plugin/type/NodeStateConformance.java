@@ -4,6 +4,7 @@ package com.infenia.yukta.plugin.type;
 
 import com.infenia.yukta.message.DefaultMessage;
 import com.infenia.yukta.message.Message;
+import com.infenia.yukta.plugin.core.NodeConfig;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -63,7 +64,8 @@ public final class NodeStateConformance {
       final ProcessorPlugin plugin, final Map<String, Object> config, final List<?> inputs) {
     final List<Object> out = new ArrayList<>();
     forNode(plugin, config)
-        .process(Flux.fromIterable(inputs).map(NodeStateConformance::message), config)
+        .process(
+            Flux.fromIterable(inputs).map(NodeStateConformance::message), NodeConfig.of(config))
         .toIterable()
         .forEach(m -> out.add(m.payload()));
     return out;
@@ -74,7 +76,7 @@ public final class NodeStateConformance {
       final Map<String, Object> config,
       final Sinks.Many<Message<?>> sink) {
     return forNode(plugin, config)
-        .process(sink.asFlux(), config)
+        .process(sink.asFlux(), NodeConfig.of(config))
         .map(m -> (Object) m.payload())
         .collectList()
         .toFuture();
@@ -82,7 +84,7 @@ public final class NodeStateConformance {
 
   private static ProcessorPlugin forNode(
       final ProcessorPlugin plugin, final Map<String, Object> config) {
-    return (ProcessorPlugin) plugin.forNode(config);
+    return (ProcessorPlugin) plugin.forNode(NodeConfig.of(config));
   }
 
   private static Message<?> message(final Object payload) {

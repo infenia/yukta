@@ -5,6 +5,7 @@ package com.infenia.yukta.plugin.sql;
 import com.infenia.yukta.message.Message;
 import com.infenia.yukta.plugin.core.ConfigField;
 import com.infenia.yukta.plugin.core.FailureMode;
+import com.infenia.yukta.plugin.core.NodeConfig;
 import com.infenia.yukta.plugin.core.PluginDescriptor;
 import com.infenia.yukta.plugin.core.PluginGuard;
 import com.infenia.yukta.plugin.core.PluginMetricsReporter;
@@ -158,7 +159,7 @@ public final class SqlQueryPlugin implements ProcessorPlugin {
   }
 
   @Override
-  public List<String> getOutputPorts(final Map<String, Object> config) {
+  public List<String> getOutputPorts(final NodeConfig config) {
     return FailureMode.from(config.get(FAILURE_MODE)) == FailureMode.CONTINUE
         ? List.of("default", PluginGuard.ERROR_PORT)
         : List.of("default");
@@ -166,7 +167,7 @@ public final class SqlQueryPlugin implements ProcessorPlugin {
 
   /** The node timeout follows {@code timeoutSeconds}, plus a margin to connect and read rows. */
   @Override
-  public java.time.Duration getDefaultTimeout(final Map<String, Object> config) {
+  public java.time.Duration getDefaultTimeout(final NodeConfig config) {
     final long seconds =
         config.get(TIMEOUT_SECONDS) instanceof final Number number && number.longValue() > 0
             ? number.longValue()
@@ -180,7 +181,7 @@ public final class SqlQueryPlugin implements ProcessorPlugin {
   }
 
   @Override
-  public Mono<Void> validateConfig(final Map<String, Object> config) {
+  public Mono<Void> validateConfig(final NodeConfig config) {
     return Mono.fromRunnable(() -> {
       ConfigValidation.requiredString(config, "url");
       ConfigValidation.requiredString(config, SQL);
@@ -191,7 +192,7 @@ public final class SqlQueryPlugin implements ProcessorPlugin {
   }
 
   @Override
-  public Flux<Message<?>> process(final Flux<Message<?>> input, final Map<String, Object> config) {
+  public Flux<Message<?>> process(final Flux<Message<?>> input, final NodeConfig config) {
     // ponytail: one connection per message, add a pool (HikariCP) when throughput matters.
     final FailureMode mode = FailureMode.from(config.get(FAILURE_MODE));
     return input.concatMap(message ->

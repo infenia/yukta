@@ -5,6 +5,7 @@ package com.infenia.yukta.plugin.terminal;
 import com.infenia.yukta.message.Message;
 import com.infenia.yukta.plugin.core.ConfigField;
 import com.infenia.yukta.plugin.core.FailureMode;
+import com.infenia.yukta.plugin.core.NodeConfig;
 import com.infenia.yukta.plugin.core.PluginDescriptor;
 import com.infenia.yukta.plugin.core.PluginGuard;
 import com.infenia.yukta.plugin.core.PluginMetricsReporter;
@@ -191,7 +192,7 @@ public final class NotifyTerminal implements TerminalPlugin {
   }
 
   @Override
-  public Mono<Void> validateConfig(final Map<String, Object> config) {
+  public Mono<Void> validateConfig(final NodeConfig config) {
     return Mono.fromRunnable(() -> {
       if (isInbox(config)) {
         spec(config, "");
@@ -204,7 +205,7 @@ public final class NotifyTerminal implements TerminalPlugin {
   }
 
   @Override
-  public Mono<Void> consume(final Flux<Message<?>> input, final Map<String, Object> config) {
+  public Mono<Void> consume(final Flux<Message<?>> input, final NodeConfig config) {
     if (isInbox(config)) {
       return consumeInbox(input, config);
     }

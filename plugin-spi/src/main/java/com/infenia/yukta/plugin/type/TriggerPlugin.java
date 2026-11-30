@@ -3,9 +3,9 @@
 package com.infenia.yukta.plugin.type;
 
 import com.infenia.yukta.message.Message;
+import com.infenia.yukta.plugin.core.NodeConfig;
 import com.infenia.yukta.plugin.core.Plugin;
 import com.infenia.yukta.plugin.core.PluginCategory;
-import java.util.Map;
 import reactor.core.publisher.Flux;
 
 /** Produces data from an external source. */
@@ -21,5 +21,5 @@ public interface TriggerPlugin extends Plugin {
    * @param config the plugin configuration
    * @return a Flux of messages
    */
-  Flux<Message<?>> start(Map<String, Object> config);
+  Flux<Message<?>> start(NodeConfig config);
 }

@@ -4,6 +4,7 @@ package com.infenia.yukta.service.orchestrator.validator;
 
 import com.infenia.yukta.model.workflow.NodePolicy;
 import com.infenia.yukta.model.workflow.WorkflowDefinition;
+import com.infenia.yukta.plugin.core.NodeConfig;
 import com.infenia.yukta.plugin.core.Plugin;
 import com.infenia.yukta.service.plugin.PluginRegistry;
 import java.util.HashSet;
@@ -103,7 +104,7 @@ final class StructuralRules {
       return true; // reported by validatePluginsRegistered
     }
     try {
-      return plugin.getOutputPorts(node.config()).contains(port)
+      return plugin.getOutputPorts(NodeConfig.of(node.config())).contains(port)
           || NodePolicy.ERROR_PORT.equals(port)
               && NodePolicy.from(node.config()).onError() == NodePolicy.OnError.ROUTE;
     } catch (RuntimeException e) {

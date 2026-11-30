@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.infenia.yukta.message.Message;
 import com.infenia.yukta.plugin.core.ConfigField;
+import com.infenia.yukta.plugin.core.NodeConfig;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -54,7 +55,9 @@ class AskPluginTest {
                 "severity", new Answer.Score(1.5)));
 
     final Message<?> out =
-        plugin(model).process(Flux.just(FakeModel.message("text")), config(all())).blockFirst();
+        plugin(model)
+            .process(Flux.just(FakeModel.message("text")), NodeConfig.of(config(all())))
+            .blockFirst();
 
     assertThat(model.asked).hasSize(1);
     assertThat(model.asked.getFirst().questions())
@@ -82,38 +85,44 @@ class AskPluginTest {
     assertThat(
             plugin.getConfigSchema().stream().filter(ConfigField::required).map(ConfigField::name))
         .containsExactly("questions", "model");
-    StepVerifier.create(plugin.validateConfig(config(all()))).verifyComplete();
+    StepVerifier.create(plugin.validateConfig(NodeConfig.of(config(all())))).verifyComplete();
   }
 
   @Test
   void validateConfig_rejectsBadQuestions() {
     final AskPlugin plugin = plugin(FakeModel.always(Map.of()));
 
-    StepVerifier.create(plugin.validateConfig(config("text")))
+    StepVerifier.create(plugin.validateConfig(NodeConfig.of(config("text"))))
         .expectErrorMessage("questions must be a non-empty map")
         .verify();
-    StepVerifier.create(plugin.validateConfig(config(Map.of("q", "text"))))
+    StepVerifier.create(plugin.validateConfig(NodeConfig.of(config(Map.of("q", "text")))))
         .expectErrorMessage("Question 'q' must be a map")
         .verify();
-    StepVerifier.create(plugin.validateConfig(config(Map.of("q", Map.of("type", "essay")))))
+    StepVerifier.create(
+            plugin.validateConfig(NodeConfig.of(config(Map.of("q", Map.of("type", "essay"))))))
         .expectErrorMessage("Question 'q' has unknown type 'essay' (choice, yesno or score)")
         .verify();
     StepVerifier.create(
             plugin.validateConfig(
-                config(Map.of("q", Map.of("type", "choice", "criteria", Map.of("only", "one"))))))
-        .expectErrorMessage("Question 'q' needs two or more criteria")
-        .verify();
-    StepVerifier.create(
-            plugin.validateConfig(config(Map.of("q", Map.of("type", "choice", "criteria", "x")))))
+                NodeConfig.of(
+                    config(
+                        Map.of("q", Map.of("type", "choice", "criteria", Map.of("only", "one")))))))
         .expectErrorMessage("Question 'q' needs two or more criteria")
         .verify();
     StepVerifier.create(
             plugin.validateConfig(
-                config(Map.of("q", Map.of("type", "score", "criteria", List.of("one"))))))
+                NodeConfig.of(config(Map.of("q", Map.of("type", "choice", "criteria", "x"))))))
+        .expectErrorMessage("Question 'q' needs two or more criteria")
+        .verify();
+    StepVerifier.create(
+            plugin.validateConfig(
+                NodeConfig.of(
+                    config(Map.of("q", Map.of("type", "score", "criteria", List.of("one")))))))
         .expectErrorMessage("Question 'q' needs two or more levels")
         .verify();
     StepVerifier.create(
-            plugin.validateConfig(config(Map.of("q", Map.of("type", "score", "criteria", "x")))))
+            plugin.validateConfig(
+                NodeConfig.of(config(Map.of("q", Map.of("type", "score", "criteria", "x"))))))
         .expectErrorMessage("Question 'q' needs two or more levels")
         .verify();
   }
@@ -123,7 +132,8 @@ class AskPluginTest {
     final Map<String, Object> many = new LinkedHashMap<>();
     IntStream.range(0, 65).forEach(i -> many.put("q" + i, Map.of("type", "yesno")));
 
-    StepVerifier.create(plugin(FakeModel.always(Map.of())).validateConfig(config(many)))
+    StepVerifier.create(
+            plugin(FakeModel.always(Map.of())).validateConfig(NodeConfig.of(config(many))))
         .expectErrorMessage("At most 64 questions")
         .verify();
   }

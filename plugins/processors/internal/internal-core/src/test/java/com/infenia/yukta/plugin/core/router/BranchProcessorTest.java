@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.infenia.yukta.message.DefaultMessage;
 import com.infenia.yukta.message.Message;
+import com.infenia.yukta.plugin.core.NodeConfig;
 import com.infenia.yukta.plugin.core.UiDesign;
 import com.infenia.yukta.plugin.exception.NoMatchingBranchException;
 import com.infenia.yukta.testsupport.ExpectedErrorLog;
@@ -101,13 +102,13 @@ class BranchProcessorTest {
 
     StepVerifier.create(
             processor
-                .process(Flux.just(msg1), config)
+                .process(Flux.just(msg1), NodeConfig.of(config))
                 .contextWrite(Context.of("nodeId", "test-node")))
         .expectNextMatches(
             m -> "premium_port".equals(m.sourcePort()) && m.messageHistory().isEmpty())
         .verifyComplete();
 
-    StepVerifier.create(processor.process(Flux.just(msg2), config))
+    StepVerifier.create(processor.process(Flux.just(msg2), NodeConfig.of(config)))
         .expectNextMatches(m -> "guest_port".equals(m.sourcePort()))
         .verifyComplete();
   }
@@ -127,7 +128,7 @@ class BranchProcessorTest {
 
     final Message msg = DefaultMessage.create(UUID.randomUUID(), Map.of("code", 1));
 
-    StepVerifier.create(processor.process(Flux.just(msg), config))
+    StepVerifier.create(processor.process(Flux.just(msg), NodeConfig.of(config)))
         .expectNextMatches(m -> "port_1".equals(m.sourcePort()))
         .verifyComplete();
   }
@@ -142,7 +143,7 @@ class BranchProcessorTest {
 
     final Message msg = DefaultMessage.create(UUID.randomUUID(), Map.of("score", 95));
 
-    StepVerifier.create(processor.process(Flux.just(msg), config))
+    StepVerifier.create(processor.process(Flux.just(msg), NodeConfig.of(config)))
         .expectNextMatches(m -> "high_score".equals(m.sourcePort()))
         .verifyComplete();
   }
@@ -158,7 +159,7 @@ class BranchProcessorTest {
 
     final Message msg = DefaultMessage.create(UUID.randomUUID(), Map.of("score", 95));
 
-    StepVerifier.create(processor.process(Flux.just(msg), config))
+    StepVerifier.create(processor.process(Flux.just(msg), NodeConfig.of(config)))
         .expectNextMatches(m -> "pass".equals(m.sourcePort()))
         .expectNextMatches(m -> "excellent".equals(m.sourcePort()))
         .verifyComplete();
@@ -179,7 +180,7 @@ class BranchProcessorTest {
 
     final Message msg = DefaultMessage.create(UUID.randomUUID(), Map.of(USERTYPE, "UNKNOWN"));
 
-    StepVerifier.create(processor.process(Flux.just(msg), config))
+    StepVerifier.create(processor.process(Flux.just(msg), NodeConfig.of(config)))
         .expectNextMatches(m -> "default_port".equals(m.sourcePort()))
         .verifyComplete();
   }
@@ -199,7 +200,7 @@ class BranchProcessorTest {
 
     final Message msg = DefaultMessage.create(UUID.randomUUID(), Map.of(USERTYPE, "UNKNOWN"));
 
-    StepVerifier.create(processor.process(Flux.just(msg), config))
+    StepVerifier.create(processor.process(Flux.just(msg), NodeConfig.of(config)))
         .expectError(NoMatchingBranchException.class)
         .verify();
   }
@@ -219,23 +220,29 @@ class BranchProcessorTest {
 
     final Message msg = DefaultMessage.create(UUID.randomUUID(), Map.of(USERTYPE, "UNKNOWN"));
 
-    StepVerifier.create(processor.process(Flux.just(msg), config)).verifyComplete();
+    StepVerifier.create(processor.process(Flux.just(msg), NodeConfig.of(config))).verifyComplete();
   }
 
   @Test
   void testValidateConfig() {
     final Map<String, Object> validConfig =
         Map.of(MODE, SELECT_KEY_2, SELECTOR, "payload.id", CASES, Map.of("1", PORT1));
-    StepVerifier.create(processor.validateConfig(validConfig)).verifyComplete();
+    StepVerifier.create(processor.validateConfig(NodeConfig.of(validConfig))).verifyComplete();
 
     final Map<String, Object> invalidMode = Map.of(MODE, "INVALID", CASES, Map.of());
-    StepVerifier.create(processor.validateConfig(invalidMode)).expectError().verify();
+    StepVerifier.create(processor.validateConfig(NodeConfig.of(invalidMode)))
+        .expectError()
+        .verify();
 
     final Map<String, Object> missingSelector = Map.of(MODE, SELECT_KEY_2, CASES, Map.of());
-    StepVerifier.create(processor.validateConfig(missingSelector)).expectError().verify();
+    StepVerifier.create(processor.validateConfig(NodeConfig.of(missingSelector)))
+        .expectError()
+        .verify();
 
     final Map<String, Object> missingCases = Map.of(MODE, EXPRESSION_2);
-    StepVerifier.create(processor.validateConfig(missingCases)).expectError().verify();
+    StepVerifier.create(processor.validateConfig(NodeConfig.of(missingCases)))
+        .expectError()
+        .verify();
   }
 
   @Test
@@ -255,7 +262,7 @@ class BranchProcessorTest {
 
     StepVerifier.create(
             processor
-                .process(Flux.just(msg), config)
+                .process(Flux.just(msg), NodeConfig.of(config))
                 .contextWrite(Context.of("nodeId", "test-node")))
         .expectNextMatches(m ->
             "error_port".equals(m.sourcePort())
@@ -277,7 +284,7 @@ class BranchProcessorTest {
             "errorPort",
             "errPort");
 
-    final List<String> ports = processor.getOutputPorts(config);
+    final List<String> ports = processor.getOutputPorts(NodeConfig.of(config));
     assertEquals(4, ports.size(), "Test get output ports");
     assertTrue(ports.contains(PORTA), "Test get output ports (2)");
     assertTrue(ports.contains("portB"), "Test get output ports (3)");
@@ -302,8 +309,8 @@ class BranchProcessorTest {
 
   @Test
   void testDefaultLifecycle() {
-    processor.initialize(Map.of()).block();
-    processor.prepare(Map.of()).block();
+    processor.initialize(NodeConfig.of(Map.of())).block();
+    processor.prepare(NodeConfig.of(Map.of())).block();
     processor.close();
     org.junit.jupiter.api.Assertions.assertNull(
         processor.onControlSignal(null).block(), "Completes empty");
@@ -312,12 +319,14 @@ class BranchProcessorTest {
   @Test
   void testPrepare() {
     // SELECT_KEY
-    processor.prepare(Map.of(MODE, SELECT_KEY_2, SELECTOR, "payload.x")).block();
+    processor.prepare(NodeConfig.of(Map.of(MODE, SELECT_KEY_2, SELECTOR, "payload.x"))).block();
     // EXPRESSION
-    processor.prepare(Map.of(MODE, EXPRESSION_2, CASES, Map.of("payload.x == 1", "port"))).block();
+    processor
+        .prepare(NodeConfig.of(Map.of(MODE, EXPRESSION_2, CASES, Map.of("payload.x == 1", "port"))))
+        .block();
     // No-op
     org.junit.jupiter.api.Assertions.assertNull(
-        processor.prepare(Map.of(MODE, "OTHER")).block(), "Completes empty");
+        processor.prepare(NodeConfig.of(Map.of(MODE, "OTHER"))).block(), "Completes empty");
   }
 
   @Test
@@ -332,7 +341,8 @@ class BranchProcessorTest {
                 new com.infenia.yukta.plugin.core.WorkflowContext.WorkflowEdge(NODE1, "t1", PORT1),
                 new com.infenia.yukta.plugin.core.WorkflowContext.WorkflowEdge(NODE1, "t2", DEF)),
             List.of());
-    StepVerifier.create(processor.validateInContext(successContext, config)).verifyComplete();
+    StepVerifier.create(processor.validateInContext(successContext, NodeConfig.of(config)))
+        .verifyComplete();
 
     // Error - missing edge for port
     final com.infenia.yukta.plugin.core.WorkflowContext errorContext =
@@ -341,13 +351,14 @@ class BranchProcessorTest {
             List.of(
                 new com.infenia.yukta.plugin.core.WorkflowContext.WorkflowEdge(NODE1, "t1", PORT1)),
             List.of());
-    StepVerifier.create(processor.validateInContext(errorContext, config))
+    StepVerifier.create(processor.validateInContext(errorContext, NodeConfig.of(config)))
         .expectErrorMatches(e ->
             e instanceof IllegalArgumentException && e.getMessage().contains("no outgoing edge"))
         .verify();
 
     // Cases null handled by getOrDefault
-    StepVerifier.create(processor.validateInContext(errorContext, Map.of())).verifyComplete();
+    StepVerifier.create(processor.validateInContext(errorContext, NodeConfig.of(Map.of())))
+        .verifyComplete();
   }
 
   @Test
@@ -356,12 +367,15 @@ class BranchProcessorTest {
     final Message msg = DefaultMessage.create(UUID.randomUUID(), Map.of(VAL_2, 1));
 
     // Strict
-    StepVerifier.create(processor.process(Flux.just(msg), config)).expectError().verify();
+    StepVerifier.create(processor.process(Flux.just(msg), NodeConfig.of(config)))
+        .expectError()
+        .verify();
 
     // Non-strict
     final Map<String, Object> nonStrict = new java.util.HashMap<>(config);
     nonStrict.put(STRICTMODE, false);
-    StepVerifier.create(processor.process(Flux.just(msg), nonStrict)).verifyComplete();
+    StepVerifier.create(processor.process(Flux.just(msg), NodeConfig.of(nonStrict)))
+        .verifyComplete();
   }
 
   @Test
@@ -370,7 +384,7 @@ class BranchProcessorTest {
     final Map<String, Object> config = Map.of(MODE, EXPRESSION_2, CASES, cases);
     final Message msg = DefaultMessage.create(UUID.randomUUID(), Map.of("score", 50));
 
-    StepVerifier.create(processor.process(Flux.just(msg), config))
+    StepVerifier.create(processor.process(Flux.just(msg), NodeConfig.of(config)))
         .expectError(NoMatchingBranchException.class)
         .verify();
   }
@@ -389,18 +403,21 @@ class BranchProcessorTest {
             false);
     final Message msg = DefaultMessage.create(UUID.randomUUID(), Map.of());
 
-    StepVerifier.create(processor.process(Flux.just(msg), config)).verifyComplete();
+    StepVerifier.create(processor.process(Flux.just(msg), NodeConfig.of(config))).verifyComplete();
   }
 
   @Test
   void testGetOutputPortsEmpty() {
     assertEquals(
-        List.of("default"), processor.getOutputPorts(Map.of()), "Test get output ports empty");
+        List.of("default"),
+        processor.getOutputPorts(NodeConfig.of(Map.of())),
+        "Test get output ports empty");
   }
 
   @Test
   void testPrepareExpressionNullCases() {
-    StepVerifier.create(processor.prepare(Map.of(MODE, EXPRESSION_2))).verifyComplete();
+    StepVerifier.create(processor.prepare(NodeConfig.of(Map.of(MODE, EXPRESSION_2))))
+        .verifyComplete();
   }
 
   @Test
@@ -414,7 +431,7 @@ class BranchProcessorTest {
         Map.of(MODE, SELECT_KEY_2, SELECTOR, "payload.val.fail()", STRICTMODE, false);
     final Message msg = DefaultMessage.create(UUID.randomUUID(), Map.of(VAL_2, 1));
 
-    StepVerifier.create(processor.process(Flux.just(msg), config)).verifyComplete();
+    StepVerifier.create(processor.process(Flux.just(msg), NodeConfig.of(config))).verifyComplete();
   }
 
   @Test
@@ -422,7 +439,7 @@ class BranchProcessorTest {
     final Map<String, Object> config = Map.of(MODE, SELECT_KEY_2, SELECTOR, "1/0");
     final Message msg = DefaultMessage.create(UUID.randomUUID(), Map.of());
 
-    StepVerifier.create(processor.process(Flux.just(msg), config))
+    StepVerifier.create(processor.process(Flux.just(msg), NodeConfig.of(config)))
         .expectErrorMatches(e ->
             e instanceof RuntimeException && e.getMessage().contains("Branch evaluation failed"))
         .verify();
@@ -442,7 +459,7 @@ class BranchProcessorTest {
             DEF);
     final Message<Map<String, Object>> msg = DefaultMessage.create(UUID.randomUUID(), Map.of());
 
-    StepVerifier.create(processor.process(Flux.just(msg), config))
+    StepVerifier.create(processor.process(Flux.just(msg), NodeConfig.of(config)))
         .expectNextMatches(m -> DEF.equals(m.sourcePort()))
         .verifyComplete();
   }
@@ -461,7 +478,7 @@ class BranchProcessorTest {
             DEF);
     final Message msg = DefaultMessage.create(UUID.randomUUID(), Map.of(VAL_2, "B"));
 
-    StepVerifier.create(processor.process(Flux.just(msg), config))
+    StepVerifier.create(processor.process(Flux.just(msg), NodeConfig.of(config)))
         .expectNextMatches(m -> DEF.equals(m.sourcePort()))
         .verifyComplete();
   }
@@ -471,14 +488,14 @@ class BranchProcessorTest {
     final Map<String, Object> config =
         Map.of(MODE, SELECT_KEY_2, CASES, Map.of("A", PORTA), DEFAULTPORT, " ", "errorPort", "");
 
-    final List<String> ports = processor.getOutputPorts(config);
+    final List<String> ports = processor.getOutputPorts(NodeConfig.of(config));
     assertEquals(List.of(PORTA), ports, "Test get output ports with blanks");
   }
 
   @Test
   void testValidateConfigMissingCases() {
     final Map<String, Object> config = Map.of(MODE, SELECT_KEY_2, SELECTOR, "s");
-    StepVerifier.create(processor.validateConfig(config))
+    StepVerifier.create(processor.validateConfig(NodeConfig.of(config)))
         .expectErrorMatches(
             e -> e instanceof IllegalArgumentException && e.getMessage().contains("cases map"))
         .verify();
@@ -487,7 +504,7 @@ class BranchProcessorTest {
   @Test
   void testValidateConfigSelectorNull() {
     final Map<String, Object> config = Map.of(MODE, SELECT_KEY_2, CASES, Map.of("A", PORTA));
-    StepVerifier.create(processor.validateConfig(config))
+    StepVerifier.create(processor.validateConfig(NodeConfig.of(config)))
         .expectErrorMatches(
             e -> e instanceof IllegalArgumentException && e.getMessage().contains(SELECTOR))
         .verify();
@@ -498,7 +515,7 @@ class BranchProcessorTest {
     final Map<String, Object> config = Map.of(MODE, SELECT_KEY_2, SELECTOR, "'A'", CASES, Map.of());
     final Message<Map<String, Object>> msg = DefaultMessage.create(UUID.randomUUID(), Map.of());
 
-    StepVerifier.create(processor.process(Flux.just(msg), config))
+    StepVerifier.create(processor.process(Flux.just(msg), NodeConfig.of(config)))
         .expectError(NoMatchingBranchException.class)
         .verify();
   }
@@ -508,7 +525,7 @@ class BranchProcessorTest {
     final Map<String, Object> config = Map.of(MODE, SELECT_KEY_2, SELECTOR, "1/0");
     final Message<Map<String, Object>> msg = DefaultMessage.create(UUID.randomUUID(), Map.of());
 
-    StepVerifier.create(processor.process(Flux.just(msg), config))
+    StepVerifier.create(processor.process(Flux.just(msg), NodeConfig.of(config)))
         .expectError(RuntimeException.class)
         .verify();
   }
@@ -518,7 +535,10 @@ class BranchProcessorTest {
     final Map<String, Object> config =
         Map.of("mode", "SELECT_KEY", "selector", "payload.none", "cases", Map.of("A", "pa"));
     final Message<?> msg = DefaultMessage.create(UUID.randomUUID(), Map.of("x", 1));
-    StepVerifier.create(processor.process(Flux.just(msg), config).onErrorResume(e -> Flux.empty()))
+    StepVerifier.create(
+            processor
+                .process(Flux.just(msg), NodeConfig.of(config))
+                .onErrorResume(e -> Flux.empty()))
         .verifyComplete();
   }
 
@@ -527,19 +547,25 @@ class BranchProcessorTest {
     final Map<String, Object> config =
         Map.of("mode", "SELECT_KEY", "selector", "null", "cases", Map.of("A", "pa"));
     final Message<?> msg = DefaultMessage.create(UUID.randomUUID(), "x");
-    StepVerifier.create(processor.process(Flux.just(msg), config).onErrorResume(e -> Flux.empty()))
+    StepVerifier.create(
+            processor
+                .process(Flux.just(msg), NodeConfig.of(config))
+                .onErrorResume(e -> Flux.empty()))
         .verifyComplete();
   }
 
   @Test
   void testValidateConfigCasesNullOrEmpty() {
-    StepVerifier.create(processor.validateConfig(Map.of("mode", "EXPRESSION", "cases", Map.of())))
+    StepVerifier.create(
+            processor.validateConfig(
+                NodeConfig.of(Map.of("mode", "EXPRESSION", "cases", Map.of()))))
         .expectError()
         .verify();
-    StepVerifier.create(processor.validateConfig(Map.of("mode", "EXPRESSION")))
+    StepVerifier.create(processor.validateConfig(NodeConfig.of(Map.of("mode", "EXPRESSION"))))
         .expectError()
         .verify();
-    StepVerifier.create(processor.validateConfig(Map.of("mode", "SELECT_KEY", "selector", "s")))
+    StepVerifier.create(
+            processor.validateConfig(NodeConfig.of(Map.of("mode", "SELECT_KEY", "selector", "s"))))
         .expectError()
         .verify();
   }
@@ -550,7 +576,7 @@ class BranchProcessorTest {
     config.put("cases", null);
     final com.infenia.yukta.plugin.core.WorkflowContext ctx =
         new com.infenia.yukta.plugin.core.WorkflowContext("n", List.of(), List.of());
-    StepVerifier.create(processor.validateInContext(ctx, config)).verifyComplete();
+    StepVerifier.create(processor.validateInContext(ctx, NodeConfig.of(config))).verifyComplete();
   }
 
   @Test
@@ -560,7 +586,7 @@ class BranchProcessorTest {
     cases.put("payload.v == 2", "p2");
     final Map<String, Object> config = Map.of("mode", "EXPRESSION", "cases", cases);
     final Message<?> msg = DefaultMessage.create(UUID.randomUUID(), Map.of("v", 2));
-    StepVerifier.create(processor.process(Flux.just(msg), config))
+    StepVerifier.create(processor.process(Flux.just(msg), NodeConfig.of(config)))
         .expectNextMatches(m -> "p2".equals(m.sourcePort()))
         .verifyComplete();
   }
@@ -570,7 +596,7 @@ class BranchProcessorTest {
     final Map<String, Object> config =
         Map.of("mode", "BOGUS", "cases", Map.of("A", "pa"), "strictMode", false);
     final Message<?> msg = DefaultMessage.create(UUID.randomUUID(), "x");
-    StepVerifier.create(processor.process(Flux.just(msg), config)).verifyComplete();
+    StepVerifier.create(processor.process(Flux.just(msg), NodeConfig.of(config))).verifyComplete();
   }
 
   @org.junit.jupiter.api.Test

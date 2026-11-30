@@ -14,6 +14,7 @@ import com.github.benmanes.caffeine.cache.Cache;
 import com.github.jknack.handlebars.Template;
 import com.infenia.yukta.message.DefaultMessage;
 import com.infenia.yukta.message.Message;
+import com.infenia.yukta.plugin.core.NodeConfig;
 import com.infenia.yukta.plugin.core.WorkflowContext;
 import com.infenia.yukta.plugin.util.VariableResolver;
 import com.infenia.yukta.testsupport.ExpectedErrorLog;
@@ -52,7 +53,7 @@ class MapperProcessorTest {
 
   private static Object run(
       final MapperProcessor p, final Map<String, Object> cfg, final Object in) {
-    return p.process(Flux.just(msg(in)), cfg).map(Message::payload).blockFirst();
+    return p.process(Flux.just(msg(in)), NodeConfig.of(cfg)).map(Message::payload).blockFirst();
   }
 
   private static Map<String, Object> cfg(final Object... kv) {
@@ -69,7 +70,8 @@ class MapperProcessorTest {
   void scriptModeIsRejectedWithoutScriptEngine() {
     final var mapper = new MapperProcessor();
 
-    StepVerifier.create(mapper.validateConfig(Map.of("mode", "SCRIPT", "mapping", "1")))
+    StepVerifier.create(
+            mapper.validateConfig(NodeConfig.of(Map.of("mode", "SCRIPT", "mapping", "1"))))
         .expectErrorSatisfies(e -> assertThat(e).hasMessageContaining("script-js"))
         .verify();
   }
@@ -77,14 +79,16 @@ class MapperProcessorTest {
   @Test
   void projectionModeStillValidatesWithoutScriptEngine() {
     StepVerifier.create(
-            new MapperProcessor().validateConfig(Map.of("mode", "PROJECTION", "mapping", Map.of())))
+            new MapperProcessor()
+                .validateConfig(NodeConfig.of(Map.of("mode", "PROJECTION", "mapping", Map.of()))))
         .verifyComplete();
   }
 
   @Test
   void providerWithoutEngineIsRejectedToo() {
     when(provider.getIfAvailable()).thenReturn(null);
-    StepVerifier.create(withEngine.validateConfig(Map.of("mode", "SCRIPT", "mapping", "1")))
+    StepVerifier.create(
+            withEngine.validateConfig(NodeConfig.of(Map.of("mode", "SCRIPT", "mapping", "1"))))
         .expectError(IllegalArgumentException.class)
         .verify();
   }
@@ -92,16 +96,21 @@ class MapperProcessorTest {
   @Test
   void validateConfigBranches() {
     when(provider.getIfAvailable()).thenReturn(engine);
-    StepVerifier.create(withEngine.validateConfig(Map.of("mapping", "1"))).expectError().verify();
-    StepVerifier.create(withEngine.validateConfig(Map.of("mode", "NOPE", "mapping", "1")))
+    StepVerifier.create(withEngine.validateConfig(NodeConfig.of(Map.of("mapping", "1"))))
         .expectError()
         .verify();
-    StepVerifier.create(withEngine.validateConfig(Map.of("mode", "TEMPLATE")))
+    StepVerifier.create(
+            withEngine.validateConfig(NodeConfig.of(Map.of("mode", "NOPE", "mapping", "1"))))
         .expectError()
         .verify();
-    StepVerifier.create(withEngine.validateConfig(Map.of("mode", "SCRIPT", "mapping", "1")))
+    StepVerifier.create(withEngine.validateConfig(NodeConfig.of(Map.of("mode", "TEMPLATE"))))
+        .expectError()
+        .verify();
+    StepVerifier.create(
+            withEngine.validateConfig(NodeConfig.of(Map.of("mode", "SCRIPT", "mapping", "1"))))
         .verifyComplete();
-    StepVerifier.create(withEngine.validateConfig(Map.of("mode", "TEMPLATE", "mapping", "x")))
+    StepVerifier.create(
+            withEngine.validateConfig(NodeConfig.of(Map.of("mode", "TEMPLATE", "mapping", "x"))))
         .verifyComplete();
   }
 
@@ -117,14 +126,17 @@ class MapperProcessorTest {
     for (final String script :
         List.of("1+1", "x".repeat(60), "if (a) b", "for (;;) {}", "function f(){}", "while(1){}")) {
       StepVerifier.create(
-              withEngine.validateInContext(ctx, Map.of("mode", "SCRIPT", "mapping", script)))
+              withEngine.validateInContext(
+                  ctx, NodeConfig.of(Map.of("mode", "SCRIPT", "mapping", script))))
           .verifyComplete();
     }
     StepVerifier.create(
-            withEngine.validateInContext(ctx, Map.of("mode", "SCRIPT", "mapping", Map.of())))
+            withEngine.validateInContext(
+                ctx, NodeConfig.of(Map.of("mode", "SCRIPT", "mapping", Map.of()))))
         .verifyComplete();
     StepVerifier.create(
-            withEngine.validateInContext(ctx, Map.of("mode", "PROJECTION", "mapping", "1+1")))
+            withEngine.validateInContext(
+                ctx, NodeConfig.of(Map.of("mode", "PROJECTION", "mapping", "1+1"))))
         .verifyComplete();
   }
 
@@ -135,35 +147,42 @@ class MapperProcessorTest {
     when(provider.getIfAvailable()).thenReturn(engine);
     StepVerifier.create(
             withEngine.initialize(
-                Map.of("mode", "PROJECTION", "mapping", Map.of("a", "payload.a"))))
-        .verifyComplete();
-    StepVerifier.create(withEngine.initialize(Map.of("mode", "PROJECTION", "mapping", "oops")))
+                NodeConfig.of(Map.of("mode", "PROJECTION", "mapping", Map.of("a", "payload.a")))))
         .verifyComplete();
     StepVerifier.create(
-            withEngine.initialize(Map.of("mode", "TEMPLATE", "mapping", Map.of("a", "{{x}}"))))
+            withEngine.initialize(NodeConfig.of(Map.of("mode", "PROJECTION", "mapping", "oops"))))
         .verifyComplete();
-    StepVerifier.create(withEngine.initialize(Map.of("mode", "TEMPLATE", "mapping", "{{x}}")))
+    StepVerifier.create(
+            withEngine.initialize(
+                NodeConfig.of(Map.of("mode", "TEMPLATE", "mapping", Map.of("a", "{{x}}")))))
         .verifyComplete();
-    StepVerifier.create(withEngine.initialize(Map.of("mode", "TEMPLATE", "mapping", 5)))
+    StepVerifier.create(
+            withEngine.initialize(NodeConfig.of(Map.of("mode", "TEMPLATE", "mapping", "{{x}}"))))
         .verifyComplete();
-    StepVerifier.create(withEngine.initialize(Map.of("mode", "SCRIPT", "mapping", "1")))
+    StepVerifier.create(
+            withEngine.initialize(NodeConfig.of(Map.of("mode", "TEMPLATE", "mapping", 5))))
         .verifyComplete();
-    StepVerifier.create(withEngine.initialize(Map.of("mode", "SCRIPT", "mapping", 1)))
+    StepVerifier.create(
+            withEngine.initialize(NodeConfig.of(Map.of("mode", "SCRIPT", "mapping", "1"))))
+        .verifyComplete();
+    StepVerifier.create(
+            withEngine.initialize(NodeConfig.of(Map.of("mode", "SCRIPT", "mapping", 1))))
         .verifyComplete();
     verify(engine).precompile("1");
   }
 
   @Test
   void initializeScriptWithoutEngineFails() {
-    assertThatThrownBy(
-            () -> new MapperProcessor().initialize(Map.of("mode", "SCRIPT", "mapping", "1")))
+    assertThatThrownBy(() ->
+            new MapperProcessor()
+                .initialize(NodeConfig.of(Map.of("mode", "SCRIPT", "mapping", "1"))))
         .isInstanceOf(IllegalStateException.class);
   }
 
   @Test
   void initializeInvalidTemplateFails() {
-    assertThatThrownBy(
-            () -> withEngine.initialize(Map.of("mode", "TEMPLATE", "mapping", "{{#if}}")))
+    assertThatThrownBy(() ->
+            withEngine.initialize(NodeConfig.of(Map.of("mode", "TEMPLATE", "mapping", "{{#if}}"))))
         .hasMessageContaining("Failed to compile");
   }
 
@@ -225,7 +244,7 @@ class MapperProcessorTest {
   void templateMapAndString() {
     final Map<String, Object> mapCfg =
         cfg("mode", "TEMPLATE", "mapping", Map.of("greeting", "hi {{payload.name}}"));
-    withEngine.initialize(mapCfg).block();
+    withEngine.initialize(NodeConfig.of(mapCfg)).block();
     assertThat((Map<String, Object>) run(withEngine, mapCfg, Map.of("name", "bob")))
         .containsEntry("greeting", "hi bob");
 
@@ -237,12 +256,12 @@ class MapperProcessorTest {
             Map.of("g", "hi {{payload.name}}"),
             "dropOriginal",
             false);
-    withEngine.initialize(keepCfg).block();
+    withEngine.initialize(NodeConfig.of(keepCfg)).block();
     assertThat((Map<String, Object>) run(withEngine, keepCfg, Map.of("name", "bob")))
         .containsKeys("g", "name");
 
     final Map<String, Object> strCfg = cfg("mode", "TEMPLATE", "mapping", "yo {{payload}}");
-    withEngine.initialize(strCfg).block();
+    withEngine.initialize(NodeConfig.of(strCfg)).block();
     assertThat(run(withEngine, strCfg, "bob")).isEqualTo("yo bob");
   }
 
@@ -288,7 +307,7 @@ class MapperProcessorTest {
     }
     final Map<String, Object> config = cfg("mode", "TEMPLATE", "mapping", mapping);
 
-    StepVerifier.create(withEngine.initialize(config)).verifyComplete();
+    StepVerifier.create(withEngine.initialize(NodeConfig.of(config))).verifyComplete();
 
     assertThat(withEngine.templateCacheSize()).isLessThanOrEqualTo(1_000L);
     assertThat((Map<String, Object>) run(withEngine, config, Map.of("x", "!")))
@@ -380,7 +399,14 @@ class MapperProcessorTest {
   private static Message<?> mapped(final MapperProcessor p, final Map<String, Object> envelope) {
     return p.process(
             Flux.just(msg(Map.of("x", 1))),
-            cfg("mode", "PROJECTION", "mapping", Map.of("y", "payload.x"), "envelope", envelope))
+            NodeConfig.of(
+                cfg(
+                    "mode",
+                    "PROJECTION",
+                    "mapping",
+                    Map.of("y", "payload.x"),
+                    "envelope",
+                    envelope)))
         .blockFirst();
   }
 
@@ -426,13 +452,14 @@ class MapperProcessorTest {
             new MapperProcessor()
                 .process(
                     Flux.just(msg(Map.of("x", 1))),
-                    cfg(
-                        "mode",
-                        "PROJECTION",
-                        "mapping",
-                        Map.of("y", "payload.x"),
-                        "envelope",
-                        Map.of("priority", "high"))))
+                    NodeConfig.of(
+                        cfg(
+                            "mode",
+                            "PROJECTION",
+                            "mapping",
+                            Map.of("y", "payload.x"),
+                            "envelope",
+                            Map.of("priority", "high")))))
         .expectErrorMatches(
             e -> e.getMessage().contains("envelope.priority must be a whole number"))
         .verify();
@@ -442,24 +469,33 @@ class MapperProcessorTest {
   void envelopeWithAnUnknownKeyOrNoMapIsRefused() {
     StepVerifier.create(
             withEngine.validateConfig(
-                cfg("mode", "PROJECTION", "mapping", Map.of(), "envelope", Map.of("ttl", 5))))
+                NodeConfig.of(
+                    cfg("mode", "PROJECTION", "mapping", Map.of(), "envelope", Map.of("ttl", 5)))))
         .expectErrorMatches(e -> e.getMessage().contains("got 'ttl'"))
         .verify();
     StepVerifier.create(
             withEngine.validateConfig(
-                cfg("mode", "PROJECTION", "mapping", Map.of(), "envelope", "x")))
+                NodeConfig.of(cfg("mode", "PROJECTION", "mapping", Map.of(), "envelope", "x"))))
         .expectErrorMatches(e -> e.getMessage().contains("envelope must be a map"))
         .verify();
     final Map<String, Object> nullValue = new HashMap<>();
     nullValue.put("replyTo", null);
     StepVerifier.create(
             withEngine.validateConfig(
-                cfg("mode", "PROJECTION", "mapping", Map.of(), "envelope", nullValue)))
+                NodeConfig.of(
+                    cfg("mode", "PROJECTION", "mapping", Map.of(), "envelope", nullValue))))
         .expectError(IllegalArgumentException.class)
         .verify();
     StepVerifier.create(
             withEngine.validateConfig(
-                cfg("mode", "PROJECTION", "mapping", Map.of(), "envelope", Map.of("ttlMs", 5))))
+                NodeConfig.of(
+                    cfg(
+                        "mode",
+                        "PROJECTION",
+                        "mapping",
+                        Map.of(),
+                        "envelope",
+                        Map.of("ttlMs", 5)))))
         .verifyComplete();
   }
 

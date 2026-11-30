@@ -66,6 +66,7 @@ All three live in `com.infenia.yukta.plugin.type` and extend `Plugin` in `com.in
     import com.infenia.yukta.message.DefaultMessage;
     import com.infenia.yukta.message.Message;
     import com.infenia.yukta.plugin.core.ConfigField;
+    import com.infenia.yukta.plugin.core.NodeConfig;
     import com.infenia.yukta.plugin.core.PluginDescriptor;
     import com.infenia.yukta.plugin.core.UiDesign;
     import com.infenia.yukta.plugin.type.ProcessorPlugin;
@@ -102,12 +103,12 @@ All three live in `com.infenia.yukta.plugin.type` and extend `Plugin` in `com.in
       }
 
       @Override
-      public Mono<Void> validateConfig(final Map<String, Object> config) {
+      public Mono<Void> validateConfig(final NodeConfig config) {
         return Mono.fromRunnable(() -> text(config, "field", "text"));
       }
 
       @Override
-      public Flux<Message<?>> process(final Flux<Message<?>> input, final Map<String, Object> config) {
+      public Flux<Message<?>> process(final Flux<Message<?>> input, final NodeConfig config) {
         final String field = text(config, "field", "text");
         final String suffix = text(config, "suffix", "!");
         return input.<Message<?>>map(
@@ -134,6 +135,7 @@ All three live in `com.infenia.yukta.plugin.type` and extend `Plugin` in `com.in
 
     - `getType()` is the string users write as a node's `type`. Two plugins with the same type stop the server at start. Use the upper-case, underscore style of the built-in types.
     - `getConfigSchema()` lists the options. The web UI builds the node form from it, and `GET /api/plugins/{type}` returns it. Keep the field names equal to the keys the plugin reads. Declare a credential as `ConfigField.Type.SECRET` so users write a `decrypted:<key>` reference.
+    - Every method gets the node's options as a `NodeConfig`: a read-only map of what the workflow sets, with typed reads such as `config.text("field")`, `number`, `flag`, `duration("timeout")` (`30s`, `5m`, `500ms`) and `section("nested")`. Read where the plugin runs (ids, heartbeat, log) from `NodeContext.current()`.
     - `validateConfig` runs when a workflow is saved, so a typo fails there and not deep in a run. It runs again at compile time; `validateInContext` (not shown) checks the node's place in the graph.
     - `DefaultMessage.from(message, payload)` keeps the message id, trace id and metadata. Set the source port on every output message: the engine routes only on the ports you declare (default: one port named `default`; override `getOutputPorts()` for more).
     - If your processor batches, groups or compares messages across the stream, override `streamMode()` to return `StreamMode.STREAM`. The engine then always passes it the whole input, and refuses node policies that would call it once per message (`retry`, `onError`, `elementTimeoutMs`).
@@ -215,8 +217,8 @@ You see the description, the usage text and the `default` output port. The plugi
 
 ## Variations that matter
 
-- **A long-running step.** The engine owns the idle timeout: a node's `timeoutSeconds` option, else your plugin's `getDefaultTimeout()` (30 seconds). A step that works for a long time without emitting must send heartbeats. A heartbeat restarts the idle clock, but not a hard deadline (`engine.deadlineMs`). Take it from the Reactor context (`WorkflowContext.HEARTBEAT_KEY`) and run it as a `Runnable`.
-- **Live logs.** A plugin writes live log lines through the sink in the Reactor context (`WorkflowContext.LOG_SINK_KEY`): `line("stdout" | "stderr", text)`. They appear in the run's logs while the node works.
+- **A long-running step.** The engine owns the idle timeout: a node's `timeoutSeconds` option, else your plugin's `getDefaultTimeout(config)` (30 seconds). A step that works for a long time without emitting must send heartbeats. A heartbeat restarts the idle clock, but not a hard deadline (`engine.deadlineMs`). Take it from the Reactor context (`WorkflowContext.HEARTBEAT_KEY`) and run it as a `Runnable`.
+- **Live logs.** A plugin writes live log lines through `NodeContext.current()`'s `log()`: `line("stdout" | "stderr", text)`. They appear in the run's logs while the node works.
 - **Failures as data.** Support `failureMode` with `ERROR` (the error ends the node and the node's `engine` policy decides) and `CONTINUE` (the original message leaves on the `error` port with the failure attached). `PluginGuard` in `plugin-spi` does this for you.
 - **Make side effects safe to repeat.** Delivery is at least once: a retry, a restart from a node or a resume can run a step again with the same message. Use the stable message id as an idempotency key, and the `attempt` header, when you call an outside system. See [Persist sessions](/guides/operate/persist-sessions#resume-runs-after-a-restart).
 - **Ask a person.** A node that waits for a decision asks an *input request* on the `InputGateway` through `InputAsk.ask(gatewaySupplier, spec)`. Take the gateway through an `ObjectProvider<InputGateway>`, build the request key from the message id so a resumed run finds its earlier answer, and remember that a request with risk `HIGH` can be answered only by a person. See `AskInputProcessor` in the [repository](https://github.com/infenia/yukta/blob/main/plugins/processors/internal/internal-core/src/main/java/com/infenia/yukta/plugin/core/flow/AskInputProcessor.java) and [Ask for input](/guides/ai/ask-for-input).

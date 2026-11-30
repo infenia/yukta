@@ -10,6 +10,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.infenia.yukta.plugin.core.NodeConfig;
 import com.infenia.yukta.plugin.core.WorkflowContext;
 import com.infenia.yukta.plugin.type.ProcessorPlugin;
 import com.infenia.yukta.plugin.type.TriggerPlugin;
@@ -138,7 +139,7 @@ class NodeRunnerTest {
     when(shared.getType()).thenReturn("STATEFUL");
     when(shared.initialize(any())).thenReturn(Mono.empty());
     when(shared.prepare(any())).thenReturn(Mono.empty());
-    when(shared.forNode(Map.of("k", "v"))).thenReturn(perNode);
+    when(shared.forNode(NodeConfig.of(Map.of("k", "v")))).thenReturn(perNode);
     when(perNode.process(any(), any())).thenReturn(Flux.empty());
     final NodeRunner stateful =
         new NodeRunner(
@@ -156,7 +157,8 @@ class NodeRunnerTest {
         .assertNext(frame -> assertThat(frame.kind()).isEqualTo(NodeFrame.Kind.COMPLETE))
         .verifyComplete();
 
-    verify(perNode).process(any(), eq(Map.of("k", "v")));
+    verify(perNode)
+        .process(any(), eq(com.infenia.yukta.plugin.core.NodeConfig.of(Map.of("k", "v"))));
     verify(shared, never()).process(any(), any());
   }
 

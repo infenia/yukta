@@ -8,6 +8,7 @@ import com.infenia.yukta.model.execution.TaskStatus;
 import com.infenia.yukta.model.workflow.NodePolicy;
 import com.infenia.yukta.model.workflow.ParentEdgeInfo;
 import com.infenia.yukta.model.workflow.WorkflowNode;
+import com.infenia.yukta.plugin.core.NodeConfig;
 import com.infenia.yukta.plugin.core.Plugin;
 import com.infenia.yukta.plugin.core.WorkflowContext;
 import com.infenia.yukta.plugin.type.TerminalPlugin;
@@ -183,7 +184,7 @@ public class TerminalNodeAssemblerStrategy implements NodeAssemblerStrategy {
               channelProvider
                   .channelFor(node.nodeId(), node.config())
                   .inbound(node.nodeId(), context.executionId(), inputToTerminal),
-              node.config());
+              NodeConfig.of(node.config()));
       // A long-running terminal tells the engine it is alive (see WorkflowContext.HEARTBEAT_KEY).
       final Runnable heartbeat = activity::touch;
       // The run and node are written like for a processor, so a terminal that takes a gateway
@@ -295,7 +296,7 @@ public class TerminalNodeAssemblerStrategy implements NodeAssemblerStrategy {
     final Map<String, Object> metadata = new HashMap<>();
     metadata.put("reached", received > 0);
     if (received > 0) {
-      metadata.putAll(terminal.completionMetadata(config));
+      metadata.putAll(terminal.completionMetadata(NodeConfig.of(config)));
     }
     return metadata;
   }

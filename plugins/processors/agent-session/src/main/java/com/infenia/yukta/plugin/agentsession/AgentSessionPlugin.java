@@ -16,6 +16,7 @@ import com.infenia.yukta.plugin.agentsession.adapter.AgentRun;
 import com.infenia.yukta.plugin.agentsession.adapter.JsonlAdapter;
 import com.infenia.yukta.plugin.agentsession.adapter.PtyAdapter;
 import com.infenia.yukta.plugin.core.ConfigField;
+import com.infenia.yukta.plugin.core.NodeConfig;
 import com.infenia.yukta.plugin.core.NodeContext;
 import com.infenia.yukta.plugin.core.PluginDescriptor;
 import com.infenia.yukta.plugin.core.PluginTier;
@@ -247,17 +248,17 @@ public final class AgentSessionPlugin implements ProcessorPlugin {
   }
 
   @Override
-  public List<String> getOutputPorts(final Map<String, Object> config) {
+  public List<String> getOutputPorts(final NodeConfig config) {
     return List.of("success", FAILURE, "incomplete");
   }
 
   @Override
-  public Duration getDefaultTimeout(final Map<String, Object> config) {
+  public Duration getDefaultTimeout(final NodeConfig config) {
     return AgentSessionConfig.stepTimeout(config);
   }
 
   @Override
-  public Mono<Void> validateConfig(final Map<String, Object> config) {
+  public Mono<Void> validateConfig(final NodeConfig config) {
     try {
       settings.validate(config);
     } catch (IllegalArgumentException e) {
@@ -276,7 +277,7 @@ public final class AgentSessionPlugin implements ProcessorPlugin {
   }
 
   @Override
-  public Flux<Message<?>> process(final Flux<Message<?>> input, final Map<String, Object> config) {
+  public Flux<Message<?>> process(final Flux<Message<?>> input, final NodeConfig config) {
     final AgentPreset preset = settings.preset(config);
     return input.flatMapSequential(
         message -> run(message, config, preset),

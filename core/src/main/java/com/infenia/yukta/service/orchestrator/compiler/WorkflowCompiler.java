@@ -9,6 +9,7 @@ import com.infenia.yukta.model.workflow.ParentEdgeInfo;
 import com.infenia.yukta.model.workflow.WorkflowEdge;
 import com.infenia.yukta.model.workflow.WorkflowNode;
 import com.infenia.yukta.model.workflow.WorkflowTemplate;
+import com.infenia.yukta.plugin.core.NodeConfig;
 import com.infenia.yukta.plugin.core.Plugin;
 import com.infenia.yukta.service.orchestrator.RestartPlan;
 import com.infenia.yukta.service.orchestrator.assembly.AssemblyContext;
@@ -397,7 +398,8 @@ public class WorkflowCompiler {
     if (timeoutVal instanceof Number numValue && numValue.longValue() > 0) {
       // a wait that runs on its own timer must not be cut off by an idle timeout of the same length
       final Duration configured = Duration.ofSeconds(numValue.longValue());
-      final Duration floor = plugin == null ? null : plugin.getMinimumTimeout(node.config());
+      final Duration floor =
+          plugin == null ? null : plugin.getMinimumTimeout(NodeConfig.of(node.config()));
       result = floor != null && configured.compareTo(floor) < 0 ? floor : configured;
       log.atTrace()
           .addKeyValue(LOG_KEY_NODE_ID, node.nodeId())
@@ -406,7 +408,7 @@ public class WorkflowCompiler {
           .log("Using node-specific timeout");
     } else {
       final Duration defaultTimeout =
-          plugin != null ? plugin.getDefaultTimeout(node.config()) : null;
+          plugin != null ? plugin.getDefaultTimeout(NodeConfig.of(node.config())) : null;
       if (defaultTimeout != null) {
         result = defaultTimeout;
         log.atTrace()

@@ -5,6 +5,7 @@ package com.infenia.yukta.plugin.core.flow;
 import com.infenia.yukta.message.DefaultMessage;
 import com.infenia.yukta.message.Message;
 import com.infenia.yukta.plugin.core.ConfigField;
+import com.infenia.yukta.plugin.core.NodeConfig;
 import com.infenia.yukta.plugin.core.PluginDescriptor;
 import com.infenia.yukta.plugin.input.InputAsk;
 import com.infenia.yukta.plugin.input.InputException;
@@ -205,7 +206,7 @@ public final class AskInputProcessor implements ProcessorPlugin {
   }
 
   @Override
-  public boolean requiresControlPlane(final Map<String, Object> config) {
+  public boolean requiresControlPlane(final NodeConfig config) {
     return true;
   }
 
@@ -215,13 +216,13 @@ public final class AskInputProcessor implements ProcessorPlugin {
   }
 
   @Override
-  public Duration getDefaultTimeout(final Map<String, Object> config) {
+  public Duration getDefaultTimeout(final NodeConfig config) {
     // the engine's idle timeout must outlast the wait itself
     return ttl(config).plusSeconds(30);
   }
 
   @Override
-  public Duration getMinimumTimeout(final Map<String, Object> config) {
+  public Duration getMinimumTimeout(final NodeConfig config) {
     // a timeoutSeconds shorter than the wait would fail the node before onTimeout can act
     try {
       return getDefaultTimeout(config);
@@ -231,12 +232,12 @@ public final class AskInputProcessor implements ProcessorPlugin {
   }
 
   @Override
-  public Mono<Void> validateConfig(final Map<String, Object> config) {
+  public Mono<Void> validateConfig(final NodeConfig config) {
     return Mono.fromRunnable(() -> new Question(config));
   }
 
   @Override
-  public Flux<Message<?>> process(final Flux<Message<?>> input, final Map<String, Object> config) {
+  public Flux<Message<?>> process(final Flux<Message<?>> input, final NodeConfig config) {
     final Question question = new Question(config);
     return input.concatMap(message ->
         Mono.deferContextual(ctx -> {

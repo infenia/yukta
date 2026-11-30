@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.infenia.yukta.message.Message;
 import com.infenia.yukta.plugin.core.ConfigField;
+import com.infenia.yukta.plugin.core.NodeConfig;
 import com.infenia.yukta.plugin.exception.WorkflowExecutionException;
 import java.time.Duration;
 import java.util.HashMap;
@@ -42,7 +43,9 @@ class ClassifyPluginTest {
 
   private static Message<?> run(
       final ClassifyPlugin plugin, final Map<String, Object> config, final Object payload) {
-    return plugin.process(Flux.just(FakeModel.message(payload)), config).blockFirst();
+    return plugin
+        .process(Flux.just(FakeModel.message(payload)), NodeConfig.of(config))
+        .blockFirst();
   }
 
   @SuppressWarnings("unchecked")
@@ -54,9 +57,11 @@ class ClassifyPluginTest {
   void budgetedNodeStaysOnTheControlPlane() {
     final ClassifyPlugin plugin = plugin(FakeModel.always(Map.of()));
 
-    assertThat(plugin.requiresControlPlane(Map.<String, Object>of("budget", Map.of("maxCalls", 1))))
+    assertThat(
+            plugin.requiresControlPlane(
+                NodeConfig.of(Map.<String, Object>of("budget", Map.of("maxCalls", 1)))))
         .isTrue();
-    assertThat(plugin.requiresControlPlane(Map.of())).isFalse();
+    assertThat(plugin.requiresControlPlane(NodeConfig.of(Map.of()))).isFalse();
   }
 
   @Test
@@ -90,7 +95,8 @@ class ClassifyPluginTest {
     final Map<String, Object> capped = config("maxStateChars", 2000, "onOverflow", "fail");
 
     StepVerifier.create(
-            plugin(model).process(Flux.just(FakeModel.message("x".repeat(5000))), capped))
+            plugin(model)
+                .process(Flux.just(FakeModel.message("x".repeat(5000))), NodeConfig.of(capped)))
         .expectErrorSatisfies(e ->
             assertThat(e)
                 .isInstanceOf(WorkflowExecutionException.class)
@@ -111,13 +117,14 @@ class ClassifyPluginTest {
             config("maxStateChars", 0),
             config("stateKeep", "middle"),
             config("onOverflow", "ignore"))) {
-      StepVerifier.create(plugin.validateConfig(bad))
+      StepVerifier.create(plugin.validateConfig(NodeConfig.of(bad)))
           .expectError(IllegalArgumentException.class)
           .verify();
     }
     StepVerifier.create(
             plugin.validateConfig(
-                config("maxStateChars", 100, "stateKeep", "headTail", "onOverflow", "fail")))
+                NodeConfig.of(
+                    config("maxStateChars", 100, "stateKeep", "headTail", "onOverflow", "fail"))))
         .verifyComplete();
   }
 
@@ -150,14 +157,17 @@ class ClassifyPluginTest {
   void validateConfig_priorityByLabel_mustNameLabelsWithWholeNumbers() {
     final ClassifyPlugin plugin = plugin(FakeModel.always(Map.of()));
 
-    StepVerifier.create(plugin.validateConfig(config("priorityByLabel", Map.of("spam", 1))))
+    StepVerifier.create(
+            plugin.validateConfig(NodeConfig.of(config("priorityByLabel", Map.of("spam", 1)))))
         .expectErrorMessage("priorityByLabel names 'spam', which is not one of the labels")
         .verify();
-    StepVerifier.create(plugin.validateConfig(config("priorityByLabel", Map.of("bug", "high"))))
+    StepVerifier.create(
+            plugin.validateConfig(NodeConfig.of(config("priorityByLabel", Map.of("bug", "high")))))
         .expectErrorMatches(
             e -> e.getMessage().contains("priorityByLabel.bug must be a whole number"))
         .verify();
-    StepVerifier.create(plugin.validateConfig(config("priorityByLabel", Map.of("bug", 3))))
+    StepVerifier.create(
+            plugin.validateConfig(NodeConfig.of(config("priorityByLabel", Map.of("bug", 3)))))
         .verifyComplete();
   }
 
@@ -200,9 +210,9 @@ class ClassifyPluginTest {
   void outputPorts_followRouting() {
     final ClassifyPlugin plugin = plugin(FakeModel.always(Map.of()));
 
-    assertThat(plugin.getOutputPorts(config("routeByLabel", true)))
+    assertThat(plugin.getOutputPorts(NodeConfig.of(config("routeByLabel", true))))
         .containsExactlyInAnyOrder("bug", "billing", "uncertain");
-    assertThat(plugin.getOutputPorts(config())).containsExactly("default");
+    assertThat(plugin.getOutputPorts(NodeConfig.of(config()))).containsExactly("default");
   }
 
   @Test
@@ -247,20 +257,22 @@ class ClassifyPluginTest {
   void validateConfig_rejectsBadConfig() {
     final ClassifyPlugin plugin = plugin(FakeModel.always(Map.of()));
 
-    StepVerifier.create(plugin.validateConfig(config())).verifyComplete();
-    StepVerifier.create(plugin.validateConfig(config("labels", Map.of("only", "one"))))
+    StepVerifier.create(plugin.validateConfig(NodeConfig.of(config()))).verifyComplete();
+    StepVerifier.create(
+            plugin.validateConfig(NodeConfig.of(config("labels", Map.of("only", "one")))))
         .expectErrorMessage("labels needs at least two labels")
         .verify();
-    StepVerifier.create(plugin.validateConfig(config("labels", "text")))
+    StepVerifier.create(plugin.validateConfig(NodeConfig.of(config("labels", "text"))))
         .expectErrorMessage("labels must be a non-empty map")
         .verify();
-    StepVerifier.create(plugin.validateConfig(config("model", " ")))
+    StepVerifier.create(plugin.validateConfig(NodeConfig.of(config("model", " "))))
         .expectErrorMessage("model is required")
         .verify();
-    StepVerifier.create(plugin.validateConfig(config("backend", "LLM")))
+    StepVerifier.create(plugin.validateConfig(NodeConfig.of(config("backend", "LLM"))))
         .expectErrorMessage("provider is required")
         .verify();
-    StepVerifier.create(plugin.validateConfig(config("backend", "llm", "provider", "openai")))
+    StepVerifier.create(
+            plugin.validateConfig(NodeConfig.of(config("backend", "llm", "provider", "openai"))))
         .verifyComplete();
   }
 
@@ -268,8 +280,9 @@ class ClassifyPluginTest {
   void defaultTimeout_coversTheModelTimeout() {
     final ClassifyPlugin plugin = plugin(FakeModel.always(Map.of()));
 
-    assertThat(plugin.getDefaultTimeout(config())).isEqualTo(Duration.ofSeconds(35));
-    assertThat(plugin.getDefaultTimeout(config("timeout", 10))).isEqualTo(Duration.ofSeconds(15));
+    assertThat(plugin.getDefaultTimeout(NodeConfig.of(config()))).isEqualTo(Duration.ofSeconds(35));
+    assertThat(plugin.getDefaultTimeout(NodeConfig.of(config("timeout", 10))))
+        .isEqualTo(Duration.ofSeconds(15));
   }
 
   @Test
@@ -301,7 +314,8 @@ class ClassifyPluginTest {
   @Test
   void validateConfig_rejectsEmptyLabels() {
     StepVerifier.create(
-            plugin(FakeModel.always(Map.of())).validateConfig(config("labels", Map.of())))
+            plugin(FakeModel.always(Map.of()))
+                .validateConfig(NodeConfig.of(config("labels", Map.of()))))
         .expectErrorMessage("labels must be a non-empty map")
         .verify();
   }
@@ -388,7 +402,7 @@ class ClassifyPluginTest {
     final ClassifyPlugin plugin =
         plugin(new FakeModel(_ -> Mono.error(new IllegalStateException("down"))));
 
-    StepVerifier.create(plugin.process(Flux.just(FakeModel.message("x")), config()))
+    StepVerifier.create(plugin.process(Flux.just(FakeModel.message("x")), NodeConfig.of(config())))
         .expectErrorSatisfies(error ->
             assertThat(error)
                 .isInstanceOf(WorkflowExecutionException.class)
@@ -401,7 +415,7 @@ class ClassifyPluginTest {
     final ClassifyPlugin plugin =
         plugin(new FakeModel(_ -> Mono.error(new WorkflowExecutionException("no usable answer"))));
 
-    StepVerifier.create(plugin.process(Flux.just(FakeModel.message("x")), config()))
+    StepVerifier.create(plugin.process(Flux.just(FakeModel.message("x")), NodeConfig.of(config())))
         .expectErrorMessage("no usable answer")
         .verify();
   }
@@ -410,7 +424,7 @@ class ClassifyPluginTest {
   void answer_ofTheWrongKind_failsTheMessage() {
     final ClassifyPlugin plugin = plugin(FakeModel.always(Map.of("label", new Answer.YesNo(1))));
 
-    StepVerifier.create(plugin.process(Flux.just(FakeModel.message("x")), config()))
+    StepVerifier.create(plugin.process(Flux.just(FakeModel.message("x")), NodeConfig.of(config())))
         .expectErrorMessage("The model gave no usable answer to 'label'")
         .verify();
   }

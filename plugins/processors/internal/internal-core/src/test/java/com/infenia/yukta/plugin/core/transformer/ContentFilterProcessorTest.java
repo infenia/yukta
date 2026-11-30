@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.infenia.yukta.message.DefaultMessage;
 import com.infenia.yukta.message.Message;
+import com.infenia.yukta.plugin.core.NodeConfig;
 import com.infenia.yukta.plugin.exception.WorkflowExecutionException;
 import com.infenia.yukta.plugin.type.NodeStateConformance;
 import java.util.List;
@@ -89,7 +90,7 @@ class ContentFilterProcessorTest {
             SYSTEM, Map.of("id", "123"));
     final Message<?> msg = DefaultMessage.create(UUID.randomUUID(), payload);
 
-    StepVerifier.create(processor.process(Flux.just(msg), config))
+    StepVerifier.create(processor.process(Flux.just(msg), NodeConfig.of(config)))
         .expectNextMatches(m -> {
           final Map<String, Object> result = (Map<String, Object>) m.payload();
           assertEquals(1, result.size(), "Test include payload");
@@ -111,7 +112,7 @@ class ContentFilterProcessorTest {
     final Map<String, Object> payload = Map.of(USER, Map.of(NAME, JOHN, AGE, 30));
     final Message<?> msg = DefaultMessage.create(UUID.randomUUID(), payload);
 
-    StepVerifier.create(processor.process(Flux.just(msg), config))
+    StepVerifier.create(processor.process(Flux.just(msg), NodeConfig.of(config)))
         .expectNextMatches(m -> {
           final Map<String, Object> result = (Map<String, Object>) m.payload();
           final Map<String, Object> user = (Map<String, Object>) result.get(USER);
@@ -131,7 +132,7 @@ class ContentFilterProcessorTest {
             SYSTEM, Map.of("id", "123", "version", "1.0"));
     final Message<?> msg = DefaultMessage.create(UUID.randomUUID(), payload);
 
-    StepVerifier.create(processor.process(Flux.just(msg), config))
+    StepVerifier.create(processor.process(Flux.just(msg), NodeConfig.of(config)))
         .expectNextMatches(m -> {
           final Map<String, Object> result = (Map<String, Object>) m.payload();
           final Map<String, Object> user = (Map<String, Object>) result.get(USER);
@@ -154,7 +155,7 @@ class ContentFilterProcessorTest {
         DefaultMessage.create(UUID.randomUUID(), payload)
             .withMetadata(Map.of(APPID, YUKTA_2, SECRET, "PASS"));
 
-    StepVerifier.create(processor.process(Flux.just(msg), config))
+    StepVerifier.create(processor.process(Flux.just(msg), NodeConfig.of(config)))
         .expectNextMatches(m -> {
           assertEquals(YUKTA_2, m.metadata().get(APPID), "Test include metadata");
           assertFalse(m.metadata().containsKey(SECRET), "Test include metadata (2)");
@@ -175,7 +176,7 @@ class ContentFilterProcessorTest {
         DefaultMessage.create(UUID.randomUUID(), payload)
             .withMetadata(Map.of(APPID, YUKTA_2, SECRET, "PASS"));
 
-    StepVerifier.create(processor.process(Flux.just(msg), config))
+    StepVerifier.create(processor.process(Flux.just(msg), NodeConfig.of(config)))
         .expectNextMatches(m -> {
           assertEquals(YUKTA_2, m.metadata().get(APPID), "Test include with spel metadata");
           assertFalse(m.metadata().containsKey(SECRET), "Test include with spel metadata (2)");
@@ -192,7 +193,7 @@ class ContentFilterProcessorTest {
         Map.of(USER, Map.of(NAME, JOHN, "address", Map.of("city", "New York", "zip", "10001")));
     final Message<?> msg = DefaultMessage.create(UUID.randomUUID(), payload);
 
-    StepVerifier.create(processor.process(Flux.just(msg), config))
+    StepVerifier.create(processor.process(Flux.just(msg), NodeConfig.of(config)))
         .expectNextMatches(m -> {
           final Map<String, Object> result = (Map<String, Object>) m.payload();
           assertEquals(JOHN, result.get(USER_NAME), "Test flatten");
@@ -210,7 +211,7 @@ class ContentFilterProcessorTest {
     final Map<String, Object> payload = Map.of(USER, Map.of(NAME, JOHN));
     final Message<?> msg = DefaultMessage.create(UUID.randomUUID(), payload);
 
-    StepVerifier.create(processor.process(Flux.just(msg), config))
+    StepVerifier.create(processor.process(Flux.just(msg), NodeConfig.of(config)))
         .expectError(WorkflowExecutionException.class)
         .verify();
   }
@@ -230,7 +231,7 @@ class ContentFilterProcessorTest {
     final Map<String, Object> payload = Map.of(USER, Map.of(NAME, JOHN));
     final Message<?> msg = DefaultMessage.create(UUID.randomUUID(), payload);
 
-    StepVerifier.create(processor.process(Flux.just(msg), config))
+    StepVerifier.create(processor.process(Flux.just(msg), NodeConfig.of(config)))
         .expectNextMatches(m -> {
           assertEquals("error-out", m.sourcePort(), "Test error port routing");
           assertEquals("Content Filter failed", m.failureReason(), "Test error port routing (2)");
@@ -246,7 +247,7 @@ class ContentFilterProcessorTest {
         List.of(Map.of(NAME, JOHN, AGE, 30), Map.of(NAME, JANE, AGE, 25));
     final Message<?> msg = DefaultMessage.create(UUID.randomUUID(), payload);
 
-    StepVerifier.create(processor.process(Flux.just(msg), config))
+    StepVerifier.create(processor.process(Flux.just(msg), NodeConfig.of(config)))
         .expectNextMatches(m -> {
           assertEquals(JOHN, ((Map) m.payload()).get(NAME), "Test streaming payload");
           assertFalse(((Map) m.payload()).containsKey(AGE), "Test streaming payload (2)");
@@ -266,7 +267,7 @@ class ContentFilterProcessorTest {
         Flux.just(Map.of(NAME, JOHN, AGE, 30), Map.of(NAME, JANE, AGE, 25));
     final Message<?> msg = DefaultMessage.create(UUID.randomUUID(), payload);
 
-    StepVerifier.create(processor.process(Flux.just(msg), config))
+    StepVerifier.create(processor.process(Flux.just(msg), NodeConfig.of(config)))
         .expectNextMatches(m -> {
           assertEquals(JOHN, ((Map) m.payload()).get(NAME), "Test flux payload");
           return true;
@@ -285,7 +286,7 @@ class ContentFilterProcessorTest {
     final int[] payload = {1, 2, 3};
     final Message<?> msg = DefaultMessage.create(UUID.randomUUID(), payload);
 
-    StepVerifier.create(processor.process(Flux.just(msg), config))
+    StepVerifier.create(processor.process(Flux.just(msg), NodeConfig.of(config)))
         .expectNextMatches(m -> {
           return true;
         })
@@ -300,7 +301,7 @@ class ContentFilterProcessorTest {
         Map.of(MODE, INCLUDE_2, PATHS, List.of("something"), STRICTMODE, false);
     final Message<?> msg = DefaultMessage.create(UUID.randomUUID(), null);
 
-    StepVerifier.create(processor.process(Flux.just(msg), config))
+    StepVerifier.create(processor.process(Flux.just(msg), NodeConfig.of(config)))
         .expectNextMatches(m -> {
           return true;
         })
@@ -321,26 +322,32 @@ class ContentFilterProcessorTest {
 
   @Test
   void testOutputPorts() {
-    assertEquals(List.of("default"), processor.getOutputPorts(Map.of()), "Test output ports");
+    assertEquals(
+        List.of("default"), processor.getOutputPorts(NodeConfig.of(Map.of())), "Test output ports");
     assertEquals(
         List.of("default", "err"),
-        processor.getOutputPorts(Map.of("errorPort", "err")),
+        processor.getOutputPorts(NodeConfig.of(Map.of("errorPort", "err"))),
         "Test output ports (2)");
   }
 
   @Test
   void testValidateConfig() {
-    StepVerifier.create(processor.validateConfig(Map.of())).expectError().verify();
-    StepVerifier.create(processor.validateConfig(Map.of(PATHS, "a"))).expectError().verify();
-    StepVerifier.create(processor.validateConfig(Map.of(PATHS, List.of("a"), MODE, "X")))
+    StepVerifier.create(processor.validateConfig(NodeConfig.of(Map.of()))).expectError().verify();
+    StepVerifier.create(processor.validateConfig(NodeConfig.of(Map.of(PATHS, "a"))))
         .expectError()
         .verify();
-    StepVerifier.create(processor.validateConfig(Map.of(PATHS, List.of("a")))).verifyComplete();
+    StepVerifier.create(
+            processor.validateConfig(NodeConfig.of(Map.of(PATHS, List.of("a"), MODE, "X"))))
+        .expectError()
+        .verify();
+    StepVerifier.create(processor.validateConfig(NodeConfig.of(Map.of(PATHS, List.of("a")))))
+        .verifyComplete();
   }
 
   @Test
   void testPrepare() {
-    StepVerifier.create(processor.prepare(Map.of(PATHS, List.of("#payload.a")))).verifyComplete();
+    StepVerifier.create(processor.prepare(NodeConfig.of(Map.of(PATHS, List.of("#payload.a")))))
+        .verifyComplete();
   }
 
   private List<Message<?>> run(
@@ -356,7 +363,7 @@ class ContentFilterProcessorTest {
     for (int i = 0; i + 1 < extra.length; i += 2) {
       config.put((String) extra[i], extra[i + 1]);
     }
-    return processor.process(Flux.just(msg), config).collectList().block();
+    return processor.process(Flux.just(msg), NodeConfig.of(config)).collectList().block();
   }
 
   @Test
@@ -443,7 +450,7 @@ class ContentFilterProcessorTest {
             "#metadata.zzz",
             "#undefined")) {
       final Map<String, Object> cfg = Map.of("mode", "INCLUDE", "paths", List.of(path));
-      StepVerifier.create(processor.process(Flux.just(msg), cfg))
+      StepVerifier.create(processor.process(Flux.just(msg), NodeConfig.of(cfg)))
           .expectError(WorkflowExecutionException.class)
           .verify();
     }
@@ -456,13 +463,14 @@ class ContentFilterProcessorTest {
     assertEquals(1, run("INCLUDE", List.of("x"), "str").size());
     final Map<String, Object> cfg = Map.of("mode", "INCLUDE", "paths", List.of("x"));
     StepVerifier.create(
-            processor.process(Flux.just(DefaultMessage.create(UUID.randomUUID(), null)), cfg))
+            processor.process(
+                Flux.just(DefaultMessage.create(UUID.randomUUID(), null)), NodeConfig.of(cfg)))
         .expectError(WorkflowExecutionException.class)
         .verify();
     StepVerifier.create(
             processor.process(
                 Flux.just(DefaultMessage.create(UUID.randomUUID(), 5)),
-                Map.of("mode", "INCLUDE", "paths", List.of("#payload"))))
+                NodeConfig.of(Map.of("mode", "INCLUDE", "paths", List.of("#payload")))))
         .expectNextCount(1)
         .verifyComplete();
   }
@@ -472,7 +480,7 @@ class ContentFilterProcessorTest {
     final Map<String, Object> bad =
         Map.of("mode", "INCLUDE", "paths", List.of("#payload.a.nope()"), "strictMode", false);
     final Message<?> msg = DefaultMessage.create(UUID.randomUUID(), Map.of("a", 1));
-    StepVerifier.create(processor.process(Flux.just(msg), bad))
+    StepVerifier.create(processor.process(Flux.just(msg), NodeConfig.of(bad)))
         .expectNextMatches(m -> "default".equals(m.sourcePort()))
         .verifyComplete();
 
@@ -486,13 +494,15 @@ class ContentFilterProcessorTest {
             false,
             "errorPort",
             "err");
-    StepVerifier.create(processor.process(Flux.just(msg), routed))
+    StepVerifier.create(processor.process(Flux.just(msg), NodeConfig.of(routed)))
         .expectNextMatches(m -> "err".equals(m.sourcePort()))
         .verifyComplete();
 
     final Map<String, Object> blankPort =
         Map.of("mode", "INCLUDE", "paths", List.of("#payload.a.nope()"), "errorPort", " ");
-    StepVerifier.create(processor.process(Flux.just(msg), blankPort)).expectError().verify();
+    StepVerifier.create(processor.process(Flux.just(msg), NodeConfig.of(blankPort)))
+        .expectError()
+        .verify();
   }
 
   @Test
@@ -503,9 +513,12 @@ class ContentFilterProcessorTest {
 
   @Test
   void testPrepareExcludeModeAndValidateOkExclude() {
-    StepVerifier.create(processor.prepare(Map.of("mode", "EXCLUDE", "paths", List.of("a"))))
+    StepVerifier.create(
+            processor.prepare(NodeConfig.of(Map.of("mode", "EXCLUDE", "paths", List.of("a")))))
         .verifyComplete();
-    StepVerifier.create(processor.validateConfig(Map.of("mode", "exclude", "paths", List.of("a"))))
+    StepVerifier.create(
+            processor.validateConfig(
+                NodeConfig.of(Map.of("mode", "exclude", "paths", List.of("a")))))
         .verifyComplete();
   }
 
@@ -514,10 +527,12 @@ class ContentFilterProcessorTest {
     final Message<?> msg = DefaultMessage.create(UUID.randomUUID(), null).withHeader("m", 1);
     StepVerifier.create(
             processor.process(
-                Flux.just(msg), Map.of("mode", "INCLUDE", "paths", List.of("#metadata.m"))))
+                Flux.just(msg),
+                NodeConfig.of(Map.of("mode", "INCLUDE", "paths", List.of("#metadata.m")))))
         .expectNextCount(1)
         .verifyComplete();
-    assertEquals(List.of("default"), processor.getOutputPorts(Map.of("errorPort", " ")));
+    assertEquals(
+        List.of("default"), processor.getOutputPorts(NodeConfig.of(Map.of("errorPort", " "))));
   }
 
   @Test

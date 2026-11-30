@@ -6,6 +6,7 @@ import com.infenia.yukta.message.DefaultMessage;
 import com.infenia.yukta.message.Message;
 import com.infenia.yukta.plugin.core.ConfigField;
 import com.infenia.yukta.plugin.core.FailureMode;
+import com.infenia.yukta.plugin.core.NodeConfig;
 import com.infenia.yukta.plugin.core.NodeContext;
 import com.infenia.yukta.plugin.core.PluginDescriptor;
 import com.infenia.yukta.plugin.core.PluginGuard;
@@ -213,7 +214,7 @@ public final class LlmCallPlugin implements ProcessorPlugin {
 
   /** A node with a run budget stays on the control plane, which keeps the run's one ledger. */
   @Override
-  public boolean requiresControlPlane(final Map<String, Object> config) {
+  public boolean requiresControlPlane(final NodeConfig config) {
     return RunBudgets.budgeted(config);
   }
 
@@ -290,7 +291,7 @@ public final class LlmCallPlugin implements ProcessorPlugin {
    * @return the time all attempts may take, plus a margin
    */
   @Override
-  public Duration getDefaultTimeout(final Map<String, Object> config) {
+  public Duration getDefaultTimeout(final NodeConfig config) {
     final long seconds =
         config.get(TIMEOUT) instanceof final Number number && number.longValue() > 0
             ? number.longValue()
@@ -304,7 +305,7 @@ public final class LlmCallPlugin implements ProcessorPlugin {
   }
 
   @Override
-  public List<String> getOutputPorts(final Map<String, Object> config) {
+  public List<String> getOutputPorts(final NodeConfig config) {
     if (routeByStatus(config)) {
       return List.of(PORT_SUCCESS, PORT_FAILURE);
     }
@@ -317,7 +318,7 @@ public final class LlmCallPlugin implements ProcessorPlugin {
   }
 
   @Override
-  public Flux<Message<?>> process(final Flux<Message<?>> input, final Map<String, Object> config) {
+  public Flux<Message<?>> process(final Flux<Message<?>> input, final NodeConfig config) {
     return PluginGuard.counted(
         input.flatMapSequential(
             message -> call(message, config),
@@ -568,7 +569,7 @@ public final class LlmCallPlugin implements ProcessorPlugin {
   }
 
   @Override
-  public Mono<Void> validateConfig(final Map<String, Object> config) {
+  public Mono<Void> validateConfig(final NodeConfig config) {
     return Mono.<Void>fromRunnable(() -> checkConfig(config))
         .doOnError(
             e -> log.atWarn().log("LLM call configuration validation failed: {}", e.getMessage()));

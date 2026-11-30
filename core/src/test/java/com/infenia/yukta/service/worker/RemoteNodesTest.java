@@ -11,6 +11,7 @@ import static org.mockito.Mockito.when;
 import com.infenia.yukta.message.DefaultMessage;
 import com.infenia.yukta.message.Message;
 import com.infenia.yukta.plugin.core.ConfigField;
+import com.infenia.yukta.plugin.core.NodeConfig;
 import com.infenia.yukta.plugin.core.Plugin;
 import com.infenia.yukta.plugin.core.PluginDescriptor;
 import com.infenia.yukta.plugin.core.WorkflowContext;
@@ -60,7 +61,7 @@ class RemoteNodesTest {
     final Plugin placed = nodes(executor).place("HTTP_REQUEST", PLACED, local);
 
     assertThat(placed).isInstanceOf(RemoteProcessor.class);
-    StepVerifier.create(((ProcessorPlugin) placed).process(Flux.empty(), Map.of()))
+    StepVerifier.create(((ProcessorPlugin) placed).process(Flux.empty(), NodeConfig.of(Map.of())))
         .expectNext(out)
         .verifyComplete();
     org.mockito.Mockito.verify(executor)
@@ -88,16 +89,17 @@ class RemoteNodesTest {
     assertThat(placed.getType()).isEqualTo("T");
     assertThat(placed.describe().description()).isEqualTo("d");
     assertThat(placed.getConfigSchema()).isEmpty();
-    assertThat(placed.getOutputPorts(Map.of())).containsExactly("a");
-    assertThat(placed.getDefaultTimeout(Map.of())).isEqualTo(Duration.ofSeconds(8));
+    assertThat(placed.getOutputPorts(NodeConfig.of(Map.of()))).containsExactly("a");
+    assertThat(placed.getDefaultTimeout(NodeConfig.of(Map.of()))).isEqualTo(Duration.ofSeconds(8));
     assertThat(placed.getDefaultBufferSize()).isEqualTo(5);
     assertThat(placed.isBlocking()).isFalse();
     StepVerifier.create(
             placed
-                .validateConfig(Map.of())
-                .then(placed.initialize(Map.of()))
-                .then(placed.prepare(Map.of()))
-                .then(placed.validateInContext(mock(WorkflowContext.class), Map.of())))
+                .validateConfig(NodeConfig.of(Map.of()))
+                .then(placed.initialize(NodeConfig.of(Map.of())))
+                .then(placed.prepare(NodeConfig.of(Map.of())))
+                .then(
+                    placed.validateInContext(mock(WorkflowContext.class), NodeConfig.of(Map.of()))))
         .verifyComplete();
     placed.close();
     org.mockito.Mockito.verify(local).close();
@@ -108,11 +110,11 @@ class RemoteNodesTest {
     assertThatThrownBy(() -> nodes(executor).place("T", PLACED, mock(TriggerPlugin.class)))
         .isInstanceOf(IllegalArgumentException.class)
         .hasMessageContaining("only for processor nodes");
-    when(local.requiresControlPlane(PLACED)).thenReturn(true);
+    when(local.requiresControlPlane(NodeConfig.of(PLACED))).thenReturn(true);
     assertThatThrownBy(() -> nodes(executor).place("WAIT_FOR_SIGNAL", PLACED, local))
         .isInstanceOf(IllegalArgumentException.class)
         .hasMessageContaining("keeps state or a run budget on this server");
-    when(local.requiresControlPlane(PLACED)).thenReturn(false);
+    when(local.requiresControlPlane(NodeConfig.of(PLACED))).thenReturn(false);
     assertThatThrownBy(() -> nodes(null).place("T", PLACED, local))
         .isInstanceOf(IllegalStateException.class)
         .hasMessageContaining("-Pyukta.workers=true");

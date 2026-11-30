@@ -9,6 +9,7 @@ import com.github.jknack.handlebars.Template;
 import com.infenia.yukta.message.DefaultMessage;
 import com.infenia.yukta.message.Message;
 import com.infenia.yukta.plugin.core.ConfigField;
+import com.infenia.yukta.plugin.core.NodeConfig;
 import com.infenia.yukta.plugin.core.PluginDescriptor;
 import com.infenia.yukta.plugin.core.UiDesign;
 import com.infenia.yukta.plugin.core.WorkflowContext;
@@ -181,7 +182,7 @@ public class MapperProcessor implements ProcessorPlugin {
 
   @Override
   @SuppressWarnings(UNCHECKED)
-  public Mono<Void> initialize(final Map<String, Object> config) {
+  public Mono<Void> initialize(final NodeConfig config) {
     final String mode = (String) config.get(CONFIG_MODE);
     final Object mapping = config.get(CONFIG_MAPPING);
 
@@ -228,7 +229,7 @@ public class MapperProcessor implements ProcessorPlugin {
 
   @Override
   @SuppressWarnings(UNCHECKED)
-  public Flux<Message<?>> process(final Flux<Message<?>> input, final Map<String, Object> config) {
+  public Flux<Message<?>> process(final Flux<Message<?>> input, final NodeConfig config) {
     final String mode = (String) config.get(CONFIG_MODE);
     final Object mapping = config.get(CONFIG_MAPPING);
     final boolean dropOriginal = (Boolean) config.getOrDefault(DROP_ORIG, true);
@@ -396,7 +397,7 @@ public class MapperProcessor implements ProcessorPlugin {
   }
 
   @Override
-  public Mono<Void> validateConfig(final Map<String, Object> config) {
+  public Mono<Void> validateConfig(final NodeConfig config) {
     final String mode = (String) config.get(CONFIG_MODE);
     if (mode == null
         || (!MODE_PROJECTION.equals(mode)
@@ -416,8 +417,7 @@ public class MapperProcessor implements ProcessorPlugin {
   }
 
   @Override
-  public Mono<Void> validateInContext(
-      final WorkflowContext context, final Map<String, Object> config) {
+  public Mono<Void> validateInContext(final WorkflowContext context, final NodeConfig config) {
     final String mode = (String) config.get(CONFIG_MODE);
     final Object mapping = config.get(CONFIG_MAPPING);
 

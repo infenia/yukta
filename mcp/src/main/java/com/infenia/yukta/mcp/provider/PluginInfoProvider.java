@@ -7,6 +7,7 @@ import com.infenia.yukta.mcp.dto.PluginDetails;
 import com.infenia.yukta.mcp.dto.PluginSummary;
 import com.infenia.yukta.mcp.util.PluginTemplateBuilder;
 import com.infenia.yukta.plugin.ai.AiBackend;
+import com.infenia.yukta.plugin.core.NodeConfig;
 import com.infenia.yukta.plugin.core.Plugin;
 import com.infenia.yukta.service.plugin.PluginRegistry;
 import java.util.List;
@@ -105,7 +106,7 @@ public class PluginInfoProvider {
         plugin.describe().description(),
         plugin.describe().usagePattern(),
         plugin.describe().uiDesign().orElse(null),
-        plugin.getOutputPorts(config == null ? Map.of() : config),
+        plugin.getOutputPorts(NodeConfig.of(config)),
         plugin.getTier(),
         plugin.isRestricted(),
         enabledPlugin != null,

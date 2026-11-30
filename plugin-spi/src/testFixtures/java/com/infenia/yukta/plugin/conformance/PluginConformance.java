@@ -8,6 +8,7 @@ import ch.qos.logback.core.read.ListAppender;
 import com.infenia.yukta.message.DefaultMessage;
 import com.infenia.yukta.message.Message;
 import com.infenia.yukta.plugin.core.ConfigField;
+import com.infenia.yukta.plugin.core.NodeConfig;
 import com.infenia.yukta.plugin.core.Plugin;
 import com.infenia.yukta.plugin.type.ProcessorPlugin;
 import com.infenia.yukta.plugin.type.TerminalPlugin;
@@ -124,7 +125,7 @@ public final class PluginConformance {
 
   private static Throwable validationError(final Plugin plugin, final Map<String, Object> config) {
     try {
-      plugin.validateConfig(config).block(WAIT);
+      plugin.validateConfig(NodeConfig.of(config)).block(WAIT);
       return null;
     } catch (RuntimeException e) {
       return unwrap(e);
@@ -133,7 +134,7 @@ public final class PluginConformance {
 
   private static void happyPath(final Plugin plugin, final ConformanceFixture fixture) {
     final Map<String, Object> config = fixture.config();
-    plugin.validateConfig(config).block(WAIT);
+    plugin.validateConfig(NodeConfig.of(config)).block(WAIT);
     runLifecycle(plugin, config, p -> output(p, config, messages(fixture.inputs())), true);
   }
 
@@ -161,9 +162,9 @@ public final class PluginConformance {
 
   private static void cycle(
       final Plugin plugin, final Map<String, Object> config, final Flux<Message<?>> input) {
-    final Plugin node = plugin.forNode(config);
-    node.initialize(config).block(WAIT);
-    node.prepare(config).block(WAIT);
+    final Plugin node = plugin.forNode(NodeConfig.of(config));
+    node.initialize(NodeConfig.of(config)).block(WAIT);
+    node.prepare(NodeConfig.of(config)).block(WAIT);
     final Disposable run = output(node, config, input).subscribe(m -> {}, e -> {});
     pause(50);
     run.dispose();
@@ -182,7 +183,7 @@ public final class PluginConformance {
     appender.start();
     root.addAppender(appender);
     try {
-      plugin.validateConfig(config).onErrorResume(e -> Mono.empty()).block(WAIT);
+      plugin.validateConfig(NodeConfig.of(config)).onErrorResume(e -> Mono.empty()).block(WAIT);
       runLifecycle(plugin, config, p -> output(p, config, messages(fixture.inputs())), false);
     } finally {
       root.detachAppender(appender);
@@ -227,9 +228,9 @@ public final class PluginConformance {
       final Map<String, Object> config,
       final Function<Plugin, Flux<Message<?>>> run,
       final boolean mustSucceed) {
-    final Plugin node = plugin.forNode(config);
-    node.initialize(config).block(WAIT);
-    node.prepare(config).block(WAIT);
+    final Plugin node = plugin.forNode(NodeConfig.of(config));
+    node.initialize(NodeConfig.of(config)).block(WAIT);
+    node.prepare(NodeConfig.of(config)).block(WAIT);
     try {
       final Flux<Message<?>> out = run.apply(node);
       if (node instanceof TriggerPlugin) {
@@ -249,13 +250,13 @@ public final class PluginConformance {
   private static Flux<Message<?>> output(
       final Plugin plugin, final Map<String, Object> config, final Flux<Message<?>> input) {
     if (plugin instanceof ProcessorPlugin p) {
-      return p.process(input, config);
+      return p.process(input, NodeConfig.of(config));
     }
     if (plugin instanceof TerminalPlugin t) {
-      return t.consume(input, config).thenMany(Flux.empty());
+      return t.consume(input, NodeConfig.of(config)).thenMany(Flux.empty());
     }
     if (plugin instanceof TriggerPlugin t) {
-      return t.start(config);
+      return t.start(NodeConfig.of(config));
     }
     throw new AssertionError("unknown plugin category for " + plugin.getType());
   }

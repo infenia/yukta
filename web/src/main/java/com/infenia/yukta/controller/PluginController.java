@@ -5,6 +5,7 @@ package com.infenia.yukta.controller;
 import com.infenia.yukta.dto.response.PluginDetails;
 import com.infenia.yukta.dto.response.PluginSummary;
 import com.infenia.yukta.model.api.ApiResponse;
+import com.infenia.yukta.plugin.core.NodeConfig;
 import com.infenia.yukta.service.plugin.PluginRegistry;
 import com.infenia.yukta.service.session.SessionService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -13,7 +14,6 @@ import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Map;
 import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -142,7 +142,7 @@ public class PluginController {
                         p.describe().description(),
                         p.describe().usagePattern(),
                         p.describe().uiDesign().orElse(null),
-                        p.getOutputPorts(Map.of()),
+                        p.getOutputPorts(NodeConfig.EMPTY),
                         p.getConfigSchema(),
                         p.getTier(),
                         p.isRestricted()))))
