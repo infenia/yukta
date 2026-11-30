@@ -96,11 +96,11 @@ export async function fetchApiPage<T>(
     });
   } catch (error) {
     // an abort is the caller's choice, not a sign of the server
-    if (error instanceof DOMException && error.name === 'AbortError') {
+    if ((error as Error | undefined)?.name === 'AbortError') {
       throw error;
     }
     // the server took the request but did not answer: slow, not gone
-    if (error instanceof DOMException && error.name === 'TimeoutError') {
+    if ((error as Error | undefined)?.name === 'TimeoutError') {
       throw new ApiError(0, 'The Yukta server did not answer in time.');
     }
     reportReachable(false);
