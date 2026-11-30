@@ -346,7 +346,7 @@ public final class LlmCallPlugin implements ProcessorPlugin {
                       response.inputTokens() + response.outputTokens(),
                       payload.get("cost") instanceof final Double cost ? cost : 0.0);
                   count(request, response, payload);
-                  return output(message, config, payload, null).withFormatIndicator("text/plain");
+                  return output(message, config, payload, null).withContentType("text/plain");
                 })
                 .onErrorResume(error ->
                     RunAbortedException.isAbort(error)

@@ -47,7 +47,7 @@ class NodeCheckpointStoreTest {
 
   @Test
   void getAll_defaultsToTheLastMessage() {
-    final Message<?> last = mock(Message.class);
+    final Message<?> last = mock(com.infenia.yukta.message.DefaultMessage.class);
 
     StepVerifier.create(new LastOnlyStore(last).getAll("e", "n")).expectNext(last).verifyComplete();
   }
@@ -111,8 +111,8 @@ class NodeCheckpointStoreTest {
             // nothing recorded
           }
         };
-    final Message<?> first = mock(Message.class);
-    final Message<?> second = mock(Message.class);
+    final Message<?> first = mock(com.infenia.yukta.message.DefaultMessage.class);
+    final Message<?> second = mock(com.infenia.yukta.message.DefaultMessage.class);
 
     StepVerifier.create(store.saveAll("e", "n", List.of(first, second))).verifyComplete();
 

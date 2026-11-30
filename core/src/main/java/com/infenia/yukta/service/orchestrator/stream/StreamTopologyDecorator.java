@@ -176,12 +176,14 @@ public class StreamTopologyDecorator {
         parent.transformDeferredContextual((flux, ctx) ->
             flux.map(msg -> {
               final Message<?> own =
-                  fromHandler(EngineOwned.reassert(msg), edge.sourceNodeId())
-                      .withSourceNodeId(edge.sourceNodeId());
+                  EngineOwned.withSourceNodeId(
+                      fromHandler(EngineOwned.reassert(msg), edge.sourceNodeId()),
+                      edge.sourceNodeId());
               // The run's workflow id, so a plugin cannot claim another workflow's.
               final Message<?> stamped =
                   ctx.hasKey(ExecutionContextBuilder.CTX_WORKFLOW_ID)
-                      ? own.withWorkflowId(ctx.get(ExecutionContextBuilder.CTX_WORKFLOW_ID))
+                      ? EngineOwned.withWorkflowId(
+                          own, ctx.get(ExecutionContextBuilder.CTX_WORKFLOW_ID))
                       : own;
               // A message no one traced yet (a trigger's) gets the run's id, which the logs and
               // spans of the run also carry; plugins copy it from then on.
@@ -319,7 +321,8 @@ public class StreamTopologyDecorator {
         .addArgument(bufferSize)
         .log();
 
-    final Flux<Message<?>> historiedStream = stream.map(msg -> msg.withAddedHistory(nodeId));
+    final Flux<Message<?>> historiedStream =
+        stream.map(msg -> EngineOwned.withAddedHistory(msg, nodeId));
     final Flux<Message<?>> processedStream =
         getMessageFlux(executionId, nodeId, historiedStream, loggedLive, checkpoint);
 

@@ -432,7 +432,7 @@ class VariableResolverTest {
             .replyTo("r1")
             .timestamp(Instant.parse("2026-01-02T03:04:05Z"))
             .expiration(99L)
-            .formatIndicator("text/plain")
+            .contentType("text/plain")
             .sourceNodeId("n1")
             .sourcePort("out")
             .workflowId("w1")

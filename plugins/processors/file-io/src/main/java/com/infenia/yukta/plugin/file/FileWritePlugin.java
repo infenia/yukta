@@ -53,7 +53,7 @@ public final class FileWritePlugin extends AbstractFilePlugin {
             + "- path: file relative to baseDir; defaults to the payload's 'path' field.\n"
             + "- contentField: payload field holding the text (default 'content'); a plain String"
             + " payload is written as is; other content is written as JSON when the message's"
-            + " formatIndicator is a JSON type.\n"
+            + " contentType is a JSON type.\n"
             + "- append: true to append a line instead of overwriting (default false).",
         Optional.of(new UiDesign("blue", "edit_document", "File Write", 140, 80)));
   }
@@ -119,7 +119,7 @@ public final class FileWritePlugin extends AbstractFilePlugin {
           }
           // structured content marked as JSON (an HTTP response body, say) is written as JSON
           final String text =
-              content instanceof String || !isJson(message.formatIndicator())
+              content instanceof String || !isJson(message.contentType())
                   ? String.valueOf(content)
                   : JSON.writeValueAsString(content);
           Files.createDirectories(java.util.Objects.requireNonNull(file.getParent()));

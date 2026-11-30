@@ -252,7 +252,7 @@ public final class HttpRequestPlugin implements ProcessorPlugin {
     final Message<?> output =
         DefaultMessage.from(original, payload)
             .withMetadata(metadata)
-            .withFormatIndicator(mediaType(result.headers()));
+            .withContentType(mediaType(result.headers()));
     // from() inherits the upstream port, so always stamp one explicitly
     final String port =
         routeByStatus(config) ? (result.isSuccess() ? PORT_SUCCESS : PORT_FAILURE) : PORT_DEFAULT;
@@ -269,18 +269,18 @@ public final class HttpRequestPlugin implements ProcessorPlugin {
   }
 
   /**
-   * The headers, plus the message's formatIndicator as Content-Type when a text body is sent and
-   * none is configured (a JSON file read as text then goes out as application/json).
+   * The headers, plus the message's contentType as Content-Type when a text body is sent and none
+   * is configured (a JSON file read as text then goes out as application/json).
    */
   private static Map<String, String> withContentType(
-      final Map<String, String> headers, final Object body, final String formatIndicator) {
+      final Map<String, String> headers, final Object body, final String contentType) {
     if (!(body instanceof String)
-        || formatIndicator == null
+        || contentType == null
         || headers.keySet().stream().anyMatch(CONTENT_TYPE::equalsIgnoreCase)) {
       return headers;
     }
     final Map<String, String> copy = new LinkedHashMap<>(headers);
-    copy.put(CONTENT_TYPE, formatIndicator);
+    copy.put(CONTENT_TYPE, contentType);
     return copy;
   }
 
@@ -315,7 +315,7 @@ public final class HttpRequestPlugin implements ProcessorPlugin {
           return new HttpRequestSpec(
               tuple.getT2().toUpperCase(Locale.ROOT),
               tuple.getT1(),
-              withContentType(tuple.getT3(), body, message.formatIndicator()),
+              withContentType(tuple.getT3(), body, message.contentType()),
               body,
               Duration.ofSeconds(timeout));
         });

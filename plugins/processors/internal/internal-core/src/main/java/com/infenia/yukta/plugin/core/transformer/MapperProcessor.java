@@ -147,7 +147,7 @@ public class MapperProcessor implements ProcessorPlugin {
             + " errors.\n"
             + "- envelope: Map setting fields of the output message, each value a literal or a"
             + " ${...} expression read from the input message: priority, ttlMs (expires that"
-            + " many ms from now), formatIndicator, replyTo, correlationId.",
+            + " many ms from now), contentType, replyTo, correlationId.",
         Optional.of(new UiDesign("slate", "swap_horiz", "Mapper", 140, 80)));
   }
 
@@ -171,7 +171,7 @@ public class MapperProcessor implements ProcessorPlugin {
             ENVELOPE,
             ConfigField.Type.MAP,
             null,
-            "Output envelope: priority, ttlMs, formatIndicator, replyTo, correlationId"));
+            "Output envelope: priority, ttlMs, contentType, replyTo, correlationId"));
   }
 
   @Override

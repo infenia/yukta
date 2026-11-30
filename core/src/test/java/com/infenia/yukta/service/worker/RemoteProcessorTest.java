@@ -27,7 +27,7 @@ class RemoteProcessorTest {
 
   private final ProcessorPlugin local = mock(ProcessorPlugin.class);
   private final RemoteNodeExecutor executor = mock(RemoteNodeExecutor.class);
-  private final Message<?> signal = mock(Message.class);
+  private final Message<?> signal = mock(com.infenia.yukta.message.DefaultMessage.class);
   private RemoteProcessor remote;
 
   @BeforeEach
@@ -38,7 +38,7 @@ class RemoteProcessorTest {
 
   @Test
   void process_sendsTheCallToWorkerOfThePool() {
-    final Message<?> out = mock(Message.class);
+    final Message<?> out = mock(com.infenia.yukta.message.DefaultMessage.class);
     final Flux<Message<?>> input = Flux.empty();
     when(executor.run(TYPE, POOL, input, CONFIG)).thenReturn(Flux.just(out));
 
@@ -49,7 +49,7 @@ class RemoteProcessorTest {
 
   @Test
   void process_noFreeWorkerWithLocalFallback_runsOnTheLocalPlugin() {
-    final Message<?> out = mock(Message.class);
+    final Message<?> out = mock(com.infenia.yukta.message.DefaultMessage.class);
     final Flux<Message<?>> input = Flux.empty();
     final Map<String, Object> config = placedConfig("LOCAL");
     when(executor.run(TYPE, POOL, input, config))
@@ -82,7 +82,7 @@ class RemoteProcessorTest {
 
   @Test
   void controlSignal_isHandledByTheLocalPlugin() {
-    final Message<?> reply = mock(Message.class);
+    final Message<?> reply = mock(com.infenia.yukta.message.DefaultMessage.class);
     when(local.onControlSignal(signal)).thenReturn(Mono.just(reply));
 
     StepVerifier.create(remote.onControlSignal(signal)).expectNext(reply).verifyComplete();
@@ -98,7 +98,7 @@ class RemoteProcessorTest {
   @Test
   void forNode_withPerNodeStateStillSendsTheCallToWorker() {
     final ProcessorPlugin perNode = mock(ProcessorPlugin.class);
-    final Message<?> out = mock(Message.class);
+    final Message<?> out = mock(com.infenia.yukta.message.DefaultMessage.class);
     when(local.forNode(CONFIG)).thenReturn(perNode);
     when(perNode.getType()).thenReturn(TYPE);
     when(executor.run(

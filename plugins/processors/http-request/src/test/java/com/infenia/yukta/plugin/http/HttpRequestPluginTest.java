@@ -103,12 +103,12 @@ class HttpRequestPluginTest {
                 new HttpRequestResult(
                     200, Map.of("content-type", "application/json; charset=utf-8"), true, "{}")));
     StepVerifier.create(run(Map.of("url", "http://x/y")))
-        .assertNext(m -> assertThat(m.formatIndicator()).isEqualTo("application/json"))
+        .assertNext(m -> assertThat(m.contentType()).isEqualTo("application/json"))
         .verifyComplete();
 
     when(gateway.execute(any())).thenReturn(Mono.just(okResult("x", false)));
     StepVerifier.create(run(Map.of("url", "http://x/y")))
-        .assertNext(m -> assertThat(m.formatIndicator()).isNull())
+        .assertNext(m -> assertThat(m.contentType()).isNull())
         .verifyComplete();
   }
 
@@ -119,7 +119,7 @@ class HttpRequestPluginTest {
     when(gateway.execute(spec.capture())).thenReturn(Mono.just(okResult("x", false)));
     StepVerifier.create(
             plugin.process(
-                Flux.just(input().withFormatIndicator(format)),
+                Flux.just(input().withContentType(format)),
                 Map.of("url", "http://x/y", "method", "POST", "body", body, "headers", headers)))
         .expectNextCount(1)
         .verifyComplete();

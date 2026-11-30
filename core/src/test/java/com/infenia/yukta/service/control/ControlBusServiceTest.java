@@ -39,7 +39,7 @@ class ControlBusServiceTest {
   private static final String EXEC_ID = "run-1";
 
   @Mock private Plugin plugin;
-  @Mock private Message<?> message;
+  @Mock private com.infenia.yukta.message.DefaultMessage<?> message;
 
   private ControlBusService controlBusService;
 
@@ -166,7 +166,7 @@ class ControlBusServiceTest {
   @Test
   @DisplayName("sendCommand handles a message with no payload")
   void sendCommand_nullPayload_logsAndDelegates() {
-    final Message<?> nullPayloadMessage = mock(Message.class);
+    final Message<?> nullPayloadMessage = mock(com.infenia.yukta.message.DefaultMessage.class);
     when(nullPayloadMessage.payload()).thenReturn(null);
     when(plugin.onControlSignal(nullPayloadMessage)).thenReturn(Mono.just(nullPayloadMessage));
     activePluginRegistry.register(WORKFLOW_ID, EXEC_ID, NODE_ID, plugin);

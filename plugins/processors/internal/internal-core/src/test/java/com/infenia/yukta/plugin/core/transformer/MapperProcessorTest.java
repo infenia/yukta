@@ -400,7 +400,7 @@ class MapperProcessorTest {
     assertThat(out.payload()).isEqualTo(Map.of("y", 1));
     assertThat(out.priority()).isEqualTo(7);
     assertThat(out.expiration()).isBetween(before + 60_000, System.currentTimeMillis() + 60_000);
-    assertThat(out.formatIndicator()).isEqualTo("application/json");
+    assertThat(out.contentType()).isEqualTo("application/json");
     assertThat(out.replyTo()).isEqualTo("reply-1");
     assertThat(out.correlationId()).isEqualTo("order-9");
   }

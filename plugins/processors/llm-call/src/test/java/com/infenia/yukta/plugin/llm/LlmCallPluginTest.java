@@ -144,7 +144,7 @@ class LlmCallPluginTest {
     when(gateway.call(any())).thenReturn(new LlmResponse("ok", 1, 1, "m"));
 
     StepVerifier.create(run(config()))
-        .assertNext(m -> assertThat(m.formatIndicator()).isEqualTo("text/plain"))
+        .assertNext(m -> assertThat(m.contentType()).isEqualTo("text/plain"))
         .verifyComplete();
   }
 
