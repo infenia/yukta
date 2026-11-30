@@ -21,7 +21,8 @@ This is a multi-module Gradle monorepo. Launch Claude from the specific package 
 - **`core`**: Core services, DAG orchestration engine, and MCP tools.
 - **`mcp`**: MCP server implementation.
 - **`messaging`**: Shared messaging abstractions.
-- **`plugin-spi`**: Abstraction interfaces for Yukta plugins.
+- **`plugin-spi`**: The frozen plugin SPI (plugin types, `Message` via `messaging`, config fields, supervisor engine and wire contracts); no Spring, Micrometer or core (ArchUnit `SPI_HAS_NO_FRAMEWORK`).
+- **`plugin-support`**: Helpers for plugins built into the server (`plugin.util`: `VariableResolver`, SpEL, egress, budgets); no compatibility promise.
 - **`plugins`**: Implementations of Processors, Triggers, and Terminals.
 - **`ui`**: React SPA (Vite, Tailwind CSS) built into a static JAR for `boot`.
 - **`web`**: REST controllers and web-layer mapping.

@@ -1,7 +1,7 @@
 # Plugin API Module CLAUDE.md
 
 ## Overview
-Plugin abstraction interfaces and base classes.
+The frozen plugin SPI (ADR 0014): what plugin and engine authors compile against. Within a major version it changes only by addition. It depends on `messaging`, Reactor and Jackson (internally) only: no Spring, Micrometer or core (ArchUnit `SPI_HAS_NO_FRAMEWORK`). Helpers that may change live in `plugin-support` (`plugin.util`); engine internals (`EngineBackedSupervisor`, `EngineSupervisorFactory`, `ControlPlanePlugin`, `ResultCollector`) live in core. An engine plugin declares a `SupervisorEngineFactory` bean; `SupervisorService` runs it as a supervisor type.
 
 ## Build & Development Commands
 ```bash
@@ -21,7 +21,7 @@ yk gradle :plugin-spi:test
 - `com.infenia.yukta.plugin.core.ConfigField` and `Plugin#getConfigSchema()`: optional per-plugin config parameters (name, type, required, default, options) that the UI renders as a form. Default is empty, in which case the UI shows a raw JSON editor. Keep names in step with the keys the plugin reads from `config`.
 - `com.infenia.yukta.plugin.core.PluginLogSink`: live log lines. A plugin takes it from the Reactor context (`WorkflowContext.LOG_SINK_KEY`, absent outside a run) and calls `line("stdout"|"stderr", text)` as output appears; the engine writes each line whole to the execution log (split only above 16,000 chars), counts it as node activity, and then does not echo the node's output message again.
 - `com.infenia.yukta.plugin.store`: `NodeCheckpointStore`, `SecretProvider`.
-- Module guide: `../docs/contributing/modules/plugin-spi.mdx` (module guide); open risks, bugs and review findings: GitHub issues labelled `plugin-spi` (`gh issue list -l plugin-spi`; risks also carry `risk`).
+- Module guide: `../docs/contributing/modules/plugin-spi.mdx` (module guide); open risks, bugs and review findings: GitHub issues labelled `plugin-api` (`gh issue list -l plugin-api`; risks also carry `risk`).
 
 ## Imports
 @.claude/rules/coding-standards.md
