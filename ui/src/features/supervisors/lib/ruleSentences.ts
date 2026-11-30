@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 // SPDX-FileCopyrightText: 2026 Infenia Private Limited
 
+import { toOp } from './operations';
+
 /** One rule as a person reads it: "When …" and "Then …". */
 export interface RuleSentence {
   id: string;
@@ -27,18 +29,17 @@ const EVENTS: Record<string, string> = {
 };
 
 const COMMANDS: Record<string, string> = {
-  PauseWorkflow: 'pause the run',
-  ResumeWorkflow: 'resume the run',
-  StopWorkflow: 'stop the run',
-  PauseNode: 'pause the node',
-  ResumeNode: 'resume the node',
-  StopNode: 'stop the node',
-  Restart: 'restart the run',
-  RestartFromNode: 'restart from the node',
+  'run.pause': 'pause the run',
+  'run.resume': 'resume the run',
+  'run.stop': 'stop the run',
+  'node.pause': 'pause the node',
+  'node.resume': 'resume the node',
+  'node.stop': 'stop the node',
+  'run.restart': 'restart the run',
+  'run.restartFromNode': 'restart from the node',
 };
 
-const commandName = (command: unknown) =>
-  text(command).replace(/Command$/, '') || 'any command';
+const commandName = (command: unknown) => toOp(text(command)) || 'any command';
 
 const condition = (fields: Fields) =>
   text(fields.if) ? `, if ${text(fields.if)}` : '';
@@ -75,7 +76,7 @@ function thenAction(then: Fields): string {
   if (then.escalate) {
     return `hand it up${reason(then.escalate as Fields)}`;
   }
-  const command = text(then.command);
+  const command = toOp(text(then.command));
   const extra = [
     text(then.mode) && `mode ${text(then.mode)}`,
     then.immediate === true && 'at once',

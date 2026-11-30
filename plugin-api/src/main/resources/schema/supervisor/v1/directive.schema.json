@@ -1,0 +1,203 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/infenia/yukta/main/plugin-api/src/main/resources/schema/supervisor/v1/directive.schema.json",
+  "title": "Yukta supervisor directive v1",
+  "description": "One directive an engine sends: a line on the process engine's stdout. The agent API takes the same parts on its endpoints: POST /directives takes a command directive without type, POST /reviews/{id} a verdict, POST /delegations/{id} an answer. A line that is not valid is dropped and counted.",
+  "type": "object",
+  "required": [
+    "type"
+  ],
+  "properties": {
+    "type": {
+      "enum": [
+        "command",
+        "verdict",
+        "noOpinion",
+        "delegationAnswer",
+        "delegate"
+      ]
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "command"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "key",
+          "command"
+        ],
+        "properties": {
+          "key": {
+            "type": "string",
+            "minLength": 1
+          },
+          "cause": {
+            "description": "event:<id>, answers:<id>, tick or initiative (the default).",
+            "type": "string",
+            "pattern": "^(event:.+|answers:.+|tick|initiative)$"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "ifStatus": {
+            "type": "string"
+          },
+          "command": {
+            "$ref": "#/$defs/command"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "verdict"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "answers",
+          "verdict"
+        ],
+        "properties": {
+          "answers": {
+            "type": "string"
+          },
+          "verdict": {
+            "enum": [
+              "ALLOW",
+              "DENY",
+              "REQUIRE_APPROVAL",
+              "allow",
+              "deny",
+              "require_approval"
+            ]
+          },
+          "reason": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "noOpinion"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "answers"
+        ],
+        "properties": {
+          "answers": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "delegationAnswer"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "answers",
+          "answer"
+        ],
+        "properties": {
+          "answers": {
+            "type": "string"
+          },
+          "answer": {
+            "type": "object"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "delegate"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "kind",
+          "payload"
+        ],
+        "properties": {
+          "kind": {
+            "const": "CONSULT"
+          },
+          "payload": {
+            "type": "object"
+          },
+          "key": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "command": {
+      "description": "op names the command; executionId the run (on the agent API target may name several instead: execution:<id>, workflow:<id>, owned.running or held). The other properties are the command's fields, such as nodeId, reason or priority.",
+      "type": "object",
+      "required": [
+        "op"
+      ],
+      "properties": {
+        "op": {
+          "enum": [
+            "run.start",
+            "run.pause",
+            "run.resume",
+            "run.stop",
+            "run.restart",
+            "run.restartFromNode",
+            "run.priority",
+            "run.recover",
+            "node.pause",
+            "node.resume",
+            "node.stop",
+            "node.skip",
+            "node.stepMode.enable",
+            "node.stepMode.disable",
+            "node.step",
+            "node.breakpoint",
+            "input.answer",
+            "input.escalate",
+            "agent.message",
+            "agent.interrupt",
+            "agent.end",
+            "server.setLimits",
+            "server.drain"
+          ]
+        },
+        "executionId": {
+          "type": "string"
+        },
+        "target": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}

@@ -12,6 +12,7 @@ import com.infenia.yukta.plugin.control.engine.Cause;
 import com.infenia.yukta.plugin.control.engine.Directive;
 import com.infenia.yukta.plugin.control.engine.EngineReads;
 import com.infenia.yukta.plugin.control.engine.Signal;
+import com.infenia.yukta.plugin.control.engine.SignalJson;
 import com.infenia.yukta.plugin.input.InputRequest;
 import com.infenia.yukta.service.ConflictException;
 import com.infenia.yukta.service.NotFoundException;
@@ -43,6 +44,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ServerWebExchange;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * The API of an application that operates a supervisor of type {@code http}. It is reached with the
@@ -87,15 +89,16 @@ public class AgentApiController {
 
   private final AgentHub hub;
   private final SupervisorHost host;
+  private final ObjectMapper json;
 
   /**
    * A signal on the stream.
    *
    * @param cursor where the stream is; resume with {@code after=<cursor>}
    * @param kind the signal kind
-   * @param signal the signal
+   * @param signal the signal in its wire form ({@link SignalJson}), with {@code type}
    */
-  public record SignalEnvelope(long cursor, String kind, Signal signal) {}
+  public record SignalEnvelope(long cursor, String kind, Map<String, Object> signal) {}
 
   /**
    * Who the credential is.
@@ -189,7 +192,7 @@ public class AgentApiController {
     final Flux<SignalEnvelope> envelopes =
         channel
             .signalsAfter(after < 0 ? channel.cursor() : after)
-            .map(s -> new SignalEnvelope(s.cursor(), s.signal().kind().name(), s.signal()))
+            .map(s -> envelope(s.cursor(), s.signal()))
             // a revoked or rotated credential ends the stream at once
             .takeUntilOther(hub.credentialChanges().filter(id::equals));
     return SseStreams.events(envelopes, null, SseStreams.HEARTBEAT);
@@ -213,7 +216,7 @@ public class AgentApiController {
     final Duration wait = Duration.ofSeconds(Math.clamp(waitSeconds, 0, MAX_POLL_SECONDS));
     return channel(supervisor(exchange))
         .signalsAfter(after)
-        .map(s -> new SignalEnvelope(s.cursor(), s.signal().kind().name(), s.signal()))
+        .map(s -> envelope(s.cursor(), s.signal()))
         // the window starts at the first signal, so stored signals come back at once even with
         // no wait, and a burst is gathered into one batch
         .bufferTimeout(MAX_BATCH, Duration.ofMillis(POLL_WINDOW_MILLIS))
@@ -466,6 +469,10 @@ public class AgentApiController {
         channel,
         new Directive.Command(body.key(), command(raw), cause, body.reason(), body.ifStatus()));
     return Mono.just(ApiResponse.success(202, "Directive accepted", null));
+  }
+
+  private SignalEnvelope envelope(final long cursor, final Signal signal) {
+    return new SignalEnvelope(cursor, signal.kind().name(), SignalJson.toWire(signal, json));
   }
 
   private static void offer(final AgentHub.Channel channel, final Directive.Command directive) {

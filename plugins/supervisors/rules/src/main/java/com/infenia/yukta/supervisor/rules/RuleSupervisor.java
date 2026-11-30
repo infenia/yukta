@@ -453,7 +453,7 @@ public final class RuleSupervisor implements DirectiveSupervisor, ReadsAware {
   @Override
   public Mono<Decision> review(final ControlRequest request) {
     final Map<String, Object> fields = Fields.commandFields(request);
-    final String name = request.command().getClass().getSimpleName();
+    final String name = request.command().op();
     for (final DenyRule rule : denyRules) {
       if (rule.matchesName(name) && rule.applies(fields)) {
         return Mono.just(Decision.deny(rule.reason()));

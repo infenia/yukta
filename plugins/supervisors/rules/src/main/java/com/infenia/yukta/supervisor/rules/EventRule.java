@@ -334,37 +334,50 @@ public final class EventRule {
       final String newExecutionId,
       final Map<String, Object> fields) {
     final String command = then.command();
-    final String name = command == null ? "" : command.toLowerCase(Locale.ROOT);
+    final String name = command == null ? "" : opOf(command);
     final String reason = then.reason() == null ? "Stopped by rule" : then.reason();
     return switch (name) {
-      case "pauseworkflow" -> new ExecutionControlCommand.PauseWorkflowCommand(executionId);
-      case "resumeworkflow" -> new ExecutionControlCommand.ResumeWorkflowCommand(executionId);
-      case "stopworkflow" ->
+      case "run.pause" -> new ExecutionControlCommand.PauseWorkflowCommand(executionId);
+      case "run.resume" -> new ExecutionControlCommand.ResumeWorkflowCommand(executionId);
+      case "run.stop" ->
           new ExecutionControlCommand.StopWorkflowCommand(
               executionId, reason, StopMode.valueOf(then.mode() == null ? "DRAIN" : then.mode()));
-      case "pausenode" -> new ExecutionControlCommand.PauseNodeCommand(executionId, nodeId);
-      case "resumenode" -> new ExecutionControlCommand.ResumeNodeCommand(executionId, nodeId);
-      case "stopnode" ->
+      case "node.pause" -> new ExecutionControlCommand.PauseNodeCommand(executionId, nodeId);
+      case "node.resume" -> new ExecutionControlCommand.ResumeNodeCommand(executionId, nodeId);
+      case "node.stop" ->
           new ExecutionControlCommand.StopNodeCommand(
               executionId, nodeId, Boolean.TRUE.equals(then.immediate()), reason);
-      case "restart" -> new ExecutionControlCommand.RestartCommand(executionId, newExecutionId);
-      case "restartfromnode" -> restart(then, executionId, nodeId, newExecutionId, fields);
-      case "agentmessage" ->
+      case "run.restart" -> new ExecutionControlCommand.RestartCommand(executionId, newExecutionId);
+      case "run.restartFromNode" -> restart(then, executionId, nodeId, newExecutionId, fields);
+      case "agent.message" ->
           new ExecutionControlCommand.AgentMessageCommand(
               executionId,
               nodeId,
               conversationOf(fields),
               Objects.requireNonNull(then.text(), "an agentMessage rule needs then.text"),
               Boolean.TRUE.equals(then.interrupt()));
-      case "agentinterrupt" ->
+      case "agent.interrupt" ->
           new ExecutionControlCommand.AgentInterruptCommand(
               executionId, nodeId, conversationOf(fields));
-      case "agentend" ->
+      case "agent.end" ->
           new ExecutionControlCommand.AgentEndCommand(
               executionId, nodeId, conversationOf(fields), then.outcome(), reason);
       default ->
           throw new IllegalArgumentException("Unknown command in rule: '" + then.command() + "'");
     };
+  }
+
+  /**
+   * The op of a rule's {@code then.command}: an op ({@code run.pause}) or an older Java name in any
+   * case ({@code pauseWorkflow}, {@code PauseWorkflow}).
+   */
+  private static String opOf(final String command) {
+    final String op = ExecutionControlCommand.op(command);
+    if (op != null || command.isEmpty()) {
+      return op == null ? "" : op;
+    }
+    final String capital = command.substring(0, 1).toUpperCase(Locale.ROOT) + command.substring(1);
+    return java.util.Objects.requireNonNullElse(ExecutionControlCommand.op(capital), command);
   }
 
   private static ExecutionControlCommand restart(

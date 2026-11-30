@@ -16,9 +16,9 @@ import org.jspecify.annotations.Nullable;
  * What a supervisor made from a {@link Supervisor} is allowed to do, read from the profile's
  * settings. The engine enforces it; a supervisor does not decide it.
  *
- * @param allowedCommands the command types it may send, by simple name (for example {@code
- *     PauseWorkflowCommand}); {@code null} means every command, which is how supervisors have
- *     always worked
+ * @param allowedCommands the commands it may send, by op (for example {@code run.pause}; the older
+ *     Java names such as {@code PauseWorkflowCommand} are read as their op); {@code null} means
+ *     every command, which is how supervisors have always worked
  * @param canAnswer whether it may answer input requests at all
  * @param maxRisk the highest risk of a request it may answer
  * @param operatorAccess the command types that people may send through it (it reviews them); empty
@@ -72,43 +72,13 @@ public record SupervisorCapabilities(
   /** The fewest commands without a triggering signal a minute that may be allowed. */
   private static final int LEAST_INITIATIVE_PER_MINUTE = 1;
 
-  /** The names of the command types, which an {@code allowedCommands} setting must come from. */
-  // Listed by hand: a native image cannot read the permitted subclasses of a sealed interface, so
-  // Class#getPermittedSubclasses is empty there. SupervisorCapabilitiesTest checks the list against
-  // it on the JVM.
-  private static final Set<String> KNOWN_COMMANDS =
-      Set.of(
-          "PauseWorkflowCommand",
-          "ResumeWorkflowCommand",
-          "PauseNodeCommand",
-          "ResumeNodeCommand",
-          "StopNodeCommand",
-          "SkipNodeCommand",
-          "EnableStepModeCommand",
-          "DisableStepModeCommand",
-          "StepNodeCommand",
-          "StopWorkflowCommand",
-          "RestartCommand",
-          "RestartFromNodeCommand",
-          "SetBreakpointCommand",
-          "SetLimitsCommand",
-          "SetPriorityCommand",
-          "AnswerInputCommand",
-          "EscalateInputCommand",
-          "AgentMessageCommand",
-          "AgentInterruptCommand",
-          "AgentEndCommand",
-          "StartWorkflowCommand",
-          "RecoverCommand",
-          "DrainCommand");
-
   /**
    * The names of the command types a supervisor may be allowed to send.
    *
    * @return the names, sorted
    */
   public static List<String> commandNames() {
-    return KNOWN_COMMANDS.stream().sorted().toList();
+    return ExecutionControlCommand.OPS.values().stream().sorted().toList();
   }
 
   /**
@@ -120,10 +90,10 @@ public record SupervisorCapabilities(
    */
   @SuppressWarnings("PMD.NullAssignment") // null is the documented value for "every command"
   public SupervisorCapabilities {
-    allowedCommands = allowedCommands == null ? null : Set.copyOf(allowedCommands);
+    allowedCommands = allowedCommands == null ? null : ops(allowedCommands);
     Objects.requireNonNull(maxRisk, "maxRisk");
-    operatorAccess = operatorAccess == null ? Set.of() : Set.copyOf(operatorAccess);
-    initiative = initiative == null ? Set.of() : Set.copyOf(initiative);
+    operatorAccess = operatorAccess == null ? Set.of() : ops(operatorAccess);
+    initiative = initiative == null ? Set.of() : ops(initiative);
     if (maxInitiativePerMinute < LEAST_INITIATIVE_PER_MINUTE) {
       throw new IllegalArgumentException(MAX_INITIATIVE_PER_MINUTE + " must be at least 1");
     }
@@ -172,7 +142,7 @@ public record SupervisorCapabilities(
    * @return true if its type is in {@code initiative}
    */
   public boolean mayInitiate(final ExecutionControlCommand command) {
-    return initiative.contains(command.getClass().getSimpleName());
+    return initiative.contains(command.op());
   }
 
   /**
@@ -182,7 +152,7 @@ public record SupervisorCapabilities(
    * @return true if its type is listed in {@code operatorAccess}
    */
   public boolean allowsOperator(final ExecutionControlCommand command) {
-    return operatorAccess.contains(command.getClass().getSimpleName());
+    return operatorAccess.contains(command.op());
   }
 
   /**
@@ -262,7 +232,7 @@ public record SupervisorCapabilities(
    * @return true if every command is allowed or the command's type is listed
    */
   public boolean allows(final ExecutionControlCommand command) {
-    return allowedCommands == null || allowedCommands.contains(command.getClass().getSimpleName());
+    return allowedCommands == null || allowedCommands.contains(command.op());
   }
 
   /**
@@ -285,18 +255,28 @@ public record SupervisorCapabilities(
     }
     final Set<String> allowed = new LinkedHashSet<>();
     for (final Object name : names) {
-      if (!(name instanceof final String text) || !KNOWN_COMMANDS.contains(text)) {
+      final String op = name instanceof final String text ? ExecutionControlCommand.op(text) : null;
+      if (op == null) {
         throw new IllegalArgumentException(
             "Unknown command in "
                 + ALLOWED_COMMANDS
                 + ": '"
                 + name
                 + "'; known commands: "
-                + List.copyOf(KNOWN_COMMANDS).stream().sorted().toList());
+                + commandNames());
       }
-      allowed.add(text);
+      allowed.add(op);
     }
     return allowed;
+  }
+
+  /** The ops of command names in any spelling; a name that is no command is kept as it is. */
+  private static Set<String> ops(final Set<String> names) {
+    final Set<String> ops = new LinkedHashSet<>();
+    for (final String name : names) {
+      ops.add(Objects.requireNonNullElse(ExecutionControlCommand.op(name), name));
+    }
+    return Set.copyOf(ops);
   }
 
   private static boolean flag(final @Nullable Object value) {

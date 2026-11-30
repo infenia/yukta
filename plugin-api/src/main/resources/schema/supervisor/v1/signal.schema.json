@@ -1,0 +1,304 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/infenia/yukta/main/plugin-api/src/main/resources/schema/supervisor/v1/signal.schema.json",
+  "title": "Yukta supervisor signal v1",
+  "description": "One signal an engine receives: on the agent API as the signal of an envelope {cursor, kind, signal}, on the process engine's stdin as one line {v, kind, signal}. type says which signal it is. Within v1 new signal types, event types, ops and properties may be added: a client ignores what it does not know.",
+  "type": "object",
+  "required": [
+    "type"
+  ],
+  "properties": {
+    "type": {
+      "enum": [
+        "Event",
+        "Tick",
+        "Review",
+        "Delegated",
+        "Consulted",
+        "Started"
+      ]
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "Event"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "id",
+          "cursor",
+          "event"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "cursor": {
+            "type": "string"
+          },
+          "event": {
+            "$ref": "#/$defs/event"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "Tick"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "at"
+        ],
+        "properties": {
+          "at": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "Review"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "id",
+          "request",
+          "timeout"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "request": {
+            "type": "object",
+            "required": [
+              "command"
+            ],
+            "properties": {
+              "command": {
+                "$ref": "#/$defs/command"
+              },
+              "actor": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "sessionId": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "workflowId": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "nodeId": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            }
+          },
+          "timeout": {
+            "description": "How long the engine has, as an ISO-8601 duration such as PT5S."
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "Delegated"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "id",
+          "delegation",
+          "fromSupervisor",
+          "payload"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "delegation": {
+            "enum": [
+              "APPROVAL",
+              "INPUT",
+              "CONSULT"
+            ]
+          },
+          "fromSupervisor": {
+            "type": "string"
+          },
+          "payload": {
+            "type": "object"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "Consulted"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "id",
+          "delegation",
+          "answers"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "delegation": {
+            "enum": [
+              "APPROVAL",
+              "INPUT",
+              "CONSULT"
+            ]
+          },
+          "answers": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "object"
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "Started"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "reason",
+          "cursor",
+          "executions",
+          "openInputs",
+          "held"
+        ],
+        "properties": {
+          "reason": {
+            "type": "string"
+          },
+          "cursor": {
+            "type": "string"
+          },
+          "executions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "openInputs": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "held": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "event": {
+      "description": "An execution event; type is its kind.",
+      "type": "object",
+      "required": [
+        "type"
+      ],
+      "properties": {
+        "type": {
+          "enum": [
+            "NodeStatusChanged",
+            "WorkflowStatusChanged",
+            "ControlOutcome",
+            "LogLine",
+            "EventsMissed",
+            "InputRequested",
+            "InputEscalated",
+            "InputAnswered",
+            "InputExpired",
+            "InputCancelled",
+            "AgentConversationChanged"
+          ]
+        }
+      }
+    },
+    "command": {
+      "description": "A control command; op is its contract name, the other properties its fields.",
+      "type": "object",
+      "required": [
+        "op"
+      ],
+      "properties": {
+        "op": {
+          "enum": [
+            "run.start",
+            "run.pause",
+            "run.resume",
+            "run.stop",
+            "run.restart",
+            "run.restartFromNode",
+            "run.priority",
+            "run.recover",
+            "node.pause",
+            "node.resume",
+            "node.stop",
+            "node.skip",
+            "node.stepMode.enable",
+            "node.stepMode.disable",
+            "node.step",
+            "node.breakpoint",
+            "input.answer",
+            "input.escalate",
+            "agent.message",
+            "agent.interrupt",
+            "agent.end",
+            "server.setLimits",
+            "server.drain"
+          ]
+        }
+      }
+    }
+  }
+}

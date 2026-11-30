@@ -174,7 +174,7 @@ Lists the newest control commands recorded in the execution log, whether applied
 |---|---|---|
 | `time` | string | When the command was recorded |
 | `executionId` | string | The run, or `scheduler` for a limit change |
-| `command` | string | The command, such as `PauseWorkflowCommand` or `SetLimits(2, 0)` |
+| `command` | string | The command, such as `run.pause` or `SetLimits(2, 0)` |
 | `actor` | string | `key:<name>` for a named API key, or the id of the supervisor that sent it. Absent for the single key or no key |
 | `applied` | boolean | `false` if a supervisor or the run refused it |
 | `reason` | string | Why it was refused. Absent when applied |
@@ -192,7 +192,7 @@ GET /api/control/audit?limit=2
     {
       "time": "2026-07-19T10:15:20.100Z",
       "executionId": "550e8400-e29b-41d4-a716-446655440000",
-      "command": "PauseWorkflowCommand",
+      "command": "run.pause",
       "actor": "key:alice",
       "applied": true
     },

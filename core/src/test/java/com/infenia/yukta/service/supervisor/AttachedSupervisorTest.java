@@ -330,7 +330,7 @@ class AttachedSupervisorTest {
                 .anySatisfy(d -> {
                   assertThat(d.outcome()).isEqualTo("rejected");
                   assertThat(d.reason()).contains("no");
-                  assertThat(d.command()).isEqualTo("PauseWorkflowCommand");
+                  assertThat(d.command()).isEqualTo("run.pause");
                 }));
   }
 }

@@ -53,7 +53,7 @@ import { ReaderState } from "/snippets/reader-state.jsx";
               "config": {
                 "mode": "PROJECTION",
                 "mapping": {
-                  "commands": "{ {type: 'AnswerInput', requestId: payload.request.id, decision: 'approve', rationale: 'low risk, approved by the supervisor workflow', confidence: 1.0} }"
+                  "commands": "{ {type: 'input.answer', requestId: payload.request.id, decision: 'approve', rationale: 'low risk, approved by the supervisor workflow', confidence: 1.0} }"
                 }
               }
             },
@@ -80,7 +80,7 @@ import { ReaderState } from "/snippets/reader-state.jsx";
     | `RETRY` | Runs the workflow once more |
     | A failure, a timeout, or an unreadable result | No opinion |
 
-    A command the contract cannot read fails the run instead of being dropped. `AnswerInput`, `EscalateInput`, `PauseWorkflow`, `ResumeWorkflow`, `PauseNode`, `ResumeNode` and `SetPriority` can always be mapped; `StopWorkflow`, `StopNode`, `SkipNode`, `Restart`, `RestartFromNode`, `SetLimits` and `SetBreakpoint` only when `allowedCommands` names them.
+    A command the contract cannot read fails the run instead of being dropped. `input.answer`, `input.escalate`, `run.pause`, `run.resume`, `node.pause`, `node.resume` and `run.priority` can always be mapped; `run.stop`, `node.stop`, `node.skip`, `run.restart`, `run.restartFromNode`, `server.setLimits` and `node.breakpoint` only when `allowedCommands` names them.
 
     ```bash
     curl -s -X POST localhost:9858/api/sessions -H 'Content-Type: application/json' -d @session.json
@@ -98,7 +98,7 @@ import { ReaderState } from "/snippets/reader-state.jsx";
         "events": ["InputRequested"],
         "maxConcurrent": 2,
         "timeout": 30,
-        "allowedCommands": ["AnswerInputCommand", "EscalateInputCommand"],
+        "allowedCommands": ["input.answer", "input.escalate"],
         "canAnswer": true,
         "maxRisk": "LOW"
       }

@@ -13,7 +13,7 @@ while read -r line; do
   busy=$(awk -v l="$load" -v m="$LIMIT" 'BEGIN { print (l > m) ? 1 : 0 }')
   run=$(printf '%s' "$line" | jq -r '.signal.event.executionId // empty' 2>/dev/null)
   if [ "$busy" = 1 ] && [ -n "$run" ]; then
-    printf '{"type":"command","key":"pause-%s-%s","cause":"initiative","reason":"load %s is above %s","ifStatus":"RUNNING","command":{"type":"PauseWorkflow","executionId":"%s"}}\n' \
+    printf '{"type":"command","key":"pause-%s-%s","cause":"initiative","reason":"load %s is above %s","ifStatus":"RUNNING","command":{"op":"run.pause","executionId":"%s"}}\n' \
       "$run" "$(date +%s)" "$load" "$LIMIT" "$run"
   elif [ "$busy" = 0 ]; then
     printf '{"type":"command","key":"resume-%s","cause":"tick","reason":"load %s is back under %s","command":{"type":"ResumeWorkflow","target":"held"}}\n' \

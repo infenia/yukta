@@ -99,7 +99,7 @@ class SupervisorHostDirectivesTest {
 
   private static SupervisorCapabilities pausing(final int perMinute) {
     return new SupervisorCapabilities(
-        null, false, InputRisk.LOW, Set.of(), Set.of("PauseWorkflowCommand"), perMinute);
+        null, false, InputRisk.LOW, Set.of(), Set.of("run.pause"), perMinute);
   }
 
   @Test
@@ -256,7 +256,7 @@ class SupervisorHostDirectivesTest {
             "e1",
             "s",
             "w",
-            "ResumeWorkflowCommand",
+            "run.resume",
             "key:alice",
             true,
             null,
@@ -401,7 +401,7 @@ class SupervisorHostDirectivesTest {
             "e1",
             "s",
             "w",
-            "ResumeWorkflowCommand",
+            "run.resume",
             "key:alice",
             false,
             "no",
@@ -410,16 +410,7 @@ class SupervisorHostDirectivesTest {
             "OPERATOR"));
     feed.publish(
         new ExecutionEvent.ControlOutcome(
-            "e1",
-            "s",
-            "w",
-            "PauseWorkflowCommand",
-            "key:alice",
-            true,
-            null,
-            Instant.now(),
-            null,
-            "OPERATOR"));
+            "e1", "s", "w", "run.pause", "key:alice", true, null, Instant.now(), null, "OPERATOR"));
     feed.publish(
         new ExecutionEvent.WorkflowStatusChanged("e1", "s", "w", "RUNNING", Instant.now()));
     feed.publish(
@@ -479,16 +470,7 @@ class SupervisorHostDirectivesTest {
 
     feed.publish(
         new ExecutionEvent.ControlOutcome(
-            "e1",
-            "s",
-            "w",
-            "StopWorkflowCommand",
-            "key:alice",
-            true,
-            null,
-            Instant.now(),
-            null,
-            "OPERATOR"));
+            "e1", "s", "w", "run.stop", "key:alice", true, null, Instant.now(), null, "OPERATOR"));
     await().atMost(3, TimeUnit.SECONDS).until(() -> host.held("eng").isEmpty());
   }
 }

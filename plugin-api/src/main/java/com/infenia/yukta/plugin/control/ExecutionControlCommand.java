@@ -51,6 +51,65 @@ public sealed interface ExecutionControlCommand
         ExecutionControlCommand.RecoverCommand,
         ExecutionControlCommand.DrainCommand {
 
+  /**
+   * The contract name of each command, the one name every surface uses: the supervisor wire, {@code
+   * allowedCommands}, {@code operatorAccess}, {@code initiative}, rules, the audit and MCP. A test
+   * checks every permitted type has one. Names never change within a contract major version.
+   */
+  Map<Class<? extends ExecutionControlCommand>, String> OPS =
+      Collections.unmodifiableMap(
+          new LinkedHashMap<>(
+              Map.ofEntries(
+                  Map.entry(StartWorkflowCommand.class, "run.start"),
+                  Map.entry(PauseWorkflowCommand.class, "run.pause"),
+                  Map.entry(ResumeWorkflowCommand.class, "run.resume"),
+                  Map.entry(StopWorkflowCommand.class, "run.stop"),
+                  Map.entry(RestartCommand.class, "run.restart"),
+                  Map.entry(RestartFromNodeCommand.class, "run.restartFromNode"),
+                  Map.entry(SetPriorityCommand.class, "run.priority"),
+                  Map.entry(RecoverCommand.class, "run.recover"),
+                  Map.entry(PauseNodeCommand.class, "node.pause"),
+                  Map.entry(ResumeNodeCommand.class, "node.resume"),
+                  Map.entry(StopNodeCommand.class, "node.stop"),
+                  Map.entry(SkipNodeCommand.class, "node.skip"),
+                  Map.entry(EnableStepModeCommand.class, "node.stepMode.enable"),
+                  Map.entry(DisableStepModeCommand.class, "node.stepMode.disable"),
+                  Map.entry(StepNodeCommand.class, "node.step"),
+                  Map.entry(SetBreakpointCommand.class, "node.breakpoint"),
+                  Map.entry(AnswerInputCommand.class, "input.answer"),
+                  Map.entry(EscalateInputCommand.class, "input.escalate"),
+                  Map.entry(AgentMessageCommand.class, "agent.message"),
+                  Map.entry(AgentInterruptCommand.class, "agent.interrupt"),
+                  Map.entry(AgentEndCommand.class, "agent.end"),
+                  Map.entry(SetLimitsCommand.class, "server.setLimits"),
+                  Map.entry(DrainCommand.class, "server.drain"))));
+
+  /**
+   * The contract name of this command, such as {@code run.pause}.
+   *
+   * @return the name from {@link #OPS}
+   */
+  default String op() {
+    return OPS.get(getClass());
+  }
+
+  /**
+   * The contract name of a command name in any spelling: the op itself ({@code run.pause}), or the
+   * Java names stored before ops existed ({@code PauseWorkflowCommand}, {@code PauseWorkflow}).
+   *
+   * @param name a command name
+   * @return the op, or {@code null} when the name is no command
+   */
+  static @Nullable String op(final String name) {
+    for (final Map.Entry<Class<? extends ExecutionControlCommand>, String> e : OPS.entrySet()) {
+      final String simple = e.getKey().getSimpleName();
+      if (e.getValue().equals(name) || simple.equals(name) || simple.equals(name + "Command")) {
+        return e.getValue();
+      }
+    }
+    return null;
+  }
+
   /** Execution id the commands that belong to no run carry. */
   String SCHEDULER = "scheduler";
 

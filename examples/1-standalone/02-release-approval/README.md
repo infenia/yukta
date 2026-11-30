@@ -53,7 +53,7 @@ message to the `error` port, which leads straight to `rejected`. Only a terminal
 
 ## Supervisor
 
-[`supervisor.json`](supervisor.json) is a rule supervisor that **refuses** `StopWorkflow` with `mode == 'KILL'`: a killed release can leave
+[`supervisor.json`](supervisor.json) is a rule supervisor that **refuses** `run.stop` with `mode == 'KILL'`: a killed release can leave
 production half deployed, so a stop has to drain or cancel. A supervisor can also veto a person's command; the caller gets `403` and the
 reason. `session.json` stays a plain template; `run.sh` creates the supervisor first (a declared supervisor must exist when the session is
 saved) and adds the declaration to the workflow:

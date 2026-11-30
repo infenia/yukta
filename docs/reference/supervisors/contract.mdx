@@ -9,7 +9,9 @@ keywords: ["supervisor contract", "decision engine", "signals", "directives", "o
 
 This is contract version 1: the operations, signals, directives, causes and outcomes between a supervisor and its engine. Within a major version changes are additive only; a client must ignore fields and signal kinds it does not know.
 
-`GET /api/supervisor-contract` and the MCP tool `get_supervisor_contract` return the version and the operation names. Every response of the agent API carries the header `Yukta-Supervisor-Contract: 1`.
+`GET /api/supervisor-contract` and the MCP tool `get_supervisor_contract` return the version and the operation names. Every response of the agent API carries the header `Yukta-Supervisor-Contract: 1`, and every line the process engine writes carries `"v": 1`.
+
+The wire shapes are JSON Schemas: [`signal.schema.json`](https://github.com/infenia/yukta/blob/main/plugin-api/src/main/resources/schema/supervisor/v1/signal.schema.json) and [`directive.schema.json`](https://github.com/infenia/yukta/blob/main/plugin-api/src/main/resources/schema/supervisor/v1/directive.schema.json). A test checks the server's output and the examples on this page against them.
 
 ## Layers
 
@@ -63,13 +65,19 @@ What an engine receives, limited to what its supervisor owns.
 | `Consulted` | The answers of the parents to a `Delegate` of this engine: the key it gave, and each parent's typed answer by parent id; empty when none answered. |
 | `Started` | The engine started or reconnected: the reason (`first`, `resubscribe`, `credential-rotated`) and a snapshot with a cursor. |
 
+Every signal has a `type`; an event has its own `type` (`NodeStatusChanged`, `WorkflowStatusChanged`, `ControlOutcome`, `LogLine`, `EventsMissed`, `InputRequested`, `InputEscalated`, `InputAnswered`, `InputExpired`, `InputCancelled`, `AgentConversationChanged`), and a reviewed command its `op`. The agent API sends `{"cursor": 41, "kind": "EVENT", "signal": {...}}`; the process engine writes one line per signal:
+
 ```json
-{ "signal": "Event", "id": "e-4411", "cursor": "c-9120",
-  "event": { "kind": "NODE_STATUS", "execution": "x1", "node": "build.compile", "status": "FAILED" } }
+{ "v": 1, "kind": "EVENT",
+  "signal": { "type": "Event", "id": "e-4411", "cursor": "e-4411",
+    "event": { "type": "NodeStatusChanged", "executionId": "x1", "sessionId": "s1", "workflowId": "build",
+      "nodeId": "compile", "module": "PROCESS", "status": "FAILURE", "metadata": {}, "timestamp": "2026-11-30T10:00:00Z" } } }
 ```
 ```json
-{ "signal": "Review", "id": "r-77", "timeoutMs": 5000,
-  "command": { "op": "run.stop", "target": "execution:x1" }, "actor": { "kind": "KEY", "id": "ci-bot" } }
+{ "v": 1, "kind": "REVIEW",
+  "signal": { "type": "Review", "id": "r-77", "timeout": "PT5S",
+    "request": { "command": { "op": "run.stop", "executionId": "x1", "reason": null, "mode": null },
+      "actor": "key:ci-bot", "sessionId": "s1", "workflowId": "build", "nodeId": null } } }
 ```
 
 ## Directives
@@ -85,12 +93,14 @@ What an engine returns. The supervisor checks each before it has effect.
 | `Notify` | An audited message that changes nothing. |
 | `NoOpinion` | Explicitly no answer. |
 
+On the process engine each directive is one line with a `type`: `command`, `verdict`, `noOpinion`, `delegationAnswer` or `delegate`. The agent API takes the same parts without `type`: `POST /directives` a command, `POST /reviews/{id}` a verdict, `POST /delegations/{id}` an answer. A command names its operation with `op` (the act table below) and its run with `executionId`; on the agent API `target` may name several runs instead (see Selectors).
+
 ```json
-{ "directive": "Command", "key": "k-1", "op": "run.pause", "target": "execution:x1",
-  "cause": "event:e-4411", "ifStatus": "RUNNING" }
+{ "type": "command", "key": "k-1", "cause": "event:e-4411", "ifStatus": "RUNNING",
+  "command": { "op": "run.pause", "executionId": "x1" } }
 ```
 ```json
-{ "directive": "ReviewVerdict", "answers": "r-77", "verdict": "deny", "reason": "release in progress" }
+{ "type": "verdict", "answers": "r-77", "verdict": "DENY", "reason": "release in progress" }
 ```
 
 Every directive has an idempotency `key`; a repeat with the same key returns the first outcome.
@@ -120,7 +130,7 @@ One outcome per target:
 
 ### Selectors
 
-A target may be `execution:<id>`, `workflow:<id>`, `node:<ids>` or `owned.running`. The server expands a selector to at most 200 owned executions, applies and audits each separately, and returns a result per target.
+On the agent API a target may be `execution:<id>`, `workflow:<id>`, `owned.running` or `held`. The server expands a selector to at most 200 owned executions, applies and audits each separately, and returns a result per target.
 
 ## Read operations
 
@@ -144,14 +154,15 @@ Each is checked against ownership, `allowedCommands`, rate, risk and dry run.
 
 | Group | Operations |
 |---|---|
-| Run level | `run.start`, `run.pause`, `run.resume`, `run.resumeHeld`, `run.stop` (drain or immediate), `run.restart`, `run.restartFromNode`, `run.priority` |
-| Node level | `node.pause`, `node.resume`, `node.stop`, `node.skip`, `node.retry`, `node.stepMode`, `node.breakpoint` |
+| Run level | `run.start`, `run.pause`, `run.resume`, `run.stop` (drain or immediate), `run.restart`, `run.restartFromNode`, `run.priority`, `run.recover` |
+| Node level | `node.pause`, `node.resume`, `node.stop`, `node.skip`, `node.stepMode.enable`, `node.stepMode.disable`, `node.step`, `node.breakpoint` |
 | Inputs | `input.answer`, `input.escalate` |
 | Agents | `agent.message`, `agent.interrupt`, `agent.end` (the node's `steerAudience` must name the supervisor) |
 | Server | `server.setLimits`, `server.drain` (server owner only) |
-| Other | `notify`, `delegate` |
 
-Run-level commands apply to the supervisor's run units, node commands to its nodes, server commands to the server unit. `run.resumeHeld` resumes only the runs this supervisor paused (the hold ledger); the ledger lives in the supervisor's state and an entry ends with its execution.
+The same names are used everywhere a command is named: `allowedCommands`, `operatorAccess`, `initiative`, rules (`deny.command`), the control audit and MCP. The Java names used before (`run.pause`, `run.pause`) are still read in saved settings and rules, and written back as ops.
+
+Run-level commands apply to the supervisor's run units, node commands to its nodes, server commands to the server unit. `run.resume` with the target `held` resumes only the runs this supervisor paused (the hold ledger); the ledger lives in the supervisor's state and an entry ends with its execution.
 
 ## Delivery and timing
 

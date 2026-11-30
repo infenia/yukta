@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Infenia Private Limited
 package com.infenia.yukta.supervisor.rules;
 
+import com.infenia.yukta.plugin.control.ExecutionControlCommand;
 import com.infenia.yukta.supervisor.rules.RuleSet.Deny;
 import java.util.Map;
 import lombok.extern.slf4j.Slf4j;
@@ -12,14 +13,14 @@ import org.springframework.expression.Expression;
 @Slf4j
 public final class DenyRule {
 
-  /** Suffix that command names may omit. */
-  private static final String SUFFIX = "Command";
-
   /** The rule's id. */
   private final String ruleId;
 
   /** What it refuses. */
   private final Deny deny;
+
+  /** The op of the command the rule is about. */
+  private final String op;
 
   /** The parsed condition, or {@code null}. */
   private final Expression condition;
@@ -37,17 +38,28 @@ public final class DenyRule {
     if (deny.command() == null || deny.command().isBlank()) {
       throw new IllegalArgumentException("Rule '" + ruleId + "' must name the command to deny");
     }
+    final String named = ExecutionControlCommand.op(deny.command().strip());
+    if (named == null) {
+      throw new IllegalArgumentException(
+          "Rule '"
+              + ruleId
+              + "' names no command: '"
+              + deny.command()
+              + "'; commands: "
+              + ExecutionControlCommand.OPS.values());
+    }
+    this.op = named;
     this.condition = deny.condition() == null ? null : Conditions.parse(ruleId, deny.condition());
   }
 
   /**
    * Whether the rule is about a kind of command.
    *
-   * @param commandName the command's class name, for example {@code StopWorkflowCommand}
-   * @return true if the names are equal, ignoring case and the {@code Command} suffix
+   * @param commandName the command's op, for example {@code run.stop}
+   * @return true if the rule names that command (as its op or its older Java name)
    */
   public boolean matchesName(final String commandName) {
-    return strip(deny.command()).equalsIgnoreCase(strip(commandName));
+    return op.equals(commandName);
   }
 
   /**
@@ -76,9 +88,5 @@ public final class DenyRule {
    */
   public String reason() {
     return deny.reason() == null ? "denied by rule " + ruleId : deny.reason();
-  }
-
-  private static String strip(final String name) {
-    return name.endsWith(SUFFIX) ? name.substring(0, name.length() - SUFFIX.length()) : name;
   }
 }
