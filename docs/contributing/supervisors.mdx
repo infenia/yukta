@@ -190,7 +190,7 @@ public class MyGuardFactory implements SupervisorFactory {
 
   @Override
   public Set<String> defaultAllowedCommands() {
-    return Set.of("PauseWorkflowCommand");   // null would mean every command
+    return Set.of("run.pause");   // null would mean every command
   }
 
   @Override
@@ -258,7 +258,7 @@ These come from reading the current code (UI under `ui/src/features/supervisors`
 | # | Gap | Where | Proposed fix |
 |---|---|---|---|
 | 7 | **The review step is a raw JSON dump.** | Wizard step 3 | Show a sentence ("Pauses workflow `release` after 3 failures within 60 s, on `deploy.*`") plus the list of commands it may send, in words. The descriptor could carry a `summarize(settings)` for it. |
-| 8 | **Permissions are an abstract form.** `allowedCommands` accepts class names such as `PauseWorkflowCommand`, "unset" means unlimited for some types and a narrow list for others, and nothing shows the effective result. | Wizard step 2, `SupervisorCommonSettings` | Show the effective list under the field ("Default for this type: ..."). Group the commands (pause, stop, restart, limits) with plain labels. Warn when a type that can answer is given `HIGH`. |
+| 8 | **Permissions are an abstract form.** `allowedCommands` accepts class names such as `run.pause`, "unset" means unlimited for some types and a narrow list for others, and nothing shows the effective result. | Wizard step 2, `SupervisorCommonSettings` | Show the effective list under the field ("Default for this type: ..."). Group the commands (pause, stop, restart, limits) with plain labels. Warn when a type that can answer is given `HIGH`. |
 | 9 | **The id has hidden rules.** It is free text and the server refuses a `:` or a space only on the validation round trip. | Wizard step 2 | Suggest an id from the type (`failure-guard-1`), validate as the user types, and say the rule in the hint. |
 | 10 | **No way to test a rule.** A rule or model supervisor can only be tried live. | Rules types | A "Replay on a past execution" button that feeds a stored execution's events through the supervisor in dry run and lists what it would have done. The execution log already holds the events. |
 | 11 | **Errors on the definition are hard to find.** A declaration that fails to attach is logged and retried at the next save, but the definition page does not say so. | `DefinitionSupervisors`, the session page | Show a per-declaration status (`running`, `failed: <reason>`) in the effective supervision card and the editor panel. |

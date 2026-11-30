@@ -69,7 +69,7 @@ Body of `PUT /api/supervisors/{id}`, and the arguments of `save_supervisor`.
   "id": "guard",
   "type": "rules",
   "description": "Pause on repeated failures",
-  "settings": { "rules": [], "allowedCommands": ["PauseWorkflowCommand"] },
+  "settings": { "rules": [], "allowedCommands": ["run.pause"] },
   "dryRun": false,
   "parents": ["lead"],
   "delegation": { "APPROVAL": { "mode": "ANY", "timeoutSeconds": 60 } }
@@ -130,7 +130,7 @@ Keys in `settings` that the server reads for every engine type.
 
 ### Command names
 
-`PauseWorkflowCommand`, `ResumeWorkflowCommand`, `StopWorkflowCommand`, `RestartCommand`, `RestartFromNodeCommand`, `StartWorkflowCommand`, `RecoverCommand`, `SetPriorityCommand`, `PauseNodeCommand`, `ResumeNodeCommand`, `StopNodeCommand`, `SkipNodeCommand`, `EnableStepModeCommand`, `DisableStepModeCommand`, `StepNodeCommand`, `SetBreakpointCommand`, `AnswerInputCommand`, `EscalateInputCommand`, `AgentMessageCommand`, `AgentInterruptCommand`, `AgentEndCommand`, `SetLimitsCommand`, `DrainCommand`.
+`run.pause`, `run.resume`, `run.stop`, `run.restart`, `run.restartFromNode`, `run.start`, `run.recover`, `run.priority`, `node.pause`, `node.resume`, `node.stop`, `node.skip`, `node.stepMode.enable`, `node.stepMode.disable`, `node.step`, `node.breakpoint`, `input.answer`, `input.escalate`, `agent.message`, `agent.interrupt`, `agent.end`, `server.setLimits`, `server.drain`.
 
 ## Assignments
 

@@ -48,7 +48,8 @@ class AgentApiControllerTest {
   private final AgentHub hub = new AgentHub();
   private final com.infenia.yukta.service.supervisor.SupervisorHost host =
       org.mockito.Mockito.mock(com.infenia.yukta.service.supervisor.SupervisorHost.class);
-  private final AgentApiController controller = new AgentApiController(hub, host);
+  private final AgentApiController controller =
+      new AgentApiController(hub, host, new tools.jackson.databind.ObjectMapper());
   private final List<Directive> received = new ArrayList<>();
 
   private static Signal review(final String id) {

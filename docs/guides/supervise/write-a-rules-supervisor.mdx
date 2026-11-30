@@ -39,22 +39,22 @@ import { ReaderState } from "/snippets/reader-state.jsx";
       "type": "rules",
       "description": "Pause on repeated failure, refuse KILL, hold production stops",
       "settings": {
-        "allowedCommands": ["PauseWorkflowCommand"],
-        "operatorAccess": ["StopWorkflowCommand"],
+        "allowedCommands": ["run.pause"],
+        "operatorAccess": ["run.stop"],
         "rules": [
           {
             "id": "pause-on-repeated-failure",
             "when": { "event": "NodeStatusChanged", "status": "FAILURE", "count": 3, "withinSeconds": 60 },
-            "then": { "command": "PauseWorkflow", "reason": "3 nodes failed within 60 seconds" }
+            "then": { "command": "run.pause", "reason": "3 nodes failed within 60 seconds" }
           },
           {
             "id": "no-kill",
-            "deny": { "command": "StopWorkflow", "if": "mode == 'KILL'", "reason": "use DRAIN or CANCEL" }
+            "deny": { "command": "run.stop", "if": "mode == 'KILL'", "reason": "use DRAIN or CANCEL" }
           },
           {
             "id": "prod-stop",
             "requireApproval": {
-              "command": "StopWorkflow",
+              "command": "run.stop",
               "if": "workflowId == 'prod-deploy'",
               "risk": "HIGH",
               "reason": "production stop"
@@ -67,7 +67,7 @@ import { ReaderState } from "/snippets/reader-state.jsx";
 
     - **`when.event`** is `NodeStatusChanged`, `WorkflowStatusChanged`, `ControlOutcome`, `LogLine`, `EventsMissed`, `AgentConversationChanged` or an input event (`InputRequested`, `InputEscalated`, `InputAnswered`, `InputExpired`, `InputCancelled`). `count` and `withinSeconds` (default 1 and 60) are counted per run.
     - **`if`** is a condition over the event's fields (`status`, `module`, `nodeId`, `metadata['code']`, `risk`, `context['environment']`...). One that cannot be evaluated counts as not matching, so a faulty reaction never fires; a `deny` condition that cannot be evaluated **refuses**, so a faulty veto never lets a command through.
-    - **`then.command`** is `PauseWorkflow`, `ResumeWorkflow`, `StopWorkflow` (with `mode`), `PauseNode`, `ResumeNode`, `StopNode`, `Restart`, `RestartFromNode`, or, for an `AgentConversationChanged` event, `AgentMessage`, `AgentInterrupt` or `AgentEnd` (see the [Rule files reference](/reference/supervisors/rule-files)). The supervisor must also list that command's name (`PauseWorkflowCommand`) in `allowedCommands`, or the command is dropped and counted as `forbidden`.
+    - **`then.command`** is `run.pause`, `run.resume`, `run.stop` (with `mode`), `node.pause`, `node.resume`, `node.stop`, `run.restart`, `run.restartFromNode`, or, for an `AgentConversationChanged` event, `agent.message`, `agent.interrupt` or `agent.end` (see the [Rule files reference](/reference/supervisors/rule-files)). The supervisor must also list that command's name (`run.pause`) in `allowedCommands`, or the command is dropped and counted as `forbidden`.
     - **`deny`** and **`requireApproval`** read the command's fields: `executionId`, `actor`, `nodeId`, `mode`, `reason`, `immediate`, and for holds `workflowId`. A deny beats a hold.
     - **`operatorAccess`** names what a person may send through this owner. A vetoed or held command must be listed here, or a person's command is refused earlier with `409 CONTROLLED_BY_SUPERVISOR`.
   </Step>
@@ -93,7 +93,7 @@ import { ReaderState } from "/snippets/reader-state.jsx";
       "settings": {
         "canAnswer": true,
         "maxRisk": "LOW",
-        "allowedCommands": ["AnswerInputCommand", "EscalateInputCommand"],
+        "allowedCommands": ["input.answer", "input.escalate"],
         "rules": [
           {
             "id": "approve-low-risk-staging",
@@ -119,7 +119,7 @@ import { ReaderState } from "/snippets/reader-state.jsx";
     ```bash
     curl -s localhost:9858/api/supervisors/ci-guard/engine/rules
     curl -s -X PUT localhost:9858/api/supervisors/ci-guard/engine/rules \
-      -H 'Content-Type: application/json' -d '{"schemaVersion":1,"rules":[{"id":"no-kill","deny":{"command":"StopWorkflow","if":"mode == '"'"'KILL'"'"'","reason":"use DRAIN or CANCEL"}}]}'
+      -H 'Content-Type: application/json' -d '{"schemaVersion":1,"rules":[{"id":"no-kill","deny":{"command":"run.stop","if":"mode == '"'"'KILL'"'"'","reason":"use DRAIN or CANCEL"}}]}'
     yukta-cli supervisors rules get ci-guard
     yukta-cli supervisors versions ci-guard
     yukta-cli supervisors rollback ci-guard --version 1
@@ -156,7 +156,7 @@ Each entry has an outcome: `applied`, `rejected`, `dry-run`, `forbidden`, `not-o
 ## Variations
 
 - **Timed rules.** `"when": {"every": "30s", "status": "RUNNING", "if": "read.RUNNING > 10"}` runs on a timer over the runs the supervisor owns (`read.<STATUS>` counts them). A timed rule acts on its own, so it needs a `reason` and its command in the supervisor's `initiative` list (and `maxInitiativePerMinute`, default 10). The `too-many-running` and `stall-watchdog` presets are timed.
-- **Bound a retry loop.** `Restart` and `RestartFromNode` start a new run; its events carry `attempt` (0 for a run nobody restarted). `"if": "attempt < 2"` stops the chain. The count lives in memory and starts again after a restart.
+- **Bound a retry loop.** `run.restart` and `run.restartFromNode` start a new run; its events carry `attempt` (0 for a run nobody restarted). `"if": "attempt < 2"` stops the chain. The count lives in memory and starts again after a restart.
 - **Do not lose events.** Event delivery is best effort, but a gap is never silent: a rule on `EventsMissed` (`missed` holds the count) can pause or fail safe.
 - **A rules file for the whole server.** `yukta.supervisor.rules.file` starts a rule supervisor from a file, but it owns nothing, so it reviews nothing and can never answer. Use a saved supervisor with assignments instead.
 
@@ -168,11 +168,11 @@ An `AGENT_SESSION` node announces every change of its conversation as `AgentConv
 {
   "id": "interrupt-slow-agent",
   "when": {"event": "AgentConversationChanged", "if": "state == 'RUNNING' and runningSeconds > 600"},
-  "then": {"command": "AgentInterrupt", "reason": "running for more than ten minutes"}
+  "then": {"command": "agent.interrupt", "reason": "running for more than ten minutes"}
 }
 ```
 
-Two things must hold. The supervisor must be allowed the command (`AgentInterruptCommand`, `AgentMessageCommand` or `AgentEndCommand` in `allowedCommands`), and the node's `steerAudience` must name it (`supervisor:<id>` or `supervisor:*`; the default is `role:OPERATOR` only). A supervisor that is not named is refused, and the refusal shows in `GET /api/control/audit`. The event carries the state, not the text; read the transcript with `GET /api/conversations/{id}/events` if a rule needs it.
+Two things must hold. The supervisor must be allowed the command (`agent.interrupt`, `agent.message` or `agent.end` in `allowedCommands`), and the node's `steerAudience` must name it (`supervisor:<id>` or `supervisor:*`; the default is `role:OPERATOR` only). A supervisor that is not named is refused, and the refusal shows in `GET /api/control/audit`. The event carries the state, not the text; read the transcript with `GET /api/conversations/{id}/events` if a rule needs it.
 
 ## Related
 

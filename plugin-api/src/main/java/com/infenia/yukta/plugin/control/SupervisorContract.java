@@ -44,33 +44,12 @@ public class SupervisorContract {
           "logs",
           "scheduler");
 
-  /** What an engine may do; every one is checked against ownership, permissions and limits. */
+  /**
+   * What an engine may do, the ops of {@link ExecutionControlCommand#OPS}; every one is checked
+   * against ownership, permissions and limits.
+   */
   public static final List<String> ACT_OPERATIONS =
-      List.of(
-          "run.start",
-          "run.pause",
-          "run.resume",
-          "run.resumeHeld",
-          "run.stop",
-          "run.restart",
-          "run.restartFromNode",
-          "run.priority",
-          "node.pause",
-          "node.resume",
-          "node.stop",
-          "node.skip",
-          "node.retry",
-          "node.stepMode",
-          "node.breakpoint",
-          "input.answer",
-          "input.escalate",
-          "agent.message",
-          "agent.interrupt",
-          "agent.end",
-          "server.setLimits",
-          "server.drain",
-          "notify",
-          "delegate");
+      List.copyOf(ExecutionControlCommand.OPS.values());
 
   /** What an engine receives. */
   public static final List<String> SIGNAL_KINDS =

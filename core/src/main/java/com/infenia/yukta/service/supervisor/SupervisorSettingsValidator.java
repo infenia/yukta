@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Infenia Private Limited
 package com.infenia.yukta.service.supervisor;
 
+import com.infenia.yukta.plugin.control.ExecutionControlCommand;
 import com.infenia.yukta.plugin.control.SupervisorCommonSettings;
 import com.infenia.yukta.plugin.core.ConfigField;
 import com.infenia.yukta.service.supervisor.SettingsValidationException.Issue;
@@ -10,6 +11,7 @@ import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import lombok.experimental.UtilityClass;
 
@@ -109,9 +111,18 @@ public class SupervisorSettingsValidator {
     return field.options().isEmpty()
         ? null
         : items.stream()
-            .filter(item -> !(item instanceof String && field.options().contains(item)))
+            .filter(item -> !(item instanceof String text && named(field.options(), text)))
             .findFirst()
             .map(item -> "holds '" + item + "', which is not one of " + field.options())
             .orElse(null);
+  }
+
+  /**
+   * Whether a list item is one of the options, by its name or, for a command list that still names
+   * a command by its older Java name, by its op.
+   */
+  private static boolean named(final List<String> options, final String text) {
+    return options.contains(text)
+        || options.contains(Objects.requireNonNullElse(ExecutionControlCommand.opOf(text), text));
   }
 }

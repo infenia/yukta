@@ -111,10 +111,10 @@ public class SupervisorHost implements DryRunRecorder {
   private static final String SUPERVISOR_KEY = "supervisor";
 
   private static final String RESUME_WORKFLOW =
-      ExecutionControlCommand.ResumeWorkflowCommand.class.getSimpleName();
+      ExecutionControlCommand.OPS.get(ExecutionControlCommand.ResumeWorkflowCommand.class);
 
   private static final String STOP_WORKFLOW =
-      ExecutionControlCommand.StopWorkflowCommand.class.getSimpleName();
+      ExecutionControlCommand.OPS.get(ExecutionControlCommand.StopWorkflowCommand.class);
 
   /** The supervisors to run. */
   private final ObjectProvider<ExecutionSupervisor> supervisors;
@@ -759,7 +759,7 @@ public class SupervisorHost implements DryRunRecorder {
               supervisorId,
               "forbidden",
               command,
-              command.getClass().getSimpleName() + " is not in allowedCommands of this supervisor");
+              command.opName() + " is not in allowedCommands of this supervisor");
     } else {
       // out of scope is dropped before the rate limit too, and in dry-run, so the record is the
       // same either way
@@ -853,7 +853,7 @@ public class SupervisorHost implements DryRunRecorder {
           decided(supervisorId, "rejected", command, error.getMessage());
           log.atWarn()
               .addKeyValue(SUPERVISOR_KEY, supervisorId)
-              .addKeyValue("command", command.getClass().getSimpleName())
+              .addKeyValue("command", command.opName())
               .addKeyValue("reason", error.getMessage())
               .log("Supervisor command rejected");
           return Mono.empty();
@@ -872,12 +872,7 @@ public class SupervisorHost implements DryRunRecorder {
         executionLog,
         auditSink,
         new AuditRecord(
-            false,
-            command.executionId(),
-            command.getClass().getSimpleName(),
-            supervisorId,
-            reason,
-            Instant.now()));
+            false, command.executionId(), command.opName(), supervisorId, reason, Instant.now()));
     return Mono.empty();
   }
 
@@ -902,7 +897,7 @@ public class SupervisorHost implements DryRunRecorder {
             Instant.now(),
             supervisorId,
             outcome,
-            command.getClass().getSimpleName(),
+            command.opName(),
             command.executionId(),
             reason,
             command.nodeId(),

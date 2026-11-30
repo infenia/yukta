@@ -7,15 +7,15 @@ starts the workflow with the event (secrets masked) and reads what the workflow 
 | File | What |
 |---|---|
 | `session.json` | The internal session `supervisors` and its workflow `low-risk-answers`. |
-| `supervisor.json` | A supervisor of type `workflow` that starts it on `InputRequested`. It may send only `AnswerInputCommand` and `EscalateInputCommand`; a workflow supervisor sends nothing until its profile names commands. |
+| `supervisor.json` | A supervisor of type `workflow` that starts it on `InputRequested`. It may send only `input.answer` and `input.escalate`; a workflow supervisor sends nothing until its profile names commands. |
 | `assignments.json` | What the supervisor owns: one session (change `my-session`). |
 | `section-supervisor.json`, `section-assignments.json` | A second, narrower supervisor: the workflow `section-triage` owning the nodes `build.*` of `my-workflow`. It only escalates. |
 
 The workflow starts at a `SUPERVISOR_SIGNAL` and ends in a `SUPERVISOR_DECISION` (the same exits as `OUTCOME_TERMINAL`, and a command the contract cannot read fails the run instead of being dropped):
 
-- `SUCCESS` with a payload `{"commands": [{"type": "AnswerInput", "requestId": ..., "decision": ...}]}` sends those commands.
-  Types that can always be sent: `AnswerInput`, `EscalateInput`, `PauseWorkflow`, `ResumeWorkflow`, `PauseNode`, `ResumeNode`, `SetPriority`.
-  `StopWorkflow`, `StopNode`, `SkipNode`, `Restart`, `RestartFromNode`, `SetLimits` and `SetBreakpoint` only when `allowedCommands` names them.
+- `SUCCESS` with a payload `{"commands": [{"op": "input.answer", "requestId": ..., "decision": ...}]}` sends those commands.
+  Types that can always be sent: `input.answer`, `input.escalate`, `run.pause`, `run.resume`, `node.pause`, `node.resume`, `run.priority`.
+  `run.stop`, `node.stop`, `node.skip`, `run.restart`, `run.restartFromNode`, `server.setLimits` and `node.breakpoint` only when `allowedCommands` names them.
 - `ESCALATE` hands the request in the event up, with the outcome reason as advice.
 - `RETRY` runs it once more. `FAILED`, a timeout or an unreadable result mean no opinion.
 

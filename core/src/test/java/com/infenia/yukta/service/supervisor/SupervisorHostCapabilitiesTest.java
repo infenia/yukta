@@ -104,7 +104,7 @@ class SupervisorHostCapabilitiesTest {
   void commandOutsideAllowedCommandsIsDroppedCountedAndRecorded() {
     when(dispatcher.dispatchOrdered(any())).thenReturn(Mono.empty());
     attach(
-        new SupervisorCapabilities(Set.of("PauseWorkflowCommand"), false, InputRisk.LOW),
+        new SupervisorCapabilities(Set.of("run.pause"), false, InputRisk.LOW),
         new StopWorkflowCommand("e1", "no", null),
         new PauseWorkflowCommand("e2"));
 
@@ -117,7 +117,7 @@ class SupervisorHostCapabilitiesTest {
     assertThat(decisions)
         .anySatisfy(decision -> {
           assertThat(decision.outcome()).isEqualTo("forbidden");
-          assertThat(decision.command()).isEqualTo("StopWorkflowCommand");
+          assertThat(decision.command()).isEqualTo("run.stop");
           assertThat(decision.reason()).contains("not in allowedCommands");
         });
   }

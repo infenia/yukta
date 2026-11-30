@@ -21,7 +21,7 @@ class DecideTest(unittest.TestCase):
             }
         )
         self.assertEqual(path, "/directives")
-        self.assertEqual(body["command"], {"type": "PauseWorkflow", "executionId": "run1"})
+        self.assertEqual(body["command"], {"op": "run.pause", "executionId": "run1"})
         self.assertEqual(body["cause"], "event:e7")
         self.assertTrue(body["reason"])
 

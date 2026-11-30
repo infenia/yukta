@@ -4,8 +4,8 @@
   "description": "An outside program pauses runs while the machine is busy and resumes what it paused",
   "dryRun": false,
   "settings": {
-    "allowedCommands": ["PauseWorkflowCommand", "ResumeWorkflowCommand"],
-    "initiative": ["PauseWorkflowCommand", "ResumeWorkflowCommand"],
+    "allowedCommands": ["run.pause", "run.resume"],
+    "initiative": ["run.pause", "run.resume"],
     "maxInitiativePerMinute": 20
   }
 }

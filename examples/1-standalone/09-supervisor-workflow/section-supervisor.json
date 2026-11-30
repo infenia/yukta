@@ -11,7 +11,7 @@
     "maxConcurrent": 1,
     "timeout": 30,
     "allowedCommands": [
-      "EscalateInputCommand"
+      "input.escalate"
     ]
   },
   "parents": [

@@ -144,6 +144,24 @@ class SupervisorResultMapperTest {
   }
 
   @Test
+  void entryNamedByOpIsReadAsItsOpAndGrantsOnlyCountCommands() {
+    final var byOp = map(Set.of(), Map.of("op", "run.pause"));
+    assertThat(byOp.commands())
+        .containsExactly(new ExecutionControlCommand.PauseWorkflowCommand("run"));
+    assertThat(byOp.dropped()).isZero();
+
+    final var ungranted = map(Set.of("StartWorkflowCommand"), entry("StartWorkflow"));
+    assertThat(ungranted.commands()).isEmpty();
+    assertThat(ungranted.dropped()).isEqualTo(1);
+
+    final var mapped =
+        map(Set.of("Bogus", "StopWorkflowCommand"), entry("StopWorkflow", "mode", "CANCEL"));
+    assertThat(mapped.commands())
+        .containsExactly(
+            new ExecutionControlCommand.StopWorkflowCommand("run", null, StopMode.CANCEL));
+  }
+
+  @Test
   void resultWithoutCommandsGivesNothing() {
     assertThat(SupervisorResultMapper.map(List.of(), Set.of(), "run", 10).commands()).isEmpty();
     assertThat(

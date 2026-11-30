@@ -36,7 +36,7 @@ A supervisor lists `parents` (zero or more). A parent is another supervisor; a s
       "type": "rules",
       "settings": {
         "rules": [
-          { "id": "no-prod-restart", "deny": { "command": "Restart", "if": "workflowId == 'slow'", "reason": "no restart of the slow workflow" } }
+          { "id": "no-prod-restart", "deny": { "command": "run.restart", "if": "workflowId == 'slow'", "reason": "no restart of the slow workflow" } }
         ]
       }
     }
@@ -68,10 +68,10 @@ A supervisor lists `parents` (zero or more). A parent is another supervisor; a s
       "id": "release-guard",
       "type": "rules",
       "settings": {
-        "allowedCommands": ["PauseWorkflowCommand"],
-        "operatorAccess": ["RestartCommand"],
+        "allowedCommands": ["run.pause"],
+        "operatorAccess": ["run.restart"],
         "rules": [
-          { "id": "hold-restart", "requireApproval": { "command": "Restart", "risk": "MEDIUM", "reason": "restart needs a second opinion" } }
+          { "id": "hold-restart", "requireApproval": { "command": "run.restart", "risk": "MEDIUM", "reason": "restart needs a second opinion" } }
         ]
       },
       "parents": ["policy"],

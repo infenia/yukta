@@ -165,7 +165,7 @@ class PresetsE2eTest {
         .atMost(WAIT)
         .untilAsserted(() ->
             assertThat(api.call("GET", "/api/supervisors/decisions?supervisor=" + id, null).body())
-                .contains("PauseWorkflowCommand", executionId));
+                .contains("run.pause", executionId));
     stop(api, session);
   }
 

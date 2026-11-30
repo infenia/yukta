@@ -844,6 +844,7 @@ public class AppMcpTools {
    * @param sessionId the session identifier
    * @param workflowId the workflow identifier
    * @param idempotencyKey optional key that makes a repeated start return the first execution
+   * @param payload optional payload the trigger emits
    * @return Mono containing the start result with the new execution ID
    */
   @McpTool(
@@ -856,7 +857,8 @@ public class AppMcpTools {
               + "instead of a second run being started; the key is remembered for the server's "
               + "yukta.start.idempotency-ttl (10 minutes unless configured). Without a key, a "
               + "repeat start of the same workflow within yukta.mcp.start-dedupe-window (30 "
-              + "seconds unless configured) also returns the earlier run, with reusedExecution "
+              + "seconds unless configured) with the same payload also returns the earlier run, "
+              + "with reusedExecution "
               + "true, so a deliberate second run inside that window needs a fresh "
               + "idempotencyKey, and a retry after it starts a new run.",
       generateOutputSchema = true,
@@ -875,9 +877,15 @@ public class AppMcpTools {
                   "Optional key that makes a repeated start safe: the same key for the same "
                       + "session and workflow returns the first execution ID (kept for "
                       + "yukta.start.idempotency-ttl, 10 minutes by default)")
-          final String idempotencyKey) {
+          final String idempotencyKey,
+      @McpToolParam(
+              required = false,
+              description =
+                  "Optional JSON object the workflow's trigger emits as its first message, the "
+                      + "same payload POST /api/workflow/start takes")
+          final Map<String, Object> payload) {
     return Refusals.named(
-        workflowExecutionProvider.startWorkflow(sessionId, workflowId, idempotencyKey));
+        workflowExecutionProvider.startWorkflow(sessionId, workflowId, idempotencyKey, payload));
   }
 
   /**

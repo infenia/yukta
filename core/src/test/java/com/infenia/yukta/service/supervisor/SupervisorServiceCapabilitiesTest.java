@@ -58,7 +58,7 @@ class SupervisorServiceCapabilitiesTest {
 
         @Override
         public Set<String> defaultAllowedCommands() {
-          return Set.of("PauseWorkflowCommand");
+          return Set.of("run.pause");
         }
 
         @Override
@@ -99,17 +99,11 @@ class SupervisorServiceCapabilitiesTest {
   void theProfilesAnsweringRightsReachTheAttachedSupervisor() {
     final BoundSupervisor bound =
         attachedWith(
-            Map.of(
-                "canAnswer",
-                true,
-                "maxRisk",
-                "MEDIUM",
-                "allowedCommands",
-                List.of("StopWorkflowCommand")));
+            Map.of("canAnswer", true, "maxRisk", "MEDIUM", "allowedCommands", List.of("run.stop")));
 
     assertThat(bound.capabilities().canAnswer()).isTrue();
     assertThat(bound.capabilities().maxRisk()).isEqualTo(InputRisk.MEDIUM);
-    assertThat(bound.capabilities().allowedCommands()).containsExactly("StopWorkflowCommand");
+    assertThat(bound.capabilities().allowedCommands()).containsExactly("run.stop");
   }
 
   @Test
@@ -117,7 +111,7 @@ class SupervisorServiceCapabilitiesTest {
     final BoundSupervisor bound = attachedWith(Map.of());
 
     assertThat(bound.capabilities().canAnswer()).isFalse();
-    assertThat(bound.capabilities().allowedCommands()).containsExactly("PauseWorkflowCommand");
+    assertThat(bound.capabilities().allowedCommands()).containsExactly("run.pause");
   }
 
   @Test

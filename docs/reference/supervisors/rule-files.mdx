@@ -19,9 +19,9 @@ A rule has an `id` and exactly one of: `when` with `then` (a reaction), `deny` (
     { "id": "pause-on-repeated-http-failure",
       "when": { "event": "NodeStatusChanged", "status": "FAILURE", "module": "HTTP_REQUEST",
                 "count": 3, "withinSeconds": 60 },
-      "then": { "command": "PauseWorkflow" } },
+      "then": { "command": "run.pause" } },
     { "id": "no-kill",
-      "deny": { "command": "StopWorkflow", "if": "mode == 'KILL'", "reason": "use DRAIN or CANCEL" } }
+      "deny": { "command": "run.stop", "if": "mode == 'KILL'", "reason": "use DRAIN or CANCEL" } }
   ]
 }
 ```
@@ -108,7 +108,7 @@ Every field that is set must match; an omitted field matches any value.
 ```json
 { "id": "too-many-running",
   "when": { "every": "30s", "status": "RUNNING", "if": "read.RUNNING > 10" },
-  "then": { "command": "PauseWorkflow", "reason": "more than 10 runs are running" } }
+  "then": { "command": "run.pause", "reason": "more than 10 runs are running" } }
 ```
 
 ## `then`
@@ -119,13 +119,13 @@ Exactly one of `command`, `answer` and `escalate`.
 - **Type:** string
 - **Default:** none
 - **Required:** one of the three
-- **Description:** `PauseWorkflow`, `ResumeWorkflow`, `StopWorkflow`, `PauseNode`, `ResumeNode`, `StopNode`, `Restart` or `RestartFromNode`. Node commands address the node that triggered the rule; the command goes to the execution that produced the event.
+- **Description:** `run.pause`, `run.resume`, `run.stop`, `node.pause`, `node.resume`, `node.stop`, `run.restart` or `run.restartFromNode`. Node commands address the node that triggered the rule; the command goes to the execution that produced the event.
 
 ### `mode`
 - **Type:** `DRAIN`, `CANCEL` or `KILL`
 - **Default:** `DRAIN`
 - **Required:** no
-- **Description:** For `StopWorkflow`.
+- **Description:** For `run.stop`.
 
 ### `reason`
 - **Type:** string
@@ -137,21 +137,21 @@ Exactly one of `command`, `answer` and `escalate`.
 - **Type:** boolean
 - **Default:** `false`
 - **Required:** no
-- **Description:** For `StopNode`: interrupt instead of draining.
+- **Description:** For `node.stop`: interrupt instead of draining.
 
 ### `from`
 - **Type:** string
 - **Default:** the node that triggered the rule
 - **Required:** no
-- **Description:** For `RestartFromNode`: a node id, or `metadata.<key>` of the event. `START`, or a key the event lacks, restarts the whole run.
+- **Description:** For `run.restartFromNode`: a node id, or `metadata.<key>` of the event. `START`, or a key the event lacks, restarts the whole run.
 
 A restart starts a new run; in that run's events `attempt` counts the restarts the rules made (0 for a run nobody restarted), so `"if": "attempt < 2"` bounds a retry loop. The count is kept in memory for the newest 1000 restarted runs.
 
 ### `text`, `interrupt`, `outcome`
 - **Type:** string, boolean, string
 - **Default:** none
-- **Required:** `text` for `AgentMessage`
-- **Description:** What the commands that steer an agent take: `command: "AgentMessage"` sends `text` (with `interrupt: true` it stops the turn first), `AgentInterrupt` stops the turn, `AgentEnd` ends the conversation with `outcome` (`success`, `failure` or `incomplete`; none keeps the last turn's) and `reason`. Such a rule reacts only to `AgentConversationChanged`, and the node's `steerAudience` must name the supervisor (`supervisor:<id>` or `supervisor:*`); otherwise the command is refused and the refusal is in the audit.
+- **Required:** `text` for `agent.message`
+- **Description:** What the commands that steer an agent take: `command: "agent.message"` sends `text` (with `interrupt: true` it stops the turn first), `agent.interrupt` stops the turn, `agent.end` ends the conversation with `outcome` (`success`, `failure` or `incomplete`; none keeps the last turn's) and `reason`. Such a rule reacts only to `AgentConversationChanged`, and the node's `steerAudience` must name the supervisor (`supervisor:<id>` or `supervisor:*`); otherwise the command is refused and the refusal is in the audit.
 
 ### `answer`
 - **Type:** object
@@ -185,7 +185,7 @@ Refuses matching commands before they run.
 
 | Field | Type | Default | Description |
 |---|---|---|---|
-| `command` | string | none (required) | Command name, with or without the `Command` suffix, for example `StopWorkflow`. |
+| `command` | string | none (required) | Command name, with or without the `Command` suffix, for example `run.stop`. |
 | `if` | SpEL | always | Condition over the [command fields](#condition-fields). A condition that cannot be evaluated refuses the command. |
 | `reason` | string | `denied by rule <id>` | Shown to the caller. |
 
@@ -205,7 +205,7 @@ Parks matching commands and raises an `APPROVAL` input request. A matching `deny
 **Example**
 ```json
 { "id": "prod-stop",
-  "requireApproval": { "command": "StopWorkflow", "if": "workflowId == 'prod-deploy'",
+  "requireApproval": { "command": "run.stop", "if": "workflowId == 'prod-deploy'",
                        "risk": "HIGH", "reason": "production stop" } }
 ```
 
@@ -238,9 +238,9 @@ Complete rule documents, from `GET /api/supervisor-engines/rules/presets` and `l
 | Preset | Behaviour |
 |---|---|
 | `failure-guard` | Pauses a workflow when 3 nodes fail within 60 seconds. |
-| `approval-gate` | A `StopWorkflow` waits for a person to approve it (`risk` `HIGH`). |
-| `stall-watchdog` | Every 30 seconds, pauses a running workflow that has done nothing for 10 minutes. Needs `PauseWorkflowCommand` in `initiative`. |
-| `too-many-running` | Every 30 seconds, pauses each running workflow while more than 10 are running. Needs `PauseWorkflowCommand` in `initiative`. |
+| `approval-gate` | A `run.stop` waits for a person to approve it (`risk` `HIGH`). |
+| `stall-watchdog` | Every 30 seconds, pauses a running workflow that has done nothing for 10 minutes. Needs `run.pause` in `initiative`. |
+| `too-many-running` | Every 30 seconds, pauses each running workflow while more than 10 are running. Needs `run.pause` in `initiative`. |
 
 ## Where a rule document is read
 

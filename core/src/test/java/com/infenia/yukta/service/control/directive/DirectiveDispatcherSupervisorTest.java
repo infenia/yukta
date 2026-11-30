@@ -155,7 +155,7 @@ class DirectiveDispatcherSupervisorTest {
         .singleElement()
         .satisfies(entry -> {
           assertThat(entry.type()).isEqualTo(ExecutionLogEvent.Type.CONTROL_APPLIED);
-          assertThat(entry.status()).isEqualTo("PauseWorkflowCommand [by rules]");
+          assertThat(entry.status()).isEqualTo("run.pause [by rules]");
         });
     org.awaitility.Awaitility.await().until(() -> !events.isEmpty());
     assertThat(events)
@@ -174,7 +174,7 @@ class DirectiveDispatcherSupervisorTest {
 
     assertThat(log.readAll().collectList().block())
         .singleElement()
-        .satisfies(e -> assertThat(e.status()).isEqualTo("PauseWorkflowCommand"));
+        .satisfies(e -> assertThat(e.status()).isEqualTo("run.pause"));
     verify(supervisor).review(org.mockito.ArgumentMatchers.argThat(r -> r.actor() == null));
     org.awaitility.Awaitility.await().until(() -> events.size() == 1);
   }
