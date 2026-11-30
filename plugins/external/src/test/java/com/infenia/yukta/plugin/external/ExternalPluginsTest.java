@@ -437,6 +437,20 @@ class ExternalPluginsTest {
   }
 
   @Test
+  void manifest_readsNumericBoundsWhenGiven() {
+    final Map<String, Object> json =
+        Map.of(
+            "type", "T",
+            "category", "processor",
+            "description", "d",
+            "config", List.of(Map.of("name", "n", "type", "NUMBER", "min", 1, "max", 9.5)),
+            "run", Map.of("command", List.of("x")));
+    final ConfigField field = PluginManifest.from(json, root).config().get(0);
+    assertThat(field.min()).isEqualTo(1.0);
+    assertThat(field.max()).isEqualTo(9.5);
+  }
+
+  @Test
   void pluginsDirectory_problems() throws IOException {
     assertThat(
             new ExternalPlugins(

@@ -2,8 +2,10 @@
 // SPDX-FileCopyrightText: 2026 Infenia Private Limited
 package com.infenia.yukta.plugin.core;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import java.util.List;
 import lombok.Builder;
+import org.jspecify.annotations.Nullable;
 
 /**
  * One configuration parameter of a plugin, so a UI can render a form instead of a raw JSON editor.
@@ -24,19 +26,20 @@ import lombok.Builder;
  * @since 0.1.0
  */
 @Builder(toBuilder = true)
+@JsonInclude(JsonInclude.Include.NON_NULL)
 public record ConfigField(
     String name,
     Type type,
     boolean required,
-    Object defaultValue,
+    @Nullable Object defaultValue,
     List<String> options,
     String description,
-    String label,
-    String placeholder,
-    String group,
-    String pattern,
-    Double min,
-    Double max) {
+    @Nullable String label,
+    @Nullable String placeholder,
+    @Nullable String group,
+    @Nullable String pattern,
+    @Nullable Double min,
+    @Nullable Double max) {
 
   /**
    * How a field is edited. Values may be added within a major version: a form that meets one it

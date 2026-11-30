@@ -65,12 +65,19 @@ public class SupervisorSettingsValidator {
       case STRING, EXPRESSION, CODE, FILE, DURATION ->
           problemUnless(plainText(value), "must be text");
       case JSON -> null;
+      case ENUM -> choice(field, value);
+      case LIST -> list(field, value);
+      default -> scalarProblem(field, value);
+    };
+  }
+
+  /** The message for a secret, number, boolean or object value, or null when it is allowed. */
+  private static String scalarProblem(final ConfigField field, final Object value) {
+    return switch (field.type()) {
       case SECRET -> problemUnless(secretText(value), "must be text");
       case NUMBER -> problemUnless(value instanceof Number, "must be a number");
       case BOOLEAN -> problemUnless(bool(value), "must be true or false");
-      case MAP -> problemUnless(value instanceof Map, "must be an object");
-      case ENUM -> choice(field, value);
-      case LIST -> list(field, value);
+      default -> problemUnless(value instanceof Map, "must be an object");
     };
   }
 
