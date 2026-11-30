@@ -88,7 +88,7 @@ Anything the assistant writes below is labelled as an example, because its wordi
     yukta-cli supervisors assignments release-guard
     ```
 
-    You should see the supervisor with `dryRun` true, its `rules` settings, and the target `session:release-checks`. Look for `PauseWorkflowCommand` in `allowedCommands`. If it is missing, ask: "Add PauseWorkflowCommand to allowedCommands and save again in dry run."
+    You should see the supervisor with `dryRun` true, its `rules` settings, and the target `session:release-checks`. Look for `run.pause` in `allowedCommands`. If it is missing, ask: "Add PauseWorkflowCommand to allowedCommands and save again in dry run."
 
     > **Stuck?** `409 OWNERSHIP_CONFLICT` (an assistant may report it as a refusal naming another supervisor) means someone already owns the session. Nothing changed. Ask the assistant to run `get_ownership` and tell you who, then decide whether to move ownership or choose a different target.
   </Step>
@@ -135,7 +135,7 @@ Anything the assistant writes below is labelled as an example, because its wordi
     You should see `get_workflow_history` (to find the run's `executionId`), `replay_supervisor` with `supervisorId` and `executionId`, then `get_rules` and `replay_rules` with a draft in `rules`, for example:
 
     ```json
-    {"schemaVersion":1,"rules":[{"id":"pause-on-success","when":{"event":"NodeStatusChanged","status":"SUCCESS"},"then":{"command":"PauseWorkflow","reason":"a node succeeded"}}]}
+    {"schemaVersion":1,"rules":[{"id":"pause-on-success","when":{"event":"NodeStatusChanged","status":"SUCCESS"},"then":{"command":"run.pause","reason":"a node succeeded"}}]}
     ```
 
     A replay rebuilds the status events of the run and feeds them to the supervisor in dry run; nothing is sent to any run. Each decision it returns has `command`, `executionId`, `cause`, `reason` and `allowed`. The stored guard returns an empty list, because no node failed. The draft should return decisions with your `reason`, one for each node that succeeded. `allowed` says whether the supervisor's `allowedCommands` and ownership would let the command through.

@@ -41,7 +41,7 @@ def decide(envelope):
             "key": "pause-" + run + "-" + str(envelope["cursor"]),
             "cause": "event:" + signal["id"],
             "reason": "node " + event["nodeId"] + " failed",
-            "command": {"type": "PauseWorkflow", "executionId": run},
+            "command": {"op": "run.pause", "executionId": run},
         }
     return None
 

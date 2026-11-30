@@ -6,10 +6,13 @@ import { cn } from '@/lib/utils';
 import { Tip } from '@/components/ui/tooltip';
 import { formatDateTime } from '@/features/workflow/lib/timeFormat';
 import type { Decision } from '../types';
+import { toOp } from '../lib/operations';
 
-/** `PauseWorkflowCommand` as `Pause`. */
-const commandName = (command: string) =>
-  command.replace(/(Workflow|Node)?Command$/, '');
+/** `run.pause` (or the older `PauseWorkflowCommand`) as `Pause`. */
+const commandName = (command: string) => {
+  const action = toOp(command).split('.').slice(1).join(' ');
+  return action ? action.charAt(0).toUpperCase() + action.slice(1) : command;
+};
 
 const DOT_TONE = {
   success: 'bg-success',

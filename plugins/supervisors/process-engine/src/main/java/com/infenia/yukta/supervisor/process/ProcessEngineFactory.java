@@ -3,11 +3,13 @@
 package com.infenia.yukta.supervisor.process;
 
 import com.infenia.yukta.plugin.control.SupervisorCategory;
+import com.infenia.yukta.plugin.control.SupervisorContract;
 import com.infenia.yukta.plugin.control.engine.Directive;
 import com.infenia.yukta.plugin.control.engine.EngineConfig;
 import com.infenia.yukta.plugin.control.engine.EngineContext;
 import com.infenia.yukta.plugin.control.engine.EngineDescriptor;
 import com.infenia.yukta.plugin.control.engine.Signal;
+import com.infenia.yukta.plugin.control.engine.SignalJson;
 import com.infenia.yukta.plugin.control.engine.SupervisorEngine;
 import com.infenia.yukta.plugin.control.engine.SupervisorEngineFactory;
 import com.infenia.yukta.plugin.core.ConfigField;
@@ -21,7 +23,6 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.Set;
 import lombok.extern.slf4j.Slf4j;
 import reactor.core.Disposable;
@@ -33,13 +34,13 @@ import tools.jackson.databind.json.JsonMapper;
 
 /**
  * The {@code process} engine: a program on the machine where Yukta runs decides. Every signal is
- * written to its standard input as one JSON line ({@code {"kind": "EVENT", "signal": {...}}});
- * every line it writes to standard output is read as a directive (see {@link DirectiveJson}). The
- * program runs with an empty environment and only if its executable is in {@code
- * yukta.process.allowed-commands} (or {@code yukta.process.allow-any} is set and that list is
- * empty), the same rule as the process node. A line that is not a directive is dropped; the
- * supervisor checks the rest as it checks any engine's. If the program exits, the engine fails and
- * starts it again with backoff.
+ * written to its standard input as one JSON line ({@code {"v": 1, "kind": "EVENT", "signal":
+ * {"type": "Event", ...}}}, {@code schema/supervisor/v1/signal.schema.json}); every line it writes
+ * to standard output is read as a directive (see {@link DirectiveJson}). The program runs with an
+ * empty environment and only if its executable is in {@code yukta.process.allowed-commands} (or
+ * {@code yukta.process.allow-any} is set and that list is empty), the same rule as the process
+ * node. A line that is not a directive is dropped; the supervisor checks the rest as it checks any
+ * engine's. If the program exits, the engine fails and starts it again with backoff.
  */
 @Slf4j
 @SuppressWarnings("PMD.TooManyMethods")
@@ -87,7 +88,7 @@ public final class ProcessEngineFactory implements SupervisorEngineFactory {
         SupervisorCategory.ON_THIS_SERVER,
         "Use it for a decision program you install next to Yukta, in any language. Allow its"
             + " executable in yukta.process.allowed-commands first.",
-        Optional.of(new UiDesign("green", "terminal", "Program", 140, 80)),
+        java.util.Optional.of(new UiDesign("green", "terminal", "Program", 140, 80)),
         Map.of(COMMAND, "/opt/yukta/decide"));
   }
 
@@ -163,7 +164,15 @@ public final class ProcessEngineFactory implements SupervisorEngineFactory {
   /* default */ static void write(final Writer stdin, final Signal signal) {
     // the signals arrive one at a time on one subscription, so the writes never interleave
     try {
-      stdin.write(JSON.writeValueAsString(Map.of("kind", signal.kind().name(), "signal", signal)));
+      stdin.write(
+          JSON.writeValueAsString(
+              Map.of(
+                  "v",
+                  SupervisorContract.VERSION,
+                  "kind",
+                  signal.kind().name(),
+                  "signal",
+                  SignalJson.toWire(signal, JSON))));
       stdin.write('\n');
       stdin.flush();
     } catch (final IOException | JacksonException e) {

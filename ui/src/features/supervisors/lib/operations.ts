@@ -10,50 +10,79 @@ export const COMMAND_GROUPS: {
   {
     label: 'Pause and resume',
     icon: 'pause',
-    commands: [
-      'PauseWorkflowCommand',
-      'ResumeWorkflowCommand',
-      'PauseNodeCommand',
-      'ResumeNodeCommand',
-    ],
+    commands: ['run.pause', 'run.resume', 'node.pause', 'node.resume'],
   },
   {
     label: 'Stop',
     icon: 'stop',
-    commands: ['StopWorkflowCommand', 'StopNodeCommand'],
+    commands: ['run.stop', 'node.stop'],
   },
   {
     label: 'Skip and step',
     icon: 'skip_next',
     commands: [
-      'SkipNodeCommand',
-      'StepNodeCommand',
-      'EnableStepModeCommand',
-      'DisableStepModeCommand',
-      'SetBreakpointCommand',
+      'node.skip',
+      'node.step',
+      'node.stepMode.enable',
+      'node.stepMode.disable',
+      'node.breakpoint',
     ],
   },
   {
     label: 'Restart and recover',
     icon: 'replay',
-    commands: ['RestartCommand', 'RestartFromNodeCommand', 'RecoverCommand'],
+    commands: ['run.restart', 'run.restartFromNode', 'run.recover'],
   },
   {
     label: 'Start runs',
     icon: 'play_arrow',
-    commands: ['StartWorkflowCommand', 'SetPriorityCommand'],
+    commands: ['run.start', 'run.priority'],
   },
   {
     label: 'Change limits',
     icon: 'low_priority',
-    commands: ['SetLimitsCommand', 'DrainCommand'],
+    commands: ['server.setLimits', 'server.drain'],
   },
   {
     label: 'Answer input requests',
     icon: 'person',
-    commands: ['AnswerInputCommand', 'EscalateInputCommand'],
+    commands: ['input.answer', 'input.escalate'],
   },
 ];
+
+/** The op of each command name used before ops (`PauseWorkflowCommand` and `PauseWorkflow`). */
+const LEGACY: Record<string, string> = {
+  PauseWorkflow: 'run.pause',
+  ResumeWorkflow: 'run.resume',
+  PauseNode: 'node.pause',
+  ResumeNode: 'node.resume',
+  StopWorkflow: 'run.stop',
+  StopNode: 'node.stop',
+  SkipNode: 'node.skip',
+  StepNode: 'node.step',
+  EnableStepMode: 'node.stepMode.enable',
+  DisableStepMode: 'node.stepMode.disable',
+  SetBreakpoint: 'node.breakpoint',
+  Restart: 'run.restart',
+  RestartFromNode: 'run.restartFromNode',
+  Recover: 'run.recover',
+  StartWorkflow: 'run.start',
+  SetPriority: 'run.priority',
+  SetLimits: 'server.setLimits',
+  Drain: 'server.drain',
+  AnswerInput: 'input.answer',
+  EscalateInput: 'input.escalate',
+  AgentMessage: 'agent.message',
+  AgentInterrupt: 'agent.interrupt',
+  AgentEnd: 'agent.end',
+};
+
+/**
+ * The op of a command name: an op is kept, an older Java name (still found in saved settings and
+ * the audit) becomes its op.
+ */
+export const toOp = (name: string): string =>
+  LEGACY[name.replace(/Command$/, '')] ?? name;
 
 /** How much of a group a list allows. */
 export type Reach = 'all' | 'some' | 'none';
@@ -64,7 +93,7 @@ const reach = (allowed: (command: string) => boolean, commands: string[]) => {
 };
 
 const listOf = (value: unknown): string[] | null =>
-  Array.isArray(value) ? value.map(String) : null;
+  Array.isArray(value) ? value.map((v) => toOp(String(v))) : null;
 
 /** One row of the allowed operations table. */
 export interface OperationRow {
@@ -87,7 +116,7 @@ export function operationRows(
   const allowed =
     'allowedCommands' in settings
       ? listOf(settings.allowedCommands)
-      : engineDefault;
+      : (engineDefault?.map(toOp) ?? null);
   const mayCommand = (command: string) =>
     allowed === null || allowed.includes(command);
   const initiative = listOf(settings.initiative) ?? [];

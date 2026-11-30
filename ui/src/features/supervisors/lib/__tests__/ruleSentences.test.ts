@@ -93,18 +93,18 @@ describe('ruleSentence', () => {
         },
       })
     ).toBe(
-      "When someone sends StopWorkflow, if mode == 'KILL' Then refuse it · reason “a deploy is in progress”"
+      "When someone sends run.stop, if mode == 'KILL' Then refuse it · reason “a deploy is in progress”"
     );
     expect(said({ deny: {} })).toBe(
       'When someone sends any command Then refuse it'
     );
     expect(said({ requireApproval: { command: 'Restart', risk: 'LOW' } })).toBe(
-      'When someone sends Restart Then hold it until approved (risk LOW)'
+      'When someone sends run.restart Then hold it until approved (risk LOW)'
     );
     expect(
       said({ requireApproval: { command: 'Restart', reason: 'prod' } })
     ).toBe(
-      'When someone sends Restart Then hold it until approved (risk HIGH) · reason “prod”'
+      'When someone sends run.restart Then hold it until approved (risk HIGH) · reason “prod”'
     );
   });
 

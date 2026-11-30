@@ -100,7 +100,7 @@ class SupervisorAcceptanceTest {
                 .filteredOn(event -> event.executionId().equals(executionId))
                 .anySatisfy(event -> {
                   assertThat(event.type()).isEqualTo(ExecutionLogEvent.Type.CONTROL_APPLIED);
-                  assertThat(event.status()).isEqualTo("PauseWorkflowCommand [by rules]");
+                  assertThat(event.status()).isEqualTo("run.pause [by rules]");
                 }));
 
     // a supervisor from a rules file is a bean: it owns nothing, so it no longer reviews other

@@ -50,8 +50,7 @@ class SupervisorCapabilitiesTest {
                     true,
                     "maxRisk",
                     "medium")));
-    assertThat(caps.allowedCommands())
-        .containsExactlyInAnyOrder("PauseWorkflowCommand", "AnswerInputCommand");
+    assertThat(caps.allowedCommands()).containsExactlyInAnyOrder("run.pause", "input.answer");
     assertThat(caps.allows(new ExecutionControlCommand.PauseWorkflowCommand("e"))).isTrue();
     assertThat(caps.allows(new ExecutionControlCommand.StopWorkflowCommand("e", "r"))).isFalse();
     assertThat(caps.mayAnswer(InputRisk.LOW)).isTrue();
@@ -84,7 +83,7 @@ class SupervisorCapabilitiesTest {
             SupervisorCapabilities.from(
                 profile(Map.of("allowedCommands", List.of("NukeEverythingCommand")))))
         .hasMessageContaining("Unknown command in allowedCommands: 'NukeEverythingCommand'")
-        .hasMessageContaining("AnswerInputCommand");
+        .hasMessageContaining("input.answer");
     assertThatThrownBy(
             () -> SupervisorCapabilities.from(profile(Map.of("allowedCommands", List.of(7)))))
         .hasMessageContaining("Unknown command in allowedCommands: '7'");
@@ -104,12 +103,32 @@ class SupervisorCapabilitiesTest {
   }
 
   @Test
-  void theListedCommandNamesAreTheSealedInterfacesPermittedSubclasses() {
-    assertThat(SupervisorCapabilities.commandNames())
+  void everyPermittedCommandHasAnOp_andTheListedNamesAreTheOps() {
+    assertThat(ExecutionControlCommand.OPS.keySet().stream().map(Class::getName).toList())
         .containsExactlyInAnyOrderElementsOf(
             java.util.Arrays.stream(ExecutionControlCommand.class.getPermittedSubclasses())
-                .map(Class::getSimpleName)
+                .map(Class::getName)
                 .toList());
+    assertThat(SupervisorCapabilities.commandNames())
+        .containsExactlyInAnyOrderElementsOf(ExecutionControlCommand.OPS.values());
+    assertThat(SupervisorCapabilities.commandNames()).doesNotHaveDuplicates();
+  }
+
+  @Test
+  void olderJavaNamesAreReadAsTheirOps() {
+    final SupervisorCapabilities caps =
+        SupervisorCapabilities.from(
+            profile(
+                Map.of(
+                    "allowedCommands",
+                    List.of("PauseWorkflowCommand", "StopWorkflow", "node.skip"),
+                    "operatorAccess",
+                    List.of("RestartCommand"))));
+    assertThat(caps.allowedCommands())
+        .containsExactlyInAnyOrder("run.pause", "run.stop", "node.skip");
+    assertThat(caps.allows(new ExecutionControlCommand.PauseWorkflowCommand("e"))).isTrue();
+    assertThat(caps.allowsOperator(new ExecutionControlCommand.RestartCommand("e", "n"))).isTrue();
+    assertThat(ExecutionControlCommand.opOf("Nope")).isNull();
   }
 
   @Test

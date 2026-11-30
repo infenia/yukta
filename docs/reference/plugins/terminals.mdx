@@ -85,7 +85,7 @@ curl -X POST 'http://127.0.0.1:9858/api/workflow/start?wait=20' -H 'Content-Type
 
 ## `SUPERVISOR_DECISION`
 
-Ends a workflow that decides for a supervisor with its commands. The message it receives holds `{"commands": [{"type": "PauseWorkflow", "executionId": "..."}]}`; every command must be one the [supervisor contract](/reference/supervisors/contract) reads, or the run fails.
+Ends a workflow that decides for a supervisor with its commands. The message it receives holds `{"commands": [{"op": "run.pause", "executionId": "..."}]}`; every command must be one the [supervisor contract](/reference/supervisors/contract) reads, or the run fails.
 
 | Option | Type | Default | Required | Description |
 |---|---|---|---|---|

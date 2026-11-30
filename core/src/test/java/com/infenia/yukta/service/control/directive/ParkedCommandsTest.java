@@ -240,20 +240,20 @@ class ParkedCommandsTest {
     assertThat(request.id()).isEqualTo(id);
     assertThat(request.spec().kind()).isEqualTo(InputKind.APPROVAL);
     assertThat(request.spec().risk()).isEqualTo(InputRisk.HIGH);
-    assertThat(request.spec().requester()).isEqualTo("control:StopWorkflowCommand");
+    assertThat(request.spec().requester()).isEqualTo("control:run.stop");
     assertThat(request.spec().options()).extracting("id").containsExactly("approve", "reject");
     assertThat(request.spec().ttl()).isEqualTo(Duration.ofMinutes(10));
     assertThat(request.sessionId()).isEqualTo("s");
     assertThat(request.nodeId()).isEqualTo(ParkedCommands.WORKFLOW_NODE);
     assertThat(request.spec().prompt())
-        .contains("StopWorkflowCommand", "e1", "quoted as data")
+        .contains("run.stop", "e1", "quoted as data")
         .contains("production stop");
     assertThat(request.spec().context())
         .containsEntry("proposer", "guard")
-        .containsEntry("command", "StopWorkflowCommand");
+        .containsEntry("command", "run.stop");
     assertThat(parked.find(id))
         .hasValueSatisfying(proposal -> {
-          assertThat(proposal.command()).isEqualTo("StopWorkflowCommand");
+          assertThat(proposal.command()).isEqualTo("run.stop");
           assertThat(proposal.askedBy()).containsExactly("guard");
           assertThat(proposal.proposer()).isNotNull();
         });
@@ -378,7 +378,7 @@ class ParkedCommandsTest {
             ExecutionEvent.ControlOutcome.class,
             outcome -> {
               assertThat(outcome.applied()).isFalse();
-              assertThat(outcome.command()).isEqualTo("StopWorkflowCommand");
+              assertThat(outcome.command()).isEqualTo("run.stop");
               assertThat(outcome.actor()).isEqualTo("guard");
             });
     verify(sink).record(any(AuditRecord.class));

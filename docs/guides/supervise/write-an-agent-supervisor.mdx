@@ -30,8 +30,8 @@ import { ReaderState } from "/snippets/reader-state.jsx";
       "type": "http",
       "description": "An outside program pauses runs while the machine is busy and resumes what it paused",
       "settings": {
-        "allowedCommands": ["PauseWorkflowCommand", "ResumeWorkflowCommand"],
-        "initiative": ["PauseWorkflowCommand", "ResumeWorkflowCommand"],
+        "allowedCommands": ["run.pause", "run.resume"],
+        "initiative": ["run.pause", "run.resume"],
         "maxInitiativePerMinute": 20
       }
     }
@@ -66,10 +66,10 @@ import { ReaderState } from "/snippets/reader-state.jsx";
       busy=$(awk -v l="$load" -v m="$LIMIT" 'BEGIN { print (l > m) ? 1 : 0 }')
       run=$(printf '%s' "$line" | jq -r '.signal.event.executionId // empty' 2>/dev/null)
       if [ "$busy" = 1 ] && [ -n "$run" ]; then
-        printf '{"type":"command","key":"pause-%s-%s","cause":"initiative","reason":"load %s is above %s","ifStatus":"RUNNING","command":{"type":"PauseWorkflow","executionId":"%s"}}\n' \
+        printf '{"type":"command","key":"pause-%s-%s","cause":"initiative","reason":"load %s is above %s","ifStatus":"RUNNING","command":{"op":"run.pause","executionId":"%s"}}\n' \
           "$run" "$(date +%s)" "$load" "$LIMIT" "$run"
       elif [ "$busy" = 0 ]; then
-        printf '{"type":"command","key":"resume-%s","cause":"tick","reason":"load %s is back under %s","command":{"type":"ResumeWorkflow","target":"held"}}\n' \
+        printf '{"type":"command","key":"resume-%s","cause":"tick","reason":"load %s is back under %s","command":{"op":"run.resume","target":"held"}}\n' \
           "$(date +%s)" "$load" "$LIMIT"
       fi
     done

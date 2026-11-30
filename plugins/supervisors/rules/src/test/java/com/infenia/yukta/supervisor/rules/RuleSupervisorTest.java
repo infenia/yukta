@@ -518,7 +518,8 @@ class RuleSupervisorTest {
                     + " ==\"},\"then\":{\"command\":\"PauseWorkflow\"}}]}"))
         .hasMessageContaining("Rule 'bad' has an invalid condition");
     assertThatThrownBy(() ->
-            supervisor("{\"rules\":[{\"id\":\"bad\",\"deny\":{\"command\":\"X\",\"if\":\"(\"}}]}"))
+            supervisor(
+                "{\"rules\":[{\"id\":\"bad\",\"deny\":{\"command\":\"run.stop\",\"if\":\"(\"}}]}"))
         .hasMessageContaining("Rule 'bad' has an invalid condition");
   }
 

@@ -2534,62 +2534,6 @@ export interface components {
             /** Format: int64 */
             seq?: number;
         };
-        AgentConversation: {
-            capabilities?: string[];
-            ended?: boolean;
-            /** Format: date-time */
-            endedAt?: string;
-            executionId?: string;
-            harness?: string;
-            id?: string;
-            messageId?: string;
-            model?: string;
-            nodeId?: string;
-            outcome?: string;
-            /** @enum {string} */
-            protocol?: "JSONL" | "ACP" | "PTY";
-            /** Format: int32 */
-            queued?: number;
-            reason?: string;
-            rootExecutionId?: string;
-            /** Format: int64 */
-            seq?: number;
-            sessionId?: string;
-            /** Format: date-time */
-            startedAt?: string;
-            /** @enum {string} */
-            state?: "STARTING" | "RUNNING" | "WAITING" | "IDLE" | "ENDED";
-            steerAudience?: components["schemas"]["Audience"];
-            /** Format: int32 */
-            turn?: number;
-            /** Format: date-time */
-            updatedAt?: string;
-            workflowId?: string;
-        };
-        AgentConversationChanged: components["schemas"]["ExecutionEvent"] & {
-            conversation?: components["schemas"]["AgentConversation"];
-            /** Format: date-time */
-            timestamp?: string;
-        };
-        AgentEndCommand: components["schemas"]["ExecutionControlCommand"] & {
-            conversationId?: string;
-            executionId?: string;
-            nodeId?: string | null;
-            outcome?: string | null;
-            reason?: string | null;
-        };
-        AgentInterruptCommand: components["schemas"]["ExecutionControlCommand"] & {
-            conversationId?: string;
-            executionId?: string;
-            nodeId?: string | null;
-        };
-        AgentMessageCommand: components["schemas"]["ExecutionControlCommand"] & {
-            conversationId?: string;
-            executionId?: string;
-            interrupt?: boolean;
-            nodeId?: string | null;
-            text?: string;
-        };
         Annotation: {
             actor?: string;
             applied?: boolean;
@@ -2605,20 +2549,6 @@ export interface components {
             answer?: {
                 [key: string]: unknown;
             };
-        };
-        AnswerInputCommand: components["schemas"]["ExecutionControlCommand"] & {
-            /** Format: double */
-            confidence?: number | null;
-            data?: {
-                [key: string]: unknown;
-            };
-            decision?: string;
-            executionId?: string;
-            /** Format: int64 */
-            expectedVersion?: number | null;
-            rationale?: string | null;
-            requestId?: string;
-            text?: string | null;
         };
         /** @description Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields. */
         ApiResponseCatalog: {
@@ -5603,16 +5533,6 @@ export interface components {
             /** @description The value in use, ****** for a secret, or null when nothing sets it and the built-in default applies */
             value?: string | null;
         };
-        Consulted: components["schemas"]["Signal"] & {
-            answers?: {
-                [key: string]: {
-                    [key: string]: unknown;
-                };
-            };
-            /** @enum {string} */
-            delegation?: "APPROVAL" | "INPUT" | "CONSULT";
-            id?: string;
-        };
         ContractView: {
             operations?: {
                 [key: string]: string[];
@@ -5629,26 +5549,6 @@ export interface components {
             sessionId?: string;
             /** Format: date-time */
             time?: string;
-            workflowId?: string;
-        };
-        ControlOutcome: components["schemas"]["ExecutionEvent"] & {
-            actor?: string;
-            applied?: boolean;
-            channel?: string;
-            command?: string;
-            executionId?: string;
-            nodeId?: string;
-            reason?: string;
-            sessionId?: string;
-            /** Format: date-time */
-            timestamp?: string;
-            workflowId?: string;
-        };
-        ControlRequest: {
-            actor?: string;
-            command?: components["schemas"]["AgentEndCommand"] | components["schemas"]["AgentInterruptCommand"] | components["schemas"]["AgentMessageCommand"] | components["schemas"]["AnswerInputCommand"] | components["schemas"]["DisableStepModeCommand"] | components["schemas"]["DrainCommand"] | components["schemas"]["EnableStepModeCommand"] | components["schemas"]["EscalateInputCommand"] | components["schemas"]["PauseNodeCommand"] | components["schemas"]["PauseWorkflowCommand"] | components["schemas"]["RecoverCommand"] | components["schemas"]["RestartCommand"] | components["schemas"]["RestartFromNodeCommand"] | components["schemas"]["ResumeNodeCommand"] | components["schemas"]["ResumeWorkflowCommand"] | components["schemas"]["SetBreakpointCommand"] | components["schemas"]["SetLimitsCommand"] | components["schemas"]["SetPriorityCommand"] | components["schemas"]["SkipNodeCommand"] | components["schemas"]["StartWorkflowCommand"] | components["schemas"]["StepNodeCommand"] | components["schemas"]["StopNodeCommand"] | components["schemas"]["StopWorkflowCommand"];
-            nodeId?: string;
-            sessionId?: string;
             workflowId?: string;
         };
         /** @description One thing that happened in a conversation */
@@ -5789,15 +5689,6 @@ export interface components {
             /** Format: date-time */
             savedAt?: string;
         };
-        Delegated: components["schemas"]["Signal"] & {
-            /** @enum {string} */
-            delegation?: "APPROVAL" | "INPUT" | "CONSULT";
-            fromSupervisor?: string;
-            id?: string;
-            payload?: {
-                [key: string]: unknown;
-            };
-        };
         DelegationBody: {
             mode?: string;
             /** Format: int64 */
@@ -5828,13 +5719,6 @@ export interface components {
             key?: string;
             reason?: string;
         };
-        DisableStepModeCommand: components["schemas"]["ExecutionControlCommand"] & {
-            executionId?: string;
-            nodeId?: string | null;
-        };
-        DrainCommand: components["schemas"]["ExecutionControlCommand"] & {
-            draining?: boolean;
-        };
         /** @description A connection between two nodes */
         Edge: {
             /** @description Source node ID */
@@ -5864,29 +5748,6 @@ export interface components {
             license?: string;
             source?: string;
         };
-        EnableStepModeCommand: components["schemas"]["ExecutionControlCommand"] & {
-            executionId?: string;
-            nodeId?: string | null;
-        };
-        EscalateInputCommand: components["schemas"]["ExecutionControlCommand"] & {
-            advice?: string | null;
-            executionId?: string;
-            reason?: string;
-            requestId?: string;
-        };
-        Event: components["schemas"]["Signal"] & {
-            cursor?: string;
-            event?: components["schemas"]["AgentConversationChanged"] | components["schemas"]["ControlOutcome"] | components["schemas"]["EventsMissed"] | components["schemas"]["InputAnswered"] | components["schemas"]["InputCancelled"] | components["schemas"]["InputEscalated"] | components["schemas"]["InputExpired"] | components["schemas"]["InputRequested"] | components["schemas"]["LogLine"] | components["schemas"]["NodeStatusChanged"] | components["schemas"]["WorkflowStatusChanged"];
-            id?: string;
-        };
-        EventsMissed: components["schemas"]["ExecutionEvent"] & {
-            /** Format: int64 */
-            count?: number;
-            /** Format: date-time */
-            timestamp?: string;
-        };
-        ExecutionControlCommand: unknown;
-        ExecutionEvent: unknown;
         ExecutionResults: {
             complete?: boolean;
             events?: components["schemas"]["ResultEvent"][];
@@ -6028,27 +5889,6 @@ export interface components {
             responderType?: string;
             text?: string;
         };
-        InputAnswered: components["schemas"]["ExecutionEvent"] & {
-            decision?: string;
-            executionId?: string;
-            nodeId?: string;
-            requestId?: string;
-            responder?: components["schemas"]["Responder"];
-            sessionId?: string;
-            /** Format: date-time */
-            timestamp?: string;
-            workflowId?: string;
-        };
-        InputCancelled: components["schemas"]["ExecutionEvent"] & {
-            executionId?: string;
-            nodeId?: string;
-            reason?: string;
-            requestId?: string;
-            sessionId?: string;
-            /** Format: date-time */
-            timestamp?: string;
-            workflowId?: string;
-        };
         /** @description Hands an input request up to the next tier */
         InputEscalateRequest: {
             /** @description What the caller suggests to whoever answers next */
@@ -6058,21 +5898,6 @@ export interface components {
              * @example Needs a person who owns the budget
              */
             reason: string;
-        };
-        InputEscalated: components["schemas"]["ExecutionEvent"] & {
-            reason?: string;
-            request?: components["schemas"]["InputRequest"];
-            /** Format: date-time */
-            timestamp?: string;
-        };
-        InputExpired: components["schemas"]["ExecutionEvent"] & {
-            executionId?: string;
-            nodeId?: string;
-            requestId?: string;
-            sessionId?: string;
-            /** Format: date-time */
-            timestamp?: string;
-            workflowId?: string;
         };
         InputOption: {
             id?: string;
@@ -6166,11 +5991,6 @@ export interface components {
             version?: number;
             workflowId?: string;
         };
-        InputRequested: components["schemas"]["ExecutionEvent"] & {
-            request?: components["schemas"]["InputRequest"];
-            /** Format: date-time */
-            timestamp?: string;
-        };
         IssuedView: {
             /** Format: date-time */
             expiresAt?: string;
@@ -6226,17 +6046,6 @@ export interface components {
             sessionId?: string;
             /** Format: int64 */
             startedAt?: number;
-            workflowId?: string;
-        };
-        LogLine: components["schemas"]["ExecutionEvent"] & {
-            executionId?: string;
-            /** @enum {string} */
-            level?: "DEBUG" | "INFO" | "WARN" | "ERROR";
-            line?: string;
-            nodeId?: string;
-            sessionId?: string;
-            /** Format: date-time */
-            timestamp?: string;
             workflowId?: string;
         };
         Me: {
@@ -6365,19 +6174,6 @@ export interface components {
             sessionId?: string;
             workflowId?: string;
         };
-        NodeStatusChanged: components["schemas"]["ExecutionEvent"] & {
-            executionId?: string;
-            metadata?: {
-                [key: string]: unknown;
-            };
-            module?: string;
-            nodeId?: string;
-            sessionId?: string;
-            status?: string;
-            /** Format: date-time */
-            timestamp?: string;
-            workflowId?: string;
-        };
         NodeView: {
             group?: string;
             nodeId?: string;
@@ -6465,13 +6261,6 @@ export interface components {
             sessionId?: string;
             workflowId?: string;
         };
-        PauseNodeCommand: components["schemas"]["ExecutionControlCommand"] & {
-            executionId?: string;
-            nodeId?: string | null;
-        };
-        PauseWorkflowCommand: components["schemas"]["ExecutionControlCommand"] & {
-            executionId?: string;
-        };
         Permissions: {
             changeLimits?: boolean;
             controlRuns?: boolean;
@@ -6508,9 +6297,6 @@ export interface components {
              */
             projectPath: string;
         };
-        RecoverCommand: components["schemas"]["ExecutionControlCommand"] & {
-            executionId?: string;
-        };
         ReplayBody: {
             executionId?: string;
             settings?: {
@@ -6525,20 +6311,6 @@ export interface components {
             nodeId?: string;
             reason?: string;
         };
-        Responder: {
-            id?: string;
-            /** @enum {string} */
-            type?: "SUPERVISOR" | "HUMAN" | "EXTERNAL" | "SYSTEM";
-        };
-        RestartCommand: components["schemas"]["ExecutionControlCommand"] & {
-            executionId?: string;
-            newExecutionId?: string;
-        };
-        RestartFromNodeCommand: components["schemas"]["ExecutionControlCommand"] & {
-            executionId?: string;
-            fromNodeId?: string;
-            newExecutionId?: string;
-        };
         ResultEvent: {
             /** @enum {string} */
             kind?: "RESULT" | "NODE_END" | "EXECUTION_END";
@@ -6550,19 +6322,6 @@ export interface components {
             /** Format: date-time */
             timestamp?: string;
             truncated?: boolean;
-        };
-        ResumeNodeCommand: components["schemas"]["ExecutionControlCommand"] & {
-            executionId?: string;
-            nodeId?: string | null;
-        };
-        ResumeWorkflowCommand: components["schemas"]["ExecutionControlCommand"] & {
-            executionId?: string;
-        };
-        Review: components["schemas"]["Signal"] & {
-            id?: string;
-            request?: components["schemas"]["ControlRequest"];
-            /** Format: duration */
-            timeout?: string;
         };
         RulesView: {
             rules?: {
@@ -6742,24 +6501,6 @@ export interface components {
              */
             workflowCount?: number;
         };
-        SetBreakpointCommand: components["schemas"]["ExecutionControlCommand"] & {
-            equalsValue?: string | null;
-            executionId?: string;
-            field?: string | null;
-            nodeId?: string | null;
-        };
-        SetLimitsCommand: components["schemas"]["ExecutionControlCommand"] & {
-            /** Format: int32 */
-            maxConcurrent?: number;
-            /** Format: int32 */
-            maxPerWorkflow?: number;
-        };
-        SetPriorityCommand: components["schemas"]["ExecutionControlCommand"] & {
-            executionId?: string;
-            /** Format: int32 */
-            priority?: number;
-        };
-        Signal: unknown;
         SignalBatch: {
             /** Format: int64 */
             cursor?: number;
@@ -6769,12 +6510,9 @@ export interface components {
             /** Format: int64 */
             cursor?: number;
             kind?: string;
-            signal?: components["schemas"]["Consulted"] | components["schemas"]["Delegated"] | components["schemas"]["Event"] | components["schemas"]["Review"] | components["schemas"]["Started"] | components["schemas"]["Tick"];
-        };
-        SkipNodeCommand: components["schemas"]["ExecutionControlCommand"] & {
-            executionId?: string;
-            nodeId?: string | null;
-            skip?: boolean;
+            signal?: {
+                [key: string]: unknown;
+            };
         };
         SnapshotView: {
             /** Format: int64 */
@@ -6801,37 +6539,6 @@ export interface components {
             payload?: {
                 [key: string]: unknown;
             } | null;
-        };
-        StartWorkflowCommand: components["schemas"]["ExecutionControlCommand"] & {
-            idempotencyKey?: string | null;
-            payload?: {
-                [key: string]: unknown;
-            };
-            sessionId?: string;
-            workflowId?: string;
-        };
-        Started: components["schemas"]["Signal"] & {
-            cursor?: string;
-            executions?: string[];
-            held?: string[];
-            openInputs?: string[];
-            reason?: string;
-        };
-        StepNodeCommand: components["schemas"]["ExecutionControlCommand"] & {
-            executionId?: string;
-            nodeId?: string | null;
-        };
-        StopNodeCommand: components["schemas"]["ExecutionControlCommand"] & {
-            executionId?: string;
-            immediate?: boolean;
-            nodeId?: string | null;
-            reason?: string | null;
-        };
-        StopWorkflowCommand: components["schemas"]["ExecutionControlCommand"] & {
-            executionId?: string;
-            /** @enum {string|null} */
-            mode?: "DRAIN" | "CANCEL" | "KILL" | null;
-            reason?: string | null;
         };
         Stub: {
             payload?: unknown;
@@ -7039,10 +6746,6 @@ export interface components {
              * @example 60000
              */
             periodMs?: number;
-        };
-        Tick: components["schemas"]["Signal"] & {
-            /** Format: date-time */
-            at?: string;
         };
         /** @description An answer sent with the one-time token of a delivery */
         TokenAnswerRequest: {
@@ -7336,14 +7039,6 @@ export interface components {
             executionId?: string;
             /** @description What the run's REPLY terminal answered, when the call was made with ?wait= and the reply came in time (status 200); absent otherwise */
             reply?: unknown;
-        };
-        WorkflowStatusChanged: components["schemas"]["ExecutionEvent"] & {
-            executionId?: string;
-            sessionId?: string;
-            status?: string;
-            /** Format: date-time */
-            timestamp?: string;
-            workflowId?: string;
         };
         /** @description Response object for stopping workflow executions */
         WorkflowStopResponse: {

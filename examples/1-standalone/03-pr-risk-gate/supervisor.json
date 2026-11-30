@@ -3,7 +3,7 @@
   "type": "rules",
   "dryRun": false,
   "settings": {
-    "operatorAccess": ["StartWorkflowCommand", "AnswerInputCommand"],
+    "operatorAccess": ["run.start", "input.answer"],
     "rules": [
       {
         "id": "advise-the-reviewer",

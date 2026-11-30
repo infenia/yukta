@@ -44,7 +44,7 @@ Reacts to events and timers with a JSON rule document. The document format is in
     "rules": [
       { "id": "pause-on-repeated-failure",
         "when": { "event": "NodeStatusChanged", "status": "FAILURE", "count": 3, "withinSeconds": 60 },
-        "then": { "command": "PauseWorkflow" } }
+        "then": { "command": "run.pause" } }
     ]
   }
 }
@@ -206,7 +206,7 @@ The program runs with an empty environment and its standard error is discarded. 
 
 | `type` of an output line | Fields |
 |---|---|
-| `command` | `key`, `cause`, `reason?`, `command` (`{"type": "PauseWorkflow", "executionId": ...}`) |
+| `command` | `key`, `cause`, `reason?`, `command` (`{"op": "run.pause", "executionId": ...}`) |
 | `verdict` | `answers`, `verdict` (`ALLOW`, `DENY`, `REQUIRE_APPROVAL`), `reason?` |
 | `noOpinion` | `answers` |
 | `delegationAnswer` | `answers`, `answer` |

@@ -32,7 +32,7 @@ final class ReviewVerdicts {
     }
     if (byPerson && isStop(request)) {
       log.atWarn()
-          .addKeyValue("command", request.command().getClass().getSimpleName())
+          .addKeyValue("command", request.command().opName())
           .addKeyValue("actor", request.actor())
           .log("A supervisor wants a stop approved; a person sent it, so it runs now");
       return ReviewVerdict.ALLOWED;

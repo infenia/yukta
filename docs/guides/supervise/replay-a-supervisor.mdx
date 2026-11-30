@@ -50,7 +50,7 @@ A replay rebuilds the **status events** of the past run from its execution log a
       "status": 200,
       "message": "Replayed",
       "data": [
-        { "command": "PauseWorkflowCommand", "executionId": "…", "nodeId": null,
+        { "command": "run.pause", "executionId": "…", "nodeId": null,
           "cause": "event:…", "reason": "3 nodes failed within 60 seconds", "allowed": true }
       ]
     }
@@ -65,7 +65,7 @@ A replay rebuilds the **status events** of the past run from its execution log a
     ```bash
     curl -s -X POST localhost:9858/api/supervisors/ci-guard/engine/rules/replay \
       -H 'Content-Type: application/json' \
-      -d "{\"executionId\":\"$EXEC\",\"settings\":{\"schemaVersion\":1,\"rules\":[{\"id\":\"pause-on-failure\",\"when\":{\"event\":\"NodeStatusChanged\",\"status\":\"FAILURE\"},\"then\":{\"command\":\"PauseWorkflow\",\"reason\":\"a node failed\"}}]}}"
+      -d "{\"executionId\":\"$EXEC\",\"settings\":{\"schemaVersion\":1,\"rules\":[{\"id\":\"pause-on-failure\",\"when\":{\"event\":\"NodeStatusChanged\",\"status\":\"FAILURE\"},\"then\":{\"command\":\"run.pause\",\"reason\":\"a node failed\"}}]}}"
     ```
 
     CLI: `yukta-cli supervisors rules replay ci-guard --execution $EXEC -f draft.json` (without `-f` it replays the stored rules). MCP: `replay_rules` with `rules`. `POST /api/supervisors/{id}/replay` takes the same `settings` for any engine that supports it.
@@ -78,7 +78,7 @@ A replay rebuilds the **status events** of the past run from its execution log a
 
 ## Verify it worked
 
-The decisions list matches what you expect: the failing node produced a `PauseWorkflowCommand` with your reason, a run with no failures produced none, and the live run you replayed is unchanged (`GET /api/executions/$EXEC` shows the same status as before). Nothing appears in `GET /api/supervisors/decisions` for a replay, because nothing was sent.
+The decisions list matches what you expect: the failing node produced a `run.pause` with your reason, a run with no failures produced none, and the live run you replayed is unchanged (`GET /api/executions/$EXEC` shows the same status as before). Nothing appears in `GET /api/supervisors/decisions` for a replay, because nothing was sent.
 
 ## Variations
 
