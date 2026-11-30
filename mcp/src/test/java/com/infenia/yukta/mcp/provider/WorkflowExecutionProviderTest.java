@@ -135,7 +135,7 @@ class WorkflowExecutionProviderTest {
     when(workflowService.start(eq("sess-1"), eq("wf-1"), anyMap(), eq("k-1")))
         .thenReturn(Mono.just(execution));
 
-    StepVerifier.create(provider.startWorkflow("sess-1", "wf-1", " k-1 "))
+    StepVerifier.create(provider.startWorkflow("sess-1", "wf-1", " k-1 ", null))
         .expectNext(new WorkflowStartResult("exec-1", false))
         .verifyComplete();
   }
@@ -172,7 +172,7 @@ class WorkflowExecutionProviderTest {
     StepVerifier.create(provider.startWorkflow("sess-1", "wf-1"))
         .assertNext(result -> assertThat(result.reusedExecution()).isTrue())
         .verifyComplete();
-    StepVerifier.create(provider.startWorkflow("sess-1", "wf-1", "fresh"))
+    StepVerifier.create(provider.startWorkflow("sess-1", "wf-1", "fresh", null))
         .assertNext(result -> {
           assertThat(result.executionId()).isEqualTo("exec-2");
           assertThat(result.reusedExecution()).isFalse();
@@ -181,11 +181,32 @@ class WorkflowExecutionProviderTest {
   }
 
   @Test
+  void testPayloadReachesTheTrigger_andAnotherPayloadIsNoRepeat() {
+    when(workflowService.start(eq("sess-1"), eq("wf-1"), anyMap(), any()))
+        .thenReturn(Mono.just("exec-1"), Mono.just("exec-2"));
+
+    StepVerifier.create(provider.startWorkflow("sess-1", "wf-1", null, Map.of("pr", 1)))
+        .expectNext(new WorkflowStartResult("exec-1", false))
+        .verifyComplete();
+    StepVerifier.create(provider.startWorkflow("sess-1", "wf-1", null, Map.of("pr", 1)))
+        .expectNext(new WorkflowStartResult("exec-1", true))
+        .verifyComplete();
+    StepVerifier.create(provider.startWorkflow("sess-1", "wf-1", null, Map.of("pr", 2)))
+        .expectNext(new WorkflowStartResult("exec-2", false))
+        .verifyComplete();
+
+    final var payloads = org.mockito.ArgumentCaptor.forClass(Map.class);
+    verify(workflowService, org.mockito.Mockito.times(2))
+        .start(eq("sess-1"), eq("wf-1"), payloads.capture(), any());
+    assertThat(payloads.getAllValues()).extracting(p -> p.get("pr")).containsExactly(1, 2);
+  }
+
+  @Test
   void testStartWorkflowWithBlankKeyStartsWithoutOne() {
     when(workflowService.start(eq("sess-1"), eq("wf-1"), anyMap(), any()))
         .thenReturn(Mono.just("exec-2"));
 
-    StepVerifier.create(provider.startWorkflow("sess-1", "wf-1", "  "))
+    StepVerifier.create(provider.startWorkflow("sess-1", "wf-1", "  ", null))
         .expectNext(new WorkflowStartResult("exec-2", false))
         .verifyComplete();
   }
