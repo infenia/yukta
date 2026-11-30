@@ -150,7 +150,7 @@ public final class AggregateProcessor implements ProcessorPlugin {
     // ponytail: one open group per key with no cap; add maxOpenGroups if fan-outs grow large.
     // Every group is drained at once (unbounded flatMap), or groupBy would stall on many keys.
     return input
-        .groupBy(msg -> groupKey(by, msg, size))
+        .groupBy(msg -> GroupKey.forMessage(by, msg, size))
         .flatMap(
             group -> {
               final int expected = group.key().expected();
@@ -164,15 +164,16 @@ public final class AggregateProcessor implements ProcessorPlugin {
   }
 
   /** A group and how many members complete it; {@code id} is null for a message without one. */
-  private record GroupKey(String id, int expected, Object identity) {}
+  private record GroupKey(String id, int expected, Object identity) {
 
-  /** The group of a message; one without the key is a group of one, under a key of its own. */
-  private static GroupKey groupKey(final By by, final Message<?> msg, final int size) {
-    final String id = by == By.SEQUENCE ? msg.sequenceId() : msg.correlationId();
-    if (id == null) {
-      return new GroupKey(null, 1, new Object());
+    /** The group of a message; one without the key is a group of one, under a key of its own. */
+    private static GroupKey forMessage(final By by, final Message<?> msg, final int size) {
+      final String id = by == By.SEQUENCE ? msg.sequenceId() : msg.correlationId();
+      if (id == null) {
+        return new GroupKey(null, 1, new Object());
+      }
+      return new GroupKey(id, by == By.SEQUENCE ? Math.max(1, msg.sequenceSize()) : size, id);
     }
-    return new GroupKey(id, by == By.SEQUENCE ? Math.max(1, msg.sequenceSize()) : size, id);
   }
 
   private static Message<?> merge(final List<Message<?>> batch) {

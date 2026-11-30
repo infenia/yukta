@@ -8,6 +8,7 @@ import com.infenia.yukta.message.Message;
 import com.infenia.yukta.plugin.exception.NoMatchingBranchException;
 import com.infenia.yukta.plugin.exception.WorkflowExecutionException;
 import com.infenia.yukta.plugin.type.ProcessorPlugin;
+import com.infenia.yukta.plugin.type.StreamMode;
 import java.time.Duration;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
@@ -17,7 +18,7 @@ import reactor.test.StepVerifier;
 /** Pins the defaults every plugin inherits, so changing one is a deliberate act. */
 class PluginContractDefaultsTest {
 
-  private final Plugin plugin =
+  private final ProcessorPlugin plugin =
       new ProcessorPlugin() {
         @Override
         public String getType() {
@@ -47,6 +48,9 @@ class PluginContractDefaultsTest {
     assertThat(plugin.suppressOptimizationHint(Map.of())).isFalse();
     assertThat(plugin.requiresControlPlane()).isFalse();
     assertThat(plugin.requiresControlPlane(Map.of("budget", Map.of()))).isFalse();
+    assertThat(plugin.streamMode()).isEqualTo(StreamMode.PER_MESSAGE);
+    assertThat(StreamMode.values()).containsExactly(StreamMode.PER_MESSAGE, StreamMode.STREAM);
+    assertThat(StreamMode.valueOf("STREAM")).isSameAs(StreamMode.STREAM);
     assertThat(plugin.describe()).isEqualTo(PluginDescriptor.EMPTY);
     assertThat(plugin.getConfigSchema()).isEmpty();
     StepVerifier.create(plugin.onControlSignal(null)).verifyComplete();

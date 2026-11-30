@@ -1692,7 +1692,7 @@ class WorkflowValidatorTest {
   }
 
   @Test
-  void testPerMessagePolicyOnAStreamProcessorIsRejected() {
+  void testPerMessagePolicyOnStreamProcessorIsRejected() {
     when(registry.get(PROCESSOR_ID)).thenReturn(processorPlugin);
     when(processorPlugin.getCategory()).thenReturn(PluginCategory.PROCESSOR);
     when(processorPlugin.streamMode()).thenReturn(com.infenia.yukta.plugin.type.StreamMode.STREAM);
