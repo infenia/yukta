@@ -958,7 +958,7 @@ public class SupervisorHost implements DryRunRecorder {
                     outcomeOf(outcome),
                     APPLIED.equals(outcome)
                         ? null
-                        : java.util.stream.Stream.of(outcome, reason)
+                        : Stream.of(outcome, reason)
                             .filter(java.util.Objects::nonNull)
                             .collect(java.util.stream.Collectors.joining(": ")),
                     executionId)));

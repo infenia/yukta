@@ -201,7 +201,7 @@ class SupervisorHostDirectivesTest {
   }
 
   @Test
-  void theEngineHearsAForbiddenCommandAsRejectedWithItsOutcomeAsReason() {
+  void theEngineHearsForbiddenCommandAsRejectedWithItsOutcomeAsReason() {
     when(dispatcher.dispatchOrdered(any())).thenReturn(Mono.empty());
     when(dispatcher.target(any())).thenReturn(Mono.just(new CommandTarget("s", "w", null)));
     final List<Signal.Result> heard = new java.util.concurrent.CopyOnWriteArrayList<>();

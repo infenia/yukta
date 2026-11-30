@@ -16,6 +16,7 @@ import tools.jackson.databind.json.JsonMapper;
 
 class SignalJsonTest {
 
+  private static final String TYPE = "type";
   private static final JsonMapper JSON = JsonMapper.builder().build();
   private static final Instant NOW = Instant.parse("2026-11-30T10:00:00Z");
 
@@ -25,10 +26,10 @@ class SignalJsonTest {
         SignalJson.toWire(
             new Signal.Event("e1", "c1", new ExecutionEvent.EventsMissed(3, NOW)), JSON);
 
-    assertThat(wire).containsEntry("type", "Event");
+    assertThat(wire).containsEntry(TYPE, "Event");
     assertThat(wire.get("event"))
         .asInstanceOf(InstanceOfAssertFactories.MAP)
-        .containsEntry("type", "EventsMissed");
+        .containsEntry(TYPE, "EventsMissed");
   }
 
   @Test
@@ -45,7 +46,7 @@ class SignalJsonTest {
                 Duration.ofSeconds(5)),
             JSON);
 
-    assertThat(wire).containsEntry("type", "Review");
+    assertThat(wire).containsEntry(TYPE, "Review");
     assertThat(wire.get("request"))
         .asInstanceOf(InstanceOfAssertFactories.MAP)
         .extracting(request -> request.get("command"))
@@ -59,8 +60,8 @@ class SignalJsonTest {
     final Map<String, Object> noRequest =
         SignalJson.toWire(new Signal.Review("r1", null, Duration.ofSeconds(1)), JSON);
 
-    assertThat(noEvent).containsEntry("type", "Event");
-    assertThat(noRequest).containsEntry("type", "Review");
-    assertThat(SignalJson.toWire(new Signal.Tick(NOW), JSON)).containsEntry("type", "Tick");
+    assertThat(noEvent).containsEntry(TYPE, "Event");
+    assertThat(noRequest).containsEntry(TYPE, "Review");
+    assertThat(SignalJson.toWire(new Signal.Tick(NOW), JSON)).containsEntry(TYPE, "Tick");
   }
 }
