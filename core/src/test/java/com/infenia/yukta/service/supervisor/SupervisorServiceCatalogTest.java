@@ -8,6 +8,7 @@ import static org.mockito.Mockito.mock;
 import com.infenia.yukta.plugin.control.ExecutionSupervisor;
 import com.infenia.yukta.plugin.control.Supervisor;
 import com.infenia.yukta.plugin.control.SupervisorFactory;
+import com.infenia.yukta.plugin.control.engine.SupervisorEngineFactory;
 import com.infenia.yukta.plugin.core.ConfigField;
 import com.infenia.yukta.service.log.InMemoryExecutionLogStore;
 import java.util.List;
@@ -56,14 +57,6 @@ class SupervisorServiceCatalogTest {
     };
   }
 
-  private static SupervisorFactory refusing(final String type) {
-    return factory(
-        type,
-        () -> {
-          throw new IllegalStateException("cannot be made here");
-        });
-  }
-
   private static SupervisorService service(final SupervisorFactory... factories) {
     return new SupervisorService(
         new InMemorySupervisorStore(),
@@ -86,7 +79,13 @@ class SupervisorServiceCatalogTest {
 
   @Test
   void knownTypeShowsItsSchemaSecretsAndDefaults() {
-    final SupervisorService service = service(refusing("t"));
+    final SupervisorService service =
+        service(
+            factory(
+                "t",
+                () -> {
+                  throw new IllegalStateException("cannot be made here");
+                }));
 
     assertThat(service.configSchema("t"))
         .extracting(ConfigField::name)
@@ -154,6 +153,20 @@ class SupervisorServiceCatalogTest {
                 .containsExactly(
                     new SettingsValidationException.Issue("settings", "no such session")))
         .verifyComplete();
+  }
+
+  @Test
+  void enginesBecomeSupervisorTypesUnlessFactoryOfTheSameTypeExists() {
+    final SupervisorEngineFactory engine = mock(SupervisorEngineFactory.class);
+    org.mockito.Mockito.when(engine.type()).thenReturn("engine");
+    final SupervisorEngineFactory shadowed = mock(SupervisorEngineFactory.class);
+    org.mockito.Mockito.when(shadowed.type()).thenReturn("t");
+    final SupervisorService service = service(factory("t", () -> mock(ExecutionSupervisor.class)));
+
+    service.setEngines(List.of(engine, shadowed));
+
+    assertThat(service.presets("engine")).isPresent();
+    assertThat(service.defaultAllowedCommands("t")).containsExactly("PauseWorkflowCommand");
   }
 
   @Test

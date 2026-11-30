@@ -53,6 +53,11 @@ class SupervisorFactoryTest {
   }
 
   @Test
+  void byDefaultItHasNoPresets() {
+    org.assertj.core.api.Assertions.assertThat(factory.presets()).isEmpty();
+  }
+
+  @Test
   void byDefaultItIsToldOnlyOfEventsAndCannotInitiate() {
     org.assertj.core.api.Assertions.assertThat(factory.signals())
         .containsExactly(com.infenia.yukta.plugin.control.engine.Signal.Kind.EVENT);
