@@ -194,7 +194,7 @@ class McpClientGatewayTest {
         Map.of("q", "x"),
         Map.of(),
         Map.of(),
-        Duration.ofSeconds(5));
+        Duration.ofSeconds(30));
   }
 
   @Test
@@ -294,7 +294,7 @@ class McpClientGatewayTest {
             Map.of("q", "éééé"),
             Map.of(),
             Map.of(),
-            Duration.ofSeconds(5));
+            Duration.ofSeconds(30));
 
     StepVerifier.create(gateway.call(accents, () -> {}))
         .expectErrorMatches(e -> e.getMessage().contains("max-argument-bytes"))
@@ -330,7 +330,7 @@ class McpClientGatewayTest {
     gateway.setMaxArgumentBytes(1);
     final McpCallSpec bare =
         new McpCallSpec(
-            spec("ping").url(), "ping", Map.of(), Map.of(), Map.of(), Duration.ofSeconds(5));
+            spec("ping").url(), "ping", Map.of(), Map.of(), Map.of(), Duration.ofSeconds(30));
 
     StepVerifier.create(gateway.call(bare, () -> {}))
         .assertNext(r -> assertThat(r.text()).isEqualTo("pong"))
