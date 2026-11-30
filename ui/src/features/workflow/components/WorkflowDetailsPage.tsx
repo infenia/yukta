@@ -68,6 +68,7 @@ import { StateMessage } from '@/components/common/StateMessage';
 import { BreakpointDialog } from './BreakpointDialog';
 import { WorkflowSupervision } from '@/features/supervisors/components/WorkflowSupervision';
 import { Tip } from '@/components/ui/tooltip';
+import { errorDetail, isNotFound } from '@/lib/apiClient';
 
 /** A switch inside the shared tool panel: stacked, its own chrome removed. */
 const BARE_COLUMN =
@@ -284,7 +285,20 @@ export function WorkflowDetailsPage() {
   if (graphQuery.error || executionsQuery.error || !graph) {
     return (
       <div className="px-4 py-6 sm:px-6">
-        <StateMessage tone="error" title="Failed to load workflow" />
+        <StateMessage
+          tone="error"
+          title={
+            isNotFound(graphQuery.error)
+              ? `There is no workflow ${workflowId} in this session`
+              : 'Failed to load workflow'
+          }
+          onRetry={() => {
+            void graphQuery.refetch();
+            void executionsQuery.refetch();
+          }}
+        >
+          {errorDetail(graphQuery.error ?? executionsQuery.error)}
+        </StateMessage>
       </div>
     );
   }

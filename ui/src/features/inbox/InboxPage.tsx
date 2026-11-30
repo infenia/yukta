@@ -239,7 +239,8 @@ function AnswerSheet({
  * needs a text answer, opens the sheet.
  */
 export function InboxPage() {
-  const { items, loaded, connected, unread, markRead } = useNotifications();
+  const { items, loaded, loadError, reload, connected, unread, markRead } =
+    useNotifications();
   const [params, setParams] = useSearchParams();
   const [tab, setTab] = useState<Tab>('needs-action');
   const [severity, setSeverity] = useState('');
@@ -389,6 +390,15 @@ export function InboxPage() {
         )}
         {!loaded ? (
           <StateMessage tone="loading" title="Loading…" />
+        ) : loadError && items.length === 0 ? (
+          // an empty list that could not be read is not "all caught up"
+          <StateMessage
+            tone="error"
+            title="Could not load the inbox"
+            onRetry={reload}
+          >
+            {loadError}
+          </StateMessage>
         ) : shown.length === 0 ? (
           <StateMessage
             title={

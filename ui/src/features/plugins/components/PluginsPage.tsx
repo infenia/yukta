@@ -20,10 +20,12 @@ import {
   useCopyCommand,
 } from '@/features/workflow/hooks/useCopyCommand';
 import { usePlugin, usePlugins } from '../hooks/usePlugins';
+import type { PluginSummary } from '../types';
 import { nodeExample } from '../lib/nodeExample';
 import { getPluginUsage } from '../api/plugins';
 import { PluginCanvasPreview } from './PluginCanvasPreview';
 import { Tip } from '@/components/ui/tooltip';
+import { errorDetail, isNotFound } from '@/lib/apiClient';
 
 const CATEGORIES: { key: PluginCategory; label: string }[] = [
   { key: 'TRIGGER', label: 'Triggers' },
@@ -41,8 +43,32 @@ const defaultText = (value: unknown) =>
       ? JSON.stringify(value)
       : String(value);
 
+/** A plugin the operator has not enabled: the server has no details to give, so show the summary. */
+function DisabledPlugin({ plugin }: { plugin: PluginSummary }) {
+  return (
+    <article className="mx-auto flex max-w-5xl min-w-0 flex-col gap-3">
+      <h2 className="text-headline-lg text-on-surface">
+        {pluginLabel(plugin.type)}
+      </h2>
+      <p className="text-body-md text-on-surface-variant">
+        Disabled on this server.
+        {plugin.enableWith && (
+          <>
+            {' '}
+            To enable it, set{' '}
+            <code className="text-code-sm">{plugin.enableWith}</code>.
+          </>
+        )}
+      </p>
+      {plugin.description && (
+        <p className="text-body-md text-on-surface">{plugin.description}</p>
+      )}
+    </article>
+  );
+}
+
 function PluginDetail({ type }: { type: string }) {
-  const { data: plugin, isPending, error } = usePlugin(type);
+  const { data: plugin, isPending, error, refetch } = usePlugin(type);
   const [chosen, setChosen] = useState<Tab | null>(null);
   const { status: copied, copy } = useCopyCommand();
   const usage = useQuery({
@@ -51,7 +77,19 @@ function PluginDetail({ type }: { type: string }) {
   });
   if (isPending) return <StateMessage tone="loading" title="Loading…" />;
   if (error || !plugin) {
-    return <StateMessage tone="error" title={`Failed to load ${type}.`} />;
+    return (
+      <StateMessage
+        tone="error"
+        title={
+          isNotFound(error)
+            ? `There is no plugin ${type}`
+            : `Failed to load ${type}.`
+        }
+        onRetry={() => void refetch()}
+      >
+        {errorDetail(error)}
+      </StateMessage>
+    );
   }
 
   const ports =
@@ -216,8 +254,11 @@ function PluginDetail({ type }: { type: string }) {
             <StateMessage
               tone="error"
               title="Failed to load where it is used."
+              onRetry={() => void usage.refetch()}
               compact
-            />
+            >
+              {errorDetail(usage.error)}
+            </StateMessage>
           ) : usage.isPending ? (
             <StateMessage tone="loading" title="Loading…" compact />
           ) : usage.data.length === 0 ? (
@@ -250,7 +291,12 @@ function PluginDetail({ type }: { type: string }) {
 }
 
 export function PluginsPage() {
-  const { data: plugins = [], isPending, error } = usePlugins();
+  const {
+    data: plugins = [],
+    isPending,
+    error,
+    refetch: refetchPlugins,
+  } = usePlugins();
   const [params, setParams] = useSearchParams();
   const [filter, setFilter] = useState('');
 
@@ -263,12 +309,22 @@ export function PluginsPage() {
   if (error) {
     return (
       <div className="px-4 py-6 sm:px-6">
-        <StateMessage tone="error" title="Failed to load plugins." />
+        <StateMessage
+          tone="error"
+          title="Failed to load plugins."
+          onRetry={() => void refetchPlugins()}
+        >
+          {errorDetail(error)}
+        </StateMessage>
       </div>
     );
   }
 
-  const selected = params.get('type') ?? plugins[0]?.type ?? null;
+  const selected =
+    params.get('type') ??
+    (plugins.find((p) => p.enabled !== false) ?? plugins[0])?.type ??
+    null;
+  const selectedPlugin = plugins.find((p) => p.type === selected);
   const needle = filter.trim().toLowerCase();
 
   return (
@@ -335,12 +391,14 @@ export function PluginsPage() {
                           'text-body-md transition-standard w-full rounded-lg px-3 py-1.5 text-left',
                           p.type === selected
                             ? 'bg-accent text-accent-foreground font-semibold'
-                            : 'text-on-surface-variant hover:bg-muted hover:text-on-surface'
+                            : 'text-on-surface-variant hover:bg-muted hover:text-on-surface',
+                          p.enabled === false && 'opacity-60'
                         )}
                       >
                         <span className="block">{pluginLabel(p.type)}</span>
                         <span className="text-code-sm block text-[11px] opacity-75">
                           {p.type}
+                          {p.enabled === false && ' · disabled'}
                         </span>
                       </button>
                     </li>
@@ -351,7 +409,9 @@ export function PluginsPage() {
           })}
         </nav>
         <div className="min-w-0 flex-1">
-          {selected ? (
+          {selectedPlugin?.enabled === false ? (
+            <DisabledPlugin plugin={selectedPlugin} />
+          ) : selected ? (
             <PluginDetail key={selected} type={selected} />
           ) : (
             <StateMessage title="No plugins available." icon="extension" />

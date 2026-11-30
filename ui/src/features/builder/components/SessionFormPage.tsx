@@ -30,6 +30,7 @@ import { checkProjectPath, getSessionDraft, saveSession } from '../api';
 import type { SessionDraft, TemplateDetail } from '../types';
 import { newSession, slugify, templatePath } from './SessionFormPage.helpers';
 import { TemplateGallery } from './TemplateGallery';
+import { errorDetail, isNotFound } from '@/lib/apiClient';
 
 const FORMATS: readonly TabItem<CommandFormat>[] = [
   { id: 'mcp', label: 'MCP' },
@@ -165,7 +166,19 @@ function EditSession({ sessionId }: { sessionId: string }) {
     return <StateMessage tone="loading" title="Loading…" />;
   }
   if (draft.isError) {
-    return <StateMessage tone="error" title="Failed to load the session" />;
+    return (
+      <StateMessage
+        tone="error"
+        title={
+          isNotFound(draft.error)
+            ? 'There is no such session'
+            : 'Failed to load the session'
+        }
+        onRetry={() => void draft.refetch()}
+      >
+        {errorDetail(draft.error)}
+      </StateMessage>
+    );
   }
   return <SessionForm loaded={draft.data} />;
 }

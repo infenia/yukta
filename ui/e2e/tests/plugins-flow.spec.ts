@@ -284,11 +284,16 @@ test.describe('Plugins - states', () => {
     await expect(page.getByText('No plugins available.')).toBeVisible();
   });
 
-  test('a plugin that cannot be loaded says which one', async ({ page }) => {
+  test('a plugin that does not exist says which one, with a retry', async ({
+    page,
+  }) => {
     await mockPlugins(page);
     await page.goto('/plugins?type=GONE_PLUGIN');
 
-    await expect(page.getByText('Failed to load GONE_PLUGIN.')).toBeVisible();
+    await expect(
+      page.getByText('There is no plugin GONE_PLUGIN')
+    ).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Retry' })).toBeVisible();
   });
 });
 

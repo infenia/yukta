@@ -17,6 +17,7 @@ import { SessionDetailsPage } from '../SessionDetailsPage';
 import { setupServer } from 'msw/node';
 import { http, HttpResponse } from 'msw';
 import { createTestQueryClient } from '../../../../test/utils/testUtils';
+import userEvent from '@testing-library/user-event';
 
 vi.mock('react-router', async () => {
   const actual = await vi.importActual('react-router');
@@ -135,6 +136,28 @@ describe('SessionDetailsPage', () => {
     );
   });
 
+  it('says when the session does not exist', async () => {
+    server.use(
+      http.get('/api/sessions/sess-123', () =>
+        HttpResponse.json({ message: 'Session not found' }, { status: 404 })
+      )
+    );
+    render(
+      <QueryClientProvider client={createTestQueryClient()}>
+        <MemoryRouter>
+          <SessionDetailsPage />
+        </MemoryRouter>
+      </QueryClientProvider>
+    );
+
+    expect(
+      await screen.findByText('There is no session sess-123')
+    ).toBeDefined();
+    expect(
+      screen.getByText('It may have been deleted, or the link is out of date.')
+    ).toBeDefined();
+  });
+
   it('shows error state when session fetch fails', async () => {
     server.use(
       http.get('/api/sessions/sess-123', () => {
@@ -157,6 +180,11 @@ describe('SessionDetailsPage', () => {
     await waitFor(() => {
       expect(screen.getByText('Failed to load session details')).toBeDefined();
     });
+    // Retry asks again (the server still fails here, so the message stays)
+    await userEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    expect(
+      await screen.findByText('Failed to load session details')
+    ).toBeDefined();
   });
 
   it('shows error state when workflows fetch fails', async () => {

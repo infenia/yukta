@@ -53,4 +53,54 @@ test.describe('Resilience', () => {
     await page.getByRole('link', { name: 'Go to sessions' }).click();
     await expect(page).toHaveURL(/\/sessions$/);
   });
+
+  test('says when the server is not running, and recovers by itself once it is back', async ({
+    page,
+    mockSessionsApi,
+  }) => {
+    await mockSessionsApi(page, {});
+    // the server is down: no API call gets an answer
+    const down = (route: import('@playwright/test').Route) =>
+      route.abort('connectionrefused');
+    const api = (url: URL) => url.pathname.startsWith('/api/');
+    await page.route(api, down);
+    await page.goto('/sessions');
+
+    const banner = page
+      .getByRole('status')
+      .filter({ hasText: 'Cannot reach the Yukta server' });
+    await expect(banner).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByText('Failed to load sessions')).toBeVisible();
+
+    // the server starts again: the banner goes and the list loads, without a reload or a click
+    await page.unroute(api, down);
+    await expect(banner).toBeHidden({ timeout: 15_000 });
+    await expect(page.getByText('Failed to load sessions')).toBeHidden();
+    await expect(page.getByRole('table')).toBeVisible();
+  });
+
+  test('a session that does not exist says so, and offers a retry', async ({
+    page,
+    mockSessionsApi,
+  }) => {
+    await mockSessionsApi(page, {});
+    await page.route('**/api/sessions/gone*', (route) =>
+      route.fulfill({
+        status: 404,
+        contentType: 'application/json',
+        body: JSON.stringify({ message: 'Session not found: gone' }),
+      })
+    );
+    await page.route('**/api/sessions/gone/**', (route) =>
+      route.fulfill({
+        status: 404,
+        contentType: 'application/json',
+        body: JSON.stringify({ message: 'Session not found: gone' }),
+      })
+    );
+    await page.goto('/sessions/gone');
+
+    await expect(page.getByText('There is no session gone')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Retry' })).toBeVisible();
+  });
 });

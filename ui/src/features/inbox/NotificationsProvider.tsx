@@ -97,10 +97,17 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
   const [toasts, setToasts] = useState<Toast[]>([]);
   const seen = useRef(new Set<string>());
 
+  const [loadError, setLoadError] = useState<string | null>(null);
+
   const load = useCallback(() => {
     listNotifications()
-      .then((list) => setItems((current) => merge(list, current)))
-      .catch(() => undefined) // the bell stays as it was; the next try may work
+      .then((list) => {
+        setItems((current) => merge(list, current));
+        setLoadError(null);
+      })
+      // the bell keeps what it has; the inbox says the list could not be read
+      // fetchApi only rejects with an Error (an ApiError, or a DOMException for an abort)
+      .catch((error: Error) => setLoadError(error.message))
       .finally(() => setLoaded(true));
   }, []);
 
@@ -206,11 +213,23 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
       connected,
       toasts,
       loaded,
+      loadError,
+      reload: load,
       dismissToast,
       markRead,
       dismiss,
     };
-  }, [items, connected, toasts, loaded, dismissToast, markRead, dismiss]);
+  }, [
+    items,
+    connected,
+    toasts,
+    loaded,
+    loadError,
+    load,
+    dismissToast,
+    markRead,
+    dismiss,
+  ]);
 
   useTitleCount(state.actions.length);
 

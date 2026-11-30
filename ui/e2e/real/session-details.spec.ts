@@ -109,10 +109,10 @@ test('Delete removes the session and returns to the list', async ({
     .toBe(404);
 });
 
-test('a session that does not exist shows an error', async ({ page }) => {
-  await page.goto(`/sessions/${unique('missing')}`);
+test('a session that does not exist says so', async ({ page }) => {
+  const id = unique('missing');
+  await page.goto(`/sessions/${id}`);
 
-  await expect(
-    page.getByText(/Failed to load session details|not found/i)
-  ).toBeVisible();
+  await expect(page.getByText(`There is no session ${id}`)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Retry' })).toBeVisible();
 });
