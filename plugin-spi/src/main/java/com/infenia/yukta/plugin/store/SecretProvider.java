@@ -8,23 +8,21 @@ import reactor.core.publisher.Mono;
 @FunctionalInterface
 public interface SecretProvider {
   /**
-   * Resolve a secret value.
+   * Resolve a secret for a caller, so a provider can scope secrets per tenant or session.
    *
    * @param key the secret key (e.g. from decrypted:prefix)
-   * @return a Mono containing the decrypted secret
-   */
-  Mono<String> getSecret(String key);
-
-  /**
-   * Resolve a secret for a caller, so a provider can scope secrets per tenant or session. The
-   * default ignores the caller and returns the global secret, so providers written against {@link
-   * #getSecret(String)} keep working.
-   *
-   * @param key the secret key (e.g. from decrypted:prefix)
-   * @param context who asks; never null
+   * @param context who asks; {@link SecretContext#NONE} when nobody in particular
    * @return a Mono containing the decrypted secret, empty if there is none
    */
-  default Mono<String> getSecret(final String key, final SecretContext context) {
-    return getSecret(key);
+  Mono<String> getSecret(String key, SecretContext context);
+
+  /**
+   * Resolve a secret with no caller: the global secret.
+   *
+   * @param key the secret key (e.g. from decrypted:prefix)
+   * @return a Mono containing the decrypted secret, empty if there is none
+   */
+  default Mono<String> getSecret(final String key) {
+    return getSecret(key, SecretContext.NONE);
   }
 }

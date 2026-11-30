@@ -11,19 +11,16 @@ import reactor.core.publisher.Mono;
 class SecretProviderTest {
 
   @Test
-  void scopedLookupByDefaultIgnoresTheCallerAndReturnsTheGlobalSecret() {
-    final AtomicReference<String> asked = new AtomicReference<>();
+  void theGlobalLookupAsksWithNoCaller() {
+    final AtomicReference<SecretContext> asked = new AtomicReference<>();
     final SecretProvider provider =
-        key -> {
-          asked.set(key);
+        (key, context) -> {
+          asked.set(context);
           return Mono.just("value-of-" + key);
         };
 
-    final String value =
-        provider.getSecret("api-key", new SecretContext("t1", "s1", "w1", "n1")).block();
-
-    assertThat(value).isEqualTo("value-of-api-key");
-    assertThat(asked).hasValue("api-key");
+    assertThat(provider.getSecret("api-key").block()).isEqualTo("value-of-api-key");
+    assertThat(asked).hasValue(SecretContext.NONE);
   }
 
   @Test

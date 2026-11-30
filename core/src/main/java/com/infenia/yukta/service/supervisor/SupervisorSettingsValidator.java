@@ -62,7 +62,9 @@ public class SupervisorSettingsValidator {
 
   private static String problem(final ConfigField field, final Object value) {
     return switch (field.type()) {
-      case STRING, EXPRESSION -> problemUnless(plainText(value), "must be text");
+      case STRING, EXPRESSION, CODE, FILE, DURATION ->
+          problemUnless(plainText(value), "must be text");
+      case JSON -> null;
       case SECRET -> problemUnless(secretText(value), "must be text");
       case NUMBER -> problemUnless(value instanceof Number, "must be a number");
       case BOOLEAN -> problemUnless(bool(value), "must be true or false");

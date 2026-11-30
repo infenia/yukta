@@ -52,12 +52,16 @@ class VariableResolverTest {
 
   @Test
   void testResolveSecret() {
-    when(secretProvider.getSecret("mykey")).thenReturn(Mono.just("secret-val"));
+    when(secretProvider.getSecret(
+            org.mockito.ArgumentMatchers.eq("mykey"), org.mockito.ArgumentMatchers.any()))
+        .thenReturn(Mono.just("secret-val"));
     StepVerifier.create(resolver.resolve("decrypted:mykey"))
         .expectNext("secret-val")
         .verifyComplete();
 
-    when(secretProvider.getSecret("missing")).thenReturn(Mono.empty());
+    when(secretProvider.getSecret(
+            org.mockito.ArgumentMatchers.eq("missing"), org.mockito.ArgumentMatchers.any()))
+        .thenReturn(Mono.empty());
     StepVerifier.create(resolver.resolve("decrypted:missing"))
         .expectError(IllegalArgumentException.class)
         .verify();
@@ -199,7 +203,9 @@ class VariableResolverTest {
 
   @Test
   void testResolveSecretInExpression() {
-    when(secretProvider.getSecret("pass")).thenReturn(Mono.just("p123"));
+    when(secretProvider.getSecret(
+            org.mockito.ArgumentMatchers.eq("pass"), org.mockito.ArgumentMatchers.any()))
+        .thenReturn(Mono.just("p123"));
     StepVerifier.create(resolver.resolve("${decrypted:pass}")).expectNext("p123").verifyComplete();
   }
 

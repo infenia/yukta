@@ -12,6 +12,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.regex.Pattern;
+import lombok.Builder;
 import org.jspecify.annotations.Nullable;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.json.JsonMapper;
@@ -48,6 +49,7 @@ import tools.jackson.databind.json.JsonMapper;
 @SuppressFBWarnings(
     value = "EI_EXPOSE_REP",
     justification = "the compact constructor stores unmodifiable copies")
+@Builder(toBuilder = true)
 public record InputRequestSpec(
     String key,
     InputKind kind,

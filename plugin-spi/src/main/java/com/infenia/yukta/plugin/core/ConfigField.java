@@ -3,6 +3,7 @@
 package com.infenia.yukta.plugin.core;
 
 import java.util.List;
+import lombok.Builder;
 
 /**
  * One configuration parameter of a plugin, so a UI can render a form instead of a raw JSON editor.
@@ -13,16 +14,34 @@ import java.util.List;
  * @param defaultValue the value used when the key is absent, or {@code null}
  * @param options the allowed values for {@link Type#ENUM}, otherwise empty
  * @param description one-line help text
+ * @param label the name a form shows, or {@code null} for the {@code name}
+ * @param placeholder an example shown in an empty input, or {@code null}
+ * @param group the section of the form the field belongs to, or {@code null} for the main one
+ * @param pattern a regular expression a text value must match, or {@code null}
+ * @param min the smallest {@link Type#NUMBER} or {@link Type#DURATION} (in seconds), or {@code
+ *     null}
+ * @param max the largest {@link Type#NUMBER} or {@link Type#DURATION} (in seconds), or {@code null}
+ * @since 0.1.0
  */
+@Builder(toBuilder = true)
 public record ConfigField(
     String name,
     Type type,
     boolean required,
     Object defaultValue,
     List<String> options,
-    String description) {
+    String description,
+    String label,
+    String placeholder,
+    String group,
+    String pattern,
+    Double min,
+    Double max) {
 
-  /** How a field is edited. */
+  /**
+   * How a field is edited. Values may be added within a major version: a form that meets one it
+   * does not know shows a text input.
+   */
   public enum Type {
     /** Free text; variable expressions are allowed. */
     STRING,
@@ -39,12 +58,52 @@ public record ConfigField(
     /** An expression (SpEL or a template) shown in a monospace editor. */
     EXPRESSION,
     /** A credential; the value should be a {@code decrypted:<key>} reference. */
-    SECRET
+    SECRET,
+    /** Any JSON value, edited as JSON. */
+    JSON,
+    /** A length of time such as {@code 30s}, {@code 5m} or {@code 500ms}. */
+    DURATION,
+    /** Source code or a long script, shown in a code editor. */
+    CODE,
+    /** A path to a file the node reads or writes. */
+    FILE
   }
 
   /** Compact constructor to ensure immutability. */
   public ConfigField {
     options = options == null ? List.of() : List.copyOf(options);
+  }
+
+  /**
+   * A field with no label, placeholder, group, pattern or range: the shape before those existed.
+   *
+   * @param name the key in the node configuration map
+   * @param type how the value is edited
+   * @param required whether the plugin rejects a configuration without it
+   * @param defaultValue the value used when the key is absent, or {@code null}
+   * @param options the allowed values for {@link Type#ENUM}, otherwise empty
+   * @param description one-line help text
+   */
+  public ConfigField(
+      final String name,
+      final Type type,
+      final boolean required,
+      final Object defaultValue,
+      final List<String> options,
+      final String description) {
+    this(
+        name,
+        type,
+        required,
+        defaultValue,
+        options,
+        description,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null);
   }
 
   /**
