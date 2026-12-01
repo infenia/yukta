@@ -147,7 +147,7 @@ class ExternalPluginsTest {
         "wrote an invalid output");
     plugin(ECHO, "processor", "echo '{\"payload\":1,\"x-trace\":\"t\"}'\n", "");
     final ProcessorPlugin echo = (ProcessorPlugin) only(load(List.of(ECHO)));
-    StepVerifier.create(echo.process(Flux.just(input("x")), Map.of()))
+    StepVerifier.create(echo.process(Flux.just(input("x")), NodeConfig.of(Map.of())))
         .assertNext(out -> assertThat(out.payload()).isEqualTo(1))
         .verifyComplete();
   }
@@ -190,7 +190,7 @@ class ExternalPluginsTest {
   void binaryPayloads_travelAsBase64() throws IOException {
     plugin(ECHO, "processor", "echo '{\"payload\":{\"$binary\":\"aGk=\"}}'\n", "");
     final ProcessorPlugin out = (ProcessorPlugin) only(load(List.of(ECHO)));
-    StepVerifier.create(out.process(Flux.just(input("x")), Map.of()))
+    StepVerifier.create(out.process(Flux.just(input("x")), NodeConfig.of(Map.of())))
         .assertNext(
             m -> assertThat((byte[]) m.payload()).isEqualTo("hi".getBytes(StandardCharsets.UTF_8)))
         .verifyComplete();
@@ -199,7 +199,8 @@ class ExternalPluginsTest {
     plugin(ECHO, "processor", ECHO_SCRIPT, "");
     final ProcessorPlugin echo = (ProcessorPlugin) only(load(List.of(ECHO)));
     StepVerifier.create(
-            echo.process(Flux.just(input("hi".getBytes(StandardCharsets.UTF_8))), Map.of()))
+            echo.process(
+                Flux.just(input("hi".getBytes(StandardCharsets.UTF_8))), NodeConfig.of(Map.of())))
         .assertNext(m -> assertThat(m.payload().toString()).contains("payload={$binary=aGk=}"))
         .verifyComplete();
   }
@@ -210,7 +211,7 @@ class ExternalPluginsTest {
     final ProcessorPlugin echo = (ProcessorPlugin) only(load(List.of(ECHO)));
 
     StepVerifier.create(
-            echo.process(Flux.just(input("x")), Map.of())
+            echo.process(Flux.just(input("x")), NodeConfig.of(Map.of()))
                 .contextWrite(ctx -> ctx.put("executionId", "e1").put("nodeId", "n1")))
         .assertNext(out -> {
           @SuppressWarnings("unchecked")
@@ -571,7 +572,7 @@ class ExternalPluginsTest {
       throws IOException {
     plugin(ECHO, "processor", script, "");
     final ProcessorPlugin echo = (ProcessorPlugin) only(load(List.of(ECHO)));
-    StepVerifier.create(echo.process(Flux.just(input("x")), Map.of()))
+    StepVerifier.create(echo.process(Flux.just(input("x")), NodeConfig.of(Map.of())))
         .expectErrorSatisfies(e -> assertThat(e).isInstanceOf(type).hasMessageContaining(message))
         .verify();
   }
