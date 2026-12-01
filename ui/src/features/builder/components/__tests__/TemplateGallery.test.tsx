@@ -197,12 +197,41 @@ describe('TemplateGallery', () => {
       // the frame reports its width; the canvas then shrinks to fit it
       act(() => observers.forEach((notify) => notify()));
       const canvas = screen.getByTestId('template-canvas');
-      expect((canvas.firstElementChild as HTMLElement).style.transform).toMatch(
-        /^scale\(0\.\d+\)$/
-      );
+      expect(
+        (canvas.firstElementChild?.firstElementChild as HTMLElement).style
+          .transform
+      ).toMatch(/^scale\(0\.\d+\)$/);
     } finally {
       width.mockRestore();
       globalThis.ResizeObserver = realObserver;
     }
+  });
+  it('zooms the preview and expands the dialog to the screen', async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<TemplateGallery onPick={() => undefined} />);
+    const hello = (await screen.findByText('Hello world')).closest(
+      'li'
+    ) as HTMLElement;
+    await user.click(within(hello).getByRole('button', { name: 'Preview' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Hello world' });
+
+    await user.click(within(dialog).getByRole('button', { name: 'Zoom in' }));
+    expect(within(dialog).getByText('125%')).toBeVisible();
+    await user.click(within(dialog).getByRole('button', { name: 'Zoom out' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Zoom out' }));
+    expect(within(dialog).getByText('80%')).toBeVisible();
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Reset zoom' })
+    );
+    expect(within(dialog).getByText('100%')).toBeVisible();
+
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Expand preview' })
+    );
+    expect(dialog).toHaveClass('h-[94vh]');
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Shrink preview' })
+    );
+    expect(dialog).not.toHaveClass('h-[94vh]');
   });
 });
