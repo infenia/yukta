@@ -145,12 +145,7 @@ public final class ExternalPlugins implements PluginSource, AutoCloseable {
   /** The manifest of an enabled plugin; null when the plugin is not enabled. */
   @SuppressWarnings("unchecked")
   private @Nullable PluginManifest read(final Path pluginDir) {
-    final Object doc;
-    try {
-      doc = json.readValue(Files.readString(pluginDir.resolve(MANIFEST)), Object.class);
-    } catch (final IOException | JacksonException e) {
-      throw new IllegalStateException("Cannot read " + pluginDir.resolve(MANIFEST), e);
-    }
+    final Object doc = parseManifest(pluginDir);
     final Object type = doc instanceof Map<?, ?> m ? m.get("type") : null;
     if (!(type instanceof String name) || !enabled.containsKey(name)) {
       log.atInfo().log(
@@ -159,14 +154,31 @@ public final class ExternalPlugins implements PluginSource, AutoCloseable {
           pluginDir);
       return null;
     }
+    checkSupported(doc, name, pluginDir);
+    final PluginManifest manifest =
+        PluginManifest.from((Map<String, Object>) doc, pluginDir.toAbsolutePath().normalize());
+    return runnable(manifest);
+  }
+
+  private Object parseManifest(final Path pluginDir) {
+    try {
+      return json.readValue(Files.readString(pluginDir.resolve(MANIFEST)), Object.class);
+    } catch (final IOException | JacksonException e) {
+      throw new IllegalStateException("Cannot read " + pluginDir.resolve(MANIFEST), e);
+    }
+  }
+
+  /** Refuses a manifest that needs a newer wire or that the v1 schema does not accept. */
+  private void checkSupported(final Object doc, final String name, final Path pluginDir) {
+    final String tooNew = WireSchemas.requiresRefusal(((Map<?, ?>) doc).get("requires"));
+    if (tooNew != null) {
+      throw new IllegalStateException(PREFIX + name + ": " + tooNew);
+    }
     final String refusal = schemas.manifestRefusal(doc);
     if (refusal != null) {
       throw new IllegalStateException(
           PREFIX + name + ": " + pluginDir.resolve(MANIFEST) + " is invalid: " + refusal);
     }
-    final PluginManifest manifest =
-        PluginManifest.from((Map<String, Object>) doc, pluginDir.toAbsolutePath().normalize());
-    return runnable(manifest);
   }
 
   /**
