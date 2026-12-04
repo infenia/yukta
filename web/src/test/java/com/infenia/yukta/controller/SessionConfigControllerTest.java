@@ -16,6 +16,7 @@ import com.infenia.yukta.model.execution.TaskStatus;
 import com.infenia.yukta.model.execution.WorkflowExecutionSummary;
 import com.infenia.yukta.model.session.SessionConfigData;
 import com.infenia.yukta.model.session.SessionConfigResponse;
+import com.infenia.yukta.model.workflow.UnsupportedSchemaVersionException;
 import com.infenia.yukta.model.workflow.WorkflowDefinition;
 import com.infenia.yukta.service.NotFoundException;
 import com.infenia.yukta.service.control.gateway.ControlBusGateway;
@@ -295,6 +296,21 @@ class SessionConfigControllerTest {
 
     postSession(valid).expectStatus().isOk();
     postSession("{\"sessionId\":\"s1\"}").expectStatus().isBadRequest();
+  }
+
+  @Test
+  void applyConfig_workflowInLaterSchemaVersion_isRefusedWithItsCode() {
+    postSession(sessionBody("", ",\"schemaVersion\":99"))
+        .expectStatus()
+        .isBadRequest()
+        .expectBody()
+        .jsonPath("$.message")
+        .value(m -> assertThat((String) m).contains("schemaVersion 99"))
+        .jsonPath("$.errors[0].field")
+        .isEqualTo("code")
+        .jsonPath("$.errors[0].message")
+        .isEqualTo(UnsupportedSchemaVersionException.CODE);
+    verify(sessionService, never()).applyConfig(any());
   }
 
   private WebTestClient.ResponseSpec postSession(final String body) {

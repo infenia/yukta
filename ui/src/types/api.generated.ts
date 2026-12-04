@@ -6854,6 +6854,12 @@ export interface components {
             } | null;
             /** @description Nodes in the workflow */
             nodes: components["schemas"]["Node"][];
+            /**
+             * Format: int32
+             * @description Version of the definition format; absent counts as 1, a later one is refused
+             * @example 1
+             */
+            schemaVersion?: number;
             /** @description Unique workflow identifier */
             workflowId: string;
         };
@@ -6878,6 +6884,12 @@ export interface components {
             } | null;
             /** @description Nodes in the workflow */
             nodes: components["schemas"]["NodeRequest"][];
+            /**
+             * Format: int32
+             * @description Version of the definition format; absent counts as 1, a later one is refused
+             * @example 1
+             */
+            schemaVersion?: number | null;
             /** @description Unique workflow identifier */
             workflowId: string;
         };
