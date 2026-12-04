@@ -106,12 +106,9 @@ class MapperProcessorTest {
   }
 
   @Test
-  void describeTypeAndHeaviness() {
+  void describeAndType() {
     assertThat(withEngine.getType()).isEqualTo("MAPPER");
     assertThat(withEngine.describe().uiDesign()).isPresent();
-    assertThat(withEngine.isComputationallyHeavy(Map.of("mode", "SCRIPT"))).isTrue();
-    assertThat(withEngine.isComputationallyHeavy(Map.of("mode", "TEMPLATE"))).isFalse();
-    assertThat(withEngine.isComputationallyHeavy(Map.of())).isFalse();
   }
 
   @Test

@@ -199,7 +199,7 @@ class PluginRuntimeAcceptanceTest {
       try {
         for (int i = 0; i < 2; i++) {
           plugin.initialize(fixture.getValue()).block(WAIT);
-          plugin.shutdown(fixture.getValue()).block(WAIT);
+          plugin.close();
         }
       } catch (final RuntimeException e) {
         failures.add(fixture.getKey() + ": " + e);

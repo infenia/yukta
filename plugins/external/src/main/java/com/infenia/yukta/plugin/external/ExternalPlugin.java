@@ -60,12 +60,12 @@ public abstract class ExternalPlugin implements Plugin {
   }
 
   @Override
-  public List<String> getOutputPorts() {
+  public List<String> getOutputPorts(final Map<String, Object> config) {
     return manifest.ports();
   }
 
   @Override
-  public Duration getDefaultTimeout() {
+  public Duration getDefaultTimeout(final Map<String, Object> config) {
     return manifest.timeout().plus(MARGIN);
   }
 

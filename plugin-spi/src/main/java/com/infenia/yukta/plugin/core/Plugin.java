@@ -9,8 +9,7 @@ import java.util.Map;
 import reactor.core.publisher.Mono;
 
 /** Base interface for all workflow plugins. */
-@SuppressWarnings("PMD.TooManyMethods") // the plugin contract: each method is a documented hook
-public interface Plugin {
+public interface Plugin extends AutoCloseable {
 
   /**
    * The plugin SPI version this plugin was built against; the server refuses to start with a plugin
@@ -44,31 +43,13 @@ public interface Plugin {
   }
 
   /**
-   * Get the list of available output ports for this plugin.
-   *
-   * @return the list of output port names
-   */
-  default List<String> getOutputPorts() {
-    return List.of("default");
-  }
-
-  /**
    * Get the list of available output ports for this plugin based on configuration.
    *
    * @param config the plugin configuration
    * @return the list of output port names
    */
   default List<String> getOutputPorts(Map<String, Object> config) {
-    return getOutputPorts();
-  }
-
-  /**
-   * Get the default timeout for this plugin.
-   *
-   * @return the default timeout
-   */
-  default Duration getDefaultTimeout() {
-    return Duration.ofSeconds(30);
+    return List.of("default");
   }
 
   /**
@@ -80,7 +61,7 @@ public interface Plugin {
    * @return the default timeout
    */
   default Duration getDefaultTimeout(final Map<String, Object> config) {
-    return getDefaultTimeout();
+    return Duration.ofSeconds(30);
   }
 
   /**
@@ -193,22 +174,6 @@ public interface Plugin {
   }
 
   /**
-   * Shutdown and cleanup resources used by the plugin.
-   *
-   * <p>The workflow engine does not call this, because plugin instances are shared. Release
-   * long-lived resources with the owning container's lifecycle (for example {@code @PreDestroy}).
-   *
-   * @param config the plugin configuration
-   * @return a Mono that completes when cleanup is done
-   * @deprecated never called by the engine; release resources with the owning container's
-   *     lifecycle. To be removed in the next major SPI version.
-   */
-  @Deprecated(forRemoval = true)
-  default Mono<Void> shutdown(Map<String, Object> config) {
-    return Mono.empty();
-  }
-
-  /**
    * Indicates if this plugin performs blocking I/O or long-running synchronous computation that
    * requires offloading to a dedicated thread pool (e.g., Virtual Threads).
    *
@@ -241,52 +206,24 @@ public interface Plugin {
   }
 
   /**
-   * Indicates whether this plugin performs computationally heavy operations for the given
-   * configuration. The engine does not call it.
-   *
-   * @param config the plugin configuration
-   * @return true if the plugin is computationally heavy, false otherwise
-   * @deprecated no validator reads it; to be removed in the next major SPI version.
-   */
-  @Deprecated(forRemoval = true)
-  default boolean isComputationallyHeavy(Map<String, Object> config) {
-    return false;
-  }
-
-  /**
-   * Indicates whether placement of this node at its current position is intentional and should not
-   * trigger optimization suggestions. Used by FILTER and other nodes that may be intentionally
-   * placed after heavy computation.
-   *
-   * @param config the plugin configuration
-   * @return true if placement is intentional and optimization warnings should be suppressed
-   * @deprecated no validator reads it (FILTER checks its own config); to be removed in the next
-   *     major SPI version.
-   */
-  @Deprecated(forRemoval = true)
-  default boolean suppressOptimizationHint(Map<String, Object> config) {
-    return false;
-  }
-
-  /**
-   * Indicates that this plugin keeps state in the server process (or calls back into it), so a node
-   * of this type cannot be placed on a worker. A plugin with such state overrides it.
-   *
-   * @return true if the node must run on the control plane, false otherwise (default)
-   */
-  default boolean requiresControlPlane() {
-    return false;
-  }
-
-  /**
    * Whether a node with this configuration must run on the control plane, for state or accounting
-   * that only one server can keep (a run budget, for example). Defaults to {@link
-   * #requiresControlPlane()}.
+   * that only one server can keep (a run budget, for example), or for state the plugin keeps in the
+   * server process.
    *
    * @param config the node configuration
    * @return true if the node must run on the control plane, false otherwise
    */
   default boolean requiresControlPlane(final Map<String, Object> config) {
-    return requiresControlPlane();
+    return false;
+  }
+
+  /**
+   * Releases what the plugin holds (clients, pools, processes). The registry calls it once when the
+   * server stops; a node made by {@link #forNode} is closed when the node ends. Must be safe to
+   * call more than once.
+   */
+  @Override
+  default void close() {
+    // nothing to release by default
   }
 }

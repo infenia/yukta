@@ -36,7 +36,6 @@ import reactor.core.publisher.Mono;
   "PMD.TooManyMethods",
   "PMD.AvoidCatchingGenericException",
   "PMD.GodClass",
-  "PMD.CyclomaticComplexity",
   "PMD.CollapsibleIfStatements",
   "PMD.GuardLogStatement"
 })
@@ -414,13 +413,6 @@ public class MapperProcessor implements ProcessorPlugin {
       return Mono.error(new IllegalArgumentException("mapping is mandatory"));
     }
     return MapperEnvelope.validate(config.get(ENVELOPE));
-  }
-
-  @Override
-  @SuppressWarnings("removal")
-  public boolean isComputationallyHeavy(final Map<String, Object> config) {
-    final String mode = (String) config.get(CONFIG_MODE);
-    return MODE_SCRIPT.equals(mode);
   }
 
   @Override

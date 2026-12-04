@@ -142,23 +142,21 @@ class PluginInterfaceTest {
     StepVerifier.create(plugin.initialize(Map.of())).verifyComplete();
     StepVerifier.create(plugin.prepare(Map.of())).verifyComplete();
     StepVerifier.create(plugin.validateConfig(Map.of())).verifyComplete();
-    StepVerifier.create(plugin.shutdown(Map.of())).verifyComplete();
+    plugin.close();
 
     // Metadata methods
     assertEquals("", plugin.describe().description());
     assertEquals("", plugin.describe().usagePattern());
-    assertEquals(30, plugin.getDefaultTimeout().toSeconds());
+    assertEquals(30, plugin.getDefaultTimeout(java.util.Map.of()).toSeconds());
     assertEquals(30, plugin.getDefaultTimeout(java.util.Map.of("timeout", 5)).toSeconds());
     assertFalse(plugin.describe().uiDesign().isPresent());
 
     // Port methods
-    assertEquals(List.of("default"), plugin.getOutputPorts());
+    assertEquals(List.of("default"), plugin.getOutputPorts(java.util.Map.of()));
     assertEquals(List.of("default"), plugin.getOutputPorts(Map.of()));
 
     // Evaluation methods
     assertFalse(plugin.isBlocking());
-    assertFalse(plugin.isComputationallyHeavy(Map.of()));
-    assertFalse(plugin.suppressOptimizationHint(Map.of()));
 
     // Context & Signal methods
     WorkflowContext context = new WorkflowContext("node1", List.of(), List.of());

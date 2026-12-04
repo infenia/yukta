@@ -74,18 +74,8 @@ public class RemoteProcessor implements ProcessorPlugin {
   }
 
   @Override
-  public List<String> getOutputPorts() {
-    return local.getOutputPorts();
-  }
-
-  @Override
   public List<String> getOutputPorts(final Map<String, Object> config) {
     return local.getOutputPorts(config);
-  }
-
-  @Override
-  public Duration getDefaultTimeout() {
-    return local.getDefaultTimeout();
   }
 
   @Override
@@ -114,9 +104,8 @@ public class RemoteProcessor implements ProcessorPlugin {
   }
 
   @Override
-  @SuppressWarnings("removal")
-  public Mono<Void> shutdown(final Map<String, Object> config) {
-    return local.shutdown(config);
+  public void close() {
+    local.close();
   }
 
   /**
@@ -133,18 +122,6 @@ public class RemoteProcessor implements ProcessorPlugin {
   public Mono<Void> validateInContext(
       final WorkflowContext context, final Map<String, Object> config) {
     return local.validateInContext(context, config);
-  }
-
-  @Override
-  @SuppressWarnings("removal")
-  public boolean isComputationallyHeavy(final Map<String, Object> config) {
-    return local.isComputationallyHeavy(config);
-  }
-
-  @Override
-  @SuppressWarnings("removal")
-  public boolean suppressOptimizationHint(final Map<String, Object> config) {
-    return local.suppressOptimizationHint(config);
   }
 
   @Override

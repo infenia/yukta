@@ -82,7 +82,7 @@ public final class ValidateProcessor implements ProcessorPlugin {
   }
 
   @Override
-  public List<String> getOutputPorts() {
+  public List<String> getOutputPorts(final Map<String, Object> config) {
     return List.of("default", INVALID);
   }
 

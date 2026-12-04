@@ -247,7 +247,7 @@ public final class AgentSessionPlugin implements ProcessorPlugin {
   }
 
   @Override
-  public List<String> getOutputPorts() {
+  public List<String> getOutputPorts(final Map<String, Object> config) {
     return List.of("success", FAILURE, "incomplete");
   }
 

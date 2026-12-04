@@ -13,6 +13,7 @@ import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -141,7 +142,7 @@ public class PluginController {
                         p.describe().description(),
                         p.describe().usagePattern(),
                         p.describe().uiDesign().orElse(null),
-                        p.getOutputPorts(),
+                        p.getOutputPorts(Map.of()),
                         p.getConfigSchema(),
                         p.getTier(),
                         p.isRestricted()))))

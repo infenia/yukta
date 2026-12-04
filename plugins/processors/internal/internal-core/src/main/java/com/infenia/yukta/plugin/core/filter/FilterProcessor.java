@@ -252,9 +252,8 @@ public final class FilterProcessor implements ProcessorPlugin {
     return Mono.empty();
   }
 
-  @Override
-  @SuppressWarnings("removal")
-  public boolean suppressOptimizationHint(final Map<String, Object> config) {
+  /** Whether the config allows the filter after heavy computation without a placement hint. */
+  private static boolean allowsAfterHeavy(final Map<String, Object> config) {
     final Object allowAfterHeavy = config.get(CONFIG_ALLOW_AFTER_HEAVY);
     return Boolean.TRUE.equals(allowAfterHeavy);
   }
@@ -267,7 +266,7 @@ public final class FilterProcessor implements ProcessorPlugin {
   public Mono<Void> validateInContext(
       final WorkflowContext context, final Map<String, Object> config) {
     // If filter explicitly allows placement after heavy computation, no validation needed
-    if (suppressOptimizationHint(config)) {
+    if (allowsAfterHeavy(config)) {
       return Mono.empty();
     }
 

@@ -305,7 +305,7 @@ class AskInputProcessorTest {
   void metadataOfThePluginIsDescribed() {
     final AskInputProcessor processor = processor(null);
     assertThat(processor.getType()).isEqualTo("ASK_INPUT");
-    assertThat(processor.requiresControlPlane()).isTrue();
+    assertThat(processor.requiresControlPlane(Map.of())).isTrue();
     assertThat(processor.getDefaultTimeout(config("ttlSeconds", 100)))
         .isEqualTo(Duration.ofSeconds(130));
     assertThat(processor.getDefaultTimeout(config())).isEqualTo(Duration.ofSeconds(3630));

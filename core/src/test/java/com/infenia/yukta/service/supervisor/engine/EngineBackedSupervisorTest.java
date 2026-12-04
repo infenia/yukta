@@ -35,7 +35,6 @@ import reactor.test.StepVerifier;
 
 @SuppressWarnings({
   "PMD.TooManyMethods",
-  "PMD.CloseResource",
   "PMD.CouplingBetweenObjects",
   "PMD.AvoidDuplicateLiterals"
 })

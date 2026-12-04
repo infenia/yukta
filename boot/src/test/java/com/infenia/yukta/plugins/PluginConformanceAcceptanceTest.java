@@ -68,10 +68,11 @@ class PluginConformanceAcceptanceTest {
       rules.add("category is null");
     }
     rules.addAll(schemaViolations(plugin.getConfigSchema()));
-    rules.addAll(portViolations("output ports", plugin.getOutputPorts()));
+    rules.addAll(portViolations("output ports", plugin.getOutputPorts(Map.of())));
     rules.addAll(
         portViolations("output ports for an empty config", plugin.getOutputPorts(Map.of())));
-    if (plugin.getDefaultTimeout().isZero() || plugin.getDefaultTimeout().isNegative()) {
+    if (plugin.getDefaultTimeout(Map.of()).isZero()
+        || plugin.getDefaultTimeout(Map.of()).isNegative()) {
       rules.add("default timeout is not positive");
     }
     if (plugin.getDefaultBufferSize() <= 0) {
@@ -118,7 +119,7 @@ class PluginConformanceAcceptanceTest {
     final List<String> rules = new ArrayList<>();
     final String empty = outcome(() -> plugin.validateConfig(Map.of()));
     final String unknown = outcome(() -> plugin.validateConfig(Map.of("noSuchField", "x")));
-    final String shutdown = outcome(() -> plugin.shutdown(Map.of()));
+    final String shutdown = outcome(() -> Mono.fromRunnable(plugin::close));
     final boolean needsConfig = plugin.getConfigSchema().stream().anyMatch(ConfigField::required);
     if (needsConfig && "accepted".equals(empty)) {
       rules.add("validateConfig accepts an empty config although a field is required");

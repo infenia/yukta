@@ -269,7 +269,7 @@ class WorkflowPreparatorTest {
             e -> e instanceof RuntimeException && "init failed".equals(e.getMessage()))
         .verify();
 
-    verify(plugin, never()).shutdown(any());
+    verify(plugin, never()).close();
   }
 
   @Test
@@ -330,7 +330,7 @@ class WorkflowPreparatorTest {
             e -> e instanceof IllegalArgumentException && "cycle detected".equals(e.getMessage()))
         .verify();
 
-    verify(plugin, never()).shutdown(any());
+    verify(plugin, never()).close();
   }
 
   @Test
@@ -376,7 +376,7 @@ class WorkflowPreparatorTest {
 
     verify(plugin).initialize(cfgA);
     verify(plugin).initialize(cfgB);
-    verify(plugin, never()).shutdown(any());
+    verify(plugin, never()).close();
   }
 
   @Test

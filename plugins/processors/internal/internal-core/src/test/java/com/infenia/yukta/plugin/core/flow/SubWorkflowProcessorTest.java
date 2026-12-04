@@ -238,7 +238,7 @@ class SubWorkflowProcessorTest {
     assertThat(processor.getOutputPorts(Map.of("workflowId", "c", "routeByOutcome", true)))
         .containsExactly("success", "failure", "retry", "escalate");
     assertThat(processor.getOutputPorts(Map.of("workflowId", "c")))
-        .isEqualTo(processor.getOutputPorts());
+        .isEqualTo(processor.getOutputPorts(Map.of()));
   }
 
   @Test
@@ -347,7 +347,7 @@ class SubWorkflowProcessorTest {
             () -> processor.validateConfig(Map.of("workflowId", "c", "payload", "text")).block())
         .isInstanceOf(IllegalArgumentException.class);
     assertThat(processor.getType()).isEqualTo("SUB_WORKFLOW");
-    assertThat(processor.requiresControlPlane()).isTrue();
+    assertThat(processor.requiresControlPlane(Map.of())).isTrue();
     assertThat(processor.getDefaultTimeout(Map.of("workflowId", "c")))
         .isEqualTo(Duration.ofSeconds(310));
     assertThat(processor.describe().description()).contains("workflow");

@@ -310,7 +310,7 @@ public final class McpToolCallPlugin implements ProcessorPlugin {
 
   @Override
   public List<String> getOutputPorts(final Map<String, Object> config) {
-    return routeByStatus(config) ? List.of(PORT_SUCCESS, PORT_FAILURE) : getOutputPorts();
+    return routeByStatus(config) ? List.of(PORT_SUCCESS, PORT_FAILURE) : List.of("default");
   }
 
   @Override

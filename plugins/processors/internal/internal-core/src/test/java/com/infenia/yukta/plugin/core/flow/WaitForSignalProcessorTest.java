@@ -143,7 +143,7 @@ class WaitForSignalProcessorTest {
     assertThat(processor.getDefaultTimeout(Map.of("signal", "a", "timeoutSeconds", 10)))
         .isEqualTo(Duration.ofSeconds(40));
     assertThat(processor.getType()).isEqualTo("WAIT_FOR_SIGNAL");
-    assertThat(processor.requiresControlPlane()).isTrue();
+    assertThat(processor.requiresControlPlane(Map.of())).isTrue();
     assertThat(processor.getConfigSchema())
         .extracting("name")
         .containsExactly("signal", "timeoutSeconds", "onTimeout", "onReject");
