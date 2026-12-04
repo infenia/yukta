@@ -136,7 +136,7 @@ All three live in `com.infenia.yukta.plugin.type` and extend `Plugin` in `com.in
     - `getConfigSchema()` lists the options. The web UI builds the node form from it, and `GET /api/plugins/{type}` returns it. Keep the field names equal to the keys the plugin reads. Declare a credential as `ConfigField.Type.SECRET` so users write a `decrypted:<key>` reference.
     - `validateConfig` runs when a workflow is saved, so a typo fails there and not deep in a run. It runs again at compile time; `validateInContext` (not shown) checks the node's place in the graph.
     - `DefaultMessage.from(message, payload)` keeps the message id, trace id and metadata. Set the source port on every output message: the engine routes only on the ports you declare (default: one port named `default`; override `getOutputPorts()` for more).
-    - Throw `IllegalArgumentException` for invalid input. The engine does not retry it by default, because repeating the same input cannot succeed.
+    - Throw `PluginException.fatal("CODE", message)` for a failure another attempt cannot fix (invalid input), and `PluginException.retryable("CODE", message, cause)` for one it may (a busy upstream). The code is part of your plugin's contract: a workflow's `engine.retry.retryOn` and `noRetryOn` can name it, so keep it stable. `IllegalArgumentException` still means invalid input and is not retried by default.
 
     The plugin must be a Spring bean. The server scans `com.infenia.yukta`, so `@Component` in a package below it is found. A plugin in another package registers through a Spring Boot `@AutoConfiguration` class listed in `META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports`, as `process-executor` does.
   </Step>

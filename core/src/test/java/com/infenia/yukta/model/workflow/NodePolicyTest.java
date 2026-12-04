@@ -229,6 +229,35 @@ class NodePolicyTest {
   }
 
   @Test
+  void shouldRetry_readsPluginErrorCodesAndTheirOwnVerdict() {
+    final var fatal =
+        new RuntimeException(
+            com.infenia.yukta.plugin.exception.PluginException.fatal("BAD_PRICE", "negative"));
+    final var busy =
+        com.infenia.yukta.plugin.exception.PluginException.retryable("BUSY", "503", null);
+    final NodePolicy.Retry plain =
+        new NodePolicy.Retry(3, Duration.ofMillis(1), Duration.ofMillis(1));
+    assertThat(plain.shouldRetry(fatal)).isFalse();
+    assertThat(plain.shouldRetry(busy)).isTrue();
+
+    final NodePolicy.Retry byCode =
+        new NodePolicy.Retry(
+            3,
+            Duration.ofMillis(1),
+            Duration.ofMillis(1),
+            java.util.Set.of("BAD_PRICE"),
+            java.util.Set.of("BUSY"));
+    assertThat(byCode.shouldRetry(fatal)).isTrue();
+    assertThat(byCode.shouldRetry(busy)).isFalse();
+    assertThat(byCode.shouldRetry(new IllegalStateException("other"))).isFalse();
+
+    final Exception first = new Exception("first");
+    final Exception second = new Exception("second", first);
+    first.initCause(second);
+    assertThat(plain.shouldRetry(first)).isTrue();
+  }
+
+  @Test
   void checkpoint_defaultsToAll_isParsed_andIsValidated() {
     assertThat(NodePolicy.checkpoint(Map.of())).isEqualTo(NodePolicy.Checkpoint.ALL);
     assertThat(NodePolicy.checkpoint(null)).isEqualTo(NodePolicy.Checkpoint.ALL);
