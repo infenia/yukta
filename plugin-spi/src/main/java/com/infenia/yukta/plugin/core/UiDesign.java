@@ -2,6 +2,8 @@
 // SPDX-FileCopyrightText: 2026 Infenia Private Limited
 package com.infenia.yukta.plugin.core;
 
+import lombok.Builder;
+
 /**
  * Metadata for rendering a plugin node in the UI canvas. The UI draws the node from these fields,
  * so plugins ship no markup.
@@ -12,4 +14,5 @@ package com.infenia.yukta.plugin.core;
  * @param width the preferred width of the node in pixels
  * @param height the preferred height of the node in pixels
  */
+@Builder(toBuilder = true)
 public record UiDesign(String color, String icon, String label, int width, int height) {}

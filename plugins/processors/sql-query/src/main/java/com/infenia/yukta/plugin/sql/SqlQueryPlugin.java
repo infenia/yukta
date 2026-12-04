@@ -100,7 +100,7 @@ public final class SqlQueryPlugin implements ProcessorPlugin {
 
   private static VariableResolver noSecrets() {
     return new VariableResolver(
-        key -> Mono.error(new IllegalStateException("No secret store is configured")));
+        (key, context) -> Mono.error(new IllegalStateException("No secret store is configured")));
   }
 
   @Override

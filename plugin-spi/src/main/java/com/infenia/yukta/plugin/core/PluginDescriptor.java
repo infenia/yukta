@@ -3,6 +3,7 @@
 package com.infenia.yukta.plugin.core;
 
 import java.util.Optional;
+import lombok.Builder;
 
 /**
  * Human-facing metadata of a plugin, kept apart from its runtime contract.
@@ -14,6 +15,7 @@ import java.util.Optional;
  * @param usagePattern the expected configuration fields and input/output message structures
  * @param uiDesign how the node is drawn in the UI, empty for the default design
  */
+@Builder(toBuilder = true)
 public record PluginDescriptor(
     String description, String usagePattern, Optional<UiDesign> uiDesign) {
 

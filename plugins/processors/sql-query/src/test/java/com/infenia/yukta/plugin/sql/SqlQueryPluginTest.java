@@ -67,7 +67,8 @@ class SqlQueryPluginTest {
   private static SqlQueryPlugin pluginWithSecrets() {
     return new SqlQueryPlugin(
         new StaticListableBeanFactory().getBeanProvider(PluginMetricsReporter.class),
-        new VariableResolver(key -> "db-pass".equals(key) ? Mono.just("pw") : Mono.empty()));
+        new VariableResolver(
+            (key, context) -> "db-pass".equals(key) ? Mono.just("pw") : Mono.empty()));
   }
 
   @Test
