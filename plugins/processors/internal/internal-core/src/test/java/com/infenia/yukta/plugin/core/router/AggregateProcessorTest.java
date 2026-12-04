@@ -58,7 +58,7 @@ class AggregateProcessorTest {
   /** Literal complete. */
   private static final String COMPLETE = "complete";
 
-  private static Message<?> msg(final int value) {
+  private static DefaultMessage<?> msg(final int value) {
     return DefaultMessage.create(UUID.randomUUID(), value);
   }
 

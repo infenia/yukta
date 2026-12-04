@@ -272,7 +272,7 @@ public class VariableResolver {
           case "replyTo" -> message.replyTo();
           case "timestamp" -> String.valueOf(message.timestamp());
           case "expiration" -> message.expiration();
-          case "formatIndicator" -> message.formatIndicator();
+          case "contentType", "formatIndicator" -> message.contentType();
           case "sourceNodeId" -> message.sourceNodeId();
           case "sourcePort" -> message.sourcePort();
           case "workflowId" -> message.workflowId();

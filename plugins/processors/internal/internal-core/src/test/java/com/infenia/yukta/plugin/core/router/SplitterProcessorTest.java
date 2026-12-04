@@ -112,7 +112,7 @@ class SplitterProcessorTest {
         DefaultMessage.create(UUID.randomUUID(), Map.of(ITEMS, items))
             .withPriority(9)
             .withExpiration(System.currentTimeMillis() + 10_000)
-            .withFormatIndicator("v2")
+            .withContentType("v2")
             .withMetadata(Map.of("custom-tech", "val"));
 
     final Map<String, Object> config = Map.of(ITEMSPATH, PAYLOAD_ITEMS);
@@ -123,7 +123,7 @@ class SplitterProcessorTest {
           assertEquals(9, m.priority(), "Test technical header propagation (2)");
           assertEquals(
               parent.expiration(), m.expiration(), "Test technical header propagation (3)");
-          assertEquals("v2", m.formatIndicator(), "Test technical header propagation (4)");
+          assertEquals("v2", m.contentType(), "Test technical header propagation (4)");
           assertEquals(
               "val", m.metadata().get("custom-tech"), "Test technical header propagation (5)");
           return true;
@@ -399,10 +399,10 @@ class SplitterProcessorTest {
     final Message<?> parent =
         DefaultMessage.create(UUID.randomUUID(), Map.of(ITEMS, List.of("a")))
             .withExpiration(500L)
-            .withFormatIndicator("json-v2");
+            .withContentType("json-v2");
 
     StepVerifier.create(processor.process(Flux.just(parent), Map.of(ITEMSPATH, PAYLOAD_ITEMS)))
-        .expectNextMatches(m -> m.expiration() == 500L && "json-v2".equals(m.formatIndicator()))
+        .expectNextMatches(m -> m.expiration() == 500L && "json-v2".equals(m.contentType()))
         .verifyComplete();
   }
 

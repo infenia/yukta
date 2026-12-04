@@ -75,7 +75,7 @@ class DefaultMessageTest {
     assertThat(msg.correlationId()).isEqualTo(correlationId);
     assertThat(msg.replyTo()).isEqualTo(replyTo);
     assertThat(msg.expiration()).isEqualTo(1000L);
-    assertThat(msg.formatIndicator()).isEqualTo("fmt");
+    assertThat(msg.contentType()).isEqualTo("fmt");
     assertThat(msg.metadata()).isEqualTo(Map.of("k", "v"));
     assertThat(msg.messageHistory()).isEqualTo(List.of("h1"));
     assertThat(msg.sequenceId()).isEqualTo("s1");
@@ -104,7 +104,7 @@ class DefaultMessageTest {
     assertThat(msg.withSourcePort("p1").sourcePort()).isEqualTo("p1");
     assertThat(msg.withSourceNodeId("n1").sourceNodeId()).isEqualTo("n1");
     assertThat(msg.withExpiration(500L).expiration()).isEqualTo(500L);
-    assertThat(msg.withFormatIndicator("fmt").formatIndicator()).isEqualTo("fmt");
+    assertThat(msg.withContentType("fmt").contentType()).isEqualTo("fmt");
     assertThat(msg.withAddedHistory("node").messageHistory()).contains("node");
     assertThat(msg.withPriority(9).priority()).isEqualTo(9);
 
@@ -125,7 +125,7 @@ class DefaultMessageTest {
 
   @Test
   void addingNullNodeToHistoryNamesTheProblem() {
-    final Message<String> msg = DefaultMessage.create(UUID.randomUUID(), "p");
+    final DefaultMessage<String> msg = DefaultMessage.create(UUID.randomUUID(), "p");
 
     assertThatThrownBy(() -> msg.withAddedHistory(null))
         .isInstanceOf(NullPointerException.class)
@@ -300,7 +300,7 @@ class DefaultMessageTest {
     assertThat(msg.correlationId()).isNull();
     assertThat(msg.replyTo()).isNull();
     assertThat(msg.expiration()).isZero();
-    assertThat(msg.formatIndicator()).isNull();
+    assertThat(msg.contentType()).isNull();
     assertThat(msg.metadata()).isEmpty();
     assertThat(msg.messageHistory()).isEmpty();
     assertThat(msg.priority()).isZero();
@@ -475,7 +475,7 @@ class DefaultMessageTest {
 
   @Test
   void historyOverTheCapKeepsFirstAndCountsDropped() {
-    Message<String> msg = DefaultMessage.create(UUID.randomUUID(), "p");
+    DefaultMessage<String> msg = DefaultMessage.create(UUID.randomUUID(), "p");
     for (int i = 0; i < DefaultMessage.MAX_HISTORY + 10; i++) {
       msg = msg.withAddedHistory("n" + i);
     }
@@ -488,7 +488,7 @@ class DefaultMessageTest {
 
   @Test
   void historyWithinTheCapIsUntouched() {
-    Message<String> msg = DefaultMessage.create(UUID.randomUUID(), "p");
+    DefaultMessage<String> msg = DefaultMessage.create(UUID.randomUUID(), "p");
     for (int i = 0; i < DefaultMessage.MAX_HISTORY; i++) {
       msg = msg.withAddedHistory("n" + i);
     }

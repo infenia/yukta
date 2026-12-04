@@ -88,14 +88,15 @@ class PluginInterfaceTest {
     assertEquals("replyChannel", replyMsg.replyTo());
     assertEquals("corr1", replyMsg.correlationId());
 
-    Message<String> stamped = replyMsg.withSourceNodeId("node1");
+    Message<String> stamped = ((DefaultMessage<String>) replyMsg).withSourceNodeId("node1");
     assertEquals("node1", stamped.sourceNodeId());
 
     Message<String> ported = stamped.withSourcePort("port1");
     assertEquals("port1", ported.sourcePort());
     assertEquals("node1", ported.sourceNodeId());
 
-    Message<String> historied = ported.withAddedHistory("comp1").withAddedHistory("comp2");
+    Message<String> historied =
+        ((DefaultMessage<String>) ported).withAddedHistory("comp1").withAddedHistory("comp2");
     assertEquals(List.of("comp1", "comp2"), historied.messageHistory());
 
     Message<String> sequenced = historied.withSequence("seq1", 1, 5);
@@ -113,7 +114,7 @@ class PluginInterfaceTest {
     assertEquals("Bad Data", failed.failureReason());
     assertEquals("Invalid format", failed.exceptionDetail());
 
-    Message<String> retried = failed.withRetryCount(3);
+    Message<String> retried = ((DefaultMessage<String>) failed).withRetryCount(3);
     assertEquals(3, retried.retryCount());
 
     Message<Integer> rePayloaded = retried.withPayload(123);
@@ -126,12 +127,12 @@ class PluginInterfaceTest {
             .withTraceId("new-trace")
             .withTimestamp(now)
             .withExpiration(123456789L)
-            .withFormatIndicator("json-v2");
+            .withContentType("json-v2");
 
     assertEquals("new-trace", updated.traceId());
     assertEquals(now, updated.timestamp());
     assertEquals(123456789L, updated.expiration());
-    assertEquals("json-v2", updated.formatIndicator());
+    assertEquals("json-v2", updated.contentType());
   }
 
   @Test

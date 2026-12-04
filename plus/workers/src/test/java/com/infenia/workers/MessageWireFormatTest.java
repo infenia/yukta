@@ -35,7 +35,7 @@ class MessageWireFormatTest {
             .correlationId("corr")
             .replyTo("reply")
             .expiration(7L)
-            .formatIndicator("fmt")
+            .contentType("fmt")
             .metadata(Map.of("s", "v", "n", 3, "b", true, "l", List.of("x"), "m", Map.of("k", "v")))
             .messageHistory(List.of("a", "b"))
             .sequenceId("seq")

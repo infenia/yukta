@@ -667,13 +667,13 @@ class ProcessExecutorPluginTest {
                 plugin.process(
                     Flux.just(message("in")),
                     Map.of("command", List.of("echo"), "outputFormat", format)))
-            .assertNext(msg -> assertThat(msg.formatIndicator()).as(format).isEqualTo(type))
+            .assertNext(msg -> assertThat(msg.contentType()).as(format).isEqualTo(type))
             .verifyComplete());
     StepVerifier.create(
             plugin.process(
-                Flux.just(message("in").withFormatIndicator("text/csv")),
+                Flux.just(message("in").withContentType("text/csv")),
                 Map.of("command", List.of("echo"), "outputFormat", "PASSTHROUGH")))
-        .assertNext(msg -> assertThat(msg.formatIndicator()).isEqualTo("text/csv"))
+        .assertNext(msg -> assertThat(msg.contentType()).isEqualTo("text/csv"))
         .verifyComplete();
   }
 
@@ -1100,7 +1100,7 @@ class ProcessExecutorPluginTest {
     final Map<String, Object> metadata = new HashMap<>();
     metadata.put("present", "yes");
     metadata.put("absent", null);
-    final Message<?> input = mock(Message.class);
+    final Message<?> input = mock(DefaultMessage.class);
     // First call (env export) sees the null value; later calls (output message construction)
     // get a null-free view since DefaultMessage rejects null metadata values
     when(input.metadata()).thenReturn(metadata, Map.of("present", "yes"));

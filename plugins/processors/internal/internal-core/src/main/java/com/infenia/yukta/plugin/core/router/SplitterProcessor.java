@@ -244,7 +244,7 @@ public final class SplitterProcessor implements ProcessorPlugin {
             .replyTo(parent.replyTo())
             .timestamp(parent.timestamp())
             .expiration(Math.max(0L, parent.expiration()))
-            .formatIndicator(parent.formatIndicator())
+            .contentType(parent.contentType())
             .build();
     child = child.withHeader(PARENT_ID, parent.id());
     @SuppressWarnings("unchecked")

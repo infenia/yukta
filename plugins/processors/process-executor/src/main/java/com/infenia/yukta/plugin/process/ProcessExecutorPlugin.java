@@ -541,10 +541,10 @@ public final class ProcessExecutorPlugin implements ProcessorPlugin {
     final Message<?> output =
         DefaultMessage.from(original, payload)
             .withMetadata(newMetadata)
-            .withFormatIndicator(
+            .withContentType(
                 switch (config.outputFormat()) {
                   case JSON -> "application/json";
-                  case PASSTHROUGH -> original.formatIndicator();
+                  case PASSTHROUGH -> original.contentType();
                   case RAW, STRUCTURED -> "text/plain";
                 });
     if (config.routeByExitCode()) {

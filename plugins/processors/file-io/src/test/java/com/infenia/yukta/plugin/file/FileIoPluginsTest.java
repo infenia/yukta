@@ -65,7 +65,7 @@ class FileIoPluginsTest {
     Files.writeString(dir.resolve("a.txt"), "hi");
     StepVerifier.create(
             reader.process(messages(Map.of()), Map.of(BASE_DIR, dir.toString(), PATH, "a.txt")))
-        .assertNext(m -> assertThat(m.formatIndicator()).isNotBlank())
+        .assertNext(m -> assertThat(m.contentType()).isNotBlank())
         .verifyComplete();
   }
 
@@ -78,7 +78,7 @@ class FileIoPluginsTest {
               writer.process(
                   Flux.just(
                       DefaultMessage.create(null, Map.of(PATH, "j.json", CONTENT, content))
-                          .withFormatIndicator(type)),
+                          .withContentType(type)),
                   config))
           .expectNextCount(1)
           .verifyComplete();
@@ -89,7 +89,7 @@ class FileIoPluginsTest {
               writer.process(
                   Flux.just(
                       DefaultMessage.create(null, Map.of(PATH, "m.txt", CONTENT, content))
-                          .withFormatIndicator(type)),
+                          .withContentType(type)),
                   config))
           .expectNextCount(1)
           .verifyComplete();

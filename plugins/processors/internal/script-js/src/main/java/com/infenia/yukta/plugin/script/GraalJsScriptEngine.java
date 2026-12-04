@@ -223,7 +223,9 @@ public class GraalJsScriptEngine implements ScriptEngine {
     fields.put("traceId", message.traceId());
     fields.put("timestamp", String.valueOf(message.timestamp()));
     fields.put("expiration", message.expiration());
-    fields.put("formatIndicator", message.formatIndicator());
+    fields.put("contentType", message.contentType());
+    // the name before the interface freeze, for scripts written then
+    fields.put("formatIndicator", message.contentType());
     fields.put("sourcePort", message.sourcePort());
     fields.put("sourceNodeId", message.sourceNodeId());
     fields.put("workflowId", message.workflowId());
