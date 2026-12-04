@@ -3,11 +3,11 @@
 package com.infenia.yukta.plugin.core.flow;
 
 import com.infenia.yukta.message.Message;
+import com.infenia.yukta.plugin.core.NodeConfig;
 import com.infenia.yukta.plugin.core.PluginDescriptor;
 import com.infenia.yukta.plugin.core.UiDesign;
 import com.infenia.yukta.plugin.gateway.ReplyGateway;
 import com.infenia.yukta.plugin.type.TerminalPlugin;
-import java.util.Map;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -45,7 +45,7 @@ public final class ReplyTerminal implements TerminalPlugin {
   }
 
   @Override
-  public Mono<Void> consume(final Flux<Message<?>> input, final Map<String, Object> config) {
+  public Mono<Void> consume(final Flux<Message<?>> input, final NodeConfig config) {
     return input
         .doOnNext(message -> {
           final ReplyGateway gateway = replies.getIfAvailable();

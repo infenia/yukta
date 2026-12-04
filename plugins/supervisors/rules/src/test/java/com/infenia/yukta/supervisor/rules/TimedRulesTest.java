@@ -22,7 +22,6 @@ import reactor.core.publisher.Flux;
 /** Rules with an {@code every} look at the owned runs on a timer. */
 @SuppressWarnings({
   "PMD.AvoidDuplicateLiterals",
-  "PMD.LooseCoupling",
   "PMD.TooManyMethods",
   "PMD.UnitTestShouldIncludeAssert"
 })

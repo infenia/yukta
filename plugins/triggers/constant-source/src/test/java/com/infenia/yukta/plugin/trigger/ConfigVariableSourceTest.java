@@ -9,6 +9,7 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.infenia.yukta.plugin.core.NodeConfig;
 import com.infenia.yukta.plugin.util.VariableResolver;
 import java.util.Map;
 import lombok.NoArgsConstructor;
@@ -66,9 +67,10 @@ class ConfigVariableSourceTest {
 
     final Map<String, Object> config = Map.of("target", "PAYLOAD", "variables", Map.of(KEY, VAL));
 
-    source.initialize(config).block();
+    source.initialize(NodeConfig.of(config)).block();
 
-    StepVerifier.create(source.start(config).contextWrite(ctx -> ctx.put("payload", Map.of())))
+    StepVerifier.create(
+            source.start(NodeConfig.of(config)).contextWrite(ctx -> ctx.put("payload", Map.of())))
         .assertNext(message -> {
           assertTrue(message.payload() instanceof Map, "Test start with payload target");
           final Map<String, Object> payload = (Map<String, Object>) message.payload();
@@ -86,9 +88,10 @@ class ConfigVariableSourceTest {
 
     final Map<String, Object> config = Map.of("target", "METADATA", "variables", Map.of(KEY, VAL));
 
-    source.initialize(config).block();
+    source.initialize(NodeConfig.of(config)).block();
 
-    StepVerifier.create(source.start(config).contextWrite(ctx -> ctx.put("payload", Map.of())))
+    StepVerifier.create(
+            source.start(NodeConfig.of(config)).contextWrite(ctx -> ctx.put("payload", Map.of())))
         .assertNext(message -> {
           assertEquals(
               RESOLVED_VAL, message.metadata().get(KEY), "Test start with metadata target");
@@ -111,8 +114,8 @@ class ConfigVariableSourceTest {
 
     final Map<String, Object> config = Map.of("variables", Map.of("a.b", "static", "c", "dyn"));
 
-    StepVerifier.create(source.prepare(config)).verifyComplete();
-    StepVerifier.create(source.start(config))
+    StepVerifier.create(source.prepare(NodeConfig.of(config))).verifyComplete();
+    StepVerifier.create(source.start(NodeConfig.of(config)))
         .assertNext(message -> {
           final Map<?, ?> payload = (Map<?, ?>) message.payload();
           assertEquals(Map.of("b", "S"), payload.get("a"));
@@ -126,15 +129,15 @@ class ConfigVariableSourceTest {
   @Test
   void staticValueNotPreparedFallsBackToRawValue() {
     when(resolver.isStatic("static")).thenReturn(true);
-    StepVerifier.create(source.start(Map.of("variables", Map.of("k", "static"))))
+    StepVerifier.create(source.start(NodeConfig.of(Map.of("variables", Map.of("k", "static")))))
         .assertNext(m -> assertEquals(Map.of("k", "static"), m.payload()))
         .verifyComplete();
   }
 
   @Test
   void emptyConfigEmitsEmptyPayloadAndPreparesNothing() {
-    StepVerifier.create(source.prepare(Map.of())).verifyComplete();
-    StepVerifier.create(source.start(Map.of()))
+    StepVerifier.create(source.prepare(NodeConfig.of(Map.of()))).verifyComplete();
+    StepVerifier.create(source.start(NodeConfig.of(Map.of())))
         .assertNext(m -> assertTrue(((Map<?, ?>) m.payload()).isEmpty()))
         .verifyComplete();
   }
@@ -143,7 +146,9 @@ class ConfigVariableSourceTest {
   void metadataTargetIsCaseInsensitive() {
     when(resolver.isStatic(any())).thenReturn(false);
     when(resolver.resolve("v")).thenReturn(Mono.just("r"));
-    StepVerifier.create(source.start(Map.of("target", "metadata", "variables", Map.of("x.y", "v"))))
+    StepVerifier.create(
+            source.start(
+                NodeConfig.of(Map.of("target", "metadata", "variables", Map.of("x.y", "v")))))
         .assertNext(m -> assertEquals(Map.of("y", "r"), m.metadata().get("x")))
         .verifyComplete();
   }
@@ -157,7 +162,7 @@ class ConfigVariableSourceTest {
 
   @Test
   void emptyConfigEmitsOneEmptyMessage() {
-    StepVerifier.create(source.start(Map.of()))
+    StepVerifier.create(source.start(NodeConfig.of(Map.of())))
         .assertNext(m -> assertEquals(Map.of(), m.payload()))
         .verifyComplete();
   }

@@ -4,6 +4,7 @@ package com.infenia.yukta.service.orchestrator.validator;
 
 import com.infenia.yukta.model.workflow.NodePolicy;
 import com.infenia.yukta.model.workflow.WorkflowDefinition;
+import com.infenia.yukta.plugin.core.NodeConfig;
 import com.infenia.yukta.plugin.core.Plugin;
 import com.infenia.yukta.plugin.core.PluginCategory;
 import com.infenia.yukta.plugin.type.ProcessorPlugin;
@@ -108,7 +109,7 @@ final class PolicyRules {
         configured instanceof Number seconds && seconds.longValue() > 0
             ? NodeTimeouts.atLeastMinimum(
                 Duration.ofSeconds(seconds.longValue()), plugin, node.config())
-            : plugin == null ? null : plugin.getDefaultTimeout(node.config());
+            : plugin == null ? null : plugin.getDefaultTimeout(NodeConfig.of(node.config()));
     return timeout != null && timeout.isPositive() ? timeout : null;
   }
 

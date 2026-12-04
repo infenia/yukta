@@ -3,6 +3,7 @@
 package com.infenia.yukta.plugin.type;
 
 import com.infenia.yukta.message.Message;
+import com.infenia.yukta.plugin.core.NodeConfig;
 import com.infenia.yukta.plugin.core.Plugin;
 import com.infenia.yukta.plugin.core.PluginCategory;
 import java.util.Map;
@@ -23,7 +24,7 @@ public interface TerminalPlugin extends Plugin {
    * @param config the plugin configuration
    * @return a Mono that completes when all messages are consumed
    */
-  Mono<Void> consume(Flux<Message<?>> input, Map<String, Object> config);
+  Mono<Void> consume(Flux<Message<?>> input, NodeConfig config);
 
   /**
    * Describes how the run ended at this terminal. The engine adds it to the metadata of the
@@ -33,7 +34,7 @@ public interface TerminalPlugin extends Plugin {
    * @param config the plugin configuration
    * @return extra metadata for the status event; empty by default
    */
-  default Map<String, Object> completionMetadata(final Map<String, Object> config) {
+  default Map<String, Object> completionMetadata(final NodeConfig config) {
     return Map.of();
   }
 }

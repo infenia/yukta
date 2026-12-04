@@ -203,7 +203,6 @@ public final class ModuleRules {
    * @param classes the imported classes
    */
   @ArchTest
-  @SuppressWarnings("PMD.LooseCoupling")
   public static void noDeprecatedApi(final JavaClasses classes) {
     DeprecationRules.check(classes, MAY_USE_DEPRECATED);
   }

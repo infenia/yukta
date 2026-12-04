@@ -3,6 +3,7 @@
 package com.infenia.yukta.service.worker;
 
 import com.infenia.yukta.model.workflow.NodePolicy;
+import com.infenia.yukta.plugin.core.NodeConfig;
 import com.infenia.yukta.plugin.core.Plugin;
 import com.infenia.yukta.plugin.type.ProcessorPlugin;
 import java.util.Map;
@@ -46,7 +47,7 @@ public class RemoteNodes {
         throw new IllegalArgumentException(
             "engine.placement is only for processor nodes, but " + type + " is not one");
       }
-      if (local.requiresControlPlane(config)) {
+      if (local.requiresControlPlane(NodeConfig.of(config))) {
         throw new IllegalArgumentException(
             type
                 + " keeps state or a run budget on this server, so it cannot have"

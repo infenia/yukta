@@ -26,26 +26,26 @@ class PluginContractDefaultsTest {
         }
 
         @Override
-        public Flux<Message<?>> process(final Flux<Message<?>> in, final Map<String, Object> c) {
+        public Flux<Message<?>> process(final Flux<Message<?>> in, final NodeConfig c) {
           return in;
         }
       };
 
   @Test
   void defaultsAreStable() {
-    assertThat(plugin.getDefaultTimeout(Map.of())).isEqualTo(Duration.ofSeconds(30));
-    assertThat(plugin.getMinimumTimeout(Map.of())).isEqualTo(Duration.ZERO);
+    assertThat(plugin.getDefaultTimeout(NodeConfig.of(Map.of()))).isEqualTo(Duration.ofSeconds(30));
+    assertThat(plugin.getMinimumTimeout(NodeConfig.of(Map.of()))).isEqualTo(Duration.ZERO);
     assertThat(plugin.getDefaultBufferSize()).isEqualTo(1024);
-    assertThat(plugin.getOutputPorts(Map.of())).containsExactly("default");
-    assertThat(plugin.getOutputPorts(Map.of())).containsExactly("default");
+    assertThat(plugin.getOutputPorts(NodeConfig.of(Map.of()))).containsExactly("default");
+    assertThat(plugin.getOutputPorts(NodeConfig.of(Map.of()))).containsExactly("default");
     assertThat(plugin.isBlocking()).isFalse();
     assertThat(plugin.getTier()).isEqualTo(PluginTier.CORE);
     assertThat(plugin.isRestricted()).isFalse();
     assertThat(PluginTier.values())
         .containsExactly(PluginTier.CORE, PluginTier.EXTENDED, PluginTier.SPECIFIC);
     assertThat(PluginTier.valueOf("SPECIFIC")).isSameAs(PluginTier.SPECIFIC);
-    assertThat(plugin.requiresControlPlane(Map.of())).isFalse();
-    assertThat(plugin.requiresControlPlane(Map.of("budget", Map.of()))).isFalse();
+    assertThat(plugin.requiresControlPlane(NodeConfig.of(Map.of()))).isFalse();
+    assertThat(plugin.requiresControlPlane(NodeConfig.of(Map.of("budget", Map.of())))).isFalse();
     assertThat(plugin.streamMode()).isEqualTo(StreamMode.PER_MESSAGE);
     assertThat(StreamMode.values()).containsExactly(StreamMode.PER_MESSAGE, StreamMode.STREAM);
     assertThat(StreamMode.valueOf("STREAM")).isSameAs(StreamMode.STREAM);
@@ -54,7 +54,8 @@ class PluginContractDefaultsTest {
     StepVerifier.create(plugin.onControlSignal(null)).verifyComplete();
     StepVerifier.create(
             plugin.validateInContext(
-                new WorkflowContext("n", java.util.List.of(), java.util.List.of()), Map.of()))
+                new WorkflowContext("n", java.util.List.of(), java.util.List.of()),
+                NodeConfig.of(Map.of())))
         .verifyComplete();
   }
 

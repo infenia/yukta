@@ -5,6 +5,7 @@ package com.infenia.yukta.plugin.core.router;
 import com.infenia.yukta.message.DefaultMessage;
 import com.infenia.yukta.message.Message;
 import com.infenia.yukta.plugin.core.ConfigField;
+import com.infenia.yukta.plugin.core.NodeConfig;
 import com.infenia.yukta.plugin.core.PluginDescriptor;
 import com.infenia.yukta.plugin.core.PluginGuard;
 import com.infenia.yukta.plugin.core.PluginMetricsReporter;
@@ -114,7 +115,7 @@ public final class AggregateProcessor implements ProcessorPlugin {
   }
 
   @Override
-  public Mono<Void> validateConfig(final Map<String, Object> config) {
+  public Mono<Void> validateConfig(final NodeConfig config) {
     return Mono.fromRunnable(() -> {
       if (mode(config) != By.SEQUENCE) {
         size(config);
@@ -129,7 +130,7 @@ public final class AggregateProcessor implements ProcessorPlugin {
   }
 
   @Override
-  public Flux<Message<?>> process(final Flux<Message<?>> input, final Map<String, Object> config) {
+  public Flux<Message<?>> process(final Flux<Message<?>> input, final NodeConfig config) {
     return PluginGuard.counted(doProcess(input, config), reporter, "aggregate");
   }
 

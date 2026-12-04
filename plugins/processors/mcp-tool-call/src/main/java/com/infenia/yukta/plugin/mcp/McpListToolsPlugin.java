@@ -5,6 +5,7 @@ package com.infenia.yukta.plugin.mcp;
 import com.infenia.yukta.message.DefaultMessage;
 import com.infenia.yukta.message.Message;
 import com.infenia.yukta.plugin.core.ConfigField;
+import com.infenia.yukta.plugin.core.NodeConfig;
 import com.infenia.yukta.plugin.core.PluginDescriptor;
 import com.infenia.yukta.plugin.core.PluginTier;
 import com.infenia.yukta.plugin.type.ProcessorPlugin;
@@ -101,12 +102,12 @@ public final class McpListToolsPlugin implements ProcessorPlugin {
   }
 
   @Override
-  public Duration getDefaultTimeout(final Map<String, Object> config) {
+  public Duration getDefaultTimeout(final NodeConfig config) {
     return Duration.ofSeconds(timeoutSeconds(config) + 5);
   }
 
   @Override
-  public Mono<Void> validateConfig(final Map<String, Object> config) {
+  public Mono<Void> validateConfig(final NodeConfig config) {
     return Mono.fromRunnable(() -> {
       if (!(config.get(URL) instanceof final String url) || url.isBlank()) {
         throw new IllegalArgumentException("url is mandatory");
@@ -122,7 +123,7 @@ public final class McpListToolsPlugin implements ProcessorPlugin {
   }
 
   @Override
-  public Flux<Message<?>> process(final Flux<Message<?>> input, final Map<String, Object> config) {
+  public Flux<Message<?>> process(final Flux<Message<?>> input, final NodeConfig config) {
     return input.concatMap(message -> list(message, config));
   }
 

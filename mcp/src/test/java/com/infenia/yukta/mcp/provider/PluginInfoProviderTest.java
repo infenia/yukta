@@ -13,6 +13,7 @@ import com.infenia.yukta.mcp.dto.PluginCreationGuide;
 import com.infenia.yukta.mcp.dto.PluginDetails;
 import com.infenia.yukta.mcp.dto.PluginSummary;
 import com.infenia.yukta.plugin.core.ConfigField;
+import com.infenia.yukta.plugin.core.NodeConfig;
 import com.infenia.yukta.plugin.core.Plugin;
 import com.infenia.yukta.plugin.core.PluginCategory;
 import com.infenia.yukta.plugin.core.PluginDescriptor;
@@ -107,7 +108,7 @@ class PluginInfoProviderTest {
     when(plugin.describe()).thenReturn(new PluginDescriptor("desc", "pattern", Optional.empty()));
     when(plugin.getOutputPorts(org.mockito.ArgumentMatchers.any())).thenReturn(List.of("default"));
     Map<String, Object> config = Map.of("routes", List.of("high", "low"));
-    when(plugin.getOutputPorts(config)).thenReturn(List.of("high", "low"));
+    when(plugin.getOutputPorts(NodeConfig.of(config))).thenReturn(List.of("high", "low"));
     when(registry.get("BRANCH")).thenReturn(plugin);
 
     assertEquals(List.of("default"), provider.getPluginDetails("BRANCH", null).outputPorts());

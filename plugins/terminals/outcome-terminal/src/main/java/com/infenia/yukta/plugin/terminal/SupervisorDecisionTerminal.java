@@ -6,6 +6,7 @@ import com.infenia.yukta.message.Message;
 import com.infenia.yukta.plugin.control.SupervisorCapabilities;
 import com.infenia.yukta.plugin.control.SupervisorResultMapper;
 import com.infenia.yukta.plugin.core.ConfigField;
+import com.infenia.yukta.plugin.core.NodeConfig;
 import com.infenia.yukta.plugin.core.PluginDescriptor;
 import com.infenia.yukta.plugin.type.TerminalPlugin;
 import java.util.HashMap;
@@ -72,24 +73,24 @@ public final class SupervisorDecisionTerminal implements TerminalPlugin {
   }
 
   @Override
-  public Mono<Void> validateConfig(final Map<String, Object> config) {
+  public Mono<Void> validateConfig(final NodeConfig config) {
     return outcome.validateConfig(withOutcome(config));
   }
 
   @Override
-  public Mono<Void> consume(final Flux<Message<?>> input, final Map<String, Object> config) {
+  public Mono<Void> consume(final Flux<Message<?>> input, final NodeConfig config) {
     return outcome.consume(input.doOnNext(SupervisorDecisionTerminal::check), withOutcome(config));
   }
 
   @Override
-  public Map<String, Object> completionMetadata(final Map<String, Object> config) {
+  public Map<String, Object> completionMetadata(final NodeConfig config) {
     return outcome.completionMetadata(withOutcome(config));
   }
 
-  private static Map<String, Object> withOutcome(final Map<String, Object> config) {
+  private static NodeConfig withOutcome(final Map<String, Object> config) {
     final Map<String, Object> out = new HashMap<>(config);
     out.putIfAbsent(OUTCOME_KEY, "SUCCESS");
-    return out;
+    return NodeConfig.of(out);
   }
 
   /** Fails on a command list the supervisor contract cannot read whole. */

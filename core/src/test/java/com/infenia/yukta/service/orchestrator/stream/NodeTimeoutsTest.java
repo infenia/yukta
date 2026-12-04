@@ -3,7 +3,7 @@
 package com.infenia.yukta.service.orchestrator.stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.anyMap;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -11,6 +11,7 @@ import static org.mockito.Mockito.when;
 import com.infenia.yukta.message.DefaultMessage;
 import com.infenia.yukta.message.Message;
 import com.infenia.yukta.model.workflow.WorkflowNode;
+import com.infenia.yukta.plugin.core.NodeConfig;
 import com.infenia.yukta.plugin.core.Plugin;
 import com.infenia.yukta.plugin.store.SecretProvider;
 import com.infenia.yukta.plugin.util.VariableResolver;
@@ -44,7 +45,7 @@ class NodeTimeoutsTest {
 
   @Test
   void expressionTimeout_isResolvedAgainstTheFirstMessage_andPassedToThePlugin() {
-    when(plugin.getDefaultTimeout(anyMap())).thenReturn(Duration.ofSeconds(90));
+    when(plugin.getDefaultTimeout(any())).thenReturn(Duration.ofSeconds(90));
     final Message<?> input = message(Map.of("secs", 7));
 
     StepVerifier.create(retime(Map.of("timeout", "${payload.secs:int}"), input))
@@ -52,7 +53,7 @@ class NodeTimeoutsTest {
         .verifyComplete();
 
     @SuppressWarnings("unchecked")
-    final ArgumentCaptor<Map<String, Object>> config = ArgumentCaptor.forClass(Map.class);
+    final ArgumentCaptor<NodeConfig> config = ArgumentCaptor.forClass(NodeConfig.class);
     verify(plugin).getDefaultTimeout(config.capture());
     assertThat(config.getValue()).containsEntry("timeout", 7);
     activity.touch();
@@ -80,7 +81,7 @@ class NodeTimeoutsTest {
 
   @Test
   void atLeastMinimum_raisesShorterConfiguredTimeoutToPluginFloor() {
-    when(plugin.getMinimumTimeout(anyMap())).thenReturn(Duration.ofSeconds(32));
+    when(plugin.getMinimumTimeout(any())).thenReturn(Duration.ofSeconds(32));
 
     assertThat(NodeTimeouts.atLeastMinimum(Duration.ofSeconds(2), plugin, Map.of()))
         .isEqualTo(Duration.ofSeconds(32));
@@ -148,7 +149,7 @@ class NodeTimeoutsTest {
   @Test
   void unresolvableExpression_keepsTheDefault_andTheMessageStillFlows() {
     final Message<?> input = message("not a map");
-    when(plugin.getDefaultTimeout(anyMap())).thenThrow(new IllegalStateException("bad"));
+    when(plugin.getDefaultTimeout(any())).thenThrow(new IllegalStateException("bad"));
 
     StepVerifier.create(retime(Map.of("timeout", "${payload.secs}"), input))
         .expectNext(input)
@@ -169,7 +170,7 @@ class NodeTimeoutsTest {
 
   @Test
   void nonNumericTimeoutSeconds_fallsBackToThePluginDefault() {
-    when(plugin.getDefaultTimeout(anyMap())).thenReturn(Duration.ofSeconds(90));
+    when(plugin.getDefaultTimeout(any())).thenReturn(Duration.ofSeconds(90));
 
     StepVerifier.create(
             retime(Map.of("timeoutSeconds", "${payload.word}"), message(Map.of("word", "soon"))))
@@ -179,7 +180,7 @@ class NodeTimeoutsTest {
         .expectNextCount(1)
         .verifyComplete();
 
-    verify(plugin, org.mockito.Mockito.times(2)).getDefaultTimeout(anyMap());
+    verify(plugin, org.mockito.Mockito.times(2)).getDefaultTimeout(any());
   }
 
   @Test

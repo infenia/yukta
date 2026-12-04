@@ -5,6 +5,7 @@ package com.infenia.yukta.plugin.trigger;
 import com.infenia.yukta.message.DefaultMessage;
 import com.infenia.yukta.message.Message;
 import com.infenia.yukta.plugin.core.ConfigField;
+import com.infenia.yukta.plugin.core.NodeConfig;
 import com.infenia.yukta.plugin.core.PluginDescriptor;
 import com.infenia.yukta.plugin.core.UiDesign;
 import com.infenia.yukta.plugin.type.TriggerPlugin;
@@ -80,12 +81,12 @@ public class ScheduleTrigger implements TriggerPlugin {
   }
 
   @Override
-  public Mono<Void> validateConfig(final Map<String, Object> config) {
+  public Mono<Void> validateConfig(final NodeConfig config) {
     return Mono.fromRunnable(() -> schedule(config));
   }
 
   @Override
-  public Flux<Message<?>> start(final Map<String, Object> config) {
+  public Flux<Message<?>> start(final NodeConfig config) {
     final Flux<Message<?>> messages =
         schedule(config).index().map(t -> message(t.getT1() + 1, Instant.now()));
     return config.get(MAX_RUNS) == null

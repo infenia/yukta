@@ -3,13 +3,13 @@
 package com.infenia.yukta.plugin.external;
 
 import com.infenia.yukta.plugin.core.ConfigField;
+import com.infenia.yukta.plugin.core.NodeConfig;
 import com.infenia.yukta.plugin.core.Plugin;
 import com.infenia.yukta.plugin.core.PluginCategory;
 import com.infenia.yukta.plugin.core.PluginDescriptor;
 import com.infenia.yukta.plugin.core.PluginTier;
 import java.time.Duration;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import reactor.core.publisher.Mono;
 
@@ -60,12 +60,12 @@ public abstract class ExternalPlugin implements Plugin {
   }
 
   @Override
-  public List<String> getOutputPorts(final Map<String, Object> config) {
+  public List<String> getOutputPorts(final NodeConfig config) {
     return manifest.ports();
   }
 
   @Override
-  public Duration getDefaultTimeout(final Map<String, Object> config) {
+  public Duration getDefaultTimeout(final NodeConfig config) {
     return manifest.timeout().plus(MARGIN);
   }
 
@@ -80,7 +80,7 @@ public abstract class ExternalPlugin implements Plugin {
   }
 
   @Override
-  public Mono<Void> validateConfig(final Map<String, Object> config) {
+  public Mono<Void> validateConfig(final NodeConfig config) {
     return manifest.config().stream()
         .filter(f -> f.required() && (config == null || config.get(f.name()) == null))
         .findFirst()

@@ -3,6 +3,7 @@
 package com.infenia.yukta.service.workflow;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyMap;
 import static org.mockito.Mockito.mock;
@@ -257,7 +258,7 @@ class WorkflowGraphServiceTest {
     when(plugin.getCategory()).thenReturn(category);
     when(plugin.describe())
         .thenReturn(new PluginDescriptor(description, "", Optional.ofNullable(uiDesign)));
-    when(plugin.getOutputPorts(anyMap())).thenReturn(outputPorts);
+    when(plugin.getOutputPorts(any())).thenReturn(outputPorts);
     return plugin;
   }
 }

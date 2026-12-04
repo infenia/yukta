@@ -5,6 +5,7 @@ package com.infenia.yukta.plugin.trigger;
 import com.infenia.yukta.message.DefaultMessage;
 import com.infenia.yukta.message.Message;
 import com.infenia.yukta.plugin.core.ConfigField;
+import com.infenia.yukta.plugin.core.NodeConfig;
 import com.infenia.yukta.plugin.core.PluginDescriptor;
 import com.infenia.yukta.plugin.core.UiDesign;
 import com.infenia.yukta.plugin.type.TriggerPlugin;
@@ -81,7 +82,7 @@ public class ConfigVariableSource implements TriggerPlugin {
 
   @Override
   @SuppressWarnings("unchecked")
-  public Mono<Void> prepare(final Map<String, Object> config) {
+  public Mono<Void> prepare(final NodeConfig config) {
     final Map<String, Object> variables =
         (Map<String, Object>) config.getOrDefault("variables", Map.of());
     log.atDebug().log(
@@ -101,7 +102,7 @@ public class ConfigVariableSource implements TriggerPlugin {
   }
 
   @Override
-  public Flux<Message<?>> start(final Map<String, Object> config) {
+  public Flux<Message<?>> start(final NodeConfig config) {
     @SuppressWarnings("unchecked")
     final Map<String, Object> variables =
         (Map<String, Object>) config.getOrDefault("variables", Map.of());

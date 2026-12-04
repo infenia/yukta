@@ -55,7 +55,7 @@ class WorkersTransportTest {
                 @Override
                 public reactor.core.publisher.Flux<com.infenia.yukta.message.Message<?>> process(
                     final reactor.core.publisher.Flux<com.infenia.yukta.message.Message<?>> input,
-                    final java.util.Map<String, Object> config) {
+                    final com.infenia.yukta.plugin.core.NodeConfig config) {
                   return input;
                 }
               }));

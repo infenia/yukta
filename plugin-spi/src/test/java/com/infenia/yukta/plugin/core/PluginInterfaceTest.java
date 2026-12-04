@@ -140,28 +140,30 @@ class PluginInterfaceTest {
     Plugin plugin = new MockPlugin();
 
     // Lifecycle methods
-    StepVerifier.create(plugin.initialize(Map.of())).verifyComplete();
-    StepVerifier.create(plugin.prepare(Map.of())).verifyComplete();
-    StepVerifier.create(plugin.validateConfig(Map.of())).verifyComplete();
+    StepVerifier.create(plugin.initialize(NodeConfig.of(Map.of()))).verifyComplete();
+    StepVerifier.create(plugin.prepare(NodeConfig.of(Map.of()))).verifyComplete();
+    StepVerifier.create(plugin.validateConfig(NodeConfig.of(Map.of()))).verifyComplete();
     plugin.close();
 
     // Metadata methods
     assertEquals("", plugin.describe().description());
     assertEquals("", plugin.describe().usagePattern());
-    assertEquals(30, plugin.getDefaultTimeout(java.util.Map.of()).toSeconds());
-    assertEquals(30, plugin.getDefaultTimeout(java.util.Map.of("timeout", 5)).toSeconds());
+    assertEquals(30, plugin.getDefaultTimeout(NodeConfig.of(java.util.Map.of())).toSeconds());
+    assertEquals(
+        30, plugin.getDefaultTimeout(NodeConfig.of(java.util.Map.of("timeout", 5))).toSeconds());
     assertFalse(plugin.describe().uiDesign().isPresent());
 
     // Port methods
-    assertEquals(List.of("default"), plugin.getOutputPorts(java.util.Map.of()));
-    assertEquals(List.of("default"), plugin.getOutputPorts(Map.of()));
+    assertEquals(List.of("default"), plugin.getOutputPorts(NodeConfig.of(java.util.Map.of())));
+    assertEquals(List.of("default"), plugin.getOutputPorts(NodeConfig.of(Map.of())));
 
     // Evaluation methods
     assertFalse(plugin.isBlocking());
 
     // Context & Signal methods
     WorkflowContext context = new WorkflowContext("node1", List.of(), List.of());
-    StepVerifier.create(plugin.validateInContext(context, Map.of())).verifyComplete();
+    StepVerifier.create(plugin.validateInContext(context, NodeConfig.of(Map.of())))
+        .verifyComplete();
 
     Message<String> signal = DefaultMessage.create(UUID.randomUUID(), "signal");
     StepVerifier.create(plugin.onControlSignal(signal)).verifyComplete();
@@ -194,7 +196,7 @@ class PluginInterfaceTest {
           }
 
           @Override
-          public Flux<Message<?>> start(Map<String, Object> config) {
+          public Flux<Message<?>> start(NodeConfig config) {
             return Flux.empty();
           }
         };
@@ -211,7 +213,7 @@ class PluginInterfaceTest {
           }
 
           @Override
-          public Flux<Message<?>> process(Flux<Message<?>> input, Map<String, Object> config) {
+          public Flux<Message<?>> process(Flux<Message<?>> input, NodeConfig config) {
             return input;
           }
         };
@@ -228,12 +230,12 @@ class PluginInterfaceTest {
           }
 
           @Override
-          public Mono<Void> consume(Flux<Message<?>> input, Map<String, Object> config) {
+          public Mono<Void> consume(Flux<Message<?>> input, NodeConfig config) {
             return input.then();
           }
         };
     assertEquals(PluginCategory.TERMINAL, terminal.getCategory());
-    assertEquals(Map.of(), terminal.completionMetadata(Map.of()));
+    assertEquals(Map.of(), terminal.completionMetadata(NodeConfig.of(Map.of())));
   }
 
   private static class MockPlugin implements Plugin {

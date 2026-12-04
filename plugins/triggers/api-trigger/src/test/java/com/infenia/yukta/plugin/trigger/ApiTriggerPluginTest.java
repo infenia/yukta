@@ -4,6 +4,7 @@ package com.infenia.yukta.plugin.trigger;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+import com.infenia.yukta.plugin.core.NodeConfig;
 import java.util.Map;
 import lombok.NoArgsConstructor;
 import org.junit.jupiter.api.Test;
@@ -18,7 +19,8 @@ class ApiTriggerPluginTest {
     final ApiTriggerPlugin plugin = new ApiTriggerPlugin();
     final Map<String, Object> payload = Map.of("key", "value");
 
-    StepVerifier.create(plugin.start(Map.of()).contextWrite(ctx -> ctx.put("payload", payload)))
+    StepVerifier.create(
+            plugin.start(NodeConfig.of(Map.of())).contextWrite(ctx -> ctx.put("payload", payload)))
         .assertNext(message -> {
           assertEquals(payload, (Map<String, Object>) message.payload(), "Test api trigger");
         })
@@ -31,11 +33,11 @@ class ApiTriggerPluginTest {
 
     StepVerifier.create(
             plugin
-                .start(Map.of())
+                .start(NodeConfig.of(Map.of()))
                 .contextWrite(ctx -> ctx.put("payload", Map.of("yukta.replyTo", "k1"))))
         .assertNext(message -> assertEquals("k1", message.replyTo(), "replyTo"))
         .verifyComplete();
-    StepVerifier.create(plugin.start(Map.of()))
+    StepVerifier.create(plugin.start(NodeConfig.of(Map.of())))
         .assertNext(message -> assertEquals(null, message.replyTo(), "no replyTo"))
         .verifyComplete();
   }
@@ -54,8 +56,9 @@ class ApiTriggerPluginTest {
         "Test metadata");
     org.junit.jupiter.api.Assertions.assertTrue(
         plugin.describe().usagePattern().contains("REST API"), "Test metadata (2)");
-    assertEquals(1, plugin.getOutputPorts(Map.of()).size(), "Test metadata (3)");
-    assertEquals("default", plugin.getOutputPorts(Map.of()).get(0), "Test metadata (4)");
+    assertEquals(1, plugin.getOutputPorts(NodeConfig.of(Map.of())).size(), "Test metadata (3)");
+    assertEquals(
+        "default", plugin.getOutputPorts(NodeConfig.of(Map.of())).get(0), "Test metadata (4)");
     org.junit.jupiter.api.Assertions.assertTrue(
         plugin.describe().uiDesign().isPresent(), "Test metadata (5)");
     assertEquals(140, plugin.describe().uiDesign().get().width(), "Test metadata (6)");
@@ -66,7 +69,7 @@ class ApiTriggerPluginTest {
 
   @Test
   void missingPayloadStartsWithEmptyPayload() {
-    StepVerifier.create(new ApiTriggerPlugin().start(Map.of()))
+    StepVerifier.create(new ApiTriggerPlugin().start(NodeConfig.of(Map.of())))
         .assertNext(message -> assertEquals(Map.of(), message.payload(), "Empty payload"))
         .verifyComplete();
   }
@@ -74,7 +77,7 @@ class ApiTriggerPluginTest {
   @Test
   void testLifecycle() {
     final ApiTriggerPlugin plugin = new ApiTriggerPlugin();
-    StepVerifier.create(plugin.validateConfig(Map.of())).verifyComplete();
-    StepVerifier.create(plugin.initialize(Map.of())).verifyComplete();
+    StepVerifier.create(plugin.validateConfig(NodeConfig.of(Map.of()))).verifyComplete();
+    StepVerifier.create(plugin.initialize(NodeConfig.of(Map.of()))).verifyComplete();
   }
 }

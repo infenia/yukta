@@ -8,6 +8,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.infenia.yukta.message.DefaultMessage;
 import com.infenia.yukta.message.Message;
+import com.infenia.yukta.plugin.core.NodeConfig;
 import com.infenia.yukta.plugin.core.Plugin;
 import java.util.List;
 import java.util.Map;
@@ -36,8 +37,7 @@ class NodeStateConformanceTest {
     }
 
     @Override
-    public Flux<Message<?>> process(
-        final Flux<Message<?>> input, final Map<String, Object> config) {
+    public Flux<Message<?>> process(final Flux<Message<?>> input, final NodeConfig config) {
       prefix = (String) config.get("prefix");
       return input.map(
           m -> DefaultMessage.create(java.util.UUID.randomUUID(), prefix + m.payload()));
@@ -47,7 +47,7 @@ class NodeStateConformanceTest {
   /** Same plugin, but each node gets its own instance. */
   private static final class PerNodePlugin extends FieldStatePlugin {
     @Override
-    public Plugin forNode(final Map<String, Object> config) {
+    public Plugin forNode(final NodeConfig config) {
       return new FieldStatePlugin();
     }
   }
@@ -55,7 +55,7 @@ class NodeStateConformanceTest {
   @Test
   void forNode_defaultsToThePluginItself() {
     final ProcessorPlugin plugin = new FieldStatePlugin();
-    assertThat(plugin.forNode(CONFIG_A)).isSameAs(plugin);
+    assertThat(plugin.forNode(NodeConfig.of(CONFIG_A))).isSameAs(plugin);
   }
 
   @Test

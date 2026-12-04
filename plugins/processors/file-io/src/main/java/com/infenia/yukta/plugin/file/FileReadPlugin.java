@@ -5,6 +5,7 @@ package com.infenia.yukta.plugin.file;
 import com.infenia.yukta.message.Message;
 import com.infenia.yukta.plugin.core.ConfigField;
 import com.infenia.yukta.plugin.core.FailureMode;
+import com.infenia.yukta.plugin.core.NodeConfig;
 import com.infenia.yukta.plugin.core.PluginDescriptor;
 import com.infenia.yukta.plugin.core.PluginMetricsReporter;
 import com.infenia.yukta.plugin.core.PluginTier;
@@ -93,7 +94,7 @@ public final class FileReadPlugin extends AbstractFilePlugin {
   }
 
   @Override
-  public Mono<Void> validateConfig(final Map<String, Object> config) {
+  public Mono<Void> validateConfig(final NodeConfig config) {
     return Mono.fromRunnable(() -> {
       FileSandbox.baseDir(config);
       ConfigValidation.positiveLong(config, "maxBytes", DEFAULT_MAX_BYTES);
@@ -102,7 +103,7 @@ public final class FileReadPlugin extends AbstractFilePlugin {
   }
 
   @Override
-  public Flux<Message<?>> process(final Flux<Message<?>> input, final Map<String, Object> config) {
+  public Flux<Message<?>> process(final Flux<Message<?>> input, final NodeConfig config) {
     final long maxBytes = ConfigValidation.positiveLong(config, "maxBytes", DEFAULT_MAX_BYTES);
     return perMessage(
         input,

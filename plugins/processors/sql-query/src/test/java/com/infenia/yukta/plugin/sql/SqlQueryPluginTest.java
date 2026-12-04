@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.infenia.yukta.message.DefaultMessage;
 import com.infenia.yukta.message.Message;
+import com.infenia.yukta.plugin.core.NodeConfig;
 import com.infenia.yukta.plugin.core.PluginMetricsReporter;
 import com.infenia.yukta.plugin.util.VariableResolver;
 import java.util.ArrayList;
@@ -47,7 +48,7 @@ class SqlQueryPluginTest {
     final Map<String, Object> config =
         Map.of(URL_KEY, URL, USER_KEY, "sa", PASS_KEY, "", SQL_KEY, sql, "params", params);
     final Message<?> input = DefaultMessage.create(UUID.randomUUID(), payload);
-    return plugin.process(Flux.just(input), config).blockFirst();
+    return plugin.process(Flux.just(input), NodeConfig.of(config)).blockFirst();
   }
 
   @Test
@@ -80,7 +81,9 @@ class SqlQueryPluginTest {
 
     final Message<?> out =
         pluginWithSecrets()
-            .process(Flux.just(DefaultMessage.create(UUID.randomUUID(), Map.of())), config)
+            .process(
+                Flux.just(DefaultMessage.create(UUID.randomUUID(), Map.of())),
+                NodeConfig.of(config))
             .blockFirst();
 
     assertThat(out.payload()).isEqualTo(Map.of("rows", List.of(Map.of("x", 1)), "count", 1));
@@ -93,7 +96,9 @@ class SqlQueryPluginTest {
             URL_KEY, URL, USER_KEY, "sa", PASS_KEY, "decrypted:anything", SQL_KEY, "select 1 as x");
 
     StepVerifier.create(
-            plugin.process(Flux.just(DefaultMessage.create(UUID.randomUUID(), Map.of())), config))
+            plugin.process(
+                Flux.just(DefaultMessage.create(UUID.randomUUID(), Map.of())),
+                NodeConfig.of(config)))
         .expectErrorSatisfies(e -> assertThat(e).hasMessageContaining("No secret store"))
         .verify();
   }
@@ -105,7 +110,9 @@ class SqlQueryPluginTest {
 
     final Message<?> out =
         plugin
-            .process(Flux.just(DefaultMessage.create(UUID.randomUUID(), Map.of())), config)
+            .process(
+                Flux.just(DefaultMessage.create(UUID.randomUUID(), Map.of())),
+                NodeConfig.of(config))
             .blockFirst();
 
     assertThat(((Map<?, ?>) out.payload()).get("count")).isEqualTo(1);
@@ -119,7 +126,9 @@ class SqlQueryPluginTest {
 
     StepVerifier.create(
             pluginWithSecrets()
-                .process(Flux.just(DefaultMessage.create(UUID.randomUUID(), Map.of())), config))
+                .process(
+                    Flux.just(DefaultMessage.create(UUID.randomUUID(), Map.of())),
+                    NodeConfig.of(config)))
         .expectErrorSatisfies(e -> assertThat(e).hasMessageContaining("Secret not found"))
         .verify();
   }
@@ -142,7 +151,7 @@ class SqlQueryPluginTest {
             .process(
                 Flux.just(
                     DefaultMessage.create(UUID.randomUUID(), Map.of("url", URL, "user", "sa"))),
-                config)
+                NodeConfig.of(config))
             .blockFirst();
 
     assertThat(((Map<?, ?>) out.payload()).get("count")).isEqualTo(1);
@@ -158,12 +167,13 @@ class SqlQueryPluginTest {
 
   @Test
   void validateConfig_requiresUrlAndSql() {
-    StepVerifier.create(plugin.validateConfig(Map.of(URL_KEY, URL, SQL_KEY, "select 1")))
+    StepVerifier.create(
+            plugin.validateConfig(NodeConfig.of(Map.of(URL_KEY, URL, SQL_KEY, "select 1"))))
         .verifyComplete();
-    StepVerifier.create(plugin.validateConfig(Map.of(URL_KEY, URL)))
+    StepVerifier.create(plugin.validateConfig(NodeConfig.of(Map.of(URL_KEY, URL))))
         .expectError(IllegalArgumentException.class)
         .verify();
-    StepVerifier.create(plugin.validateConfig(Map.of(URL_KEY, URL, SQL_KEY, " ")))
+    StepVerifier.create(plugin.validateConfig(NodeConfig.of(Map.of(URL_KEY, URL, SQL_KEY, " "))))
         .expectError(IllegalArgumentException.class)
         .verify();
     assertThat(plugin.getType()).isEqualTo("SQL_QUERY");
@@ -175,7 +185,8 @@ class SqlQueryPluginTest {
     for (final String key : List.of("maxRows", "timeoutSeconds")) {
       for (final Object bad : List.of(0, -1, 1.5, "x")) {
         StepVerifier.create(
-                plugin.validateConfig(Map.of(URL_KEY, URL, SQL_KEY, "select 1", key, bad)))
+                plugin.validateConfig(
+                    NodeConfig.of(Map.of(URL_KEY, URL, SQL_KEY, "select 1", key, bad))))
             .expectError(IllegalArgumentException.class)
             .verify();
       }
@@ -192,7 +203,8 @@ class SqlQueryPluginTest {
             URL_KEY, URL, USER_KEY, "sa", PASS_KEY, "", SQL_KEY, "select i from m", "maxRows", 1);
     final Message<?> out =
         plugin
-            .process(Flux.just(DefaultMessage.create(UUID.randomUUID(), "text")), config)
+            .process(
+                Flux.just(DefaultMessage.create(UUID.randomUUID(), "text")), NodeConfig.of(config))
             .blockFirst();
     assertThat(((Map<?, ?>) out.payload()).get("count")).isEqualTo(1);
   }
@@ -223,11 +235,13 @@ class SqlQueryPluginTest {
             "CONTINUE");
     final Message<?> out =
         plugin
-            .process(Flux.just(DefaultMessage.create(UUID.randomUUID(), Map.of())), config)
+            .process(
+                Flux.just(DefaultMessage.create(UUID.randomUUID(), Map.of())),
+                NodeConfig.of(config))
             .blockFirst();
     assertThat(out.sourcePort()).isEqualTo("error");
     assertThat(out.failureReason()).isEqualTo("JdbcSQLSyntaxErrorException");
-    assertThat(plugin.getOutputPorts(config)).containsExactly("default", "error");
+    assertThat(plugin.getOutputPorts(NodeConfig.of(config))).containsExactly("default", "error");
   }
 
   @Test
@@ -235,7 +249,9 @@ class SqlQueryPluginTest {
     final Map<String, Object> config =
         Map.of(URL_KEY, URL, USER_KEY, "sa", PASS_KEY, "", SQL_KEY, "select * from missing_tbl");
     StepVerifier.create(
-            plugin.process(Flux.just(DefaultMessage.create(UUID.randomUUID(), Map.of())), config))
+            plugin.process(
+                Flux.just(DefaultMessage.create(UUID.randomUUID(), Map.of())),
+                NodeConfig.of(config)))
         .expectError()
         .verify();
     assertThat(plugin.isBlocking()).isTrue();
@@ -243,12 +259,13 @@ class SqlQueryPluginTest {
 
   @Test
   void nodeTimeoutFollowsTimeoutSeconds() {
-    assertThat(plugin.getDefaultTimeout(Map.of())).isEqualTo(java.time.Duration.ofSeconds(35));
-    assertThat(plugin.getDefaultTimeout(Map.of("timeoutSeconds", 120)))
-        .isEqualTo(java.time.Duration.ofSeconds(125));
-    assertThat(plugin.getDefaultTimeout(Map.of("timeoutSeconds", 0)))
+    assertThat(plugin.getDefaultTimeout(NodeConfig.of(Map.of())))
         .isEqualTo(java.time.Duration.ofSeconds(35));
-    assertThat(plugin.getDefaultTimeout(Map.of("timeoutSeconds", "#{x}")))
+    assertThat(plugin.getDefaultTimeout(NodeConfig.of(Map.of("timeoutSeconds", 120))))
+        .isEqualTo(java.time.Duration.ofSeconds(125));
+    assertThat(plugin.getDefaultTimeout(NodeConfig.of(Map.of("timeoutSeconds", 0))))
+        .isEqualTo(java.time.Duration.ofSeconds(35));
+    assertThat(plugin.getDefaultTimeout(NodeConfig.of(Map.of("timeoutSeconds", "#{x}"))))
         .isEqualTo(java.time.Duration.ofSeconds(35));
   }
 
@@ -266,11 +283,13 @@ class SqlQueryPluginTest {
     final Map<String, Object> config =
         Map.of(URL_KEY, URL, USER_KEY, "sa", PASS_KEY, "", SQL_KEY, "select 1");
     reporting
-        .process(Flux.just(DefaultMessage.create(UUID.randomUUID(), Map.of())), config)
+        .process(
+            Flux.just(DefaultMessage.create(UUID.randomUUID(), Map.of())), NodeConfig.of(config))
         .blockFirst();
     assertThat(counts).containsExactly("sql:OK");
     final var empty = new StaticListableBeanFactory().getBeanProvider(PluginMetricsReporter.class);
-    assertThat(new SqlQueryPlugin(empty).getOutputPorts(Map.of())).containsExactly("default");
+    assertThat(new SqlQueryPlugin(empty).getOutputPorts(NodeConfig.of(Map.of())))
+        .containsExactly("default");
   }
 
   @Test

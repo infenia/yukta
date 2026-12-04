@@ -5,6 +5,7 @@ package com.infenia.yukta.plugins;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.infenia.yukta.plugin.core.ConfigField;
+import com.infenia.yukta.plugin.core.NodeConfig;
 import com.infenia.yukta.plugin.core.Plugin;
 import com.infenia.yukta.service.plugin.PluginRegistry;
 import java.time.Duration;
@@ -68,11 +69,12 @@ class PluginConformanceAcceptanceTest {
       rules.add("category is null");
     }
     rules.addAll(schemaViolations(plugin.getConfigSchema()));
-    rules.addAll(portViolations("output ports", plugin.getOutputPorts(Map.of())));
+    rules.addAll(portViolations("output ports", plugin.getOutputPorts(NodeConfig.of(Map.of()))));
     rules.addAll(
-        portViolations("output ports for an empty config", plugin.getOutputPorts(Map.of())));
-    if (plugin.getDefaultTimeout(Map.of()).isZero()
-        || plugin.getDefaultTimeout(Map.of()).isNegative()) {
+        portViolations(
+            "output ports for an empty config", plugin.getOutputPorts(NodeConfig.of(Map.of()))));
+    if (plugin.getDefaultTimeout(NodeConfig.of(Map.of())).isZero()
+        || plugin.getDefaultTimeout(NodeConfig.of(Map.of())).isNegative()) {
       rules.add("default timeout is not positive");
     }
     if (plugin.getDefaultBufferSize() <= 0) {
@@ -117,8 +119,9 @@ class PluginConformanceAcceptanceTest {
 
   private static List<String> configViolations(final Plugin plugin) {
     final List<String> rules = new ArrayList<>();
-    final String empty = outcome(() -> plugin.validateConfig(Map.of()));
-    final String unknown = outcome(() -> plugin.validateConfig(Map.of("noSuchField", "x")));
+    final String empty = outcome(() -> plugin.validateConfig(NodeConfig.of(Map.of())));
+    final String unknown =
+        outcome(() -> plugin.validateConfig(NodeConfig.of(Map.of("noSuchField", "x"))));
     final String shutdown = outcome(() -> Mono.fromRunnable(plugin::close));
     final boolean needsConfig = plugin.getConfigSchema().stream().anyMatch(ConfigField::required);
     if (needsConfig && "accepted".equals(empty)) {

@@ -4,6 +4,7 @@ package com.infenia.yukta.plugin.core.flow;
 
 import com.infenia.yukta.message.Message;
 import com.infenia.yukta.plugin.core.ConfigField;
+import com.infenia.yukta.plugin.core.NodeConfig;
 import com.infenia.yukta.plugin.core.NodeContext;
 import com.infenia.yukta.plugin.core.PluginDescriptor;
 import com.infenia.yukta.plugin.gateway.SubWorkflowGateway;
@@ -113,12 +114,12 @@ public final class SubWorkflowProcessor implements ProcessorPlugin {
   }
 
   @Override
-  public List<String> getOutputPorts(final Map<String, Object> config) {
+  public List<String> getOutputPorts(final NodeConfig config) {
     return routeByOutcome(config) ? SubWorkflowResults.PORTS : List.of("default");
   }
 
   @Override
-  public boolean requiresControlPlane(final Map<String, Object> config) {
+  public boolean requiresControlPlane(final NodeConfig config) {
     return true;
   }
 
@@ -128,12 +129,12 @@ public final class SubWorkflowProcessor implements ProcessorPlugin {
   }
 
   @Override
-  public Duration getDefaultTimeout(final Map<String, Object> config) {
+  public Duration getDefaultTimeout(final NodeConfig config) {
     return timeout(config).plusSeconds(10);
   }
 
   @Override
-  public Mono<Void> validateConfig(final Map<String, Object> config) {
+  public Mono<Void> validateConfig(final NodeConfig config) {
     return Mono.fromRunnable(() -> {
       workflowId(config);
       timeout(config);
@@ -145,7 +146,7 @@ public final class SubWorkflowProcessor implements ProcessorPlugin {
   }
 
   @Override
-  public Flux<Message<?>> process(final Flux<Message<?>> input, final Map<String, Object> config) {
+  public Flux<Message<?>> process(final Flux<Message<?>> input, final NodeConfig config) {
     final String workflowId = workflowId(config);
     final Duration timeout = timeout(config);
     final boolean route = routeByOutcome(config);

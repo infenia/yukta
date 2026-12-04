@@ -4,6 +4,7 @@ package com.infenia.yukta.plugin.core.flow;
 
 import com.infenia.yukta.message.Message;
 import com.infenia.yukta.plugin.core.ConfigField;
+import com.infenia.yukta.plugin.core.NodeConfig;
 import com.infenia.yukta.plugin.core.NodeContext;
 import com.infenia.yukta.plugin.core.Plugin;
 import com.infenia.yukta.plugin.core.PluginDescriptor;
@@ -34,7 +35,7 @@ import reactor.core.scheduler.Schedulers;
  */
 @Slf4j
 @Component
-@SuppressWarnings("PMD.TooManyMethods")
+@SuppressWarnings({"PMD.TooManyMethods", "PMD.CouplingBetweenObjects"})
 @RequiredArgsConstructor
 public class LoopPredicateProcessor implements ProcessorPlugin {
 
@@ -100,26 +101,25 @@ public class LoopPredicateProcessor implements ProcessorPlugin {
   }
 
   @Override
-  public Mono<Void> validateConfig(final Map<String, Object> config) {
+  public Mono<Void> validateConfig(final NodeConfig config) {
     return LoopTarget.resolve(registryProvider, config)
         .flatMap(target -> target.validateConfig(LoopTarget.configOf(config)));
   }
 
   @Override
-  public Mono<Void> validateInContext(
-      final WorkflowContext context, final Map<String, Object> config) {
+  public Mono<Void> validateInContext(final WorkflowContext context, final NodeConfig config) {
     return LoopTarget.resolve(registryProvider, config)
         .flatMap(target -> target.validateInContext(context, LoopTarget.configOf(config)));
   }
 
   @Override
-  public Mono<Void> initialize(final Map<String, Object> config) {
+  public Mono<Void> initialize(final NodeConfig config) {
     return LoopTarget.resolve(registryProvider, config)
         .flatMap(target -> target.initialize(LoopTarget.configOf(config)));
   }
 
   @Override
-  public Mono<Void> prepare(final Map<String, Object> config) {
+  public Mono<Void> prepare(final NodeConfig config) {
     final String exitCondition = (String) config.get("exitCondition");
     SpelUtils.preParse(exitCondition);
     return LoopTarget.resolve(registryProvider, config)
@@ -127,7 +127,7 @@ public class LoopPredicateProcessor implements ProcessorPlugin {
   }
 
   @Override
-  public Flux<Message<?>> process(final Flux<Message<?>> input, final Map<String, Object> config) {
+  public Flux<Message<?>> process(final Flux<Message<?>> input, final NodeConfig config) {
     final String targetId = (String) config.get("targetPluginId");
     final PluginLookup registry = registryProvider.getIfAvailable();
 
@@ -180,7 +180,7 @@ public class LoopPredicateProcessor implements ProcessorPlugin {
               .then(
                   context
                       .processor()
-                      .process(Flux.just(state.message()), context.targetConfig())
+                      .process(Flux.just(state.message()), NodeConfig.of(context.targetConfig()))
                       .last())
               .flatMap(resultMessage -> {
                 final long elapsed = System.currentTimeMillis() - startTime;

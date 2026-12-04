@@ -8,6 +8,7 @@ import com.infenia.yukta.mapper.AppConfigMapper;
 import com.infenia.yukta.model.api.ApiResponse;
 import com.infenia.yukta.model.workflow.NodePolicy;
 import com.infenia.yukta.model.workflow.WorkflowDefinition;
+import com.infenia.yukta.plugin.core.NodeConfig;
 import com.infenia.yukta.plugin.core.Plugin;
 import com.infenia.yukta.service.orchestrator.validator.WorkflowValidator;
 import com.infenia.yukta.service.plugin.PluginRegistry;
@@ -146,7 +147,7 @@ public class WorkflowValidationController {
   private static List<String> portsOf(final Plugin plugin, final WorkflowDefinition.Node node) {
     List<String> ports;
     try {
-      ports = plugin.getOutputPorts(Objects.requireNonNull(node.config()));
+      ports = plugin.getOutputPorts(NodeConfig.of(Objects.requireNonNull(node.config())));
     } catch (RuntimeException e) {
       ports = List.of();
     }
