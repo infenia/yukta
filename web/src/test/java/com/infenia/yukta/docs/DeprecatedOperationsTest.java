@@ -12,18 +12,18 @@ class DeprecatedOperationsTest {
 
   private final DeprecatedOperations customizer = new DeprecatedOperations();
 
-  static class Endpoints {
+  /* default */ static class Endpoints {
     @ApiDeprecated(since = "2026-12-05", sunset = "2027-06-05", replacement = "/api/v2/x")
-    void old() {
+    /* default */ void old() {
       // handler stub
     }
 
     @ApiDeprecated(since = "2026-12-05", sunset = "2027-06-05")
-    void gone() {
+    /* default */ void gone() {
       // handler stub
     }
 
-    void current() {
+    /* default */ void current() {
       // handler stub
     }
   }

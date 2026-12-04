@@ -3,15 +3,13 @@
 package com.infenia.yukta.filter;
 
 import com.infenia.yukta.docs.ApiDeprecated;
+import com.infenia.yukta.docs.DeprecatedOperations;
 import com.infenia.yukta.service.metrics.ApiRequestMetrics;
 import java.time.format.DateTimeFormatter;
-import org.jspecify.annotations.Nullable;
 import org.springframework.core.Ordered;
-import org.springframework.core.annotation.AnnotationUtils;
 import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpHeaders;
 import org.springframework.stereotype.Component;
-import org.springframework.web.method.HandlerMethod;
 import org.springframework.web.reactive.HandlerMapping;
 import org.springframework.web.server.ServerWebExchange;
 import org.springframework.web.server.WebFilter;
@@ -53,7 +51,8 @@ public class DeprecationFilter implements WebFilter {
 
   private void mark(final ServerWebExchange exchange) {
     final ApiDeprecated deprecated =
-        deprecation(exchange.getAttribute(HandlerMapping.BEST_MATCHING_HANDLER_ATTRIBUTE));
+        DeprecatedOperations.deprecation(
+            exchange.getAttribute(HandlerMapping.BEST_MATCHING_HANDLER_ATTRIBUTE));
     if (deprecated == null) {
       return;
     }
@@ -67,21 +66,5 @@ public class DeprecationFilter implements WebFilter {
     }
     final PathPattern route = exchange.getAttribute(HandlerMapping.BEST_MATCHING_PATTERN_ATTRIBUTE);
     metrics.deprecatedCall(route == null ? "unknown" : route.getPatternString());
-  }
-
-  /**
-   * The deprecation of a handler, on the method or else on its controller.
-   *
-   * @param handler the handler the request was mapped to, if any
-   * @return its {@link ApiDeprecated}, or null
-   */
-  public static @Nullable ApiDeprecated deprecation(final @Nullable Object handler) {
-    if (!(handler instanceof HandlerMethod method)) {
-      return null;
-    }
-    final ApiDeprecated onMethod = method.getMethodAnnotation(ApiDeprecated.class);
-    return onMethod != null
-        ? onMethod
-        : AnnotationUtils.findAnnotation(method.getBeanType(), ApiDeprecated.class);
   }
 }
