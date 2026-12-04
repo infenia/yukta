@@ -1,0 +1,55 @@
+---
+title: "Compatibility and deprecation reference"
+sidebarTitle: "Compatibility"
+description: "How Yukta's interfaces change after beta, and how a client finds out that something it uses is deprecated: Deprecation and Sunset headers, OpenAPI, the CLI warning and MCP tools."
+keywords: ["compatibility", "deprecation", "sunset", "versioning", "breaking change"]
+---
+
+# Compatibility and deprecation reference
+
+From beta on, an interface changes only by addition, or by a new version served next to the old one ([ADR 0014](https://github.com/infenia/yukta/blob/main/design/decisions/0014-interface-compatibility.md)). Each contract has its own major version: REST, the agent API, the MCP tools, the plugin wire, the Java plugin SPI, the supervisor wire, the workflow and supervisor definition JSON (`schemaVersion`) and the CLI.
+
+## What a client may rely on
+
+- **Additions do not break you.** New optional fields, endpoints, event types, enum values and MCP tools arrive inside the same major version. Ignore fields and event names you do not know, and map an enum value you do not know to "unknown".
+- **Nothing is removed without notice.** An endpoint or tool is deprecated first and removed no sooner than **2 minor releases or 6 months** after, whichever is longer, and only in a major release.
+
+## How a deprecation shows
+
+### REST
+
+Every response from a deprecated endpoint carries:
+
+| Header | Example | Meaning |
+|---|---|---|
+| `Deprecation` ([RFC 9745](https://www.rfc-editor.org/rfc/rfc9745)) | `@1796515200` | When it was deprecated (seconds since the epoch) |
+| `Sunset` ([RFC 8594](https://www.rfc-editor.org/rfc/rfc8594)) | `Sat, 5 Jun 2027 00:00:00 GMT` | The first day it may be removed |
+| `Link` | `</api/v2/executions>; rel="successor-version"` | What to call instead, when something replaces it |
+
+The OpenAPI document (`/v3/api-docs`, Swagger UI) marks the operation `deprecated: true`, and its description starts with the same dates and replacement.
+
+The server counts every call to a deprecated endpoint in the `yukta.api.deprecated` meter, tagged with the route.
+
+### CLI
+
+When a response carries `Deprecation`, `yukta-cli` prints one warning per endpoint on stderr, with the sunset date and the successor:
+
+```text
+warning: GET /api/plugins is deprecated, removed after Sat, 5 Jun 2027 00:00:00 GMT; the server names /api/v2/plugins as its successor; upgrade yukta-cli
+```
+
+### MCP tools
+
+A deprecated tool stays registered until it is removed. Its description starts with `[deprecated: use <tool>]`, naming the tool that replaces it.
+
+## For contributors: deprecating an endpoint
+
+Put `@ApiDeprecated` on the handler method, or on the controller to cover all of its handlers:
+
+```java
+@ApiDeprecated(since = "2026-12-05", sunset = "2027-06-05", replacement = "/api/v2/executions")
+@GetMapping("/api/v1/executions")
+Mono<...> list(...) { ... }
+```
+
+`sunset` must be at least 6 months after `since`; a shorter window fails the OpenAPI snapshot test. Add the deprecation to the changelog of the contract in the same pull request.

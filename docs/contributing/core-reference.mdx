@@ -2,14 +2,14 @@
 title: "Core module reference: architecture and features"
 sidebarTitle: "Core module reference"
 description: "Architecture, feature catalog and reference for the Yukta core module: the execution engine, admission, control plane, observability, durability and security."
-verifiedCommit: "b20f33ba2"
-verifiedDate: "2026-11-28"
+verifiedCommit: "62aff110f"
+verifiedDate: "2026-12-05"
 keywords: ["core module", "architecture", "feature catalog"]
 ---
 
 The `core` module is the engine and control plane of Yukta. It takes a workflow definition (a DAG of trigger, processor and terminal nodes), runs it as a live stream of messages, lets people and programs steer it while it runs, and records enough to explain or resume it afterwards.
 
-Last verified against commit `b20f33ba2` on 2026-11-28.
+Last verified against commit `62aff110f` on 2026-12-05.
 
 <CardGroup cols={2}>
   <Card title="Reactive">
@@ -1193,6 +1193,7 @@ All meters are Micrometer. Tags in braces.
 | `yukta.execution.queue.wait` | timer | [ADM-01](#adm-01-scheduler-limits-and-queue) | Time a start waited for a slot |
 | `yukta.engine.start` · `yukta.engine.handoff` | timer | [OBS-04](#obs-04-metrics) | Engine overhead: run registration to first plugin call (queue wait excluded), and, for nodes that run per message, a message's turn at a node to its plugin call. `RunAnalytics` also keeps them per scope as `overhead.start.*` and `overhead.handoff.*` series, the slowest nodes behind `GET /api/metrics/nodes` and the workflows behind `GET /api/metrics/workflows` |
 | `yukta.api.requests` `{op}` | timer | [OBS-04](#obs-04-metrics) | REST calls by what they do (`read`, `run`, `change`, `other`), from `ApiRequestMetrics`. Four series on purpose: the per-route `http.server.requests` meter is not sampled, because the sampler drops later meters once `max-series` is reached. Streams and `/api/metrics` are not counted |
+| `yukta.api.deprecated` `{route}` | counter | [OBS-04](#obs-04-metrics) | Calls to an `@ApiDeprecated` endpoint, by route pattern, from `ApiRequestMetrics` (counted by `DeprecationFilter` in `web`). Removal of a deprecated endpoint follows this count (ADR 0014 D4); a route appears only once it is called |
 | `yukta.system.memory.total` · `yukta.system.memory.free` | gauge | [OBS-04](#obs-04-metrics) | Host (or container) physical memory in bytes, from `MetricsConfiguration`; the heap meters are the JVM's own |
 | `yukta.executions.running` · `yukta.executions.queued` | gauge | [ADM-01](#adm-01-scheduler-limits-and-queue) | Scheduler state |
 | `yukta.executions.rejected` `{reason}` | counter | [ADM-01](#adm-01-scheduler-limits-and-queue) | Refused starts: shutdown, limit, queue_full, workflow_queue_full, queue_timeout, not_leader |

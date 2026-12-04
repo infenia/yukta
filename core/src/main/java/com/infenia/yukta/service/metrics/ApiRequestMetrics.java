@@ -23,6 +23,9 @@ public class ApiRequestMetrics {
   /** The timer's name. */
   public static final String METER = "yukta.api.requests";
 
+  /** Counter of calls to deprecated endpoints, tagged with the route pattern (ADR 0014 D4). */
+  public static final String DEPRECATED_METER = "yukta.api.deprecated";
+
   private static final String API = "/api/";
 
   private static final String HOOKS = "/hooks/";
@@ -96,5 +99,14 @@ public class ApiRequestMetrics {
    */
   public void record(final Operation operation, final Duration took) {
     registry.timer(METER, "op", operation.name().toLowerCase(Locale.ROOT)).record(took);
+  }
+
+  /**
+   * Counts one call to a deprecated endpoint.
+   *
+   * @param route the route pattern, such as {@code /api/sessions/{sessionId}}
+   */
+  public void deprecatedCall(final String route) {
+    registry.counter(DEPRECATED_METER, "route", route).increment();
   }
 }
