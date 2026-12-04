@@ -13,8 +13,10 @@ import (
 	"net"
 	"net/http"
 	"net/url"
+	"os"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -39,6 +41,8 @@ type Client struct {
 	StreamIdle       time.Duration
 	StreamReconnects int
 	StreamWait       time.Duration
+	// Warnings receives a line when the server says an endpoint is deprecated; nil = stderr.
+	Warnings io.Writer
 }
 
 // NewClient creates a new HTTP client with the given base URL.
@@ -277,6 +281,7 @@ func (c *Client) send(req *http.Request) ([]byte, http.Header, error) {
 		return nil, nil, fmt.Errorf("request failed: %w", err)
 	}
 	defer resp.Body.Close()
+	c.warnDeprecated(resp)
 
 	body, err := io.ReadAll(resp.Body)
 	if err != nil {
@@ -299,4 +304,44 @@ func apiPath(format string, args ...string) string {
 		escaped[i] = url.PathEscape(a)
 	}
 	return fmt.Sprintf(format, escaped...)
+}
+
+// warnedPaths holds the paths already reported as deprecated, so each is reported once per run.
+var warnedPaths sync.Map
+
+// warnDeprecated reports, once per path, a response that carries the Deprecation header (RFC
+// 9745), with its Sunset date and the successor named in Link, when the server sends them.
+func (c *Client) warnDeprecated(resp *http.Response) {
+	if resp.Header.Get("Deprecation") == "" || resp.Request == nil {
+		return
+	}
+	path := resp.Request.URL.Path
+	if _, seen := warnedPaths.LoadOrStore(path, true); seen {
+		return
+	}
+	msg := fmt.Sprintf("warning: %s %s is deprecated", resp.Request.Method, path)
+	if sunset := resp.Header.Get("Sunset"); sunset != "" {
+		msg += ", removed after " + sunset
+	}
+	if next := successor(resp.Header.Values("Link")); next != "" {
+		msg += "; the server names " + next + " as its successor"
+	}
+	w := c.Warnings
+	if w == nil {
+		w = os.Stderr
+	}
+	fmt.Fprintln(w, msg+"; upgrade yukta-cli")
+}
+
+// successor returns the target of the rel="successor-version" link, or "".
+func successor(links []string) string {
+	for _, header := range links {
+		for _, link := range strings.Split(header, ",") {
+			target, params, ok := strings.Cut(link, ";")
+			if ok && strings.Contains(params, `rel="successor-version"`) {
+				return strings.Trim(strings.TrimSpace(target), "<>")
+			}
+		}
+	}
+	return ""
 }
