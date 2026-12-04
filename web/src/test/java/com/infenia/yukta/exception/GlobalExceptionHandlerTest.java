@@ -818,4 +818,185 @@ class GlobalExceptionHandlerTest {
         .extracting(ApiResponse.FieldError::message)
         .containsExactly("CONTROL_REJECTED");
   }
+
+  @Test
+  void notFoundIs404WithTheMessage() {
+    final ServerHttpRequest request = mock(ServerHttpRequest.class);
+    when(request.getPath()).thenReturn(RequestPath.parse("/api/workflows", "/"));
+
+    final var resp =
+        handler.handleNotFound(
+            new com.infenia.yukta.service.NotFoundException("workflow w1 not found"), request);
+
+    assertThat(resp.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+    assertThat(resp.getBody().message()).isEqualTo("workflow w1 not found");
+    assertThat(resp.getBody().path()).isEqualTo("/api/workflows");
+    assertThat(resp.getBody().errors()).isEmpty();
+  }
+
+  @Test
+  void conflictIs409WithTheMessage() {
+    final ServerHttpRequest request = mock(ServerHttpRequest.class);
+    when(request.getPath()).thenReturn(RequestPath.parse(API_PATH, "/"));
+
+    final var resp =
+        handler.handleConflict(
+            new com.infenia.yukta.service.ConflictException("already running"), request);
+
+    assertThat(resp.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+    assertThat(resp.getBody().message()).isEqualTo("already running");
+  }
+
+  @Test
+  void unsupportedSchemaVersionIs400WithTheCode() {
+    final ServerHttpRequest request = mock(ServerHttpRequest.class);
+    when(request.getPath()).thenReturn(RequestPath.parse(API_PATH, "/"));
+
+    final var resp =
+        handler.handleUnsupportedSchemaVersion(
+            new com.infenia.yukta.model.workflow.UnsupportedSchemaVersionException(
+                "workflow definition", 9, 1),
+            request);
+
+    assertThat(resp.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+    assertThat(resp.getBody().message()).contains("schemaVersion 9");
+    assertThat(resp.getBody().errors())
+        .extracting(e -> e.field() + "=" + e.message())
+        .containsExactly("code=UNSUPPORTED_SCHEMA_VERSION");
+  }
+
+  @Test
+  @SuppressWarnings(UNCHECKED_SUPPRESSION)
+  void unsupportedSchemaVersionInTheBodyIsAnsweredAs400() {
+    final ServerWebInputException exception =
+        new ServerWebInputException(
+            ERROR,
+            null,
+            new com.infenia.yukta.model.workflow.UnsupportedSchemaVersionException(
+                "workflow definition", 9, 1));
+
+    final ServerWebExchange exchange = mock(ServerWebExchange.class);
+    final ServerHttpRequest request = mock(ServerHttpRequest.class);
+    when(exchange.getRequest()).thenReturn(request);
+    when(request.getPath()).thenReturn(RequestPath.parse("/api/workflows", "/"));
+
+    StepVerifier.create(
+            handler.handleServerWebInputException(
+                exception, new HttpHeaders(), HttpStatus.BAD_REQUEST, exchange))
+        .expectNextMatches(resp -> {
+          final ApiResponse<Object> body = (ApiResponse<Object>) resp.getBody();
+          return resp.getStatusCode() == HttpStatus.BAD_REQUEST
+              && body.message().contains("schemaVersion 9")
+              && body.errors().size() == 1
+              && "code".equals(body.errors().get(0).field());
+        })
+        .verifyComplete();
+  }
+
+  @Test
+  void agentSteeringCarriesTheReasonStatusAndCapability() {
+    final ServerHttpRequest request = mock(ServerHttpRequest.class);
+    when(request.getPath()).thenReturn(RequestPath.parse("/api/agents", "/"));
+
+    final var unsupported =
+        handler.handleAgentSteering(
+            new com.infenia.yukta.service.agent.AgentSteeringException(
+                com.infenia.yukta.service.agent.AgentSteeringException.Reason.UNSUPPORTED,
+                "agent cannot pause",
+                "pause"),
+            request);
+    assertThat(unsupported.getStatusCode().value()).isEqualTo(409);
+    assertThat(unsupported.getBody().errors())
+        .extracting(e -> e.field() + "=" + e.message())
+        .containsExactly("code=unsupported", "capability=pause");
+
+    final var limited =
+        handler.handleAgentSteering(
+            new com.infenia.yukta.service.agent.AgentSteeringException(
+                com.infenia.yukta.service.agent.AgentSteeringException.Reason.RATE_LIMITED,
+                "slow down",
+                null),
+            request);
+    assertThat(limited.getStatusCode().value()).isEqualTo(429);
+    assertThat(limited.getBody().errors())
+        .extracting(ApiResponse.FieldError::field)
+        .containsExactly("code");
+  }
+
+  @Test
+  void awaitingApprovalIs202WithTheRequestId() {
+    final ServerHttpRequest request = mock(ServerHttpRequest.class);
+
+    final var resp =
+        handler.handleAwaitingApproval(
+            new com.infenia.yukta.service.review.ControlAwaitingApprovalException(
+                "req-7", "needs a human"),
+            request);
+
+    assertThat(resp.getStatusCode()).isEqualTo(HttpStatus.ACCEPTED);
+    assertThat(resp.getBody().message()).isEqualTo("Command awaits approval");
+    assertThat(resp.getBody().data())
+        .containsEntry("status", "AWAITING_APPROVAL")
+        .containsEntry("requestId", "req-7");
+  }
+
+  @Test
+  void inputAnsweredNamesTheStoredDecisionAndResponder() {
+    final ServerHttpRequest request = mock(ServerHttpRequest.class);
+    when(request.getPath()).thenReturn(RequestPath.parse("/api/input", "/"));
+
+    final var answered =
+        handler.handleInputAnswered(
+            new com.infenia.yukta.service.input.InputAnsweredException(
+                "r1", "approve", "HUMAN:key:alice"),
+            request);
+    assertThat(answered.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+    assertThat(answered.getBody().errors())
+        .extracting(e -> e.field() + "=" + e.message())
+        .containsExactly("decision=approve", "responder=HUMAN:key:alice");
+
+    final var forgotten =
+        handler.handleInputAnswered(
+            new com.infenia.yukta.service.input.InputAnsweredException("r1", null, null), request);
+    assertThat(forgotten.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+    assertThat(forgotten.getBody().errors()).isEmpty();
+  }
+
+  @Test
+  void inputLimitIs429() {
+    final ServerHttpRequest request = mock(ServerHttpRequest.class);
+    when(request.getPath()).thenReturn(RequestPath.parse("/api/input", "/"));
+
+    final var resp =
+        handler.handleInputLimit(
+            new com.infenia.yukta.plugin.input.InputLimitException("r1", "too many open requests"),
+            request);
+
+    assertThat(resp.getStatusCode()).isEqualTo(HttpStatus.TOO_MANY_REQUESTS);
+    assertThat(resp.getBody().message()).isEqualTo("too many open requests");
+  }
+
+  @Test
+  void invalidAnswerTokenIsTheSameForbiddenMessageForAnyBadToken() {
+    final ServerHttpRequest request = mock(ServerHttpRequest.class);
+    when(request.getPath()).thenReturn(RequestPath.parse("/api/input", "/"));
+
+    final var resp =
+        handler.handleInvalidAnswerToken(
+            new com.infenia.yukta.service.input.token.InvalidAnswerTokenException(), request);
+
+    assertThat(resp.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
+    assertThat(resp.getBody().message())
+        .isEqualTo(com.infenia.yukta.service.input.token.InvalidAnswerTokenException.MESSAGE);
+  }
+
+  @Test
+  void serverErrorWithoutRequestIdSaysUnavailable() {
+    final ServerHttpRequest request =
+        org.springframework.mock.http.server.reactive.MockServerHttpRequest.get("/fatal").build();
+
+    final var resp = handler.handleIllegalState(new IllegalStateException("x"), request);
+
+    assertThat(resp.getBody().message()).endsWith("Reference: unavailable");
+  }
 }
