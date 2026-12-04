@@ -6,6 +6,8 @@ import com.infenia.yukta.model.workflow.NodePolicy;
 import com.infenia.yukta.model.workflow.WorkflowDefinition;
 import com.infenia.yukta.plugin.core.Plugin;
 import com.infenia.yukta.plugin.core.PluginCategory;
+import com.infenia.yukta.plugin.type.ProcessorPlugin;
+import com.infenia.yukta.plugin.type.StreamMode;
 import com.infenia.yukta.service.orchestrator.stream.NodeTimeouts;
 import com.infenia.yukta.service.plugin.PluginRegistry;
 import java.time.Duration;
@@ -43,17 +45,39 @@ final class PolicyRules {
                 "engine.concurrencyGroup is only supported on processor nodes"));
       }
       if (policy.perMessage()) {
-        final var plugin = registry.get(node.type());
-        if (plugin != null && plugin.getCategory() != PluginCategory.PROCESSOR) {
-          return Optional.of(
-              nodeProblem(
-                  node,
-                  "engine",
-                  "POLICY_NOT_SUPPORTED",
-                  "engine.retry, engine.onError and engine.elementTimeoutMs are only supported"
-                      + " on processor nodes"));
+        final Optional<ValidationProblem> perMessage = findPerMessageProblem(node, registry);
+        if (perMessage.isPresent()) {
+          return perMessage;
         }
       }
+    }
+    return Optional.empty();
+  }
+
+  /** The problem with a node that runs per message on a non-processor or a stream processor. */
+  private static Optional<ValidationProblem> findPerMessageProblem(
+      final WorkflowDefinition.Node node, final PluginRegistry registry) {
+    final var plugin = registry.get(node.type());
+    if (plugin != null && plugin.getCategory() != PluginCategory.PROCESSOR) {
+      return Optional.of(
+          nodeProblem(
+              node,
+              "engine",
+              "POLICY_NOT_SUPPORTED",
+              "engine.retry, engine.onError and engine.elementTimeoutMs are only supported"
+                  + " on processor nodes"));
+    }
+    if (plugin instanceof ProcessorPlugin processor
+        && processor.streamMode() == StreamMode.STREAM) {
+      return Optional.of(
+          nodeProblem(
+              node,
+              "engine",
+              "POLICY_NOT_SUPPORTED",
+              node.type()
+                  + " handles its whole input stream at once, so engine.retry, engine.onError"
+                  + " and engine.elementTimeoutMs, which call it once per message, cannot be"
+                  + " used on it"));
     }
     return Optional.empty();
   }

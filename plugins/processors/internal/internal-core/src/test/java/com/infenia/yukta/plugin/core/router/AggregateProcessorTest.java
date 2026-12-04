@@ -3,15 +3,22 @@
 package com.infenia.yukta.plugin.core.router;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 import com.infenia.yukta.message.DefaultMessage;
 import com.infenia.yukta.message.Message;
+import com.infenia.yukta.plugin.core.PluginMetricsReporter;
+import com.infenia.yukta.plugin.type.StreamMode;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import lombok.NoArgsConstructor;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentMatchers;
+import org.springframework.beans.factory.ObjectProvider;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Sinks;
 import reactor.test.StepVerifier;
@@ -133,6 +140,24 @@ class AggregateProcessorTest {
     StepVerifier.create(processor.validateConfig(Map.of(SIZE, 0)))
         .expectError(IllegalArgumentException.class)
         .verify();
+  }
+
+  @Test
+  void streamMode_isStreamBecauseItNeedsTheWholeInput() {
+    assertThat(processor.streamMode()).isEqualTo(StreamMode.STREAM);
+  }
+
+  @Test
+  void springConstructor_usesTheReporterWhenOneIsAvailable() {
+    final PluginMetricsReporter reporter = PluginMetricsReporter.NOOP;
+    @SuppressWarnings("unchecked")
+    final ObjectProvider<PluginMetricsReporter> provider = mock(ObjectProvider.class);
+    when(provider.getIfAvailable(ArgumentMatchers.any())).thenReturn(reporter);
+    final AggregateProcessor wired = new AggregateProcessor(provider);
+    StepVerifier.create(wired.process(Flux.just(msg(1)), Map.of(SIZE, 1)))
+        .assertNext(m -> assertThat(body(m).get(COUNT)).isEqualTo(1))
+        .verifyComplete();
+    verify(provider).getIfAvailable(ArgumentMatchers.any());
   }
 
   @Test

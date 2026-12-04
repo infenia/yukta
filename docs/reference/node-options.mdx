@@ -46,7 +46,7 @@ Accepted keys: `retry`, `onError`, `trigger`, `elementTimeoutMs`, `deadlineMs`, 
 | `retryOn` | array of string | `[]` | Plugin error codes (`BAD_PRICE`) or exception class names (simple or fully qualified; subclasses and causes match) that are retried. When set, only these are retried. Prefer codes: a plugin keeps them stable when its classes change. |
 | `noRetryOn` | array of string | `[]` | Codes or class names that are never retried; wins over `retryOn`. |
 
-With neither list, a plugin error that says whether it can be retried (`PluginException`) decides, and `IllegalArgumentException` (bad input) is not retried. `retryOn` and `noRetryOn` may not share a name. The validator also requires `maxBackoffMs` below the node timeout.
+`retry`, `onError` and `elementTimeoutMs` call the plugin once per message, so a plugin that handles its whole input at once (such as `AGGREGATE`) refuses them. With neither list, a plugin error that says whether it can be retried (`PluginException`) decides, and `IllegalArgumentException` (bad input) is not retried. `retryOn` and `noRetryOn` may not share a name. The validator also requires `maxBackoffMs` below the node timeout.
 
 ### `onError`
 - **Type:** `string`: `FAIL`, `CONTINUE`, `ROUTE` (case-insensitive)
