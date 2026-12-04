@@ -54,7 +54,7 @@ Nothing is listed by hand, so a new module or dependency is picked up automatica
 |------------|--------|
 | `web/` or `mcp/` | that module + `boot` |
 | `core/` | `core`, `web`, `mcp`, `internal-core`, `script-js`, `plus/*`, `boot` + both acceptance suites |
-| `messaging/` or `plugin-api/` | every JVM module (not `cli`, `ui`) |
+| `messaging/` or `plugin-spi/` | every JVM module (not `cli`, `ui`) |
 | `plugins/processors/llm-call/` | `llm-call`, `decision`, `model-control-plane`, `rules-first-control-plane`, `boot` |
 | `ui/` | `ui`, `boot` + Playwright E2E |
 | `cli/` | `cli` |
@@ -452,7 +452,7 @@ job summary shows the build plan.
 
 ### "Why did my one-module PR rebuild half the repo?"
 Every module that depends on a changed module (directly or transitively) is
-re-tested. `messaging` and `plugin-api` are consumed by every JVM module.
+re-tested. `messaging` and `plugin-spi` are consumed by every JVM module.
 
 ### "I want the whole build on my PR"
 Add the `ci:full` label and re-run CI (or push). Useful for interface changes

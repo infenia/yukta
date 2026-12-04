@@ -122,7 +122,7 @@ public class PluginInfoProvider {
   public PluginCreationGuide getPluginCreationGuide(final String templateType) {
     final String architectureOverview =
         """
-        Yukta plugins are Spring beans that implement one of three interfaces from plugin-api: \
+        Yukta plugins are Spring beans that implement one of three interfaces from plugin-spi: \
         TriggerPlugin (start(config) returns a Flux of the messages that start a run), \
         ProcessorPlugin (process(input, config) turns a Flux of messages into a Flux) or \
         TerminalPlugin (consume(input, config) handles what reaches the end and returns a Mono). \

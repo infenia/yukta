@@ -95,9 +95,9 @@
 - name: messaging
   color: 1d76db
   description: Module messaging (shared message abstractions)
-- name: plugin-api
+- name: plugin-spi
   color: 1d76db
-  description: Module plugin-api (contract used by every plugin)
+  description: Module plugin-spi (contract used by every plugin)
 - name: plugins
   color: 1d76db
   description: Modules under plugins/

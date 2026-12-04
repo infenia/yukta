@@ -2,7 +2,7 @@
 title: "Write a plugin"
 sidebarTitle: "Write a plugin"
 description: "Add your own node type to Yukta: write a processor, declare its options and ports, test it, build it into the server and see it in the catalogue and in a run."
-keywords: ["plugin", "custom plugin", "plugin-api", "extend", "processor", "trigger", "terminal", "Java"]
+keywords: ["plugin", "custom plugin", "plugin-spi", "extend", "processor", "trigger", "terminal", "Java"]
 ---
 
 import { ReaderState } from "/snippets/reader-state.jsx";
@@ -15,7 +15,7 @@ import { Diagram } from "/snippets/diagram.jsx";
   end="a SHOUT processor that appears in the plugin catalogue and runs in a workflow"
 />
 
-**Use this when** the built-in nodes do not cover a step you need. A plugin is the Java code behind a node `type`. You write it against the `plugin-api` module, build it into the server and restart.
+**Use this when** the built-in nodes do not cover a step you need. A plugin is the Java code behind a node `type`. You write it against the `plugin-spi` module, build it into the server and restart.
 
 **Prerequisites:** a clone of the [Yukta repository](https://github.com/infenia/yukta), JDK 25, and these ideas: a node has a role (trigger, processor or terminal), it works on streams of messages, and the engine, not your plugin, handles retries, time limits, pause, skip and failure routing. See [How Yukta works](/concepts/how-it-works).
 
@@ -43,7 +43,7 @@ All three live in `com.infenia.yukta.plugin.type` and extend `Plugin` in `com.in
 
 <Steps>
   <Step title="Make a module">
-    Plugins are Gradle modules under `plugins/`. Copy the build file of a small sibling, such as `plugins/processors/http-request/build.gradle.kts`, into `plugins/processors/shout/`. It applies the library conventions and depends on `:messaging` and `:plugin-api`:
+    Plugins are Gradle modules under `plugins/`. Copy the build file of a small sibling, such as `plugins/processors/http-request/build.gradle.kts`, into `plugins/processors/shout/`. It applies the library conventions and depends on `:messaging` and `:plugin-spi`:
 
     ```kotlin
     plugins {
@@ -52,7 +52,7 @@ All three live in `com.infenia.yukta.plugin.type` and extend `Plugin` in `com.in
 
     dependencies {
         api(project(":messaging"))
-        implementation(project(":plugin-api"))
+        implementation(project(":plugin-spi"))
         implementation(libs.spring.boot.starter.webflux)
     }
     ```
@@ -216,10 +216,10 @@ You see the description, the usage text and the `default` output port. The plugi
 
 - **A long-running step.** The engine owns the idle timeout: a node's `timeoutSeconds` option, else your plugin's `getDefaultTimeout()` (30 seconds). A step that works for a long time without emitting must send heartbeats. A heartbeat restarts the idle clock, but not a hard deadline (`engine.deadlineMs`). Take it from the Reactor context (`WorkflowContext.HEARTBEAT_KEY`) and run it as a `Runnable`.
 - **Live logs.** A plugin writes live log lines through the sink in the Reactor context (`WorkflowContext.LOG_SINK_KEY`): `line("stdout" | "stderr", text)`. They appear in the run's logs while the node works.
-- **Failures as data.** Support `failureMode` with `ERROR` (the error ends the node and the node's `engine` policy decides) and `CONTINUE` (the original message leaves on the `error` port with the failure attached). `PluginGuard` in `plugin-api` does this for you.
+- **Failures as data.** Support `failureMode` with `ERROR` (the error ends the node and the node's `engine` policy decides) and `CONTINUE` (the original message leaves on the `error` port with the failure attached). `PluginGuard` in `plugin-spi` does this for you.
 - **Make side effects safe to repeat.** Delivery is at least once: a retry, a restart from a node or a resume can run a step again with the same message. Use the stable message id as an idempotency key, and the `attempt` header, when you call an outside system. See [Persist sessions](/guides/operate/persist-sessions#resume-runs-after-a-restart).
 - **Ask a person.** A node that waits for a decision asks an *input request* on the `InputGateway` through `InputAsk.ask(gatewaySupplier, spec)`. Take the gateway through an `ObjectProvider<InputGateway>`, build the request key from the message id so a resumed run finds its earlier answer, and remember that a request with risk `HIGH` can be answered only by a person. See `AskInputProcessor` in the [repository](https://github.com/infenia/yukta/blob/main/plugins/processors/internal/internal-core/src/main/java/com/infenia/yukta/plugin/core/flow/AskInputProcessor.java) and [Ask for input](/guides/ai/ask-for-input).
-- **Budgets.** `RunBudgets` in `plugin-api` is the shared ledger of tokens, cost and calls for one run, used by `LLM_CALL` and `MCP_TOOL_CALL`. It lives in server memory.
+- **Budgets.** `RunBudgets` in `plugin-spi` is the shared ledger of tokens, cost and calls for one run, used by `LLM_CALL` and `MCP_TOOL_CALL`. It lives in server memory.
 - **State.** The registered instance is a shared singleton that serves every node of its type, in every workflow and session, so keep it stateless. For per-node state (a window, a cache, a parsed config), override `forNode(config)`: the engine calls it once per node when a run is assembled and uses the object you return for every call of that node. Make `initialize` safe to run many times. The engine never calls `shutdown`, so release long-lived resources with the server's own lifecycle, for example `@PreDestroy`. A plugin that keeps state in the server process and so cannot move to a worker overrides `requiresControlPlane()`.
 - **Blocking work.** If the plugin blocks on input or output, override `isBlocking()` to return `true` so it runs off the shared event threads.
 - **Run it on a worker.** Plugins can run on a [remote worker](/guides/operate/add-remote-workers): build the plugin into the worker and list its type in `yukta.workers.plugin-types`.

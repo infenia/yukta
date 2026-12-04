@@ -8,7 +8,8 @@ plugins {
 // the process executor's gateway (ModuleRules.ALLOWED: agent-session>process-executor).
 dependencies {
     api(project(":messaging"))
-    implementation(project(":plugin-api"))
+    implementation(project(":plugin-spi"))
+    implementation(project(":plugin-support"))
     implementation(project(":plugins:processors:process-executor"))
     implementation(libs.spring.boot.starter.webflux)
 }

@@ -20,7 +20,7 @@ reports=${1:?usage: flaky-tests.sh <reports dir>}
 label="flaky-test"
 quiet_days=7
 sha=${HEAD_SHA:0:7}
-module_labels=" boot build cli core mcp messaging plugin-api plugins plus persistence-postgres workers ui web "
+module_labels=" boot build cli core mcp messaging plugin-spi plugins plus persistence-postgres workers ui web "
 
 flaky=$(python3 -I "$here/junit-failures.py" --flaky-json "$reports")
 open=$(gh issue list -R "$REPO" --label "$label" --state open --limit 500 --json number,body,updatedAt)

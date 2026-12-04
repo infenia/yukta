@@ -26,7 +26,7 @@ title=${3:-Yukta Roadmap}
 fields=(
   "Priority|SINGLE_SELECT|P0,P1,P2,P3"
   "Severity|SINGLE_SELECT|Critical,High,Medium,Low"
-  "Module|SINGLE_SELECT|boot,build,cli,core,mcp,messaging,plugin-api,plugins,plus,persistence-postgres,workers,ui,web,documentation"
+  "Module|SINGLE_SELECT|boot,build,cli,core,mcp,messaging,plugin-spi,plugins,plus,persistence-postgres,workers,ui,web,documentation"
   "Kind|SINGLE_SELECT|Defect,Risk,Improvement,Hardening,Dogfood,CI failure,Flaky test,Perf"
   "Category|SINGLE_SELECT|Security,Correctness,Reliability,Availability,Performance,Scalability,Evolvability,Operability,Governance"
   "Impact|NUMBER|"
