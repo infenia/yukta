@@ -3,6 +3,7 @@
 package com.infenia.yukta.plugin.decision;
 
 import com.infenia.yukta.plugin.core.ConfigField;
+import com.infenia.yukta.plugin.core.NodeContext;
 import com.infenia.yukta.plugin.exception.RunAbortedException;
 import com.infenia.yukta.plugin.llm.ChatTurn;
 import com.infenia.yukta.plugin.llm.LlmGateway;
@@ -12,6 +13,7 @@ import com.infenia.yukta.plugin.util.RunBudgets;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -79,7 +81,10 @@ public final class ChatDecisionModel implements DecisionBackend {
       final ModelSpec spec, final String state, final Map<String, Question> questions) {
     return Mono.deferContextual(ctx -> {
       final String key =
-          RunBudgets.key(String.valueOf(ctx.getOrDefault("executionId", "unknown")), spec.budget());
+          RunBudgets.key(
+              String.valueOf(
+                  Objects.requireNonNullElse(NodeContext.from(ctx).executionId(), "unknown")),
+              spec.budget());
       final Mono<Map<String, Answer>> call =
           Mono.fromCallable(() ->
                   gateway.call(

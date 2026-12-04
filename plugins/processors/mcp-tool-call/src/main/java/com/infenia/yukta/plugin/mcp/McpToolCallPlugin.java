@@ -6,6 +6,7 @@ import com.infenia.yukta.message.DefaultMessage;
 import com.infenia.yukta.message.Message;
 import com.infenia.yukta.plugin.core.ConfigField;
 import com.infenia.yukta.plugin.core.FailureMode;
+import com.infenia.yukta.plugin.core.NodeContext;
 import com.infenia.yukta.plugin.core.PluginDescriptor;
 import com.infenia.yukta.plugin.core.PluginMetricsReporter;
 import com.infenia.yukta.plugin.core.PluginTier;
@@ -28,6 +29,7 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.ObjectProvider;
@@ -80,7 +82,6 @@ public final class McpToolCallPlugin implements ProcessorPlugin {
   private static final String RESET = "reset";
   private static final long DEFAULT_TIMEOUT_SECONDS = 60L;
   private static final long MARGIN_SECONDS = 5L;
-  private static final Runnable NO_OP = Thread::onSpinWait;
 
   private final McpClientGateway gateway;
   private final VariableResolver resolver;
@@ -360,11 +361,9 @@ public final class McpToolCallPlugin implements ProcessorPlugin {
     final long started = System.nanoTime();
     return Mono.deferContextual(
             ctx -> {
-              final String nodeId = ctx.getOrDefault("nodeId", UNKNOWN);
-              final Runnable heartbeat =
-                  ctx.hasKey(WorkflowContext.HEARTBEAT_KEY)
-                      ? ctx.get(WorkflowContext.HEARTBEAT_KEY)
-                      : NO_OP;
+              final String nodeId =
+                  Objects.requireNonNullElse(NodeContext.from(ctx).nodeId(), UNKNOWN);
+              final Runnable heartbeat = NodeContext.from(ctx).heartbeat();
               return resolveSpec(message, config)
                   .flatMap(spec ->
                       allowed(config, spec.tool())
@@ -372,7 +371,8 @@ public final class McpToolCallPlugin implements ProcessorPlugin {
                           .then(
                               Mono.defer(() ->
                                   ToolBudget.charge(
-                                      ctx.getOrDefault("executionId", UNKNOWN),
+                                      Objects.requireNonNullElse(
+                                          NodeContext.from(ctx).executionId(), UNKNOWN),
                                       nodeId,
                                       config,
                                       reporter)))

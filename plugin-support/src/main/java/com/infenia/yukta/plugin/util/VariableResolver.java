@@ -3,6 +3,7 @@
 package com.infenia.yukta.plugin.util;
 
 import com.infenia.yukta.message.Message;
+import com.infenia.yukta.plugin.core.NodeContext;
 import com.infenia.yukta.plugin.store.SecretContext;
 import com.infenia.yukta.plugin.store.SecretProvider;
 import java.util.ArrayList;
@@ -327,10 +328,10 @@ public class VariableResolver {
             .getSecret(
                 key,
                 new SecretContext(
-                    ctx.getOrDefault("tenant", null),
-                    ctx.getOrDefault("sessionId", null),
-                    ctx.getOrDefault("workflowId", null),
-                    ctx.getOrDefault("nodeId", null)))
+                    NodeContext.from(ctx).tenant(),
+                    NodeContext.from(ctx).sessionId(),
+                    NodeContext.from(ctx).workflowId(),
+                    NodeContext.from(ctx).nodeId()))
             .switchIfEmpty(
                 Mono.error(new IllegalArgumentException("Secret not found for key: " + key))));
   }

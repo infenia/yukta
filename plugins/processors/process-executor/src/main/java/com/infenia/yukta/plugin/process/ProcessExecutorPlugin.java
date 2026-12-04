@@ -6,12 +6,11 @@ import com.infenia.yukta.message.DefaultMessage;
 import com.infenia.yukta.message.Message;
 import com.infenia.yukta.plugin.core.ConfigField;
 import com.infenia.yukta.plugin.core.FailureMode;
+import com.infenia.yukta.plugin.core.NodeContext;
 import com.infenia.yukta.plugin.core.PluginDescriptor;
 import com.infenia.yukta.plugin.core.PluginGuard;
-import com.infenia.yukta.plugin.core.PluginLogSink;
 import com.infenia.yukta.plugin.core.PluginMetricsReporter;
 import com.infenia.yukta.plugin.core.PluginTier;
-import com.infenia.yukta.plugin.core.WorkflowContext;
 import com.infenia.yukta.plugin.exception.WorkflowExecutionException;
 import com.infenia.yukta.plugin.type.ProcessorPlugin;
 import com.infenia.yukta.plugin.util.ConfigValidation;
@@ -362,9 +361,7 @@ public final class ProcessExecutorPlugin implements ProcessorPlugin {
                       .maxOutputLines(config.maxOutputLines())
                       .maxOutputBytes(config.maxOutputBytes())
                       .build();
-              return ctx.<PluginLogSink>getOrEmpty(WorkflowContext.LOG_SINK_KEY)
-                  .map(sink -> gateway.executeForResult(spec, sink))
-                  .orElseGet(() -> gateway.executeForResult(spec));
+              return gateway.executeForResult(spec, NodeContext.from(ctx).log());
             })
         .onErrorResume(
             IOException.class,
@@ -397,9 +394,7 @@ public final class ProcessExecutorPlugin implements ProcessorPlugin {
     return Flux.deferContextual(ctx -> {
       final Object payload = buildPayload(message, config, result);
       // report failures also go to the log, where the failure digest and searches find them
-      ReportLines.write(
-          payload,
-          ctx.<PluginLogSink>getOrEmpty(WorkflowContext.LOG_SINK_KEY).orElse(PluginLogSink.NOOP));
+      ReportLines.write(payload, NodeContext.from(ctx).log());
       return Flux.just(outputMessage(message, config, result, payload));
     });
   }
@@ -480,8 +475,10 @@ public final class ProcessExecutorPlugin implements ProcessorPlugin {
   private static Map<String, String> withRunIds(
       final Map<String, String> env, final ContextView ctx) {
     final Map<String, String> all = new HashMap<>();
-    ctx.<String>getOrEmpty("executionId").ifPresent(id -> all.put("YUKTA_EXECUTION_ID", id));
-    ctx.<String>getOrEmpty("sessionId").ifPresent(id -> all.put("YUKTA_SESSION_ID", id));
+    Optional.ofNullable(NodeContext.from(ctx).executionId())
+        .ifPresent(id -> all.put("YUKTA_EXECUTION_ID", id));
+    Optional.ofNullable(NodeContext.from(ctx).sessionId())
+        .ifPresent(id -> all.put("YUKTA_SESSION_ID", id));
     all.putAll(env);
     return all;
   }

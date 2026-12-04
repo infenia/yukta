@@ -5,6 +5,7 @@ package com.infenia.yukta.plugin.trigger;
 import com.infenia.yukta.message.DefaultMessage;
 import com.infenia.yukta.message.Message;
 import com.infenia.yukta.plugin.core.ConfigField;
+import com.infenia.yukta.plugin.core.NodeContext;
 import com.infenia.yukta.plugin.core.PluginDescriptor;
 import com.infenia.yukta.plugin.type.TriggerPlugin;
 import java.util.List;
@@ -76,7 +77,11 @@ public final class SupervisorSignalTrigger implements TriggerPlugin {
   @Override
   public Flux<Message<?>> start(final Map<String, Object> config) {
     return Flux.deferContextual(ctx -> {
-      final Map<String, Object> payload = ctx.getOrDefault("payload", Map.of());
+      @SuppressWarnings("unchecked")
+      final Map<String, Object> payload =
+          NodeContext.from(ctx).runPayload() instanceof Map<?, ?> given
+              ? (Map<String, Object>) given
+              : Map.of();
       return Flux.just(DefaultMessage.create(null, payload).withSourcePort("default"));
     });
   }

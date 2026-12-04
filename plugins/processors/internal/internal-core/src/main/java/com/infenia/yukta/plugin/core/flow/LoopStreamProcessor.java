@@ -4,6 +4,7 @@ package com.infenia.yukta.plugin.core.flow;
 
 import com.infenia.yukta.message.Message;
 import com.infenia.yukta.plugin.core.ConfigField;
+import com.infenia.yukta.plugin.core.NodeContext;
 import com.infenia.yukta.plugin.core.Plugin;
 import com.infenia.yukta.plugin.core.PluginDescriptor;
 import com.infenia.yukta.plugin.core.UiDesign;
@@ -17,6 +18,7 @@ import java.time.Duration;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -140,8 +142,9 @@ public class LoopStreamProcessor implements ProcessorPlugin {
 
     return input.concatMap(initialMessage ->
         Flux.deferContextual(ctx -> {
-          final String eId = ctx.getOrDefault("executionId", "unknown");
-          final String nId = ctx.getOrDefault("nodeId", "unknown");
+          final String eId =
+              Objects.requireNonNullElse(NodeContext.from(ctx).executionId(), "unknown");
+          final String nId = Objects.requireNonNullElse(NodeContext.from(ctx).nodeId(), "unknown");
           final long start = System.currentTimeMillis();
 
           return executeLoop(initialMessage, context, eId, nId, start);
