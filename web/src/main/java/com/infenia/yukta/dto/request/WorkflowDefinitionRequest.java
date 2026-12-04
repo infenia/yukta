@@ -33,6 +33,7 @@ import org.jspecify.annotations.Nullable;
  * @param groupColors the palette color of a group (by group name), for display only
  * @param admission how runs are admitted on top of the server's limits, or null for nothing more
  * @param durable whether an interrupted run may be resumed; null means yes
+ * @param schemaVersion the version of the definition format, null for the current one
  */
 @Schema(description = "Definition of a reactive workflow DAG")
 public record WorkflowDefinitionRequest(
@@ -72,7 +73,13 @@ public record WorkflowDefinitionRequest(
                 "Whether an interrupted run of this workflow may be resumed after a restart"
                     + " (default true); false for a workflow that must not run twice",
             nullable = true)
-        @Nullable Boolean durable) {
+        @Nullable Boolean durable,
+    @Schema(
+            description =
+                "Version of the definition format; absent counts as 1, a later one is refused",
+            example = "1",
+            nullable = true)
+        @Nullable Integer schemaVersion) {
 
   /**
    * A workflow whose runs are durable as the server is.
@@ -93,7 +100,7 @@ public record WorkflowDefinitionRequest(
       final List<SupervisorRef> supervisors,
       final Map<String, String> groupColors,
       @Nullable final WorkflowAdmission admission) {
-    this(workflowId, description, nodes, edges, supervisors, groupColors, admission, null);
+    this(workflowId, description, nodes, edges, supervisors, groupColors, admission, null, null);
   }
 
   /**
@@ -113,7 +120,7 @@ public record WorkflowDefinitionRequest(
       final List<EdgeRequest> edges,
       final List<SupervisorRef> supervisors,
       final Map<String, String> groupColors) {
-    this(workflowId, description, nodes, edges, supervisors, groupColors, null, null);
+    this(workflowId, description, nodes, edges, supervisors, groupColors, null, null, null);
   }
 
   /**
