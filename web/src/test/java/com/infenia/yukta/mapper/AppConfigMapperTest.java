@@ -179,7 +179,8 @@ class AppConfigMapperTest {
             List.of(),
             Map.of(),
             null,
-            false);
+            false,
+            null);
 
     assertThat(mapper.toWorkflowDefinition(request).durable()).isFalse();
   }

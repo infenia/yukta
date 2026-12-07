@@ -7154,6 +7154,12 @@
             "minItems" : 1,
             "type" : "array"
           },
+          "schemaVersion" : {
+            "description" : "Version of the definition format; absent counts as 1, a later one is refused",
+            "example" : 1,
+            "format" : "int32",
+            "type" : "integer"
+          },
           "workflowId" : {
             "description" : "Unique workflow identifier",
             "minLength" : 1,
@@ -7212,6 +7218,12 @@
             },
             "minItems" : 1,
             "type" : "array"
+          },
+          "schemaVersion" : {
+            "description" : "Version of the definition format; absent counts as 1, a later one is refused",
+            "example" : 1,
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
           },
           "workflowId" : {
             "description" : "Unique workflow identifier",

@@ -4,6 +4,7 @@ package com.infenia.yukta.exception;
 
 import com.infenia.yukta.filter.RequestTracingFilter;
 import com.infenia.yukta.model.api.ApiResponse;
+import com.infenia.yukta.model.workflow.UnsupportedSchemaVersionException;
 import com.infenia.yukta.plugin.input.InputForbiddenException;
 import com.infenia.yukta.plugin.input.InputLimitException;
 import com.infenia.yukta.plugin.input.InputRejectedException;
@@ -86,7 +87,10 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
       final HttpHeaders headers,
       final HttpStatusCode status,
       final ServerWebExchange exchange) {
-    final UnrecognizedPropertyException unrecognized = findUnrecognizedPropertyException(exception);
+    final UnrecognizedPropertyException unrecognized =
+        findCause(exception, UnrecognizedPropertyException.class);
+    final UnsupportedSchemaVersionException unsupported =
+        findCause(exception, UnsupportedSchemaVersionException.class);
     final String path = getRequestPath(exchange.getRequest());
     final List<ApiResponse.FieldError> errors;
     final String message;
@@ -95,6 +99,9 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
           unrecognized.getPropertyName() != null ? unrecognized.getPropertyName() : "unknown";
       errors = List.of(new ApiResponse.FieldError(fieldName, "Unknown field: '" + fieldName + "'"));
       message = "Invalid request body";
+    } else if (unsupported != null) {
+      errors = List.of(new ApiResponse.FieldError("code", UnsupportedSchemaVersionException.CODE));
+      message = unsupported.getMessage();
     } else {
       errors = List.of();
       message = exception.getReason() != null ? exception.getReason() : "Invalid request";
@@ -281,6 +288,25 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
   public ResponseEntity<ApiResponse<Object>> handleNotFound(
       final NotFoundException exception, final ServerHttpRequest request) {
     return buildErrorResponse(HttpStatus.NOT_FOUND, exception.getMessage(), request);
+  }
+
+  /**
+   * Handles a definition in a format version this server does not read: {@code 400
+   * UNSUPPORTED_SCHEMA_VERSION}. A request body that declares one fails while it is decoded and is
+   * answered in {@link #handleServerWebInputException}; this covers one read later.
+   *
+   * @param exception the refusal
+   * @param request the request
+   * @return the 400 response
+   */
+  @ExceptionHandler(UnsupportedSchemaVersionException.class)
+  public ResponseEntity<ApiResponse<Object>> handleUnsupportedSchemaVersion(
+      final UnsupportedSchemaVersionException exception, final ServerHttpRequest request) {
+    return buildErrorResponse(
+        HttpStatus.BAD_REQUEST,
+        exception.getMessage(),
+        request,
+        List.of(new ApiResponse.FieldError("code", UnsupportedSchemaVersionException.CODE)));
   }
 
   /**
@@ -611,12 +637,12 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     return request.getPath().value();
   }
 
-  private @Nullable UnrecognizedPropertyException findUnrecognizedPropertyException(
-      final Throwable throwable) {
+  private static <T extends Throwable> @Nullable T findCause(
+      final Throwable throwable, final Class<T> type) {
     Throwable cause = throwable;
     while (cause != null) {
-      if (cause instanceof UnrecognizedPropertyException unrecognized) {
-        return unrecognized;
+      if (type.isInstance(cause)) {
+        return type.cast(cause);
       }
       cause = cause.getCause();
     }

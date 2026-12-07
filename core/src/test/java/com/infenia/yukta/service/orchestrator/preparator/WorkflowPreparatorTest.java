@@ -150,7 +150,8 @@ class WorkflowPreparatorTest {
             base.supervisors(),
             base.groupColors(),
             null,
-            false);
+            false,
+            null);
     when(registry.get("plugin-type")).thenReturn(plugin);
     when(validator.validate(def)).thenReturn(Mono.empty());
     when(plugin.initialize(NodeConfig.of(Map.of()))).thenReturn(Mono.empty());
