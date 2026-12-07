@@ -12,7 +12,7 @@ import {
   ReactFlow,
   ReactFlowProvider,
   useReactFlow,
-  useStore,
+  useViewportStore,
   type Edge,
   type Node,
   type NodeProps,
@@ -110,7 +110,7 @@ const DASH_STYLE: Record<
 /** Fits the view again when the box is resized or the boxes change: the first fit runs too early. */
 function Refit({ signature }: { signature: string }) {
   const { fitView } = useReactFlow();
-  const width = useStore((s) => s.width);
+  const width = useViewportStore((s) => s.width);
   useEffect(() => {
     void fitView(FIT);
   }, [fitView, width, signature]);
