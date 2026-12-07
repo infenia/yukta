@@ -24,7 +24,7 @@ class AiBackendsAcceptanceTest {
   @Autowired private ApplicationContext context;
 
   @Test
-  void listsSystemOneAndLlmWithTheirOptions() {
+  void listsSystemOneAndTheChatProvidersWithTheirOptions() {
     final String body =
         WebTestClient.bindToApplicationContext(context)
             .build()
@@ -37,6 +37,6 @@ class AiBackendsAcceptanceTest {
             .returnResult()
             .getResponseBody();
 
-    assertThat(body).contains("SYSTEMONE", "LLM", "\"provider\"", "\"model\"");
+    assertThat(body).contains("systemone", "openai", "anthropic", "ollama", "\"model\"");
   }
 }

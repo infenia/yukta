@@ -118,6 +118,7 @@ com.infenia.yukta.plugin.core.transformer.ContentFilterProcessor
 com.infenia.yukta.plugin.core.transformer.MapperProcessor
 com.infenia.yukta.plugin.decision.AnomalyPlugin
 com.infenia.yukta.plugin.decision.AskPlugin
+com.infenia.yukta.plugin.decision.ChatBackends
 com.infenia.yukta.plugin.decision.ChatDecisionModel
 com.infenia.yukta.plugin.decision.ClassifyPlugin
 com.infenia.yukta.plugin.decision.DecisionModels

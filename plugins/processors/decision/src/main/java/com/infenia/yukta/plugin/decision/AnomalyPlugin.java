@@ -3,6 +3,9 @@
 package com.infenia.yukta.plugin.decision;
 
 import com.infenia.yukta.message.Message;
+import com.infenia.yukta.plugin.ai.Answer;
+import com.infenia.yukta.plugin.ai.DecisionModel;
+import com.infenia.yukta.plugin.ai.Question;
 import com.infenia.yukta.plugin.core.ConfigField;
 import com.infenia.yukta.plugin.core.NodeConfig;
 import com.infenia.yukta.plugin.core.PluginDescriptor;

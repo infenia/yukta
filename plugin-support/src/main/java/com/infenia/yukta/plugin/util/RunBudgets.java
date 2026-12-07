@@ -2,12 +2,14 @@
 // SPDX-FileCopyrightText: 2026 Infenia Private Limited
 package com.infenia.yukta.plugin.util;
 
+import com.infenia.yukta.plugin.ai.Budget;
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import org.jspecify.annotations.Nullable;
 
 /**
  * What the model and tool calls of each run have used so far, so a node can stop a run that loops
@@ -79,9 +81,39 @@ public final class RunBudgets {
    * @return the key to pass to {@link #exceeded} and the add methods
    */
   public static String key(final String runId, final Map<?, ?> budget) {
-    return budget != null && budget.get(AGENT) instanceof final String agent && !agent.isBlank()
-        ? runId + "\0" + agent
-        : runId;
+    return agentKey(
+        runId, budget != null && budget.get(AGENT) instanceof final String agent ? agent : null);
+  }
+
+  /**
+   * The key the calls of an agent count under.
+   *
+   * @param runId the run
+   * @param agent the agent counted apart, or null or blank for the whole run
+   * @return the key to pass to {@link #exceeded} and the add methods
+   */
+  public static String agentKey(final String runId, final @Nullable String agent) {
+    return agent == null || agent.isBlank() ? runId : runId + "\0" + agent;
+  }
+
+  /**
+   * Reads the {@code budget} option of a node.
+   *
+   * @param budget the option
+   * @return the budget
+   * @throws IllegalArgumentException if a limit is not a positive number
+   */
+  public static Budget read(final Map<?, ?> budget) {
+    return new Budget(
+        whole(budget, MAX_TOKENS),
+        budget.get(MAX_COST) == null ? null : limit(budget, MAX_COST).doubleValue(),
+        whole(budget, MAX_CALLS),
+        budget.get(AGENT) instanceof final String agent ? agent : null,
+        Boolean.TRUE.equals(budget.get("hardStop")));
+  }
+
+  private static @Nullable Long whole(final Map<?, ?> budget, final String key) {
+    return budget.get(key) == null ? null : (long) Math.ceil(limit(budget, key).doubleValue());
   }
 
   /** Creates an empty ledger. */
@@ -132,15 +164,8 @@ public final class RunBudgets {
    * @return why the run may not call again, or empty if it may
    */
   public Optional<String> exceeded(final String runId, final Map<?, ?> budget) {
-    return exceeded(
-        runId,
-        budget.get(MAX_TOKENS) == null
-            ? null
-            : (long) Math.ceil(limit(budget, MAX_TOKENS).doubleValue()),
-        budget.get(MAX_COST) == null ? null : limit(budget, MAX_COST).doubleValue(),
-        budget.get(MAX_CALLS) == null
-            ? null
-            : (long) Math.ceil(limit(budget, MAX_CALLS).doubleValue()));
+    final Budget limits = read(budget);
+    return exceeded(runId, limits.maxTokens(), limits.maxCost(), limits.maxCalls());
   }
 
   /**

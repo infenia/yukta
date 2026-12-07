@@ -5,6 +5,9 @@ package com.infenia.yukta.plugin.decision;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.infenia.yukta.message.Message;
+import com.infenia.yukta.plugin.ai.Answer;
+import com.infenia.yukta.plugin.ai.ModelSpec;
+import com.infenia.yukta.plugin.ai.Question;
 import com.infenia.yukta.plugin.core.ConfigField;
 import com.infenia.yukta.plugin.core.NodeConfig;
 import com.infenia.yukta.plugin.exception.WorkflowExecutionException;
@@ -227,7 +230,6 @@ class ClassifyPluginTest {
             "routeByLabel",
             "priorityByLabel",
             "backend",
-            "provider",
             "model",
             "baseUrl",
             "keepAlive",
@@ -265,14 +267,24 @@ class ClassifyPluginTest {
     StepVerifier.create(plugin.validateConfig(NodeConfig.of(config("labels", "text"))))
         .expectErrorMessage("labels must be a non-empty map")
         .verify();
+    final Map<String, Object> noModel = new HashMap<>(config());
+    noModel.remove("model");
+    StepVerifier.create(plugin.validateConfig(NodeConfig.of(noModel)))
+        .expectErrorMessage("model is required")
+        .verify();
     StepVerifier.create(plugin.validateConfig(NodeConfig.of(config("model", " "))))
         .expectErrorMessage("model is required")
         .verify();
     StepVerifier.create(plugin.validateConfig(NodeConfig.of(config("backend", "LLM"))))
-        .expectErrorMessage("provider is required")
+        .expectErrorMessage(
+            "backend 'LLM' is not one of [systemone, openai, anthropic, ollama]; for a chat model,"
+                + " name its provider as the backend")
         .verify();
     StepVerifier.create(
-            plugin.validateConfig(NodeConfig.of(config("backend", "llm", "provider", "openai"))))
+            plugin.validateConfig(NodeConfig.of(config("backend", "openai", "provider", "openai"))))
+        .expectErrorMessage("provider is not an option; name the provider as the backend")
+        .verify();
+    StepVerifier.create(plugin.validateConfig(NodeConfig.of(config("backend", "OpenAI"))))
         .verifyComplete();
   }
 
@@ -292,7 +304,7 @@ class ClassifyPluginTest {
     run(plugin(model), config(), "x");
 
     final ModelSpec spec = model.asked.getFirst().spec();
-    assertThat(spec.backend()).isEqualTo(ModelSpec.Backend.SYSTEMONE);
+    assertThat(spec.kind()).isEqualTo("systemone");
     assertThat(spec.baseUrl()).isEqualTo("http://localhost:11434");
     assertThat(spec.apiKey()).isNull();
     assertThat(spec.model()).isEqualTo("nimble");
@@ -345,14 +357,10 @@ class ClassifyPluginTest {
   void ask_llmBackendPassesProviderEndpointAndKey() {
     final FakeModel model = FakeModel.always(Map.of("label", choice("bug", 0.9)));
 
-    run(
-        plugin(model),
-        config("backend", "LLM", "provider", "anthropic", "baseUrl", "http://api", "apiKey", "k"),
-        "x");
+    run(plugin(model), config("backend", "anthropic", "baseUrl", "http://api", "apiKey", "k"), "x");
 
     final ModelSpec spec = model.asked.getFirst().spec();
-    assertThat(spec.backend()).isEqualTo(ModelSpec.Backend.LLM);
-    assertThat(spec.provider()).isEqualTo("anthropic");
+    assertThat(spec.kind()).isEqualTo("anthropic");
     assertThat(spec.baseUrl()).isEqualTo("http://api");
     assertThat(spec.apiKey()).isEqualTo("k");
   }
@@ -361,7 +369,7 @@ class ClassifyPluginTest {
   void ask_llmBackendWithoutEndpointKeepsProviderDefault() {
     final FakeModel model = FakeModel.always(Map.of("label", choice("bug", 0.9)));
 
-    run(plugin(model), config("backend", "LLM", "provider", "openai"), "x");
+    run(plugin(model), config("backend", "openai"), "x");
 
     assertThat(model.asked.getFirst().spec().baseUrl()).isNull();
   }

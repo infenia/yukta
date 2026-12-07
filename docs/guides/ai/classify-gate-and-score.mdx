@@ -19,8 +19,8 @@ import { Diagram } from "/snippets/diagram.jsx";
 
 **Prerequisites:** the `CLASSIFY` plugin is present (`GET /api/plugins/CLASSIFY` answers `200`). Pick a backend:
 
-- `SYSTEMONE` (default): a System One decision model on your own Ollama (`baseUrl` defaults to `http://localhost:11434`). Answers carry calibrated probabilities and cost no provider tokens.
-- `LLM`: any chat model, through the same access as `LLM_CALL`. Probabilities are the model's own estimates.
+- `systemone` (default): a System One decision model on your own Ollama (`baseUrl` defaults to `http://localhost:11434`). Answers carry calibrated probabilities and cost no provider tokens.
+- `openai`, `anthropic`, `ollama`: a chat model of that provider, through the same access as `LLM_CALL`. Probabilities are the model's own estimates.
 
 Add `-H "X-API-Key: $YUKTA_API_KEY"` if your server has keys.
 
@@ -74,7 +74,7 @@ Add `-H "X-API-Key: $YUKTA_API_KEY"` if your server has keys.
     }
     ```
 
-    The model name `tev1:0.8b` is an example; use the decision model you pulled. `state` is what the model sees (default the whole payload, cut to 15,000 characters). To use a chat model instead, add `"backend": "LLM", "provider": "anthropic", "apiKey": "decrypted:anthropic"` and its `model`.
+    The model name `tev1:0.8b` is an example; use the decision model you pulled. `state` is what the model sees (default the whole payload, cut to 15,000 characters). To use a chat model instead, add `"backend": "anthropic", "apiKey": "decrypted:anthropic"` and its `model`.
 
     ```bash
     curl -X POST localhost:9858/api/sessions -H 'Content-Type: application/json' -d @session.json
@@ -91,7 +91,7 @@ Add `-H "X-API-Key: $YUKTA_API_KEY"` if your server has keys.
       "nodeId": "safe-to-send",
       "type": "GATE",
       "config": {
-        "backend": "LLM", "provider": "anthropic", "model": "claude-sonnet-5-5", "apiKey": "decrypted:anthropic",
+        "backend": "anthropic", "model": "claude-sonnet-5-5", "apiKey": "decrypted:anthropic",
         "question": "Is this reply polite and free of personal data?",
         "state": "payload.reply",
         "threshold": 0.8

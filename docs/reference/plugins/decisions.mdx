@@ -14,12 +14,11 @@ A decision plugin asks a model a constrained question about a message and writes
 
 | Option | Type | Default | Required | Description |
 |---|---|---|---|---|
-| `backend` | `SYSTEMONE` or `LLM` | `SYSTEMONE` | no | `SYSTEMONE` calls Ollama's System One endpoint (calibrated probabilities); `LLM` asks any chat model. |
-| `provider` | `openai`, `anthropic` or `ollama` | none | with `backend: LLM` | Chat provider. |
+| `backend` | `systemone`, `openai`, `anthropic` or `ollama` | `systemone` | no | `systemone` calls Ollama's System One endpoint (calibrated probabilities); the others ask a chat model of that provider (`openai` is also any OpenAI-compatible server). |
 | `model` | string | none | yes | Model name. |
-| `baseUrl` | string | `http://localhost:11434` for `SYSTEMONE` | no | Endpoint override. |
-| `keepAlive` | string | none | no | `SYSTEMONE` only: how long Ollama keeps the model loaded. |
-| `numCtx` | number | none | no | `SYSTEMONE` only: context size to load the model with. |
+| `baseUrl` | string | `http://localhost:11434` for `systemone` | no | Endpoint override. |
+| `keepAlive` | string | none | no | `systemone` only: how long Ollama keeps the model loaded. |
+| `numCtx` | number | none | no | `systemone` only: context size to load the model with. |
 | `apiKey` | secret | none | no | API key, `decrypted:<key>`. |
 | `timeout` | number | `30` | no | Seconds. |
 | `state` | expression | `payload` | no | What the model sees. |
@@ -27,7 +26,7 @@ A decision plugin asks a model a constrained question about a message and writes
 | `stateKeep` | `head`, `tail` or `headTail` | `head` | no | Which part of a state over the cap is kept. |
 | `onOverflow` | `truncate` or `fail` | `truncate` | no | `fail` rejects a state over `maxStateChars`. |
 | `into` | string | per plugin | no | Metadata key for the result. |
-| `budget` | map | none | no | `backend: LLM` only: `{maxTokens, maxCalls, agent, hardStop}` for all calls of one run. It is the same ledger `LLM_CALL` and `MCP_TOOL_CALL` use, so a decision that asks a chat model counts against the node that wrote the text. Over budget fails the message (`hardStop: true` ends the run). `maxCost` is not supported (no `prices`). |
+| `budget` | map | none | no | Chat backends only: `{maxTokens, maxCalls, agent, hardStop}` for all calls of one run. It is the same ledger `LLM_CALL` and `MCP_TOOL_CALL` use, so a decision that asks a chat model counts against the node that wrote the text. Over budget fails the message (`hardStop: true` ends the run). `maxCost` is not supported (no `prices`). |
 | `concurrency` | number | `16` | no | Model calls in flight at once. |
 
 - **Default node timeout:** `timeout` plus 5 seconds.

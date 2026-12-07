@@ -5,6 +5,9 @@ package com.infenia.yukta.plugin.decision;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.infenia.yukta.plugin.ai.Answer;
+import com.infenia.yukta.plugin.ai.ModelSpec;
+import com.infenia.yukta.plugin.ai.Question;
 import com.sun.net.httpserver.HttpServer;
 import java.io.IOException;
 import java.net.InetAddress;
@@ -66,8 +69,7 @@ class SystemOneModelTest {
 
   private ModelSpec spec() {
     return new ModelSpec(
-        ModelSpec.Backend.SYSTEMONE,
-        null,
+        "systemone",
         "nimble",
         "http://" + server.getAddress().getHostString() + ":" + server.getAddress().getPort(),
         null,
@@ -123,7 +125,7 @@ class SystemOneModelTest {
     final ModelSpec base = spec();
     final ModelSpec tuned =
         new ModelSpec(
-            base.backend(), null, base.model(), base.baseUrl(), null, base.timeout(), "30m", 4096);
+            base.kind(), base.model(), base.baseUrl(), null, base.timeout(), "30m", 4096, null);
 
     new SystemOneModel(WebClient.builder()).answer(tuned, "s", yesNo()).block();
 
@@ -169,8 +171,18 @@ class SystemOneModelTest {
   void describesItselfAsBackend() {
     final SystemOneModel model = new SystemOneModel(WebClient.builder());
 
-    assertThat(model.kind()).isEqualTo("SYSTEMONE");
+    assertThat(model.kind()).isEqualTo("systemone");
     assertThat(model.description()).contains("System One");
     assertThat(model.info().options()).extracting("name").contains("model", "baseUrl", "timeout");
+  }
+
+  @Test
+  void answer_structuredQuestionIsRefused() {
+    final Map<String, Question> form = Map.of("f", new Question.Structured("Fill it", Map.of()));
+
+    reactor.test.StepVerifier.create(
+            new SystemOneModel(WebClient.builder()).answer(spec(), "s", form))
+        .expectErrorMessage("System One cannot answer a structured question; use a chat backend")
+        .verify();
   }
 }
