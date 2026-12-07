@@ -158,6 +158,7 @@ class SupervisorHostDirectivesTest {
   }
 
   /** A directive supervisor that also hears what became of its commands. */
+  @FunctionalInterface
   private interface Listening extends TestSupervisor {}
 
   @Test

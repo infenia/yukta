@@ -453,10 +453,11 @@ public class SupervisorService {
   /** The events as they were sent, or the statuses the log still has. */
   private List<ExecutionEvent> recorded(
       final String executionId, final List<ExecutionLogEvent> entries) {
-    final List<ExecutionEvent> sent = journal == null ? List.of() : journal.of(executionId);
+    final List<ExecutionEvent> sent = journal == null ? List.of() : journal.events(executionId);
     return sent.isEmpty() ? ReplayEvents.from(entries) : sent;
   }
 
+  @SuppressWarnings("PMD.CloseResource") // closed when the replay ends
   private Mono<List<ReplayDecision>> replayOn(
       final Supervisor stored,
       final String id,
@@ -490,7 +491,10 @@ public class SupervisorService {
                     d.reason(),
                     caps.allows(d.command())
                         && (!d.cause().unprompted() || caps.mayInitiate(d.command()))));
-    return out.takeUntilOther(Mono.delay(REPLAY_WAIT)).take(REPLAY_LIMIT).collectList();
+    return out.takeUntilOther(Mono.delay(REPLAY_WAIT))
+        .take(REPLAY_LIMIT)
+        .collectList()
+        .doFinally(_ -> made.close());
   }
 
   private static ReplayDecision decision(
@@ -1083,6 +1087,7 @@ public class SupervisorService {
     return factory(supervisor).create(supervisor);
   }
 
+  @SuppressWarnings("PMD.CloseResource") // the host closes it when it is detached
   private void start(final SupervisorAttachment attachment, final Supervisor supervisor) {
     final ExecutionSupervisor made = create(supervisor);
     made.bindTo(attachment.id());

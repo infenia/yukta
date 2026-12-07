@@ -87,7 +87,7 @@ class EngineTypesTest {
                 .kind())
         .isEqualTo(Signal.Kind.EVENT);
     final var verdict = new Directive.ReviewVerdict("r1", Directive.Verdict.DENY, "closed");
-    org.assertj.core.api.Assertions.assertThatThrownBy(() ->
+    assertThatThrownBy(() ->
             new Directive.ReviewVerdict(
                 "r1",
                 Directive.Verdict.DENY,

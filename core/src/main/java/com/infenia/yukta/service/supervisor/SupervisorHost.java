@@ -103,8 +103,6 @@ public class SupervisorHost implements DryRunRecorder {
   /** Outcome recorded for a command that a review parked until it is approved. */
   private static final String AWAITING_APPROVAL = "awaiting-approval";
 
-  /** Outcome recorded for a command whose target is outside the supervisor's scope. */
-
   /** The contract outcome of each host outcome; the host's own code stays in the reason. */
   private static final Map<String, Outcome> OUTCOMES =
       Map.of(
@@ -244,7 +242,6 @@ public class SupervisorHost implements DryRunRecorder {
    * @param bufferSize events a supervisor may have waiting
    * @param guard stops a supervisor from turning a target around too often
    */
-  @SuppressWarnings("PMD.ExcessiveParameterList")
   public SupervisorHost(
       final ExecutionEventFeed feed,
       final DirectiveDispatcher dispatcher,

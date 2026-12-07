@@ -34,6 +34,7 @@ import tools.jackson.databind.json.JsonMapper;
  */
 @Slf4j
 @SuppressWarnings({
+  "PMD.CouplingBetweenObjects",
   "PMD.UseConcurrentHashMap",
   "PMD.AvoidUsingVolatile",
   "PMD.AvoidLiteralsInIfCondition",

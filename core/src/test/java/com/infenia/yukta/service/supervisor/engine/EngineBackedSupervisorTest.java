@@ -165,7 +165,7 @@ class EngineBackedSupervisorTest {
   @Test
   void replayShowsTheEngineTheTimeOfEachEvent() {
     final EngineClock clock = new EngineClock();
-    final java.util.List<java.time.Instant> seen = new java.util.ArrayList<>();
+    final List<java.time.Instant> seen = new java.util.ArrayList<>();
     final var sup =
         new EngineBackedSupervisor(
             "s1",
@@ -198,7 +198,7 @@ class EngineBackedSupervisorTest {
 
           @Override
           public EngineDescriptor describe() {
-            return new EngineDescriptor("T", "d", java.util.Set.of(Signal.Kind.REVIEW), false);
+            return new EngineDescriptor("T", "d", Set.of(Signal.Kind.REVIEW), false);
           }
 
           @Override
@@ -318,7 +318,7 @@ class EngineBackedSupervisorTest {
             Flux.range(0, 400)
                 .flatMap(
                     n ->
-                        reactor.core.publisher.Mono.defer(() -> sup.review(REQUEST))
+                        Mono.defer(() -> sup.review(REQUEST))
                             .subscribeOn(reactor.core.scheduler.Schedulers.parallel()),
                     50))
         .expectNextCount(400)
@@ -584,8 +584,7 @@ class EngineBackedSupervisorTest {
         new ExecutionEvent.WorkflowStatusChanged("x", "s", "w", "RUNNING", java.time.Instant.EPOCH);
     sup.directives(Flux.just(event).concatWith(Flux.never())).subscribe();
 
-    sup.outcome(
-        new Signal.Result("k", com.infenia.yukta.plugin.control.engine.Outcome.APPLIED, null, "x"));
+    sup.outcome(new Signal.Result("k", Outcome.APPLIED, null, "x"));
     sup.bindTo("a1");
 
     assertThat(seen).singleElement().isInstanceOf(Signal.Event.class);

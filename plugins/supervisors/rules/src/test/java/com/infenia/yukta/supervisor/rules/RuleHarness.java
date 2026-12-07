@@ -21,6 +21,7 @@ import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
 /** Runs a {@link RuleEngine} on plain events and reviews, as the server would. */
+@SuppressWarnings("PMD.AvoidFieldNameMatchingMethodName")
 final class RuleHarness implements EngineContext {
 
   private final Clock clock;

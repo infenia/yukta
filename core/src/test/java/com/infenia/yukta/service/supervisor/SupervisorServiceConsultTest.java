@@ -36,7 +36,6 @@ import reactor.test.StepVerifier;
 /** A supervisor's engine asks its parents a question; the service finds the parents' engines. */
 @SuppressWarnings({
   "PMD.AvoidDuplicateLiterals",
-  "PMD.ExcessiveImports",
   "PMD.ShortMethodName",
   "PMD.TooManyStaticImports",
 })

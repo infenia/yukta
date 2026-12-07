@@ -31,6 +31,7 @@ import org.springframework.stereotype.Component;
 @Component
 @RegisterReflectionForBinding(RuleSet.class)
 @NoArgsConstructor
+@SuppressWarnings("PMD.AvoidFieldNameMatchingMethodName") // TYPE is the id that type() gives
 public class RuleEngineFactory implements SupervisorEngineFactory {
 
   /** The engine type. */

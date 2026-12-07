@@ -24,7 +24,7 @@ class EventJournalTest {
   void keepsTheEventsOfTheFeedWhileItRuns() {
     journal.start();
     feed.publish(status("e1"));
-    await().untilAsserted(() -> assertThat(journal.of("e1")).containsExactly(status("e1")));
+    await().untilAsserted(() -> assertThat(journal.events("e1")).containsExactly(status("e1")));
     journal.stop();
     assertThat(feed.subscriberCount()).isZero();
   }
@@ -34,28 +34,28 @@ class EventJournalTest {
     journal.accept(
         new ExecutionEvent.LogLine("e1", "s", "w", "n", "text", LogLevel.INFO, Instant.EPOCH));
     journal.accept(new ExecutionEvent.EventsMissed(1, Instant.EPOCH));
-    assertThat(journal.of("e1")).isEmpty();
+    assertThat(journal.events("e1")).isEmpty();
   }
 
   @Test
   void forgetsTheRunThatWasQuietTheLongest() {
-    for (int i = 0; i < EventJournal.RUNS; i++) {
+    for (int i = 0; i < EventJournal.MAX_RUNS; i++) {
       journal.accept(status("e" + i));
     }
     journal.accept(status("e0"));
     journal.accept(status("new"));
-    assertThat(journal.of("e0")).hasSize(2);
-    assertThat(journal.of("e1")).isEmpty();
+    assertThat(journal.events("e0")).hasSize(2);
+    assertThat(journal.events("e1")).isEmpty();
   }
 
   @Test
   void doesNotKeepPartOfLongRun() {
-    for (int i = 0; i < EventJournal.EVENTS; i++) {
+    for (int i = 0; i < EventJournal.MAX_EVENTS; i++) {
       journal.accept(status("e"));
     }
-    assertThat(journal.of("e")).hasSize(EventJournal.EVENTS);
+    assertThat(journal.events("e")).hasSize(EventJournal.MAX_EVENTS);
     journal.accept(status("e"));
     journal.accept(status("e"));
-    assertThat(journal.of("e")).isEmpty();
+    assertThat(journal.events("e")).isEmpty();
   }
 }

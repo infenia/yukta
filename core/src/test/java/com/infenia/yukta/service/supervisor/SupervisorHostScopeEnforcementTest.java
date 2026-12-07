@@ -40,8 +40,7 @@ import reactor.core.publisher.Mono;
   "PMD.TooManyStaticImports",
   "PMD.ExcessiveImports",
   "PMD.AvoidFieldNameMatchingMethodName",
-  "PMD.ShortMethodName",
-  "PMD.TooManyMethods"
+  "PMD.ShortMethodName"
 })
 @NoArgsConstructor
 class SupervisorHostScopeEnforcementTest {

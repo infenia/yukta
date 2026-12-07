@@ -282,6 +282,7 @@ public final class EngineBackedSupervisor implements ExecutionSupervisor {
   }
 
   @Override
+  @SuppressWarnings("PMD.CloseResource") // the engine itself, closed by close()
   public void bindTo(final String attachmentId) {
     if (engine instanceof AttachedEngine attached) {
       attached.bindTo(attachmentId);

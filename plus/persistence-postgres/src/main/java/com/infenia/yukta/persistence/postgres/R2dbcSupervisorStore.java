@@ -30,7 +30,7 @@ import tools.jackson.databind.ObjectMapper;
  * supervisor_attachment}, V1; versions in {@code supervisor_version}), so supervisors attached at
  * run time come back after a restart. Settings are stored as given, a model API key included.
  */
-@SuppressWarnings({"PMD.TooManyMethods", "PMD.UseConcurrentHashMap"})
+@SuppressWarnings({"PMD.CouplingBetweenObjects", "PMD.TooManyMethods", "PMD.UseConcurrentHashMap"})
 public class R2dbcSupervisorStore implements SupervisorStore {
 
   /** The stored settings of a profile. */

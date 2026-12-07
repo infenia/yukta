@@ -65,7 +65,7 @@ class DirectiveDispatcherChannelTest {
             mock(ControlBusService.class),
             ExecutionArchiveFixture.create(),
             log,
-            ControlReviewerFixture.create(java.util.List.of()),
+            ControlReviewerFixture.create(List.of()),
             feed);
     dispatcher.setAuditSink(sunk::add);
     return dispatcher;

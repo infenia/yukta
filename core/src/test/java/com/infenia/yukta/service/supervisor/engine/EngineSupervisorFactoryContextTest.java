@@ -60,7 +60,7 @@ class EngineSupervisorFactoryContextTest {
   void theFactoryGivesTheEngineItsNameClockTicksAndTheReadsOfTheAttachment() {
     final AtomicReference<EngineContext> seen = new AtomicReference<>();
     final EngineSupervisorFactory factory =
-        new EngineSupervisorFactory(capturing(seen), java.time.Duration.ofSeconds(7));
+        new EngineSupervisorFactory(capturing(seen), Duration.ofSeconds(7));
     final var made = factory.create(new Supervisor("sup", "t", Map.of(), false));
     final EngineContext context = seen.get();
 

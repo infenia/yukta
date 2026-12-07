@@ -32,12 +32,7 @@ import reactor.core.publisher.Mono;
 import reactor.core.publisher.Sinks;
 import reactor.test.StepVerifier;
 
-@SuppressWarnings({
-  "PMD.AvoidDuplicateLiterals",
-  "PMD.TooManyMethods",
-  "PMD.TooManyStaticImports",
-  "PMD.ExcessiveImports"
-})
+@SuppressWarnings({"PMD.AvoidDuplicateLiterals", "PMD.TooManyMethods", "PMD.TooManyStaticImports"})
 @NoArgsConstructor
 class DirectiveDispatcherTest {
 
@@ -80,7 +75,7 @@ class DirectiveDispatcherTest {
             controlBusService,
             archive,
             log,
-            ControlReviewerFixture.create(java.util.List.of()),
+            ControlReviewerFixture.create(List.of()),
             new ExecutionEventFeed());
   }
 
