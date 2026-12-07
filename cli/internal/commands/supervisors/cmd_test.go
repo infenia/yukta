@@ -222,7 +222,7 @@ func TestAssignmentAndParentCommands(t *testing.T) {
 			`POST /api/supervisors/s1/assignments/check [{"target":"server","enabled":true,"locked":true},` +
 				`{"target":"run:s/w","enabled":true,"locked":false},{"target":"workflow:s/x","enabled":true,"locked":false}]`},
 		{[]string{"set-assignments", "s1", "-f", file}, `PUT /api/supervisors/s1/assignments [{"target":"run:s/w"}]`},
-		{[]string{"parents", "set", "s1", "--parent", "lead", "--mode", "approval=any"},
+		{[]string{"parents", "set", "s1", "--parent", "lead", "--mode", "approval=first"},
 			`PUT /api/supervisors/s1 {"delegation":{"APPROVAL":{"mode":"FIRST"},"INPUT":{"mode":"UNANIMOUS"}},` +
 				`"description":null,"dryRun":false,"id":"s1","parents":["lead"],"settings":{},"type":"rules"}`},
 	}

@@ -83,7 +83,7 @@ A supervisor lists `parents` (zero or more). A parent is another supervisor; a s
 
     ```bash
     curl -s -X PUT localhost:9858/api/supervisors/release-guard -H 'Content-Type: application/json' -d @release-guard.json
-    # or: yukta-cli supervisors parents set release-guard --parent policy --mode approval=all
+    # or: yukta-cli supervisors parents set release-guard --parent policy --mode approval=unanimous
     ```
 
     The delegation kinds are `APPROVAL` (one of the supervisor's own commands needs approval), `INPUT` (it escalates an input request) and `CONSULT` (its engine asks a question). The modes:
