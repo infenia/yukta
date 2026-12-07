@@ -12,9 +12,9 @@ class ProcessEngineConfigurationTest {
   @Test
   void theTypeIsOfferedWithTheConfiguredList() {
     final var factory =
-        new ProcessEngineConfiguration().processSupervisorFactory(List.of("sh", " "), false);
+        new ProcessEngineConfiguration().processEngineFactory(List.of("sh", " "), false);
     assertThat(factory.type()).isEqualTo("process");
-    assertThat(new ProcessEngineConfiguration().processSupervisorFactory(null, true).type())
+    assertThat(new ProcessEngineConfiguration().processEngineFactory(null, true).type())
         .isEqualTo("process");
   }
 }

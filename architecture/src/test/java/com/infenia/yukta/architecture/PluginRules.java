@@ -16,7 +16,7 @@ import com.tngtech.archunit.lang.ArchRule;
 import com.tngtech.archunit.lang.ConditionEvents;
 import java.util.Set;
 
-/** Plugins are independent modules that implement plugin-api. */
+/** Plugins are independent modules that implement plugin-spi. */
 @AnalyzeClasses(
     packages = "com.infenia.yukta",
     importOptions = ImportOption.DoNotIncludeTests.class)

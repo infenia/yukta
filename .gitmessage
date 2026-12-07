@@ -10,7 +10,7 @@
 # TYPE: feat, fix, docs, test, refactor, chore, style, perf, ci, build
 #
 # SCOPE (optional): The area affected by this change
-#   Examples: cli, core, web, ui, plugin-api, mcp, messaging, boot, build-logic
+#   Examples: cli, core, web, ui, plugin-spi, mcp, messaging, boot, build-logic
 #
 # SUBJECT (required):
 #   - Use imperative mood ("add" not "added" or "adds")

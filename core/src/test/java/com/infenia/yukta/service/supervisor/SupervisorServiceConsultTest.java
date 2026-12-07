@@ -20,11 +20,11 @@ import com.infenia.yukta.plugin.control.SupervisorScope;
 import com.infenia.yukta.plugin.control.engine.ConsultAware;
 import com.infenia.yukta.plugin.control.engine.Consultant;
 import com.infenia.yukta.plugin.control.engine.Directive;
-import com.infenia.yukta.plugin.control.engine.EngineBackedSupervisor;
 import com.infenia.yukta.plugin.control.engine.Signal;
 import com.infenia.yukta.plugin.core.ConfigField;
 import com.infenia.yukta.service.log.InMemoryExecutionLogStore;
 import com.infenia.yukta.service.review.BoundSupervisor;
+import com.infenia.yukta.service.supervisor.engine.EngineBackedSupervisor;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
@@ -37,7 +37,6 @@ import reactor.test.StepVerifier;
 /** A supervisor's engine asks its parents a question; the service finds the parents' engines. */
 @SuppressWarnings({
   "PMD.AvoidDuplicateLiterals",
-  "PMD.CloseResource",
   "PMD.ExcessiveImports",
   "PMD.ShortMethodName",
   "PMD.TooManyStaticImports",

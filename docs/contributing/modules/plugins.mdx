@@ -5,11 +5,11 @@ description: "The 37 built-in node types, the supervisor engines, how each is bu
 keywords: ["plugins module", "built-in plugins", "node types"]
 ---
 
-The plugins module is the toolbox of Yukta: 37 built-in node types (triggers that start a workflow, processors that route, transform, call outside systems or ask a model, and terminals that finish a branch) plus the supervisor engines that decide for a supervisor watching runs from outside. Each one is a small Spring bean that obeys a contract from plugin-api; the engine in core does the scheduling, retries and timeouts around it. This page is for thinking, not documenting: open a component, play a scenario, then challenge the weak spots, most of which are about what a workflow author is allowed to make a plugin do.
+The plugins module is the toolbox of Yukta: 37 built-in node types (triggers that start a workflow, processors that route, transform, call outside systems or ask a model, and terminals that finish a branch) plus the supervisor engines that decide for a supervisor watching runs from outside. Each one is a small Spring bean that obeys a contract from plugin-spi; the engine in core does the scheduling, retries and timeouts around it. This page is for thinking, not documenting: open a component, play a scenario, then challenge the weak spots, most of which are about what a workflow author is allowed to make a plugin do.
 
 | Property | What it means |
 |---|---|
-| One bean per type | Every type id (for example HTTP_REQUEST) is one singleton bean found by name in a registry. Per-node settings arrive as a map on each call, so one instance serves every node of that type. A plugin that needs state per node overrides `forNode(config)` and returns its own object for each node; `NodeStateConformance` (plugin-api test fixtures) checks that two nodes do not share state. |
+| One bean per type | Every type id (for example HTTP_REQUEST) is one singleton bean found by name in a registry. Per-node settings arrive as a map on each call, so one instance serves every node of that type. A plugin that needs state per node overrides `forNode(config)` and returns its own object for each node; `NodeStateConformance` (plugin-spi test fixtures) checks that two nodes do not share state. |
 | Same failure shape | Plugins that touch the outside world share one pattern: a typed spec, a gateway that does the I/O, a failureMode (ERROR or CONTINUE), optional success/failure ports and a node timeout that is the plugin's own timeout plus a margin. |
 | Config is power | A workflow author's settings decide which program runs, which URL is called, which folder is read. The plugins are where that power is granted or limited, so most open risks here are security and resource limits. |
 | Pick what ships | The build includes nine optional plugins by default (-Pyukta.plugins=all). Choosing a shorter list removes them, and their dependencies, from the application. |
@@ -32,11 +32,11 @@ Yukta's engine knows how to run a graph of nodes, but it knows nothing about wha
 |---|---|
 | Clients | REST, web UI, MCP agents and the CLI submit workflow definitions and start runs |
 | core | The engine. It validates graphs, wires nodes into streams, applies timeouts, retries and error ports, hosts supervisors, and keeps the plugin registry |
-| plugin-api | The contract: three node interfaces (trigger, processor, terminal), the supervisor engine interfaces, config field descriptions, failure helpers, a safe expression helper |
+| plugin-spi | The contract: three node interfaces (trigger, processor, terminal), the supervisor engine interfaces, config field descriptions, failure helpers, a safe expression helper |
 | plugins | The implementations. This page. (this module) |
 | boot | Chooses which optional plugin modules are compiled into the application |
 
-In theory plugins depend only on plugin-api. In practice 11 of the 19 plugin modules also depend on core, to reuse the variable resolver and helpers (risk: coreLayering).
+In theory plugins depend only on plugin-spi. In practice 11 of the 19 plugin modules also depend on core, to reuse the variable resolver and helpers (risk: coreLayering).
 
 ### Eight terms to know first
 
@@ -267,7 +267,7 @@ Ends a branch: CONSOLE_TERMINAL logs the payload, NOTIFY_TERMINAL posts it to a 
 
 ### Contract & variables
 
-*plugin-api, registry, $\{...\}*
+*plugin-spi, registry, $\{...\}*
 
 The rules every plugin follows and the shared helpers they use: type registration, description, config schema, validation, ports, timeouts, failure helper, secrets and the variable language.
 
@@ -648,7 +648,7 @@ The rule document (`{"schemaVersion": 1, "rules": [...]}`) is part of a `rules` 
 <Accordion title="One singleton bean per plugin type, found by type id">
 **Context.** The engine must run many nodes of the same kind, validate and describe plugins, and build forms from them, without knowing each class.
 
-**Decision.** Every plugin is a Spring bean implementing a plugin-api interface; the registry maps getType() to the bean, rejects duplicates at startup, and passes the node's config on each call.
+**Decision.** Every plugin is a Spring bean implementing a plugin-spi interface; the registry maps getType() to the bean, rejects duplicates at startup, and passes the node's config on each call.
 
 **Consequences.** Simple discovery and a stable contract. Plugins must be thread-safe and any state they hold is shared by all nodes and runs of that type
 
@@ -678,7 +678,7 @@ The rule document (`{"schemaVersion": 1, "rules": [...]}`) is part of a `rules` 
 
 **Alternatives considered.** The engine resolves the whole config before each call (uniform, but a secret would reach every plugin and untrusted payloads could set any field); a declared per-field flag in the config schema (uniform and safe, needs a schema change).
 
-**Revisit when.** Another plugin needs variables, or plugin-api takes over the resolver (coreLayering).
+**Revisit when.** Another plugin needs variables, or plugin-spi takes over the resolver (coreLayering).
 
 </Accordion>
 <Accordion title="Optional plugins are chosen at build time">
@@ -794,7 +794,7 @@ The rule document (`{"schemaVersion": 1, "rules": [...]}`) is part of a `rules` 
   The 37 triggers, processors and terminals that ship with Yukta, and how a build chooses which ones to include.
 </Card>
 
-<Card title="Plugin API module" icon="plug" horizontal href="/contributing/modules/plugin-api">
+<Card title="Plugin API module" icon="plug" horizontal href="/contributing/modules/plugin-spi">
   The contract between Yukta's engine and the code that does the work: triggers, processors, terminals and supervisor engines.
 </Card>
 

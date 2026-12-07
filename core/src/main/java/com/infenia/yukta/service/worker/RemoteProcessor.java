@@ -5,6 +5,7 @@ package com.infenia.yukta.service.worker;
 import com.infenia.yukta.message.Message;
 import com.infenia.yukta.model.workflow.NodePolicy;
 import com.infenia.yukta.plugin.core.ConfigField;
+import com.infenia.yukta.plugin.core.NodeConfig;
 import com.infenia.yukta.plugin.core.Plugin;
 import com.infenia.yukta.plugin.core.PluginCategory;
 import com.infenia.yukta.plugin.core.PluginDescriptor;
@@ -12,7 +13,6 @@ import com.infenia.yukta.plugin.core.WorkflowContext;
 import com.infenia.yukta.plugin.type.ProcessorPlugin;
 import java.time.Duration;
 import java.util.List;
-import java.util.Map;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
@@ -48,7 +48,7 @@ public class RemoteProcessor implements ProcessorPlugin {
   }
 
   @Override
-  public Flux<Message<?>> process(final Flux<Message<?>> input, final Map<String, Object> config) {
+  public Flux<Message<?>> process(final Flux<Message<?>> input, final NodeConfig config) {
     final Flux<Message<?>> remote = executor.run(local.getType(), pool, input, config);
     final NodePolicy.Placement placement = NodePolicy.placement(config);
     if (placement == null || placement.fallback() != NodePolicy.Fallback.LOCAL) {
@@ -74,22 +74,12 @@ public class RemoteProcessor implements ProcessorPlugin {
   }
 
   @Override
-  public List<String> getOutputPorts() {
-    return local.getOutputPorts();
-  }
-
-  @Override
-  public List<String> getOutputPorts(final Map<String, Object> config) {
+  public List<String> getOutputPorts(final NodeConfig config) {
     return local.getOutputPorts(config);
   }
 
   @Override
-  public Duration getDefaultTimeout() {
-    return local.getDefaultTimeout();
-  }
-
-  @Override
-  public Duration getDefaultTimeout(final Map<String, Object> config) {
+  public Duration getDefaultTimeout(final NodeConfig config) {
     return local.getDefaultTimeout(config);
   }
 
@@ -99,24 +89,23 @@ public class RemoteProcessor implements ProcessorPlugin {
   }
 
   @Override
-  public Mono<Void> validateConfig(final Map<String, Object> config) {
+  public Mono<Void> validateConfig(final NodeConfig config) {
     return local.validateConfig(config);
   }
 
   @Override
-  public Mono<Void> initialize(final Map<String, Object> config) {
+  public Mono<Void> initialize(final NodeConfig config) {
     return local.initialize(config);
   }
 
   @Override
-  public Mono<Void> prepare(final Map<String, Object> config) {
+  public Mono<Void> prepare(final NodeConfig config) {
     return local.prepare(config);
   }
 
   @Override
-  @SuppressWarnings("removal")
-  public Mono<Void> shutdown(final Map<String, Object> config) {
-    return local.shutdown(config);
+  public void close() {
+    local.close();
   }
 
   /**
@@ -130,21 +119,8 @@ public class RemoteProcessor implements ProcessorPlugin {
   }
 
   @Override
-  public Mono<Void> validateInContext(
-      final WorkflowContext context, final Map<String, Object> config) {
+  public Mono<Void> validateInContext(final WorkflowContext context, final NodeConfig config) {
     return local.validateInContext(context, config);
-  }
-
-  @Override
-  @SuppressWarnings("removal")
-  public boolean isComputationallyHeavy(final Map<String, Object> config) {
-    return local.isComputationallyHeavy(config);
-  }
-
-  @Override
-  @SuppressWarnings("removal")
-  public boolean suppressOptimizationHint(final Map<String, Object> config) {
-    return local.suppressOptimizationHint(config);
   }
 
   @Override
@@ -158,7 +134,7 @@ public class RemoteProcessor implements ProcessorPlugin {
   }
 
   @Override
-  public Plugin forNode(final Map<String, Object> config) {
+  public Plugin forNode(final NodeConfig config) {
     // the per-node state lives in the local plugin; only process() goes to the worker
     final ProcessorPlugin perNode = (ProcessorPlugin) local.forNode(config);
     return perNode.equals(local) ? this : new RemoteProcessor(perNode, executor, pool);

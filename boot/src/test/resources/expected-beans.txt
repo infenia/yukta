@@ -101,7 +101,6 @@ com.infenia.yukta.plugin.agentsession.AgentSessionAutoConfiguration
 com.infenia.yukta.plugin.agentsession.AgentSessionPlugin
 com.infenia.yukta.plugin.agentsession.InMemoryAgentSessionStore
 com.infenia.yukta.plugin.agentsession.PtySettings
-com.infenia.yukta.plugin.control.engine.EngineSupervisorFactory
 com.infenia.yukta.plugin.core.filter.FilterProcessor
 com.infenia.yukta.plugin.core.filter.ValidateProcessor
 com.infenia.yukta.plugin.core.flow.AskInputProcessor
@@ -272,6 +271,7 @@ com.infenia.yukta.service.supervisor.SupervisorService
 com.infenia.yukta.service.supervisor.agent.AgentCredentials
 com.infenia.yukta.service.supervisor.agent.AgentEngineConfiguration
 com.infenia.yukta.service.supervisor.agent.AgentHub
+com.infenia.yukta.service.supervisor.engine.EngineSupervisorFactory
 com.infenia.yukta.service.supervisor.engine.SupervisorQueries
 com.infenia.yukta.service.supervisor.hierarchy.SupervisorResolver
 com.infenia.yukta.service.supervisor.ownership.NodeGroupIndex
@@ -299,4 +299,5 @@ com.infenia.yukta.startup.InMemoryActivityConfiguration
 com.infenia.yukta.startup.InMemoryStateNotice
 com.infenia.yukta.startup.StoreSummary
 com.infenia.yukta.supervisor.process.ProcessEngineConfiguration
+com.infenia.yukta.supervisor.process.ProcessEngineFactory
 com.infenia.yukta.supervisor.rules.RuleSupervisorFactory

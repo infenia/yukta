@@ -28,7 +28,7 @@ here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 label=auto-found
 quiet_days=3
 sha=${HEAD_SHA:0:7}
-module_labels=" boot build cli core mcp messaging plugin-api plugins plus persistence-postgres workers ui web "
+module_labels=" boot build cli core mcp messaging plugin-spi plugins plus persistence-postgres workers ui web "
 
 findings=$(cat)
 [ -n "$findings" ] || findings='[]'

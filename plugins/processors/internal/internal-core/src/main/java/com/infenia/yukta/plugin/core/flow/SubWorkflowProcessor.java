@@ -4,6 +4,8 @@ package com.infenia.yukta.plugin.core.flow;
 
 import com.infenia.yukta.message.Message;
 import com.infenia.yukta.plugin.core.ConfigField;
+import com.infenia.yukta.plugin.core.NodeConfig;
+import com.infenia.yukta.plugin.core.NodeContext;
 import com.infenia.yukta.plugin.core.PluginDescriptor;
 import com.infenia.yukta.plugin.gateway.SubWorkflowGateway;
 import com.infenia.yukta.plugin.type.ProcessorPlugin;
@@ -12,6 +14,7 @@ import java.time.Duration;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.function.Function;
 import org.springframework.beans.factory.ObjectProvider;
@@ -111,12 +114,12 @@ public final class SubWorkflowProcessor implements ProcessorPlugin {
   }
 
   @Override
-  public List<String> getOutputPorts(final Map<String, Object> config) {
-    return routeByOutcome(config) ? SubWorkflowResults.PORTS : getOutputPorts();
+  public List<String> getOutputPorts(final NodeConfig config) {
+    return routeByOutcome(config) ? SubWorkflowResults.PORTS : List.of("default");
   }
 
   @Override
-  public boolean requiresControlPlane() {
+  public boolean requiresControlPlane(final NodeConfig config) {
     return true;
   }
 
@@ -126,12 +129,12 @@ public final class SubWorkflowProcessor implements ProcessorPlugin {
   }
 
   @Override
-  public Duration getDefaultTimeout(final Map<String, Object> config) {
+  public Duration getDefaultTimeout(final NodeConfig config) {
     return timeout(config).plusSeconds(10);
   }
 
   @Override
-  public Mono<Void> validateConfig(final Map<String, Object> config) {
+  public Mono<Void> validateConfig(final NodeConfig config) {
     return Mono.fromRunnable(() -> {
       workflowId(config);
       timeout(config);
@@ -143,7 +146,7 @@ public final class SubWorkflowProcessor implements ProcessorPlugin {
   }
 
   @Override
-  public Flux<Message<?>> process(final Flux<Message<?>> input, final Map<String, Object> config) {
+  public Flux<Message<?>> process(final Flux<Message<?>> input, final NodeConfig config) {
     final String workflowId = workflowId(config);
     final Duration timeout = timeout(config);
     final boolean route = routeByOutcome(config);
@@ -159,10 +162,11 @@ public final class SubWorkflowProcessor implements ProcessorPlugin {
               return startPayload(message, config)
                   .flatMap(start ->
                       runner.run(
-                          ctx.getOrDefault("sessionId", "unknown"),
+                          Objects.requireNonNullElse(NodeContext.from(ctx).sessionId(), "unknown"),
                           workflowId,
                           start,
-                          ctx.getOrDefault("executionId", "unknown"),
+                          Objects.requireNonNullElse(
+                              NodeContext.from(ctx).executionId(), "unknown"),
                           depth + 1))
                   .timeout(timeout)
                   .onErrorResume(
@@ -178,7 +182,7 @@ public final class SubWorkflowProcessor implements ProcessorPlugin {
 
   /** How deep the running workflow is nested, from the start payload of the run. */
   private static int depthOf(final ContextView ctx) {
-    final Object payload = ctx.getOrDefault("payload", null);
+    final Object payload = NodeContext.from(ctx).runPayload();
     final Object depth =
         payload instanceof Map<?, ?> map ? map.get(SubWorkflowGateway.DEPTH_KEY) : null;
     return depth instanceof Number number ? number.intValue() : 0;

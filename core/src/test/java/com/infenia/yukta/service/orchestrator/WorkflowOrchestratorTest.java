@@ -462,7 +462,8 @@ class WorkflowOrchestratorTest {
     setupRestartControl(sessionId, workflowId, newExecId, prepared, safeStop);
 
     @SuppressWarnings("unchecked")
-    final Message<String> checkpoint = (Message<String>) org.mockito.Mockito.mock(Message.class);
+    final Message<String> checkpoint =
+        (Message<String>) org.mockito.Mockito.mock(com.infenia.yukta.message.DefaultMessage.class);
     when(checkpointStore.markComplete(newExecId, "trigger")).thenReturn(Mono.empty());
 
     StepVerifier.create(
@@ -630,7 +631,8 @@ class WorkflowOrchestratorTest {
             anyString(), any(), eq(3), any(), anyString(), anyString(), anyList()))
         .thenReturn(Mono.empty());
     setupRestartControl("s", "w", "new", prepared, Sinks.one());
-    final Message<?> recorded = org.mockito.Mockito.mock(Message.class);
+    final Message<?> recorded =
+        org.mockito.Mockito.mock(com.infenia.yukta.message.DefaultMessage.class);
     executionArchive.put(
         new com.infenia.yukta.service.archive.ArchivedExecution(
             "old", "s", "w", prepared, "v", Map.of("k", "v")));
@@ -678,7 +680,8 @@ class WorkflowOrchestratorTest {
   @Test
   void rerun_carriesTheOutputOfFinishedSilentNodes_soResumingTheNewRunSkipsThem() {
     final PreparedWorkflow prepared = withTwoIndependentTriggers();
-    final Message<?> recorded = org.mockito.Mockito.mock(Message.class);
+    final Message<?> recorded =
+        org.mockito.Mockito.mock(com.infenia.yukta.message.DefaultMessage.class);
     when(checkpointStore.finishedAsync("old", "t2")).thenReturn(Mono.just(true));
     when(checkpointStore.getAll("old", "t2"))
         .thenReturn(reactor.core.publisher.Flux.just(recorded));

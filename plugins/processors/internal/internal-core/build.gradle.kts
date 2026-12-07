@@ -6,8 +6,9 @@ plugins {
 
 dependencies {
     api(project(":messaging"))
-    implementation(project(":plugin-api"))
-    testImplementation(testFixtures(project(":plugin-api")))
+    implementation(project(":plugin-spi"))
+    implementation(project(":plugin-support"))
+    testImplementation(testFixtures(project(":plugin-spi")))
     implementation(libs.spring.boot.starter.webflux)
     implementation(libs.jackson.databind)
     implementation(libs.caffeine)

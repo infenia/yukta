@@ -5,6 +5,7 @@ package com.infenia.yukta.plugin.trigger;
 import com.infenia.yukta.message.DefaultMessage;
 import com.infenia.yukta.message.Message;
 import com.infenia.yukta.plugin.core.ConfigField;
+import com.infenia.yukta.plugin.core.NodeConfig;
 import com.infenia.yukta.plugin.core.PluginDescriptor;
 import com.infenia.yukta.plugin.core.UiDesign;
 import com.infenia.yukta.plugin.gateway.ReplyGateway;
@@ -70,7 +71,7 @@ public class WebhookTriggerPlugin implements TriggerPlugin {
   }
 
   @Override
-  public Mono<Void> validateConfig(final Map<String, Object> config) {
+  public Mono<Void> validateConfig(final NodeConfig config) {
     return Mono.fromRunnable(() -> {
       ConfigValidation.requiredString(config, "path");
       ConfigValidation.requiredString(config, "secret");
@@ -78,7 +79,7 @@ public class WebhookTriggerPlugin implements TriggerPlugin {
   }
 
   @Override
-  public Flux<Message<?>> start(final Map<String, Object> config) {
+  public Flux<Message<?>> start(final NodeConfig config) {
     return Flux.deferContextual(ctx -> {
       final Map<String, Object> payload =
           ctx.<Map<String, Object>>getOrEmpty("payload").orElse(Map.of());

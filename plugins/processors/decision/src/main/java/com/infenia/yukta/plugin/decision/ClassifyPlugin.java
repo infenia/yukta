@@ -4,6 +4,7 @@ package com.infenia.yukta.plugin.decision;
 
 import com.infenia.yukta.message.Message;
 import com.infenia.yukta.plugin.core.ConfigField;
+import com.infenia.yukta.plugin.core.NodeConfig;
 import com.infenia.yukta.plugin.core.PluginDescriptor;
 import com.infenia.yukta.plugin.util.VariableResolver;
 import java.util.ArrayList;
@@ -100,7 +101,7 @@ public final class ClassifyPlugin extends DecisionPlugin {
   }
 
   @Override
-  public List<String> getOutputPorts(final Map<String, Object> config) {
+  public List<String> getOutputPorts(final NodeConfig config) {
     final List<String> ports = new ArrayList<>();
     if (routeByLabel(config)) {
       ports.addAll(labels(config).keySet());

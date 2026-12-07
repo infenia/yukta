@@ -4,6 +4,7 @@ package com.infenia.yukta.plugin.core.transformer;
 
 import com.infenia.yukta.message.Message;
 import com.infenia.yukta.plugin.core.ConfigField;
+import com.infenia.yukta.plugin.core.NodeConfig;
 import com.infenia.yukta.plugin.core.PluginDescriptor;
 import com.infenia.yukta.plugin.core.UiDesign;
 import com.infenia.yukta.plugin.exception.WorkflowExecutionException;
@@ -123,7 +124,7 @@ public class ContentFilterProcessor implements ProcessorPlugin {
   }
 
   @Override
-  public List<String> getOutputPorts(final Map<String, Object> config) {
+  public List<String> getOutputPorts(final NodeConfig config) {
     final List<String> ports = new ArrayList<>(List.of("default"));
     final String errorPort = (String) config.get(CONFIG_ERROR_PORT);
     if (errorPort != null && !errorPort.isBlank()) {
@@ -133,7 +134,7 @@ public class ContentFilterProcessor implements ProcessorPlugin {
   }
 
   @Override
-  public Mono<Void> validateConfig(final Map<String, Object> config) {
+  public Mono<Void> validateConfig(final NodeConfig config) {
     if (config.get(CONFIG_PATHS) == null) {
       return Mono.error(new IllegalArgumentException("paths is mandatory for Content Filter"));
     }
@@ -148,18 +149,16 @@ public class ContentFilterProcessor implements ProcessorPlugin {
   }
 
   @Override
-  @SuppressWarnings(UNCHECKED)
-  public Mono<Void> prepare(final Map<String, Object> config) {
+  public Mono<Void> prepare(final NodeConfig config) {
     final String mode = (String) config.getOrDefault(CONFIG_MODE, MODE_INCLUDE);
-    if (MODE_INCLUDE.equalsIgnoreCase(mode)) {
-      final List<String> paths = (List<String>) config.get(CONFIG_PATHS);
-      paths.forEach(SpelUtils::preParse);
+    if (MODE_INCLUDE.equalsIgnoreCase(mode) && config.get(CONFIG_PATHS) instanceof List<?> paths) {
+      paths.forEach(path -> SpelUtils.preParse((String) path));
     }
     return Mono.empty();
   }
 
   @Override
-  public Flux<Message<?>> process(final Flux<Message<?>> input, final Map<String, Object> config) {
+  public Flux<Message<?>> process(final Flux<Message<?>> input, final NodeConfig config) {
     return input.flatMap(message -> executeFilter(message, config));
   }
 

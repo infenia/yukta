@@ -3,9 +3,9 @@
 package com.infenia.yukta.service.supervisor.agent;
 
 import com.infenia.yukta.plugin.control.SupervisorFactory;
-import com.infenia.yukta.plugin.control.engine.EngineSupervisorFactory;
 import com.infenia.yukta.plugin.util.EgressPolicy;
 import com.infenia.yukta.plugin.util.HostAllowList;
+import com.infenia.yukta.service.supervisor.engine.EngineSupervisorFactory;
 import java.util.List;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;

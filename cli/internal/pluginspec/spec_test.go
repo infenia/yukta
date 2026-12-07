@@ -50,10 +50,10 @@ func TestSchemas_matchPluginApi(t *testing.T) {
 	for _, name := range []string{"manifest", "message-out"} {
 		embedded, err := schemas.ReadFile("schema/" + name + ".schema.json")
 		must(t, err)
-		source, err := os.ReadFile("../../../plugin-api/src/main/resources/schema/plugin/v1/" + name + ".schema.json")
+		source, err := os.ReadFile("../../../plugin-spi/src/main/resources/schema/plugin/v1/" + name + ".schema.json")
 		must(t, err)
 		if !bytes.Equal(embedded, source) {
-			t.Errorf("%s.schema.json differs from plugin-api's: run make sync-schemas", name)
+			t.Errorf("%s.schema.json differs from plugin-spi's: run make sync-schemas", name)
 		}
 	}
 }

@@ -4,6 +4,8 @@ package com.infenia.yukta.plugin.core.filter;
 
 import com.infenia.yukta.message.Message;
 import com.infenia.yukta.plugin.core.ConfigField;
+import com.infenia.yukta.plugin.core.NodeConfig;
+import com.infenia.yukta.plugin.core.NodeContext;
 import com.infenia.yukta.plugin.core.PluginDescriptor;
 import com.infenia.yukta.plugin.core.PluginMetricsReporter;
 import com.infenia.yukta.plugin.core.UiDesign;
@@ -15,6 +17,7 @@ import com.infenia.yukta.plugin.util.SpelUtils;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.ObjectProvider;
@@ -117,7 +120,7 @@ public final class FilterProcessor implements ProcessorPlugin {
   }
 
   @Override
-  public List<String> getOutputPorts(final Map<String, Object> config) {
+  public List<String> getOutputPorts(final NodeConfig config) {
     final List<String> ports = new ArrayList<>();
     ports.add("default");
     final String discardPort = (String) config.get(DISCARD_PORT);
@@ -128,7 +131,7 @@ public final class FilterProcessor implements ProcessorPlugin {
   }
 
   @Override
-  public Mono<Void> initialize(final Map<String, Object> config) {
+  public Mono<Void> initialize(final NodeConfig config) {
     final String condition = (String) config.get(CONFIG_CONDITION);
     final String engine = expressionEngine(config);
 
@@ -146,7 +149,7 @@ public final class FilterProcessor implements ProcessorPlugin {
   }
 
   @Override
-  public Flux<Message<?>> process(final Flux<Message<?>> input, final Map<String, Object> config) {
+  public Flux<Message<?>> process(final Flux<Message<?>> input, final NodeConfig config) {
     final String condition = (String) config.get(CONFIG_CONDITION);
     final String engine = expressionEngine(config);
     final boolean strictMode = (Boolean) config.getOrDefault(CONFIG_STRICT, true);
@@ -154,7 +157,8 @@ public final class FilterProcessor implements ProcessorPlugin {
 
     return input.flatMap(message ->
         Mono.deferContextual(ctx -> {
-          final String nodeId = ctx.getOrDefault("nodeId", "unknown");
+          final String nodeId =
+              Objects.requireNonNullElse(NodeContext.from(ctx).nodeId(), "unknown");
           return executeFilter(message, nodeId, condition, engine, strictMode, discardPort);
         }));
   }
@@ -230,7 +234,7 @@ public final class FilterProcessor implements ProcessorPlugin {
   }
 
   @Override
-  public Mono<Void> validateConfig(final Map<String, Object> config) {
+  public Mono<Void> validateConfig(final NodeConfig config) {
     final String condition = (String) config.get(CONFIG_CONDITION);
     if (condition == null || condition.isBlank()) {
       return Mono.error(new IllegalArgumentException("condition is mandatory"));
@@ -249,9 +253,8 @@ public final class FilterProcessor implements ProcessorPlugin {
     return Mono.empty();
   }
 
-  @Override
-  @SuppressWarnings("removal")
-  public boolean suppressOptimizationHint(final Map<String, Object> config) {
+  /** Whether the config allows the filter after heavy computation without a placement hint. */
+  private static boolean allowsAfterHeavy(final Map<String, Object> config) {
     final Object allowAfterHeavy = config.get(CONFIG_ALLOW_AFTER_HEAVY);
     return Boolean.TRUE.equals(allowAfterHeavy);
   }
@@ -261,10 +264,9 @@ public final class FilterProcessor implements ProcessorPlugin {
    * positioned after heavy computation without explicit allowance.
    */
   @Override
-  public Mono<Void> validateInContext(
-      final WorkflowContext context, final Map<String, Object> config) {
+  public Mono<Void> validateInContext(final WorkflowContext context, final NodeConfig config) {
     // If filter explicitly allows placement after heavy computation, no validation needed
-    if (suppressOptimizationHint(config)) {
+    if (allowsAfterHeavy(config)) {
       return Mono.empty();
     }
 

@@ -4,6 +4,7 @@ package com.infenia.yukta.plugin.terminal;
 
 import com.infenia.yukta.message.Message;
 import com.infenia.yukta.plugin.core.ConfigField;
+import com.infenia.yukta.plugin.core.NodeConfig;
 import com.infenia.yukta.plugin.core.PluginDescriptor;
 import com.infenia.yukta.plugin.type.TerminalPlugin;
 import java.util.HashMap;
@@ -75,12 +76,12 @@ public final class OutcomeTerminal implements TerminalPlugin {
   }
 
   @Override
-  public Mono<Void> validateConfig(final Map<String, Object> config) {
+  public Mono<Void> validateConfig(final NodeConfig config) {
     return Mono.fromRunnable(() -> outcome(config));
   }
 
   @Override
-  public Mono<Void> consume(final Flux<Message<?>> input, final Map<String, Object> config) {
+  public Mono<Void> consume(final Flux<Message<?>> input, final NodeConfig config) {
     final String outcome = outcome(config);
     return input
         .count()
@@ -93,7 +94,7 @@ public final class OutcomeTerminal implements TerminalPlugin {
   }
 
   @Override
-  public Map<String, Object> completionMetadata(final Map<String, Object> config) {
+  public Map<String, Object> completionMetadata(final NodeConfig config) {
     final Map<String, Object> metadata = new HashMap<>();
     metadata.put(OUTCOME_KEY, outcome(config));
     for (final String key : List.of(RESTART_FROM_KEY, REASON_KEY)) {

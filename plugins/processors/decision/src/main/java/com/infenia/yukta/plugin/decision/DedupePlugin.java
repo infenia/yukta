@@ -4,6 +4,7 @@ package com.infenia.yukta.plugin.decision;
 
 import com.infenia.yukta.message.Message;
 import com.infenia.yukta.plugin.core.ConfigField;
+import com.infenia.yukta.plugin.core.NodeConfig;
 import com.infenia.yukta.plugin.core.PluginDescriptor;
 import com.infenia.yukta.plugin.util.VariableResolver;
 import java.util.ArrayList;
@@ -85,7 +86,7 @@ public final class DedupePlugin extends DecisionPlugin {
   }
 
   @Override
-  public List<String> getOutputPorts(final Map<String, Object> config) {
+  public List<String> getOutputPorts(final NodeConfig config) {
     return List.of("unique", "duplicate");
   }
 
@@ -98,7 +99,7 @@ public final class DedupePlugin extends DecisionPlugin {
   }
 
   @Override
-  public Flux<Message<?>> process(final Flux<Message<?>> input, final Map<String, Object> config) {
+  public Flux<Message<?>> process(final Flux<Message<?>> input, final NodeConfig config) {
     return Flux.deferContextual(context -> {
       final DecisionWindow<Seen> recent = DecisionWindow.open(TYPE, config, context);
       return input.concatMap(message -> lookup(message, config, recent));

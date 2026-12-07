@@ -54,7 +54,7 @@ Last verified against commit `62aff110f` on 2026-12-05.
 
 - REST controllers, SSE endpoints, Host/Origin filter: `web`
 - MCP tools: `mcp`. CLI: `cli`. UI: `ui`
-- Node implementations (`LLM_CALL`, `HTTP_REQUEST`, ...): `plugins/*`; contracts: `plugin-api`
+- Node implementations (`LLM_CALL`, `HTTP_REQUEST`, ...): `plugins/*`; contracts: `plugin-spi`
 - PostgreSQL stores and Flyway migrations: `plus/persistence-postgres` (AGPL, Plus)
 - RSocket worker transport and agent: `plus/workers` (AGPL, Plus)
 - Application wiring and native image: `boot`
@@ -84,7 +84,7 @@ The vocabulary used throughout. Terms appear in `code` style where they match a 
 | **Workflow** | A graph of nodes and edges stored once and run many times. Identified by `workflowId` within a session. | `WorkflowDefinition` |
 | **Node** | One step: `nodeId`, plugin `type`, `config`. Its kind is set by the plugin category: **Trigger** starts the flow (no input), **Processor** transforms messages, **Terminal** ends a branch. | `WorkflowNode`, `NodeAssembler` |
 | **Edge and port** | A one-way connection `source → target`. An optional `sourcePort` selects a named output; the only built-in port is `error`, used for dead letters. | `WorkflowEdge` |
-| **Message** | The unit of data on an edge: payload, headers and a stable `id`. A trigger may emit many per run. Retries repeat the same id and add an `attempt` header. | `MessageMapper` (plugin-api) |
+| **Message** | The unit of data on an edge: payload, headers and a stable `id`. A trigger may emit many per run. Retries repeat the same id and add an `attempt` header. | `MessageMapper` (plugin-spi) |
 | **Run (execution)** | One live execution of a workflow with its own `executionId`, a status and a status per node. | `WorkflowState`, `ExecutionControl` |
 | **Plugin** | Code that gives a node its behaviour. The engine only knows the contract. | `PluginRegistry` |
 | **Engine policy** | The reserved `engine` object in a node's config (retry, onError, timeouts, placement). The engine reads it; plugins never see it. | `NodePolicy` |
@@ -134,7 +134,7 @@ Core splits cleanly into a **data plane** that moves messages through the graph 
 | **Clients** | REST, web UI, MCP agents, CLI, external supervisors on the SSE feed |
 | **web · mcp · ui · cli** | Translate requests into calls on the core gateway |
 | **core** (this document) | Engine and control plane |
-| **plugin-api · plugins** | The contracts, and the node types that implement them |
+| **plugin-spi · plugins** | The contracts, and the node types that implement them |
 | **persistence-postgres · workers** | Optional backends and the remote worker transport |
 | **boot** | Wires everything into one Spring Boot application |
 
@@ -577,7 +577,7 @@ Three strengths of stopping a run.
 
 **Surface:** REST `POST /api/workflow/{session}/{workflow}/stop?mode=DRAIN|CANCEL|KILL`
 
-**Source:** `StopMode` (plugin-api) `StopWorkflowCommandProcessor` `StopNodeCommandProcessor`
+**Source:** `StopMode` (plugin-spi) `StopWorkflowCommandProcessor` `StopNodeCommandProcessor`
 
 ### CTL-04: Restart, restart-from-node and retry node
 
@@ -1002,7 +1002,7 @@ Resolves `${...}` placeholders in a node's configuration just before it runs, fr
 - Sources: `${payload.x}`, `${metadata.key}`, typed values such as `${payload.secs:int}` (untyped stays text), `${context.x}` (plain values from the run's Reactor context, outside `yukta.*`).
 - `${env.X}` and `${sys.x}` read only: `YUKTA_VAR_*` variables, `yukta.var.*` properties, a short list of harmless names (`HOME`, `USER`, `PATH`, `user.name`, `os.name`, ...), and names in `yukta.variables.allowed` / `YUKTA_VARIABLES_ALLOWED`. Names that look like secrets stay blocked even if listed.
 - Secrets are written `decrypted:name`; the default provider reads `YUKTA_SECRET_NAME`, so values never appear in a stored definition. Each value it resolves (6 characters or more, also base64 and URL-encoded) is masked as `******` in log lines, node status metadata (the `error` of a failed node) and results (`SecretScrubber`, in the tracker and `ExecutionResultService`), so REST, SSE, MCP and the log store never see it. It cannot catch a value a plugin transforms, or one resolved on a remote worker.
-- Expressions (SpEL) may call only a short list of methods (`SafeMethodResolver`). The evaluators live in plugin-api and the script plugin, not in core.
+- Expressions (SpEL) may call only a short list of methods (`SafeMethodResolver`). The evaluators live in plugin-spi and the script plugin, not in core.
 
 **Configure:** `yukta.variables.allowed` / `YUKTA_VARIABLES_ALLOWED` · `YUKTA_VAR_*` · `YUKTA_SECRET_*`
 
@@ -1041,11 +1041,11 @@ Triggers produce messages, processors transform them, terminals consume them. Co
 
 - `PluginRegistry` maps `getType()` to the plugin and **fails at startup on a duplicate type**. A plugin may declare config fields, output ports, a default timeout (`getDefaultTimeout(config)`) and a failure mode.
 - The plugin runs inside the same JVM as the engine. Throwing `IllegalArgumentException` means “bad input” and is never retried.
-- Plugins can be implemented by `plugin-api` contracts without depending on core internals; the engine hides its `engine` options from them.
+- Plugins can be implemented by `plugin-spi` contracts without depending on core internals; the engine hides its `engine` options from them.
 
-**Source:** `PluginRegistry` `PluginCategory` (plugin-api) `ConfigField` (plugin-api) `FailureMode` (plugin-api)
+**Source:** `PluginRegistry` `PluginCategory` (plugin-spi) `ConfigField` (plugin-spi) `FailureMode` (plugin-spi)
 
-**Limits:** A heavy or untrusted plugin competes with the engine for CPU and memory until it is placed on a worker ([SCL-01](#scl-01-remote-workers)). Adding a command type is a plugin-api change (sealed interface).
+**Limits:** A heavy or untrusted plugin competes with the engine for CPU and memory until it is placed on a worker ([SCL-01](#scl-01-remote-workers)). Adding a command type is a plugin-spi change (sealed interface).
 
 ### EXT-02: Plugin logging API
 
@@ -1064,7 +1064,7 @@ A small interface through which plugins write log lines tied to their execution.
 
 **Status:** stable
 
-Per-run token, cost and call budgets that stop runaway agent loops. The nodes live in plugins; the shared ledger lives in plugin-api and the engine honours its abort signal.
+Per-run token, cost and call budgets that stop runaway agent loops. The nodes live in plugins; the shared ledger lives in plugin-spi and the engine honours its abort signal.
 
 **Behaviour**
 
@@ -1396,7 +1396,7 @@ core/scripts/check-core-reference.sh --stamp
 
 The script fails when:
 
-- a backticked class name cites a class that no longer exists in `core`, `plugin-api`, `workers`, `persistence-postgres`, `plugins`, `messaging`, `web` or `mcp`;
+- a backticked class name cites a class that no longer exists in `core`, `plugin-spi`, `workers`, `persistence-postgres`, `plugins`, `messaging`, `web` or `mcp`;
 - a `yukta.*` setting or meter string appears in `core/src/main` but nowhere on this page;
 - a feature has a missing or duplicate ID, an unknown status, or a retired ID is reused;
 - an in-page link (`](#…)`) points at a heading that does not exist.

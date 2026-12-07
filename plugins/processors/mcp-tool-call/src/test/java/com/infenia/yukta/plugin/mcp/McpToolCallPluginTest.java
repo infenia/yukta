@@ -10,6 +10,7 @@ import static org.mockito.Mockito.when;
 
 import com.infenia.yukta.message.DefaultMessage;
 import com.infenia.yukta.message.Message;
+import com.infenia.yukta.plugin.core.NodeConfig;
 import com.infenia.yukta.plugin.core.PluginMetricsReporter;
 import com.infenia.yukta.plugin.core.WorkflowContext;
 import com.infenia.yukta.plugin.exception.WorkflowExecutionException;
@@ -101,7 +102,8 @@ class McpToolCallPluginTest {
                   .delayElement(Duration.ofMillis(20))
                   .doOnTerminate(inFlight::decrementAndGet);
             }));
-    StepVerifier.create(plugin.process(Flux.range(0, count).map(i -> input()), config))
+    StepVerifier.create(
+            plugin.process(Flux.range(0, count).map(i -> input()), NodeConfig.of(config)))
         .expectNextCount(count)
         .verifyComplete();
     return peak.get();
@@ -109,9 +111,11 @@ class McpToolCallPluginTest {
 
   @Test
   void budgetedNodeStaysOnTheControlPlane() {
-    assertThat(plugin.requiresControlPlane(Map.<String, Object>of("budget", Map.of("maxCalls", 1))))
+    assertThat(
+            plugin.requiresControlPlane(
+                NodeConfig.of(Map.<String, Object>of("budget", Map.of("maxCalls", 1)))))
         .isTrue();
-    assertThat(plugin.requiresControlPlane(Map.of())).isFalse();
+    assertThat(plugin.requiresControlPlane(NodeConfig.of(Map.of()))).isFalse();
   }
 
   @Test
@@ -126,12 +130,13 @@ class McpToolCallPluginTest {
 
   @Test
   void validateConfigAcceptsToolFromMessageWithoutGuard() {
-    StepVerifier.create(plugin.validateConfig(config("tool", "${payload.tool}"))).verifyComplete();
+    StepVerifier.create(plugin.validateConfig(NodeConfig.of(config("tool", "${payload.tool}"))))
+        .verifyComplete();
   }
 
   @Test
   void validateConfigRejectsNonPositiveConcurrency() {
-    StepVerifier.create(plugin.validateConfig(config("concurrency", 0)))
+    StepVerifier.create(plugin.validateConfig(NodeConfig.of(config("concurrency", 0))))
         .expectErrorMessage("concurrency must be a positive whole number, got: 0")
         .verify();
   }
@@ -141,12 +146,15 @@ class McpToolCallPluginTest {
     when(gateway.call(any(), any())).thenReturn(Mono.just(success()));
 
     StepVerifier.create(
-            plugin.process(Flux.just(input()), config("allowedTools", List.of("weather"))))
+            plugin.process(
+                Flux.just(input()), NodeConfig.of(config("allowedTools", List.of("weather")))))
         .expectNextCount(1)
         .verifyComplete();
 
     StepVerifier.create(
-            plugin.process(Flux.just(input()), config("allowedTools", List.of("search", "read"))))
+            plugin.process(
+                Flux.just(input()),
+                NodeConfig.of(config("allowedTools", List.of("search", "read")))))
         .verifyErrorSatisfies(e ->
             assertThat(e)
                 .isInstanceOf(IllegalArgumentException.class)
@@ -154,7 +162,8 @@ class McpToolCallPluginTest {
     verify(gateway, org.mockito.Mockito.times(1)).call(any(), any());
 
     // an empty list restricts nothing
-    StepVerifier.create(plugin.process(Flux.just(input()), config("allowedTools", List.of())))
+    StepVerifier.create(
+            plugin.process(Flux.just(input()), NodeConfig.of(config("allowedTools", List.of()))))
         .expectNextCount(1)
         .verifyComplete();
   }
@@ -178,7 +187,9 @@ class McpToolCallPluginTest {
 
     StepVerifier.create(
             plugin
-                .process(Flux.just(input()), config("requireApproval", List.of("weather")))
+                .process(
+                    Flux.just(input()),
+                    NodeConfig.of(config("requireApproval", List.of("weather"))))
                 .contextWrite(NODE))
         .expectNextCount(1)
         .verifyComplete();
@@ -201,7 +212,7 @@ class McpToolCallPluginTest {
 
     StepVerifier.create(
             plugin
-                .process(Flux.just(input()), config("requireApproval", List.of("*")))
+                .process(Flux.just(input()), NodeConfig.of(config("requireApproval", List.of("*"))))
                 .contextWrite(NODE))
         .verifyErrorSatisfies(e -> assertThat(e).hasMessageContaining("was rejected: no"));
     verify(gateway, org.mockito.Mockito.never()).call(any(), any());
@@ -215,14 +226,16 @@ class McpToolCallPluginTest {
             plugin
                 .process(
                     Flux.just(input()),
-                    config("requireApproval", List.of("weather"), "approvalTimeoutSeconds", 1))
+                    NodeConfig.of(
+                        config("requireApproval", List.of("weather"), "approvalTimeoutSeconds", 1)))
                 .contextWrite(NODE))
         .verifyErrorSatisfies(e -> assertThat(e).hasMessageContaining("within"));
 
     when(gateway.call(any(), any())).thenReturn(Mono.just(success()));
     StepVerifier.create(
             plugin
-                .process(Flux.just(input()), config("requireApproval", List.of("search")))
+                .process(
+                    Flux.just(input()), NodeConfig.of(config("requireApproval", List.of("search"))))
                 .contextWrite(NODE))
         .expectNextCount(1)
         .verifyComplete();
@@ -235,7 +248,9 @@ class McpToolCallPluginTest {
         new McpToolCallPlugin(
             gateway, resolver, mock(ObjectProvider.class), mock(ObjectProvider.class), none);
     StepVerifier.create(
-            bare.process(Flux.just(input()), config("requireApproval", List.of("weather")))
+            bare.process(
+                    Flux.just(input()),
+                    NodeConfig.of(config("requireApproval", List.of("weather"))))
                 .contextWrite(NODE))
         .verifyErrorSatisfies(e -> assertThat(e).hasMessageContaining("No InputGateway"));
   }
@@ -250,13 +265,14 @@ class McpToolCallPluginTest {
         plugin
             .process(
                 Flux.just(input()),
-                config(
-                    "tool",
-                    "ask_for_input",
-                    "allowAskInput",
-                    true,
-                    "arguments",
-                    Map.of("prompt", "Proceed?")))
+                NodeConfig.of(
+                    config(
+                        "tool",
+                        "ask_for_input",
+                        "allowAskInput",
+                        true,
+                        "arguments",
+                        Map.of("prompt", "Proceed?"))))
             .contextWrite(NODE)
             .collectList()
             .block();
@@ -277,13 +293,14 @@ class McpToolCallPluginTest {
         plugin
             .process(
                 Flux.just(input()),
-                config(
-                    "tool",
-                    "ask_for_input",
-                    "allowAskInput",
-                    true,
-                    "arguments",
-                    Map.of("prompt", "Proceed?")))
+                NodeConfig.of(
+                    config(
+                        "tool",
+                        "ask_for_input",
+                        "allowAskInput",
+                        true,
+                        "arguments",
+                        Map.of("prompt", "Proceed?"))))
             .contextWrite(NODE)
             .collectList()
             .block();
@@ -297,7 +314,9 @@ class McpToolCallPluginTest {
   void askForInput_isOffUnlessAllowed() {
     when(gateway.call(any(), any())).thenReturn(Mono.just(success()));
     StepVerifier.create(
-            plugin.process(Flux.just(input()), config("tool", "ask_for_input")).contextWrite(NODE))
+            plugin
+                .process(Flux.just(input()), NodeConfig.of(config("tool", "ask_for_input")))
+                .contextWrite(NODE))
         .expectNextCount(1)
         .verifyComplete();
     verify(inputGateway, org.mockito.Mockito.never()).ask(any());
@@ -305,34 +324,40 @@ class McpToolCallPluginTest {
 
   @Test
   void askForInput_extendsTheNodeTimeoutAndIsValidated() {
-    assertThat(plugin.getDefaultTimeout(config("allowAskInput", true, "inputTtlSeconds", 100)))
+    assertThat(
+            plugin.getDefaultTimeout(
+                NodeConfig.of(config("allowAskInput", true, "inputTtlSeconds", 100))))
         .isEqualTo(Duration.ofSeconds(165));
-    StepVerifier.create(plugin.validateConfig(config("allowAskInput", "yes")))
+    StepVerifier.create(plugin.validateConfig(NodeConfig.of(config("allowAskInput", "yes"))))
         .expectError(IllegalArgumentException.class)
         .verify();
-    StepVerifier.create(plugin.validateConfig(config("allowAskInput", true, "inputMaxAsks", 0)))
+    StepVerifier.create(
+            plugin.validateConfig(NodeConfig.of(config("allowAskInput", true, "inputMaxAsks", 0))))
         .expectError(IllegalArgumentException.class)
         .verify();
-    StepVerifier.create(plugin.validateConfig(config("allowAskInput", true))).verifyComplete();
+    StepVerifier.create(plugin.validateConfig(NodeConfig.of(config("allowAskInput", true))))
+        .verifyComplete();
   }
 
   @Test
   void requireApproval_isValidatedAndExtendsTheNodeTimeout() {
-    StepVerifier.create(plugin.validateConfig(config("requireApproval", "weather")))
+    StepVerifier.create(plugin.validateConfig(NodeConfig.of(config("requireApproval", "weather"))))
         .expectError(IllegalArgumentException.class)
         .verify();
     StepVerifier.create(
             plugin.validateConfig(
-                config("requireApproval", List.of("a"), "approvalTimeoutSeconds", 0)))
+                NodeConfig.of(
+                    config("requireApproval", List.of("a"), "approvalTimeoutSeconds", 0))))
         .expectError(IllegalArgumentException.class)
         .verify();
     StepVerifier.create(
             plugin.validateConfig(
-                config("requireApproval", List.of("a"), "approvalTimeoutSeconds", 30)))
+                NodeConfig.of(
+                    config("requireApproval", List.of("a"), "approvalTimeoutSeconds", 30))))
         .verifyComplete();
-    assertThat(plugin.getDefaultTimeout(config("requireApproval", List.of("a"))))
+    assertThat(plugin.getDefaultTimeout(NodeConfig.of(config("requireApproval", List.of("a")))))
         .isEqualTo(Duration.ofSeconds(65 + 3600));
-    assertThat(plugin.getDefaultTimeout(config("requireApproval", List.of())))
+    assertThat(plugin.getDefaultTimeout(NodeConfig.of(config("requireApproval", List.of()))))
         .isEqualTo(Duration.ofSeconds(65));
   }
 
@@ -341,25 +366,29 @@ class McpToolCallPluginTest {
     StepVerifier.create(
             plugin.process(
                 Flux.just(input()),
-                config("allowedTools", List.of("search"), "failureMode", "CONTINUE")))
+                NodeConfig.of(
+                    config("allowedTools", List.of("search"), "failureMode", "CONTINUE"))))
         .assertNext(out -> assertThat(out.metadata()).containsEntry("mcpSuccess", false))
         .verifyComplete();
   }
 
   @Test
   void allowedTools_isValidated() {
-    StepVerifier.create(plugin.validateConfig(config("allowedTools", "weather")))
+    StepVerifier.create(plugin.validateConfig(NodeConfig.of(config("allowedTools", "weather"))))
         .expectError(IllegalArgumentException.class)
         .verify();
-    StepVerifier.create(plugin.validateConfig(config("allowedTools", List.of("a", " "))))
+    StepVerifier.create(
+            plugin.validateConfig(NodeConfig.of(config("allowedTools", List.of("a", " ")))))
         .expectError(IllegalArgumentException.class)
         .verify();
-    StepVerifier.create(plugin.validateConfig(config("allowedTools", List.of(5))))
+    StepVerifier.create(plugin.validateConfig(NodeConfig.of(config("allowedTools", List.of(5)))))
         .expectError(IllegalArgumentException.class)
         .verify();
-    StepVerifier.create(plugin.validateConfig(config("allowedTools", List.of("a", "b"))))
+    StepVerifier.create(
+            plugin.validateConfig(NodeConfig.of(config("allowedTools", List.of("a", "b")))))
         .verifyComplete();
-    StepVerifier.create(plugin.validateConfig(config("allowedTools", List.of()))).verifyComplete();
+    StepVerifier.create(plugin.validateConfig(NodeConfig.of(config("allowedTools", List.of()))))
+        .verifyComplete();
   }
 
   @Test
@@ -373,7 +402,7 @@ class McpToolCallPluginTest {
   void process_callsToolWithPayloadAsArgumentsAndIdempotencyMeta() {
     when(gateway.call(any(), any())).thenReturn(Mono.just(success()));
     final Message<?> msg = input();
-    StepVerifier.create(plugin.process(Flux.just(msg), config()))
+    StepVerifier.create(plugin.process(Flux.just(msg), NodeConfig.of(config())))
         .assertNext(out -> {
           assertThat((Map<String, Object>) out.payload()).containsEntry("text", "sunny");
           assertThat(out.metadata()).containsEntry("mcpSuccess", true);
@@ -390,7 +419,7 @@ class McpToolCallPluginTest {
   @Test
   void process_authTokenBecomesBearerHeader() {
     when(gateway.call(any(), any())).thenReturn(Mono.just(success()));
-    plugin.process(Flux.just(input()), config("authToken", "tok")).blockLast();
+    plugin.process(Flux.just(input()), NodeConfig.of(config("authToken", "tok"))).blockLast();
     final ArgumentCaptor<McpCallSpec> spec = ArgumentCaptor.forClass(McpCallSpec.class);
     verify(gateway).call(spec.capture(), any());
     assertThat(spec.getValue().headers()).containsEntry("Authorization", "Bearer tok");
@@ -399,7 +428,7 @@ class McpToolCallPluginTest {
   @Test
   void process_argumentsExpressionIsEvaluated() {
     when(gateway.call(any(), any())).thenReturn(Mono.just(success()));
-    plugin.process(Flux.just(input()), config("arguments", "payload")).blockLast();
+    plugin.process(Flux.just(input()), NodeConfig.of(config("arguments", "payload"))).blockLast();
     final ArgumentCaptor<McpCallSpec> spec = ArgumentCaptor.forClass(McpCallSpec.class);
     verify(gateway).call(spec.capture(), any());
     assertThat(spec.getValue().arguments()).containsEntry("city", "Pune");
@@ -408,7 +437,7 @@ class McpToolCallPluginTest {
   @Test
   void process_toolErrorFailsNodeByDefault() {
     when(gateway.call(any(), any())).thenReturn(Mono.just(bad()));
-    StepVerifier.create(plugin.process(Flux.just(input()), config()))
+    StepVerifier.create(plugin.process(Flux.just(input()), NodeConfig.of(config())))
         .verifyError(WorkflowExecutionException.class);
   }
 
@@ -416,16 +445,17 @@ class McpToolCallPluginTest {
   void process_continueRoutesFailurePort() {
     when(gateway.call(any(), any())).thenReturn(Mono.just(bad()));
     final Map<String, Object> config = config("failureMode", "CONTINUE", "routeByStatus", true);
-    StepVerifier.create(plugin.process(Flux.just(input()), config))
+    StepVerifier.create(plugin.process(Flux.just(input()), NodeConfig.of(config)))
         .assertNext(out -> assertThat(out.sourcePort()).isEqualTo("failure"))
         .verifyComplete();
-    assertThat(plugin.getOutputPorts(config)).containsExactly("success", "failure");
+    assertThat(plugin.getOutputPorts(NodeConfig.of(config))).containsExactly("success", "failure");
   }
 
   @Test
   void process_transportErrorBecomesFailureWhenContinue() {
     when(gateway.call(any(), any())).thenReturn(Mono.error(new IllegalStateException("down")));
-    StepVerifier.create(plugin.process(Flux.just(input()), config("failureMode", "CONTINUE")))
+    StepVerifier.create(
+            plugin.process(Flux.just(input()), NodeConfig.of(config("failureMode", "CONTINUE"))))
         .assertNext(out -> assertThat(out.metadata()).containsEntry("mcpSuccess", false))
         .verifyComplete();
   }
@@ -433,7 +463,8 @@ class McpToolCallPluginTest {
   @Test
   void process_resultKeyCopiesTextToMetadata() {
     when(gateway.call(any(), any())).thenReturn(Mono.just(success()));
-    StepVerifier.create(plugin.process(Flux.just(input()), config("resultKey", "observation")))
+    StepVerifier.create(
+            plugin.process(Flux.just(input()), NodeConfig.of(config("resultKey", "observation"))))
         .assertNext(out -> assertThat(out.metadata()).containsEntry("observation", "sunny"))
         .verifyComplete();
   }
@@ -448,7 +479,7 @@ class McpToolCallPluginTest {
         });
     StepVerifier.create(
             plugin
-                .process(Flux.just(input()), config())
+                .process(Flux.just(input()), NodeConfig.of(config()))
                 .contextWrite(
                     Context.of(WorkflowContext.HEARTBEAT_KEY, (Runnable) beats::incrementAndGet)))
         .expectNextCount(1)
@@ -461,7 +492,7 @@ class McpToolCallPluginTest {
     final var cancelled = new java.util.concurrent.atomic.AtomicBoolean();
     when(gateway.call(any(), any()))
         .thenReturn(Mono.<McpCallResult>never().doOnCancel(() -> cancelled.set(true)));
-    StepVerifier.create(plugin.process(Flux.just(input()), config()))
+    StepVerifier.create(plugin.process(Flux.just(input()), NodeConfig.of(config())))
         .expectSubscription()
         .thenAwait(Duration.ofMillis(50))
         .thenCancel()
@@ -471,23 +502,25 @@ class McpToolCallPluginTest {
 
   @Test
   void timeout_acceptsNumbersAndNumericStrings() {
-    assertThat(plugin.getDefaultTimeout(config())).isEqualTo(Duration.ofSeconds(65));
-    assertThat(plugin.getDefaultTimeout(config("timeout", 10))).isEqualTo(Duration.ofSeconds(15));
-    assertThat(plugin.getDefaultTimeout(config("timeout", "20"))).isEqualTo(Duration.ofSeconds(25));
-    assertThat(plugin.getDefaultTimeout(config("timeout", "${x}")))
+    assertThat(plugin.getDefaultTimeout(NodeConfig.of(config()))).isEqualTo(Duration.ofSeconds(65));
+    assertThat(plugin.getDefaultTimeout(NodeConfig.of(config("timeout", 10))))
+        .isEqualTo(Duration.ofSeconds(15));
+    assertThat(plugin.getDefaultTimeout(NodeConfig.of(config("timeout", "20"))))
+        .isEqualTo(Duration.ofSeconds(25));
+    assertThat(plugin.getDefaultTimeout(NodeConfig.of(config("timeout", "${x}"))))
         .isEqualTo(Duration.ofSeconds(65));
   }
 
   @Test
   void validateConfig_rejectsBadConfig() {
-    StepVerifier.create(plugin.validateConfig(config())).verifyComplete();
-    StepVerifier.create(plugin.validateConfig(Map.of("tool", "t")))
+    StepVerifier.create(plugin.validateConfig(NodeConfig.of(config()))).verifyComplete();
+    StepVerifier.create(plugin.validateConfig(NodeConfig.of(Map.of("tool", "t"))))
         .verifyError(IllegalArgumentException.class);
-    StepVerifier.create(plugin.validateConfig(config("url", "ftp://x")))
+    StepVerifier.create(plugin.validateConfig(NodeConfig.of(config("url", "ftp://x"))))
         .verifyError(IllegalArgumentException.class);
-    StepVerifier.create(plugin.validateConfig(config("timeout", 0)))
+    StepVerifier.create(plugin.validateConfig(NodeConfig.of(config("timeout", 0))))
         .verifyError(IllegalArgumentException.class);
-    StepVerifier.create(plugin.validateConfig(config("routeByStatus", true)))
+    StepVerifier.create(plugin.validateConfig(NodeConfig.of(config("routeByStatus", true))))
         .verifyError(IllegalArgumentException.class);
   }
 
@@ -500,8 +533,8 @@ class McpToolCallPluginTest {
     final var bad =
         new WorkflowContext(
             "n", List.of(new WorkflowContext.WorkflowEdge("n", "a", "default")), List.of());
-    StepVerifier.create(plugin.validateInContext(good, config)).verifyComplete();
-    StepVerifier.create(plugin.validateInContext(bad, config))
+    StepVerifier.create(plugin.validateInContext(good, NodeConfig.of(config))).verifyComplete();
+    StepVerifier.create(plugin.validateInContext(bad, NodeConfig.of(config)))
         .verifyError(IllegalArgumentException.class);
   }
 
@@ -514,25 +547,28 @@ class McpToolCallPluginTest {
 
   @Test
   void defaults_noRouteMeansSingleDefaultPortAndNoContextConstraint() {
-    assertThat(plugin.getOutputPorts(config())).containsExactly("default");
+    assertThat(plugin.getOutputPorts(NodeConfig.of(config()))).containsExactly("default");
     final var anyPort =
         new WorkflowContext(
             "n", List.of(new WorkflowContext.WorkflowEdge("n", "a", "whatever")), List.of());
-    StepVerifier.create(plugin.validateInContext(anyPort, config())).verifyComplete();
+    StepVerifier.create(plugin.validateInContext(anyPort, NodeConfig.of(config())))
+        .verifyComplete();
     final var blankPort =
         new WorkflowContext(
             "n", List.of(new WorkflowContext.WorkflowEdge("n", "a", null)), List.of());
     StepVerifier.create(
             plugin.validateInContext(
-                blankPort, config("failureMode", "CONTINUE", "routeByStatus", true)))
+                blankPort, NodeConfig.of(config("failureMode", "CONTINUE", "routeByStatus", true))))
         .verifyComplete();
   }
 
   @Test
   void prepare_warmsExpressionsOnlyForStrings() {
-    StepVerifier.create(plugin.prepare(config("arguments", "payload"))).verifyComplete();
-    StepVerifier.create(plugin.prepare(config("arguments", Map.of("a", "b")))).verifyComplete();
-    StepVerifier.create(plugin.prepare(config())).verifyComplete();
+    StepVerifier.create(plugin.prepare(NodeConfig.of(config("arguments", "payload"))))
+        .verifyComplete();
+    StepVerifier.create(plugin.prepare(NodeConfig.of(config("arguments", Map.of("a", "b")))))
+        .verifyComplete();
+    StepVerifier.create(plugin.prepare(NodeConfig.of(config()))).verifyComplete();
   }
 
   @Test
@@ -541,7 +577,9 @@ class McpToolCallPluginTest {
     plugin
         .process(
             Flux.just(input()),
-            config("arguments", Map.of("q", "x"), "headers", Map.of("X-A", "1"), "timeout", "7"))
+            NodeConfig.of(
+                config(
+                    "arguments", Map.of("q", "x"), "headers", Map.of("X-A", "1"), "timeout", "7")))
         .blockLast();
     final ArgumentCaptor<McpCallSpec> spec = ArgumentCaptor.forClass(McpCallSpec.class);
     verify(gateway).call(spec.capture(), any());
@@ -554,7 +592,9 @@ class McpToolCallPluginTest {
   void process_nonMapPayloadBecomesInputArgument() {
     when(gateway.call(any(), any())).thenReturn(Mono.just(success()));
     plugin
-        .process(Flux.just((Message<?>) DefaultMessage.create(UUID.randomUUID(), "hi")), config())
+        .process(
+            Flux.just((Message<?>) DefaultMessage.create(UUID.randomUUID(), "hi")),
+            NodeConfig.of(config()))
         .blockLast();
     final ArgumentCaptor<McpCallSpec> spec = ArgumentCaptor.forClass(McpCallSpec.class);
     verify(gateway).call(spec.capture(), any());
@@ -565,7 +605,7 @@ class McpToolCallPluginTest {
   void process_attemptHeaderIsForwarded() {
     when(gateway.call(any(), any())).thenReturn(Mono.just(success()));
     final Message<?> retry = input().withHeader("attempt", 2);
-    plugin.process(Flux.just(retry), config()).blockLast();
+    plugin.process(Flux.just(retry), NodeConfig.of(config())).blockLast();
     final ArgumentCaptor<McpCallSpec> spec = ArgumentCaptor.forClass(McpCallSpec.class);
     verify(gateway).call(spec.capture(), any());
     assertThat(spec.getValue().meta()).containsEntry("yukta/attempt", 2);
@@ -573,16 +613,17 @@ class McpToolCallPluginTest {
 
   @Test
   void process_badArgumentsOrTimeoutFail() {
-    StepVerifier.create(plugin.process(Flux.just(input()), config("arguments", "'text'")))
+    StepVerifier.create(
+            plugin.process(Flux.just(input()), NodeConfig.of(config("arguments", "'text'"))))
         .verifyError(IllegalArgumentException.class);
-    StepVerifier.create(plugin.process(Flux.just(input()), config("timeout", "0")))
+    StepVerifier.create(plugin.process(Flux.just(input()), NodeConfig.of(config("timeout", "0"))))
         .verifyError(IllegalArgumentException.class);
   }
 
   @Test
   void process_hardTransportErrorPropagatesByDefault() {
     when(gateway.call(any(), any())).thenReturn(Mono.error(new IllegalStateException("down")));
-    StepVerifier.create(plugin.process(Flux.just(input()), config()))
+    StepVerifier.create(plugin.process(Flux.just(input()), NodeConfig.of(config())))
         .verifyError(IllegalStateException.class);
   }
 
@@ -598,20 +639,22 @@ class McpToolCallPluginTest {
     final var metered =
         new McpToolCallPlugin(gateway, resolver, reporters, meters, mock(ObjectProvider.class));
     when(gateway.call(any(), any())).thenReturn(Mono.just(success()));
-    metered.process(Flux.just(input()), config()).blockLast();
+    metered.process(Flux.just(input()), NodeConfig.of(config())).blockLast();
     assertThat(registry.find("yukta.mcp.call").tag("tool", "weather").timer()).isNotNull();
   }
 
   @Test
   void validateConfig_coversUrlRules() {
-    StepVerifier.create(plugin.validateConfig(config("url", "${payload.url}"))).verifyComplete();
+    StepVerifier.create(plugin.validateConfig(NodeConfig.of(config("url", "${payload.url}"))))
+        .verifyComplete();
     StepVerifier.create(
             plugin.validateConfig(
-                config("timeout", 5, "failureMode", "CONTINUE", "routeByStatus", true)))
+                NodeConfig.of(
+                    config("timeout", 5, "failureMode", "CONTINUE", "routeByStatus", true))))
         .verifyComplete();
-    StepVerifier.create(plugin.validateConfig(config("url", "no-scheme")))
+    StepVerifier.create(plugin.validateConfig(NodeConfig.of(config("url", "no-scheme"))))
         .verifyError(IllegalArgumentException.class);
-    StepVerifier.create(plugin.validateConfig(config("failureMode", "bogus")))
+    StepVerifier.create(plugin.validateConfig(NodeConfig.of(config("failureMode", "bogus"))))
         .verifyError(IllegalArgumentException.class);
   }
 
@@ -624,7 +667,8 @@ class McpToolCallPluginTest {
 
   @Test
   void edgeCases_coverRemainingBranches() {
-    assertThat(plugin.getDefaultTimeout(config("timeout", 0))).isEqualTo(Duration.ofSeconds(65));
+    assertThat(plugin.getDefaultTimeout(NodeConfig.of(config("timeout", 0))))
+        .isEqualTo(Duration.ofSeconds(65));
     final Map<String, Object> routed = config("failureMode", "CONTINUE", "routeByStatus", true);
     final var ports =
         new WorkflowContext(
@@ -633,18 +677,20 @@ class McpToolCallPluginTest {
                 new WorkflowContext.WorkflowEdge("n", "a", ""),
                 new WorkflowContext.WorkflowEdge("n", "b", "error")),
             List.of());
-    StepVerifier.create(plugin.validateInContext(ports, routed)).verifyComplete();
+    StepVerifier.create(plugin.validateInContext(ports, NodeConfig.of(routed))).verifyComplete();
     when(gateway.call(any(), any())).thenReturn(Mono.just(success()));
     StepVerifier.create(
             plugin.process(
                 Flux.just(input()),
-                config("resultKey", " ", "routeByStatus", true, "failureMode", "CONTINUE")))
+                NodeConfig.of(
+                    config("resultKey", " ", "routeByStatus", true, "failureMode", "CONTINUE"))))
         .assertNext(out -> assertThat(out.sourcePort()).isEqualTo("success"))
         .verifyComplete();
-    StepVerifier.create(plugin.validateConfig(Map.of("url", "http://x")))
+    StepVerifier.create(plugin.validateConfig(NodeConfig.of(Map.of("url", "http://x"))))
         .verifyError(IllegalArgumentException.class);
-    StepVerifier.create(plugin.validateConfig(config("url", "https://x"))).verifyComplete();
-    StepVerifier.create(plugin.validateConfig(config("url", 5))).verifyComplete();
+    StepVerifier.create(plugin.validateConfig(NodeConfig.of(config("url", "https://x"))))
+        .verifyComplete();
+    StepVerifier.create(plugin.validateConfig(NodeConfig.of(config("url", 5)))).verifyComplete();
   }
 
   @Test
@@ -661,14 +707,14 @@ class McpToolCallPluginTest {
     for (final Map<String, Object> cfg : List.of(soft, hard)) {
       StepVerifier.create(
               plugin
-                  .process(Flux.just(input()), cfg)
+                  .process(Flux.just(input()), NodeConfig.of(cfg))
                   .contextWrite(Context.of("executionId", "run-budget")))
           .expectNextCount(1)
           .verifyComplete();
     }
     StepVerifier.create(
             plugin
-                .process(Flux.just(input()), soft)
+                .process(Flux.just(input()), NodeConfig.of(soft))
                 .contextWrite(Context.of("executionId", "run-budget")))
         .verifyErrorSatisfies(e ->
             assertThat(e)
@@ -676,7 +722,7 @@ class McpToolCallPluginTest {
                 .hasMessageContaining("call budget"));
     StepVerifier.create(
             plugin
-                .process(Flux.just(input()), hard)
+                .process(Flux.just(input()), NodeConfig.of(hard))
                 .contextWrite(Context.of("executionId", "run-budget")))
         .verifyErrorSatisfies(e ->
             assertThat(com.infenia.yukta.plugin.exception.RunAbortedException.isAbort(e)).isTrue());
@@ -685,19 +731,22 @@ class McpToolCallPluginTest {
 
   @Test
   void budget_isValidated() {
-    StepVerifier.create(plugin.validateConfig(config("budget", Map.of("maxTokens", 5))))
+    StepVerifier.create(
+            plugin.validateConfig(NodeConfig.of(config("budget", Map.of("maxTokens", 5)))))
         .expectErrorMessage("budget of MCP_TOOL_CALL supports maxCalls, agent, hardStop")
         .verify();
-    StepVerifier.create(plugin.validateConfig(config("budget", Map.of("maxCost", 5))))
+    StepVerifier.create(
+            plugin.validateConfig(NodeConfig.of(config("budget", Map.of("maxCost", 5)))))
         .expectErrorMessage("budget of MCP_TOOL_CALL supports maxCalls, agent, hardStop")
         .verify();
-    StepVerifier.create(plugin.validateConfig(config("budget", Map.of("maxCalls", 3))))
+    StepVerifier.create(
+            plugin.validateConfig(NodeConfig.of(config("budget", Map.of("maxCalls", 3)))))
         .verifyComplete();
   }
 
   @Test
   void budget_mustBeMap() {
-    StepVerifier.create(plugin.validateConfig(config("budget", "lots")))
+    StepVerifier.create(plugin.validateConfig(NodeConfig.of(config("budget", "lots"))))
         .expectErrorMessage("budget must be a map")
         .verify();
   }
@@ -709,13 +758,13 @@ class McpToolCallPluginTest {
 
     StepVerifier.create(
             plugin
-                .process(Flux.just(input()), cfg)
+                .process(Flux.just(input()), NodeConfig.of(cfg))
                 .contextWrite(Context.of("executionId", "run-whole")))
         .expectNextCount(1)
         .verifyComplete();
     StepVerifier.create(
             plugin
-                .process(Flux.just(input()), cfg)
+                .process(Flux.just(input()), NodeConfig.of(cfg))
                 .contextWrite(Context.of("executionId", "run-whole")))
         .verifyError(IllegalStateException.class);
   }
@@ -727,17 +776,18 @@ class McpToolCallPluginTest {
             plugin
                 .process(
                     Flux.just(input()),
-                    config(
-                        "tool",
-                        "ask_for_input",
-                        "allowAskInput",
-                        true,
-                        "allowedTools",
-                        List.of("weather"),
-                        "requireApproval",
-                        List.of("*"),
-                        "arguments",
-                        Map.of("prompt", "Proceed?")))
+                    NodeConfig.of(
+                        config(
+                            "tool",
+                            "ask_for_input",
+                            "allowAskInput",
+                            true,
+                            "allowedTools",
+                            List.of("weather"),
+                            "requireApproval",
+                            List.of("*"),
+                            "arguments",
+                            Map.of("prompt", "Proceed?"))))
                 .contextWrite(NODE))
         .expectNextCount(1)
         .verifyComplete();
@@ -750,7 +800,7 @@ class McpToolCallPluginTest {
     when(inputGateway.ask(any())).thenReturn(Mono.just(answer("reject", null)));
     StepVerifier.create(
             plugin
-                .process(Flux.just(input()), config("requireApproval", List.of("*")))
+                .process(Flux.just(input()), NodeConfig.of(config("requireApproval", List.of("*"))))
                 .contextWrite(NODE))
         .verifyErrorSatisfies(
             e -> assertThat(e).hasMessageEndingWith("Tool 'weather' was rejected: "));

@@ -54,7 +54,6 @@ class PostgresDurabilityE2eTest {
   private static String revokedToken;
 
   @BeforeAll
-  @SuppressWarnings("PMD.CloseResource") // the servers stop with the JVM
   static void seedThenStartSecondServer() {
     final DedicatedServer serverA = DedicatedServer.start(true);
     a = Api.toServer(serverA.baseUrl(), serverA.key(ApiRole.ADMIN));

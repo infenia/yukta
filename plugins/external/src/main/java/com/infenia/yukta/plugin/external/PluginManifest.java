@@ -112,13 +112,20 @@ public record PluginManifest(
 
   @SuppressWarnings("unchecked")
   private static ConfigField field(final Map<String, Object> f) {
-    return new ConfigField(
-        (String) f.get("name"),
-        ConfigField.Type.valueOf((String) f.get("type")),
-        Boolean.TRUE.equals(f.get("required")),
-        f.get("default"),
-        (List<String>) f.getOrDefault("options", List.of()),
-        (String) f.getOrDefault("description", ""));
+    return ConfigField.builder()
+        .name((String) f.get("name"))
+        .type(ConfigField.Type.valueOf((String) f.get("type")))
+        .required(Boolean.TRUE.equals(f.get("required")))
+        .defaultValue(f.get("default"))
+        .options((List<String>) f.getOrDefault("options", List.of()))
+        .description((String) f.getOrDefault("description", ""))
+        .label((String) f.get("label"))
+        .placeholder((String) f.get("placeholder"))
+        .group((String) f.get("group"))
+        .pattern((String) f.get("pattern"))
+        .min(f.get("min") instanceof Number n ? n.doubleValue() : null)
+        .max(f.get("max") instanceof Number n ? n.doubleValue() : null)
+        .build();
   }
 
   /** {@code 500ms}, {@code 30s}, {@code 5m}, {@code 1h}: the schema's pattern. */

@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Infenia Private Limited
 package com.infenia.yukta.message;
 
+import com.fasterxml.jackson.annotation.JsonAlias;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -23,7 +24,7 @@ import lombok.extern.slf4j.Slf4j;
  * @param correlationId unique ID used to match replies to requests
  * @param replyTo pointer to the channel where a reply should be sent
  * @param expiration time-to-live for the message
- * @param formatIndicator indicates the data format or schema version
+ * @param contentType indicates the data format or schema version
  * @param metadata metadata associated with the message
  * @param messageHistory list of component IDs this message has traversed
  * @param sequenceId unique ID for a group of related messages
@@ -49,7 +50,7 @@ public record DefaultMessage<T>(
     @With String correlationId,
     @With String replyTo,
     @With long expiration,
-    @With String formatIndicator,
+    @JsonAlias("formatIndicator") @With String contentType,
     @With Map<String, Object> metadata,
     @With List<String> messageHistory,
     @With String sequenceId,
@@ -86,8 +87,13 @@ public record DefaultMessage<T>(
     timestamp = Objects.requireNonNullElseGet(timestamp, Instant::now);
   }
 
-  @Override
-  public Message<T> withAddedHistory(final String nodeId) {
+  /**
+   * Engine only: adds a node to the history (the stream topology stamps every node).
+   *
+   * @param nodeId the node
+   * @return a copy with the node added
+   */
+  public DefaultMessage<T> withAddedHistory(final String nodeId) {
     Objects.requireNonNull(nodeId, "nodeId must not be null when stamping message history");
     final List<String> history = new ArrayList<>(messageHistory.size() + 1);
     history.addAll(messageHistory);
@@ -190,7 +196,7 @@ public record DefaultMessage<T>(
         .correlationId(original.correlationId())
         .replyTo(original.replyTo())
         .expiration(original.expiration())
-        .formatIndicator(original.formatIndicator())
+        .contentType(original.contentType())
         .metadata(original.metadata())
         .messageHistory(original.messageHistory())
         .sequenceId(original.sequenceId())
