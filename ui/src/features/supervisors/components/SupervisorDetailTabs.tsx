@@ -42,13 +42,7 @@ function AttachmentToggle({ assignment }: { assignment: AttachmentView }) {
   const target = targetLabel(parseScope(assignment.scope));
   if (assignment.source !== 'MANUAL') {
     return (
-      <Tip
-        label={
-          assignment.source === 'DEFINITION'
-            ? 'Declared in the workflow definition: change it there'
-            : 'Set by the server: it cannot be changed here'
-        }
-      >
+      <Tip label="Declared in the workflow definition: change it there">
         <span
           aria-hidden="true"
           className="material-symbols-outlined text-on-surface-variant text-lg"
