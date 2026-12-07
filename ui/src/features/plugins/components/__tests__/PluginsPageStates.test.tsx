@@ -276,6 +276,31 @@ describe('PluginsPage details', () => {
     expect(await screen.findByText('Copy failed')).toBeInTheDocument();
   });
 
+  it('marks a plugin that is not enabled on this server, in the list and the header', async () => {
+    server.use(
+      http.get('/api/plugins', () =>
+        HttpResponse.json(
+          envelope([
+            {
+              type: 'Sink',
+              category: 'TERMINAL',
+              enabled: false,
+              enableWith: 'Set SINK=on',
+            },
+            { type: 'Tap', category: 'TERMINAL', enabled: false },
+          ])
+        )
+      )
+    );
+    renderPage('/plugins?type=Sink');
+    expect(await screen.findByText(/Disabled on this server/)).toBeVisible();
+    // one in the list for each plugin, one in the header of the selected plugin
+    expect(screen.getAllByText('Disabled')).toHaveLength(3);
+    expect(screen.getByRole('button', { name: /Tap/ })).toHaveTextContent(
+      'Disabled'
+    );
+  });
+
   it('omits the configuration section when the schema is empty', async () => {
     serve({ configSchema: [] });
     renderPage();

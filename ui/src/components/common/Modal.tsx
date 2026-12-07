@@ -20,16 +20,23 @@ export function Modal({
   onClose,
   children,
   wide = false,
+  full = false,
 }: {
   title: string;
   onClose: () => void;
   children: ReactNode;
   /** For content that needs room, such as a canvas. */
   wide?: boolean;
+  /** Fill the screen (a large preview); wins over `wide`. */
+  full?: boolean;
 }) {
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className={cn(wide && 'max-w-3xl')}>
+      <DialogContent
+        className={cn(
+          full ? 'h-[94vh] max-h-[94vh] max-w-[96vw]' : wide && 'max-w-3xl'
+        )}
+      >
         <div className="mb-4 flex items-start justify-between gap-4">
           <DialogTitle>{title}</DialogTitle>
           <DialogClose
