@@ -2,28 +2,28 @@
 # SPDX-FileCopyrightText: 2026 Infenia Private Limited
 
 [versions]
-jline = "4.7.0"
-springBoot = "4.1.2"
+jline = "4.7.1"
+springBoot = "4.2.0"
 springDependencyManagement = "1.1.7"
-graalvmBuildtools = "1.1.18"
-spotless = "8.11.0"
+graalvmBuildtools = "1.1.20"
+spotless = "8.12.0"
 lombok = "9.8.3"
 mapstruct = "1.6.3"
 springAi = "2.0.0"
 # the MCP SDK version Spring AI uses; keep in step with springAi
 mcpSdk = "2.2.0"
-springdoc = "3.2.0"
-swagger-annotations = "2.2.55"
+springdoc = "3.2.1"
+swagger-annotations = "2.2.56"
 lombokMapstructBinding = "0.2.0"
 checkstyle = "13.2.0"
 pmd = "7.22.0"
-spotbugs = "6.5.13"
+spotbugs = "6.5.15"
 spotbugsAnnotations = "4.10.3"
-errorprone = "2.52.0"
+errorprone = "2.53.0"
 errorpronePlugin = "5.2.0"
 cyclonedx = "3.6.1"
 handlebars = "4.5.8"
-graalvmPolyglot = "25.5.5.0.3"
+graalvmPolyglot = "25.6.5.1"
 nodeGradle = "7.1.0"
 node = "24.13.1"
 pnpm = "12.16.1"
@@ -35,12 +35,12 @@ pitestPlugin = "1.19.0"
 pitest = "1.30.1"
 pitestJunit5 = "1.2.3"
 jacoco = "0.8.14"
-netty = "4.2.20.Final"
+netty = "4.2.21.Final"
 archunit = "1.5.1"
 
 [libraries]
 # linear-time regex for callers' grep patterns (BSD-3-Clause)
-re2j = { group = "com.google.re2j", name = "re2j", version = "1.8" }
+re2j = { group = "com.google.re2j", name = "re2j", version = "1.9" }
 h2 = { group = "com.h2database", name = "h2", version = "2.5.252" }
 spring-boot-starter = { group = "org.springframework.boot", name = "spring-boot-starter" }
 spring-boot-autoconfigure = { group = "org.springframework.boot", name = "spring-boot-autoconfigure" }
@@ -105,7 +105,7 @@ spring-boot-starter-jackson-test = { group = "org.springframework.boot", name = 
 reactor-core = { group = "io.projectreactor", name = "reactor-core" }
 spring-expression = { group = "org.springframework", name = "spring-expression" }
 reactor-test = { group = "io.projectreactor", name = "reactor-test" }
-awaitility = { group = "org.awaitility", name = "awaitility", version = "4.3.0" }
+awaitility = { group = "org.awaitility", name = "awaitility", version = "4.4.0" }
 [plugins]
 spring-boot = { id = "org.springframework.boot", version.ref = "springBoot" }
 spring-dependency-management = { id = "io.spring.dependency-management", version.ref = "springDependencyManagement" }
