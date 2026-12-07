@@ -6,6 +6,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import com.infenia.yukta.plugin.control.ControlActor;
+import com.infenia.yukta.plugin.control.Principal;
 import com.infenia.yukta.plugin.control.SupervisorAttachment;
 import com.infenia.yukta.plugin.control.SupervisorCapabilities;
 import com.infenia.yukta.plugin.control.SupervisorScope;
@@ -170,7 +171,7 @@ public final class InputFlow {
         ControlActor.CONTEXT_KEY,
         "key:" + name,
         ControlActor.KIND_KEY,
-        ControlActor.Kind.KEY,
+        Principal.Kind.HUMAN,
         CallerIdentity.CONTEXT_KEY,
         new ApiKeys.Match(name, role, Set.of(sessions)));
   }
@@ -183,7 +184,7 @@ public final class InputFlow {
    */
   public static Context asSupervisor(final String id) {
     return Context.of(
-        ControlActor.CONTEXT_KEY, id, ControlActor.KIND_KEY, ControlActor.Kind.SUPERVISOR);
+        ControlActor.CONTEXT_KEY, id, ControlActor.KIND_KEY, Principal.Kind.SUPERVISOR);
   }
 
   /**

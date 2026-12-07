@@ -13,6 +13,7 @@ import com.infenia.yukta.plugin.control.ControlRequest;
 import com.infenia.yukta.plugin.control.Decision;
 import com.infenia.yukta.plugin.control.ExecutionControlCommand;
 import com.infenia.yukta.plugin.control.ExecutionEvent;
+import com.infenia.yukta.plugin.control.Principal;
 import com.infenia.yukta.plugin.input.InputRisk;
 import com.infenia.yukta.testsupport.YuktaSettings;
 import java.time.Duration;
@@ -64,7 +65,7 @@ class ControlReviewerApprovalTest {
       final ControlRequest request, final Set<String> satisfied, final TestSupervisor... all) {
     return ControlReviewerFixture.pipeline(providerOf(all), Duration.ofMillis(200))
         .verdict(request, satisfied)
-        .contextWrite(context -> context.put(ControlActor.KIND_KEY, ControlActor.Kind.SUPERVISOR));
+        .contextWrite(context -> context.put(ControlActor.KIND_KEY, Principal.Kind.SUPERVISOR));
   }
 
   private static Fake need(final String id, final int order, final ApprovalNeed need) {
@@ -162,7 +163,7 @@ class ControlReviewerApprovalTest {
       StepVerifier.create(byPerson).expectNext(ReviewVerdict.ALLOWED).verifyComplete();
       StepVerifier.create(
               byPerson.contextWrite(
-                  context -> context.put(ControlActor.KIND_KEY, ControlActor.Kind.SUPERVISOR)))
+                  context -> context.put(ControlActor.KIND_KEY, Principal.Kind.SUPERVISOR)))
           .expectNextMatches(ReviewVerdict.NeedsApproval.class::isInstance)
           .verifyComplete();
     }

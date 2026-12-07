@@ -6,6 +6,7 @@ import com.infenia.yukta.config.YuktaProperties;
 import com.infenia.yukta.plugin.control.ControlActor;
 import com.infenia.yukta.plugin.control.ExecutionControlCommand;
 import com.infenia.yukta.plugin.control.ExecutionEvent;
+import com.infenia.yukta.plugin.control.Principal;
 import com.infenia.yukta.plugin.control.SupervisorCapabilities;
 import com.infenia.yukta.plugin.control.SupervisorScope;
 import com.infenia.yukta.plugin.control.engine.Cause;
@@ -287,8 +288,7 @@ public class SupervisorHost implements DryRunRecorder {
           outcome.applied()
               && (RESUME_WORKFLOW.equals(outcome.command())
                   || STOP_WORKFLOW.equals(outcome.command()));
-      case ExecutionEvent.WorkflowStatusChanged status ->
-          com.infenia.yukta.model.execution.TaskStatus.isTerminalName(status.status());
+      case ExecutionEvent.WorkflowStatusChanged status -> status.status().isTerminal();
       default -> false;
     };
   }
@@ -727,7 +727,7 @@ public class SupervisorHost implements DryRunRecorder {
                 ControlActor.CONTEXT_KEY,
                 supervisorId,
                 ControlActor.KIND_KEY,
-                ControlActor.Kind.SUPERVISOR))
+                Principal.Kind.SUPERVISOR))
         .doOnSuccess(_ -> {
           count(supervisorId, APPLIED);
           decided(supervisorId, APPLIED, command, null);

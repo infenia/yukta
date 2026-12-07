@@ -47,8 +47,8 @@ A supervisor lists `parents`. A parent never sends commands for its children's u
 | Mode | Behaviour |
 |---|---|
 | `ORDERED` (default) | Ask parents in order; the first answer decides; a silent parent passes it on. |
-| `ALL` | Ask all at once; all must allow. |
-| `ANY` | Ask all at once; the first answer decides. |
+| `UNANIMOUS` | Ask all at once; all must allow. |
+| `FIRST` | Ask all at once; the first answer decides. |
 
 The default timeout per parent is 30 seconds. A refusal from any parent asked is final. When no parent is left, the request goes to the person tier (the input inbox). Delegation depth is at most 4.
 

@@ -10,7 +10,7 @@ import com.infenia.yukta.logging.api.LogStream;
 import com.infenia.yukta.logging.api.PluginLogEntry;
 import com.infenia.yukta.logging.api.PluginLogStore;
 import com.infenia.yukta.model.execution.TaskProgress;
-import com.infenia.yukta.model.execution.TaskStatus;
+import com.infenia.yukta.plugin.control.TaskStatus;
 import com.infenia.yukta.plugin.core.LogLevel;
 import com.infenia.yukta.service.control.gateway.ControlBusGateway;
 import com.infenia.yukta.testing.Fixtures;

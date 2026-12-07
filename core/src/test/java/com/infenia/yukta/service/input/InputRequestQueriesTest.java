@@ -5,10 +5,10 @@ package com.infenia.yukta.service.input;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.infenia.yukta.plugin.control.Principal;
 import com.infenia.yukta.plugin.input.InputRequest;
 import com.infenia.yukta.plugin.input.InputResponse;
 import com.infenia.yukta.plugin.input.InputState;
-import com.infenia.yukta.plugin.input.Responder;
 import com.infenia.yukta.service.ConflictException;
 import com.infenia.yukta.service.NotFoundException;
 import java.time.Instant;
@@ -85,7 +85,7 @@ class InputRequestQueriesTest {
         "approve",
         "fine",
         Map.of(),
-        new Responder(Responder.Type.HUMAN, "key:alice"),
+        new Principal(Principal.Kind.HUMAN, "key:alice"),
         null,
         null,
         T0);

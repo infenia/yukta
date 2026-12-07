@@ -7,6 +7,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.infenia.yukta.plugin.control.ExecutionEvent;
 import com.infenia.yukta.plugin.control.SupervisorCategory;
+import com.infenia.yukta.plugin.control.TaskStatus;
+import com.infenia.yukta.plugin.control.engine.Cursor;
 import com.infenia.yukta.plugin.control.engine.EngineConfig;
 import com.infenia.yukta.plugin.control.engine.EngineContext;
 import com.infenia.yukta.plugin.control.engine.EngineDescriptor;
@@ -31,7 +33,7 @@ class RuleEngineFactoryTest {
 
   private static final ExecutionEvent FAILURE =
       new ExecutionEvent.NodeStatusChanged(
-          "e", "s", "w", "n", "echo", "FAILURE", null, Instant.EPOCH);
+          "e", "s", "w", "n", "echo", TaskStatus.FAILURE, null, Instant.EPOCH);
 
   private RuleEngine create(final Map<String, Object> settings) {
     return factory.create(new EngineConfig(settings), EngineContext.detached("p"));
@@ -126,7 +128,7 @@ class RuleEngineFactoryTest {
         .isInstanceOf(IllegalArgumentException.class);
     final var started =
         new com.infenia.yukta.plugin.control.engine.Signal.Started(
-            "first", "e0", List.of(), List.of(), List.of());
+            "first", new Cursor("e0"), List.of(), List.of(), List.of());
     assertThat(create(Map.of("rules", List.of())).run(Flux.just(started)).collectList().block())
         .isEmpty();
   }

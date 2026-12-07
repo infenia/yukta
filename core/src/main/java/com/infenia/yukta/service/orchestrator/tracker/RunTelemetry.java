@@ -4,7 +4,7 @@ package com.infenia.yukta.service.orchestrator.tracker;
 
 import com.infenia.yukta.event.TaskStatusEvent;
 import com.infenia.yukta.model.execution.TaskProgress;
-import com.infenia.yukta.model.execution.TaskStatus;
+import com.infenia.yukta.plugin.control.TaskStatus;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.observation.Observation;
 import io.micrometer.observation.ObservationRegistry;

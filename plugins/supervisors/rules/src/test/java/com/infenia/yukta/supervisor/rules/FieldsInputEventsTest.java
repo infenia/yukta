@@ -5,13 +5,14 @@ package com.infenia.yukta.supervisor.rules;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.infenia.yukta.plugin.control.ExecutionEvent;
+import com.infenia.yukta.plugin.control.Principal;
+import com.infenia.yukta.plugin.control.TaskStatus;
 import com.infenia.yukta.plugin.input.Audience;
 import com.infenia.yukta.plugin.input.InputKind;
 import com.infenia.yukta.plugin.input.InputRequest;
 import com.infenia.yukta.plugin.input.InputRequestSpec;
 import com.infenia.yukta.plugin.input.InputRisk;
 import com.infenia.yukta.plugin.input.InputState;
-import com.infenia.yukta.plugin.input.Responder;
 import com.infenia.yukta.plugin.input.TimeoutAction;
 import java.time.Duration;
 import java.time.Instant;
@@ -97,7 +98,7 @@ class FieldsInputEventsTest {
                 "s",
                 "wf",
                 "r1",
-                new Responder(Responder.Type.SUPERVISOR, "risk-watch"),
+                new Principal(Principal.Kind.SUPERVISOR, "risk-watch"),
                 "approve",
                 NOW));
 
@@ -156,7 +157,8 @@ class FieldsInputEventsTest {
   void otherEventsCarryTheirSession() {
     assertThat(
             Fields.eventFields(
-                new ExecutionEvent.WorkflowStatusChanged("e1", "s9", "wf", "RUNNING", NOW)))
+                new ExecutionEvent.WorkflowStatusChanged(
+                    "e1", "s9", "wf", TaskStatus.RUNNING, NOW)))
         .containsEntry("sessionId", "s9");
   }
 }

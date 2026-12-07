@@ -8,7 +8,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.infenia.yukta.model.control.OnLimit;
-import com.infenia.yukta.model.execution.TaskStatus;
+import com.infenia.yukta.plugin.control.TaskStatus;
 import com.infenia.yukta.plugin.store.NodeCheckpointStore;
 import com.infenia.yukta.service.control.StartOptions;
 import com.infenia.yukta.service.log.ExecutionLogEvent;

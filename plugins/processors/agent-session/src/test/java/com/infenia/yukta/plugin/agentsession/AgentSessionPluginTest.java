@@ -464,7 +464,7 @@ class AgentSessionPluginTest {
               decision,
               null,
               Map.of(),
-              com.infenia.yukta.plugin.input.Responder.SYSTEM,
+              com.infenia.yukta.plugin.control.Principal.SYSTEM,
               why,
               null,
               java.time.Instant.now()));

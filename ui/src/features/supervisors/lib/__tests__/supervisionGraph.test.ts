@@ -9,7 +9,7 @@ const base = {
   supervisor: {
     id: 'guard',
     parents: ['lead'],
-    delegation: { APPROVAL: { mode: 'ALL' } },
+    delegation: { APPROVAL: { mode: 'UNANIMOUS' } },
   },
   all: [
     { id: 'guard', parents: ['lead'] },

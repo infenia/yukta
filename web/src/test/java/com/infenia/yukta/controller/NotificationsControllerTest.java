@@ -578,8 +578,8 @@ class NotificationsControllerTest {
                     "approve",
                     null,
                     Map.of(),
-                    new com.infenia.yukta.plugin.input.Responder(
-                        com.infenia.yukta.plugin.input.Responder.Type.HUMAN, "ann"),
+                    new com.infenia.yukta.plugin.control.Principal(
+                        com.infenia.yukta.plugin.control.Principal.Kind.HUMAN, "ann"),
                     null,
                     null,
                     NOW)));

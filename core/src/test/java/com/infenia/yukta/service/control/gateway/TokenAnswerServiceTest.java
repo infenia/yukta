@@ -14,12 +14,11 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import com.infenia.yukta.model.input.FinalAction;
 import com.infenia.yukta.model.input.InputRoute;
-import com.infenia.yukta.model.input.Mode;
-import com.infenia.yukta.model.input.ResponderType;
 import com.infenia.yukta.model.input.Tier;
 import com.infenia.yukta.plugin.control.ControlActor;
+import com.infenia.yukta.plugin.control.Principal;
+import com.infenia.yukta.plugin.control.VotingMode;
 import com.infenia.yukta.plugin.input.Audience;
 import com.infenia.yukta.plugin.input.InputKind;
 import com.infenia.yukta.plugin.input.InputOption;
@@ -27,7 +26,6 @@ import com.infenia.yukta.plugin.input.InputRequest;
 import com.infenia.yukta.plugin.input.InputRequestSpec;
 import com.infenia.yukta.plugin.input.InputResponse;
 import com.infenia.yukta.plugin.input.InputRisk;
-import com.infenia.yukta.plugin.input.Responder;
 import com.infenia.yukta.plugin.input.TimeoutAction;
 import com.infenia.yukta.service.control.SupervisedControl;
 import com.infenia.yukta.service.input.InMemoryInputRequestStore;
@@ -73,11 +71,11 @@ class TokenAnswerServiceTest {
   private TokenAnswerService service;
 
   private static InputRoute route(
-      final String name, final ResponderType type, final String responder) {
+      final String name, final Principal.Kind type, final String responder) {
     return new InputRoute(
         name,
-        List.of(new Tier("hook", List.of(responder), null, Mode.FIRST, 0, 0, type, null)),
-        FinalAction.FAIL);
+        List.of(new Tier("hook", List.of(responder), null, VotingMode.FIRST, 0, 0, type, null)),
+        TimeoutAction.FAIL);
   }
 
   @BeforeEach
@@ -85,9 +83,9 @@ class TokenAnswerServiceTest {
     final RouteResolver routes =
         new RouteResolver(
             Map.of(
-                "human", route("human", ResponderType.HUMAN, "external:webhook:ops"),
-                "auto", route("auto", ResponderType.AUTO, "external:webhook:ops"),
-                "internal", route("internal", ResponderType.HUMAN, "role:OPERATOR")),
+                "human", route("human", Principal.Kind.HUMAN, "external:webhook:ops"),
+                "auto", route("auto", Principal.Kind.SUPERVISOR, "external:webhook:ops"),
+                "internal", route("internal", Principal.Kind.HUMAN, "role:OPERATOR")),
             null);
     broker =
         new InputBroker(
@@ -175,8 +173,8 @@ class TokenAnswerServiceTest {
             eq("because"),
             any());
     assertThat(seen.get().<String>get(ControlActor.CONTEXT_KEY)).isEqualTo("token:hook");
-    assertThat(seen.get().<ControlActor.Kind>get(ControlActor.KIND_KEY))
-        .isEqualTo(ControlActor.Kind.TOKEN);
+    assertThat(seen.get().<Principal.Kind>get(ControlActor.KIND_KEY))
+        .isEqualTo(Principal.Kind.EXTERNAL);
   }
 
   @Test
@@ -207,7 +205,7 @@ class TokenAnswerServiceTest {
                         "approve",
                         null,
                         Map.of(),
-                        new Responder(Responder.Type.EXTERNAL, "token:hook"),
+                        new Principal(Principal.Kind.EXTERNAL, "token:hook"),
                         null,
                         null,
                         clock.instant()))

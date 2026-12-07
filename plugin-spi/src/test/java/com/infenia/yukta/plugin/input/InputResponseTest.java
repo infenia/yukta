@@ -6,6 +6,7 @@ import static com.infenia.yukta.plugin.input.InputFixtures.NOW;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.infenia.yukta.plugin.control.Principal;
 import java.util.HashMap;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
@@ -13,7 +14,7 @@ import org.junit.jupiter.api.Test;
 @SuppressWarnings({"PMD.AvoidDuplicateLiterals", "PMD.UseConcurrentHashMap"})
 class InputResponseTest {
 
-  private static final Responder HUMAN = new Responder(Responder.Type.HUMAN, "key:ops");
+  private static final Principal HUMAN = new Principal(Principal.Kind.HUMAN, "key:ops");
 
   private static InputResponse make(
       final String decision, final String text, final Map<String, Object> data, final Double c) {

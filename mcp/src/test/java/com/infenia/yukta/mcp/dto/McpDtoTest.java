@@ -139,7 +139,7 @@ class McpDtoTest {
         org.mockito.Mockito.mock(com.infenia.yukta.model.execution.WorkflowExecutionSummary.class);
     org.mockito.Mockito.when(summary.executionId()).thenReturn(id);
     org.mockito.Mockito.when(summary.status())
-        .thenReturn(com.infenia.yukta.model.execution.TaskStatus.valueOf(status));
+        .thenReturn(com.infenia.yukta.plugin.control.TaskStatus.valueOf(status));
     org.mockito.Mockito.when(summary.startTime()).thenReturn(start);
     return summary;
   }

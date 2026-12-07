@@ -134,7 +134,7 @@ public record InputRequestView(
           response.decision(),
           response.text(),
           response.data(),
-          response.responder().type().name(),
+          response.responder().kind().name(),
           response.responder().id(),
           response.rationale(),
           response.confidence(),

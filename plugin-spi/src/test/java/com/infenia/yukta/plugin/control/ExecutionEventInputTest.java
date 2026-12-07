@@ -11,7 +11,6 @@ import com.infenia.yukta.plugin.agent.AgentConversation;
 import com.infenia.yukta.plugin.agent.AgentProtocol;
 import com.infenia.yukta.plugin.agent.AgentState;
 import com.infenia.yukta.plugin.input.Audience;
-import com.infenia.yukta.plugin.input.Responder;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 
@@ -48,7 +47,7 @@ class ExecutionEventInputTest {
   void theOutcomeEventsDoNotCarryTheAnswerText() {
     final ExecutionEvent answered =
         new ExecutionEvent.InputAnswered(
-            "e1", "s", "w", "r1", new Responder(Responder.Type.HUMAN, "key:ops"), "approve", NOW);
+            "e1", "s", "w", "r1", new Principal(Principal.Kind.HUMAN, "key:ops"), "approve", NOW);
     assertThat(answered.toString()).doesNotContain("text").doesNotContain("data");
     assertThat(answered.executionId()).isEqualTo("e1");
   }
@@ -58,7 +57,7 @@ class ExecutionEventInputTest {
     final ExecutionEvent[] events = {
       new ExecutionEvent.InputRequested(request(), NOW),
       new ExecutionEvent.InputEscalated(request(), "r", NOW),
-      new ExecutionEvent.InputAnswered("e", null, null, "r", Responder.SYSTEM, "d", NOW),
+      new ExecutionEvent.InputAnswered("e", null, null, "r", Principal.SYSTEM, "d", NOW),
       new ExecutionEvent.InputExpired("e", null, null, "r", NOW),
       new ExecutionEvent.InputCancelled("e", null, null, "r", "run-ended", NOW)
     };

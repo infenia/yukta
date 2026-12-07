@@ -12,13 +12,14 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.infenia.yukta.plugin.control.ExecutionEvent;
+import com.infenia.yukta.plugin.control.Principal;
+import com.infenia.yukta.plugin.control.TaskStatus;
 import com.infenia.yukta.plugin.input.Audience;
 import com.infenia.yukta.plugin.input.InputKind;
 import com.infenia.yukta.plugin.input.InputRequest;
 import com.infenia.yukta.plugin.input.InputRequestSpec;
 import com.infenia.yukta.plugin.input.InputRisk;
 import com.infenia.yukta.plugin.input.InputState;
-import com.infenia.yukta.plugin.input.Responder;
 import com.infenia.yukta.plugin.input.TimeoutAction;
 import com.infenia.yukta.service.orchestrator.tracker.TaskTrackerService;
 import com.infenia.yukta.service.review.ExecutionEventFeed;
@@ -35,7 +36,7 @@ import reactor.core.publisher.Flux;
 
 /** Tests for the behaviour described by {@link EventsController}. */
 @NoArgsConstructor
-@SuppressWarnings({"PMD.TooManyMethods", "PMD.TooManyStaticImports"})
+@SuppressWarnings({"PMD.ExcessiveImports", "PMD.TooManyMethods", "PMD.TooManyStaticImports"})
 class EventsControllerTest {
 
   /** Answers which runs lie within a tree, for the tree filter. */
@@ -56,7 +57,8 @@ class EventsControllerTest {
   }
 
   private static ExecutionEvent workflow(final String executionId, final String status) {
-    return new ExecutionEvent.WorkflowStatusChanged(executionId, "s", "wf", status, Instant.now());
+    return new ExecutionEvent.WorkflowStatusChanged(
+        executionId, "s", "wf", TaskStatus.valueOf(status), Instant.now());
   }
 
   private static ExecutionEvent control(final String executionId) {
@@ -263,7 +265,7 @@ class EventsControllerTest {
             new ExecutionEvent.InputRequested(inputRequest(), now),
             new ExecutionEvent.InputEscalated(inputRequest(), "why", now),
             new ExecutionEvent.InputAnswered(
-                "e1", "s", "wf", "r1", new Responder(Responder.Type.HUMAN, "ann"), "ok", now),
+                "e1", "s", "wf", "r1", new Principal(Principal.Kind.HUMAN, "ann"), "ok", now),
             new ExecutionEvent.InputExpired("e1", "s", "wf", "r1", now),
             new ExecutionEvent.InputCancelled("e1", "s", "wf", "r1", "run-ended", now))
         .doOnSubscribe(subscription -> awaitSubscribed(feed))

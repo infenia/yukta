@@ -5,6 +5,7 @@ package com.infenia.yukta.plugin.input;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.infenia.yukta.plugin.control.Principal;
 import org.junit.jupiter.api.Test;
 
 @SuppressWarnings("PMD.AvoidDuplicateLiterals")
@@ -41,12 +42,12 @@ class SmallTypesTest {
   }
 
   @Test
-  void responderNeedsTypeAndId() {
-    assertThat(Responder.SYSTEM.type()).isEqualTo(Responder.Type.SYSTEM);
-    assertThat(new Responder(Responder.Type.HUMAN, "key:ops").id()).isEqualTo("key:ops");
-    assertThatThrownBy(() -> new Responder(null, "x")).isInstanceOf(NullPointerException.class);
-    assertThatThrownBy(() -> new Responder(Responder.Type.HUMAN, ""))
-        .hasMessage("responder id must not be blank");
+  void principalNeedsKindAndId() {
+    assertThat(Principal.SYSTEM.kind()).isEqualTo(Principal.Kind.SYSTEM);
+    assertThat(new Principal(Principal.Kind.HUMAN, "key:ops").id()).isEqualTo("key:ops");
+    assertThatThrownBy(() -> new Principal(null, "x")).isInstanceOf(NullPointerException.class);
+    assertThatThrownBy(() -> new Principal(Principal.Kind.HUMAN, ""))
+        .hasMessage("principal id must not be blank");
   }
 
   @Test

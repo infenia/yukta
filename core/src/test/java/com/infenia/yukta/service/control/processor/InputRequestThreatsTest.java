@@ -8,6 +8,7 @@ import static org.mockito.Mockito.when;
 
 import com.infenia.yukta.plugin.control.ExecutionControlCommand.AnswerInputCommand;
 import com.infenia.yukta.plugin.control.ExecutionEvent;
+import com.infenia.yukta.plugin.control.Principal;
 import com.infenia.yukta.plugin.control.SupervisorAttachment;
 import com.infenia.yukta.plugin.control.SupervisorCapabilities;
 import com.infenia.yukta.plugin.control.SupervisorScope;
@@ -19,7 +20,6 @@ import com.infenia.yukta.plugin.input.InputRequestSpec;
 import com.infenia.yukta.plugin.input.InputResponse;
 import com.infenia.yukta.plugin.input.InputRisk;
 import com.infenia.yukta.plugin.input.InputState;
-import com.infenia.yukta.plugin.input.Responder;
 import com.infenia.yukta.plugin.input.TimeoutAction;
 import com.infenia.yukta.service.input.InputBroker;
 import com.infenia.yukta.service.input.InputBrokerFixture;
@@ -230,7 +230,7 @@ class InputRequestThreatsTest {
     }
     broker.listOpen(null, null).subscribe(request -> ids.add(request.id()));
 
-    final Responder ann = new Responder(Responder.Type.HUMAN, "ann");
+    final Principal ann = new Principal(Principal.Kind.HUMAN, "ann");
     broker
         .answer(
             ids.get(0),

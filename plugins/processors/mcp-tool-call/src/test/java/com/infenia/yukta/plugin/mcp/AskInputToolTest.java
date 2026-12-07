@@ -5,6 +5,7 @@ package com.infenia.yukta.plugin.mcp;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.infenia.yukta.plugin.control.Principal;
 import com.infenia.yukta.plugin.input.InputExpiredException;
 import com.infenia.yukta.plugin.input.InputGateway;
 import com.infenia.yukta.plugin.input.InputIdentity;
@@ -13,7 +14,6 @@ import com.infenia.yukta.plugin.input.InputLimitException;
 import com.infenia.yukta.plugin.input.InputRequestSpec;
 import com.infenia.yukta.plugin.input.InputResponse;
 import com.infenia.yukta.plugin.input.InputRisk;
-import com.infenia.yukta.plugin.input.Responder;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -41,7 +41,7 @@ class AskInputToolTest {
                   "approve",
                   "fine",
                   Map.of("k", "v"),
-                  new Responder(Responder.Type.HUMAN, "op"),
+                  new Principal(Principal.Kind.HUMAN, "op"),
                   null,
                   null,
                   Instant.EPOCH));
@@ -277,7 +277,7 @@ class AskInputToolTest {
                     "reject",
                     null,
                     Map.of(),
-                    new Responder(Responder.Type.HUMAN, "op"),
+                    new Principal(Principal.Kind.HUMAN, "op"),
                     null,
                     null,
                     Instant.EPOCH));
@@ -290,7 +290,7 @@ class AskInputToolTest {
                     "reject",
                     " ",
                     Map.of(),
-                    new Responder(Responder.Type.HUMAN, "op"),
+                    new Principal(Principal.Kind.HUMAN, "op"),
                     null,
                     null,
                     Instant.EPOCH));

@@ -113,7 +113,7 @@ public class SupervisorsController {
     /**
      * How one kind of delegation is asked.
      *
-     * @param mode ORDERED, ALL or ANY
+     * @param mode ORDERED, FIRST or UNANIMOUS
      * @param timeoutSeconds how long one parent has to answer; the default when absent
      */
     public record DelegationBody(@Nullable String mode, @Nullable Long timeoutSeconds) {}
@@ -661,8 +661,8 @@ public class SupervisorsController {
                   kind.toUpperCase(java.util.Locale.ROOT)),
               new com.infenia.yukta.plugin.control.Delegation(
                   mode == null
-                      ? com.infenia.yukta.plugin.control.DelegationMode.ORDERED
-                      : com.infenia.yukta.plugin.control.DelegationMode.valueOf(
+                      ? com.infenia.yukta.plugin.control.VotingMode.ORDERED
+                      : com.infenia.yukta.plugin.control.VotingMode.valueOf(
                           mode.toUpperCase(java.util.Locale.ROOT)),
                   timeoutSeconds == null
                       ? com.infenia.yukta.plugin.control.Delegation.DEFAULT_TIMEOUT
@@ -670,7 +670,7 @@ public class SupervisorsController {
         } catch (IllegalArgumentException e) {
           throw new IllegalArgumentException(
               "delegation: unknown kind or mode, or a bad timeout (kinds APPROVAL, INPUT,"
-                  + " CONSULT; modes ORDERED, ALL, ANY)",
+                  + " CONSULT; modes ORDERED, FIRST, UNANIMOUS)",
               e);
         }
       });

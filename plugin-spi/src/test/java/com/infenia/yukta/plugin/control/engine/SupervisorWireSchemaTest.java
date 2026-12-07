@@ -51,7 +51,7 @@ class SupervisorWireSchemaTest {
     final Instant now = Instant.parse("2026-11-30T10:00:00Z");
     final List<Signal> signals =
         List.of(
-            new Signal.Event("e1", "c1", new ExecutionEvent.EventsMissed(3, now)),
+            new Signal.Event("e1", new Cursor("c1"), new ExecutionEvent.EventsMissed(3, now)),
             new Signal.Tick(now),
             new Signal.Review(
                 "r1",
@@ -63,7 +63,8 @@ class SupervisorWireSchemaTest {
                 Duration.ofSeconds(5)),
             new Signal.Delegated("d1", DelegationKind.CONSULT, "child", Map.of("q", "?")),
             new Signal.Consulted("k1", DelegationKind.CONSULT, Map.of("p", Map.of("a", 1))),
-            new Signal.Started("first", "c1", List.of("x1:RUNNING"), List.of(), List.of()),
+            new Signal.Started(
+                "first", new Cursor("c1"), List.of("x1:RUNNING"), List.of(), List.of()),
             new Signal.Result("k1", Outcome.NOT_OWNED, "not-owned", "x1"));
 
     for (final Signal signal : signals) {

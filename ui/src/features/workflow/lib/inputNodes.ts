@@ -57,7 +57,7 @@ export function outcome(request: InputRequest): {
 
 /** Who answered, for a person: "You", "Anonymous (no API key)" or the key; a supervisor says so. */
 export function responderLabel(answer: InputAnswer, me: Me | null): string {
-  if (answer.responderType === 'AUTO')
+  if (answer.responderType === 'SUPERVISOR')
     return `${answer.responderId} (supervisor)`;
   if (me?.keyName && me.keyName === answer.responderId) return 'You';
   if (answer.responderId === 'anonymous') return 'Anonymous (no API key)';

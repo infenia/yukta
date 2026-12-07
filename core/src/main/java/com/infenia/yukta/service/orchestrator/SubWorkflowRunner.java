@@ -2,8 +2,8 @@
 // SPDX-FileCopyrightText: 2026 Infenia Private Limited
 package com.infenia.yukta.service.orchestrator;
 
-import com.infenia.yukta.model.execution.TaskStatus;
 import com.infenia.yukta.model.workflow.PreparedWorkflow;
+import com.infenia.yukta.plugin.control.TaskStatus;
 import com.infenia.yukta.plugin.gateway.SubWorkflowGateway;
 import com.infenia.yukta.service.NotFoundException;
 import com.infenia.yukta.service.orchestrator.compiler.ExecutionTimeoutException;
@@ -95,15 +95,15 @@ public class SubWorkflowRunner implements SubWorkflowGateway {
         executionId,
         collector.getResults().stream().<Object>map(message -> message.payload()).toList(),
         // a run that was stopped or drained completes without an error, but did not finish
-        endStatus == null ? "SUCCESS" : endStatus.name(),
+        endStatus == null ? TaskStatus.SUCCESS : endStatus,
         outcome == null ? null : outcome.toString(),
         reason == null ? null : reason.toString());
   }
 
-  private static String failureStatus(final Throwable error) {
+  private static TaskStatus failureStatus(final Throwable error) {
     return error instanceof QueueTimeoutException || error instanceof ExecutionTimeoutException
-        ? "TIMED_OUT"
-        : "FAILURE";
+        ? TaskStatus.TIMED_OUT
+        : TaskStatus.FAILURE;
   }
 
   private Mono<PreparedWorkflow> prepared(final String sessionId, final String workflowId) {

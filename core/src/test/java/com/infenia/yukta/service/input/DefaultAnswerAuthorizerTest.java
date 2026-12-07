@@ -6,13 +6,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-import com.infenia.yukta.model.input.FinalAction;
 import com.infenia.yukta.model.input.InputRoute;
-import com.infenia.yukta.model.input.Mode;
-import com.infenia.yukta.model.input.ResponderType;
 import com.infenia.yukta.model.input.Tier;
+import com.infenia.yukta.plugin.control.Principal;
 import com.infenia.yukta.plugin.control.SupervisorCapabilities;
 import com.infenia.yukta.plugin.control.SupervisorScope;
+import com.infenia.yukta.plugin.control.VotingMode;
 import com.infenia.yukta.plugin.input.Audience;
 import com.infenia.yukta.plugin.input.InputForbiddenException;
 import com.infenia.yukta.plugin.input.InputKind;
@@ -430,15 +429,22 @@ class DefaultAnswerAuthorizerTest {
         .verify();
   }
 
-  private DefaultAnswerAuthorizer withRoute(final ResponderType type) {
+  private DefaultAnswerAuthorizer withRoute(final Principal.Kind type) {
     final Tier tier =
-        new Tier("hook", List.of("external:webhook:ops"), null, Mode.FIRST, 0, 0, type, null);
+        new Tier("hook", List.of("external:webhook:ops"), null, VotingMode.FIRST, 0, 0, type, null);
     final Tier first =
         new Tier(
-            "first", List.of("supervisor:*"), null, Mode.FIRST, 0, 0, ResponderType.AUTO, null);
+            "first",
+            List.of("supervisor:*"),
+            null,
+            VotingMode.FIRST,
+            0,
+            0,
+            Principal.Kind.SUPERVISOR,
+            null);
     final RouteResolver routes =
         new RouteResolver(
-            Map.of("r", new InputRoute("r", List.of(first, tier), FinalAction.FAIL)), null);
+            Map.of("r", new InputRoute("r", List.of(first, tier), TimeoutAction.FAIL)), null);
     return new DefaultAnswerAuthorizer(runs, meters, CommandProposals.NONE, routes);
   }
 
@@ -488,11 +494,11 @@ class DefaultAnswerAuthorizerTest {
     final ActorInfo token = ActorInfo.external("hook");
 
     StepVerifier.create(
-            withRoute(ResponderType.HUMAN)
+            withRoute(Principal.Kind.HUMAN)
                 .authorize(new AnswerContext(inTier(InputRisk.HIGH, "hook", "r"), token, false)))
         .verifyComplete();
     StepVerifier.create(
-            withRoute(ResponderType.AUTO)
+            withRoute(Principal.Kind.SUPERVISOR)
                 .authorize(new AnswerContext(inTier(InputRisk.HIGH, "hook", "r"), token, false)))
         .expectErrorSatisfies(error ->
             assertThat(error)
@@ -504,7 +510,7 @@ class DefaultAnswerAuthorizerTest {
   @Test
   void personIsNotAskedForTierType() {
     StepVerifier.create(
-            withRoute(ResponderType.AUTO)
+            withRoute(Principal.Kind.SUPERVISOR)
                 .authorize(
                     new AnswerContext(
                         inTier(InputRisk.HIGH, "hook", "r", "role:OPERATOR"),
@@ -515,7 +521,7 @@ class DefaultAnswerAuthorizerTest {
 
   @Test
   void tierTypeMattersOnlyForAnExternalActorOnHighAndNotWhenHandingUp() {
-    final DefaultAnswerAuthorizer autoTier = withRoute(ResponderType.AUTO);
+    final DefaultAnswerAuthorizer autoTier = withRoute(Principal.Kind.SUPERVISOR);
     final ActorInfo token = ActorInfo.external("hook");
 
     StepVerifier.create(

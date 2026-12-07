@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Infenia Private Limited
 package com.infenia.yukta.model.input;
 
+import com.infenia.yukta.plugin.input.TimeoutAction;
 import java.util.List;
 import org.jspecify.annotations.Nullable;
 
@@ -12,7 +13,7 @@ import org.jspecify.annotations.Nullable;
  * @param onFinalTimeout what happens when the last tier times out, or {@code null}
  * @since 0.1.0-alpha.4
  */
-public record RouteSettings(List<Tier> tiers, @Nullable FinalAction onFinalTimeout) {
+public record RouteSettings(List<Tier> tiers, @Nullable TimeoutAction onFinalTimeout) {
 
   /**
    * Keeps a copy of the tiers.

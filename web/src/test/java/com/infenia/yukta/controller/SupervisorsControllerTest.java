@@ -591,7 +591,7 @@ class SupervisorsControllerTest {
   }
 
   @Test
-  void parentsAndDelegationModesAreReadFromTheBodyAndShownInTheView() {
+  void parentsAndVotingModesAreReadFromTheBodyAndShownInTheView() {
     controller.create(body("boss", Map.of())).block();
     final SupervisorBody withParents =
         new SupervisorBody(
@@ -603,7 +603,7 @@ class SupervisorsControllerTest {
             List.of("boss"),
             Map.of(
                 "approval",
-                new SupervisorBody.DelegationBody("all", 45L),
+                new SupervisorBody.DelegationBody("unanimous", 45L),
                 "input",
                 new SupervisorBody.DelegationBody(null, null)));
 
@@ -613,7 +613,7 @@ class SupervisorsControllerTest {
           assertThat(r.data().delegation())
               .containsEntry(
                   "APPROVAL",
-                  new com.infenia.yukta.dto.response.SupervisorView.DelegationView("ALL", 45))
+                  new com.infenia.yukta.dto.response.SupervisorView.DelegationView("UNANIMOUS", 45))
               .containsEntry(
                   "INPUT",
                   new com.infenia.yukta.dto.response.SupervisorView.DelegationView("ORDERED", 30));
@@ -629,7 +629,7 @@ class SupervisorsControllerTest {
                     Map.of(),
                     false,
                     null,
-                    Map.of("nonsense", new SupervisorBody.DelegationBody("ALL", 1L)))))
+                    Map.of("nonsense", new SupervisorBody.DelegationBody("UNANIMOUS", 1L)))))
         .expectError(IllegalArgumentException.class)
         .verify();
   }

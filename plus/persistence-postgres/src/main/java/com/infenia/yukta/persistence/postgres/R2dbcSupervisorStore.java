@@ -5,11 +5,11 @@ package com.infenia.yukta.persistence.postgres;
 import com.infenia.yukta.model.supervisor.SupervisorRef;
 import com.infenia.yukta.plugin.control.Delegation;
 import com.infenia.yukta.plugin.control.DelegationKind;
-import com.infenia.yukta.plugin.control.DelegationMode;
 import com.infenia.yukta.plugin.control.Supervisor;
 import com.infenia.yukta.plugin.control.SupervisorAttachment;
 import com.infenia.yukta.plugin.control.SupervisorScope;
 import com.infenia.yukta.plugin.control.SupervisorSource;
+import com.infenia.yukta.plugin.control.VotingMode;
 import com.infenia.yukta.service.supervisor.SupervisorStore;
 import com.infenia.yukta.service.supervisor.SupervisorVersions;
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
@@ -146,7 +146,7 @@ public class R2dbcSupervisorStore implements SupervisorStore {
 
   private static Delegation delegationFrom(final Map<String, Object> d) {
     return new Delegation(
-        DelegationMode.valueOf(String.valueOf(d.get("mode"))),
+        VotingMode.valueOf(String.valueOf(d.get("mode"))),
         java.time.Duration.ofMillis(((Number) d.get("timeoutMs")).longValue()));
   }
 

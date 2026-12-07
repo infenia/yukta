@@ -14,9 +14,9 @@ import static org.mockito.Mockito.when;
 
 import com.infenia.yukta.message.DefaultMessage;
 import com.infenia.yukta.model.control.OnLimit;
-import com.infenia.yukta.model.execution.TaskStatus;
 import com.infenia.yukta.model.workflow.PreparedWorkflow;
 import com.infenia.yukta.model.workflow.WorkflowDefinition;
+import com.infenia.yukta.plugin.control.TaskStatus;
 import com.infenia.yukta.plugin.gateway.SubWorkflowGateway;
 import com.infenia.yukta.service.NotFoundException;
 import com.infenia.yukta.service.runtime.ExecutionScheduler;
@@ -96,7 +96,7 @@ class SubWorkflowRunnerTest {
             }));
 
     StepVerifier.create(runner.run("s", "child", Map.of(), "parent", 1))
-        .assertNext(result -> assertThat(result.status()).isEqualTo("STOPPED"))
+        .assertNext(result -> assertThat(result.status()).isEqualTo(TaskStatus.STOPPED))
         .verifyComplete();
   }
 
@@ -146,7 +146,7 @@ class SubWorkflowRunnerTest {
           assertThat(e).isInstanceOf(SubWorkflowGateway.ChildFailed.class);
           assertThat(e).hasMessage("child failed");
           final SubWorkflowGateway.ChildFailed failed = (SubWorkflowGateway.ChildFailed) e;
-          assertThat(failed.status()).isEqualTo("FAILURE");
+          assertThat(failed.status()).isEqualTo(TaskStatus.FAILURE);
           assertThat(failed.executionId()).isNotBlank();
         });
   }
@@ -160,8 +160,9 @@ class SubWorkflowRunnerTest {
                 new com.infenia.yukta.service.orchestrator.compiler.ExecutionTimeoutException(5)));
 
     StepVerifier.create(runner.run("s", "child", Map.of(), "parent", 1))
-        .verifyErrorSatisfies(
-            e -> assertThat(((SubWorkflowGateway.ChildFailed) e).status()).isEqualTo("TIMED_OUT"));
+        .verifyErrorSatisfies(e ->
+            assertThat(((SubWorkflowGateway.ChildFailed) e).status())
+                .isEqualTo(TaskStatus.TIMED_OUT));
   }
 
   @Test
@@ -172,8 +173,9 @@ class SubWorkflowRunnerTest {
             Mono.error(new com.infenia.yukta.service.runtime.QueueTimeoutException("no slot")));
 
     StepVerifier.create(runner.run("s", "child", Map.of(), "parent", 1))
-        .verifyErrorSatisfies(
-            e -> assertThat(((SubWorkflowGateway.ChildFailed) e).status()).isEqualTo("TIMED_OUT"));
+        .verifyErrorSatisfies(e ->
+            assertThat(((SubWorkflowGateway.ChildFailed) e).status())
+                .isEqualTo(TaskStatus.TIMED_OUT));
   }
 
   @Test
@@ -183,7 +185,7 @@ class SubWorkflowRunnerTest {
         .thenReturn(
             Mono.error(
                 new SubWorkflowGateway.ChildFailed(
-                    "grandchild", "FAILURE", new IllegalStateException("deep"))));
+                    "grandchild", TaskStatus.FAILURE, new IllegalStateException("deep"))));
 
     StepVerifier.create(runner.run("s", "child", Map.of(), "parent", 1))
         .verifyErrorSatisfies(e -> {
@@ -207,7 +209,7 @@ class SubWorkflowRunnerTest {
 
     StepVerifier.create(runner.run("s", "child", Map.of(), "parent", 1))
         .assertNext(result -> {
-          assertThat(result.status()).isEqualTo("SUCCESS");
+          assertThat(result.status()).isEqualTo(TaskStatus.SUCCESS);
           assertThat(result.outcome()).isEqualTo("ESCALATE");
           assertThat(result.reason()).isEqualTo("flaky");
         })

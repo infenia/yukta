@@ -1,8 +1,8 @@
 ---
 title: "Build a supervisor hierarchy"
 sidebarTitle: "Build a hierarchy"
-description: "Make supervisors report to parents and choose how the parents decide: ORDERED, ALL or ANY, so a command that needs approval is judged above the owner before a person is asked."
-keywords: ["supervisor hierarchy", "parents", "delegation", "ORDERED", "ALL", "ANY", "approval", "supervisor:parent"]
+description: "Make supervisors report to parents and choose how the parents decide: ORDERED, UNANIMOUS or FIRST, so a command that needs approval is judged above the owner before a person is asked."
+keywords: ["supervisor hierarchy", "parents", "delegation", "ORDERED", "UNANIMOUS", "FIRST", "approval", "supervisor:parent"]
 ---
 
 import { ReaderState } from "/snippets/reader-state.jsx";
@@ -22,7 +22,7 @@ import { Diagram } from "/snippets/diagram.jsx";
 
 A supervisor lists `parents` (zero or more). A parent is another supervisor; a supervisor cannot be its own ancestor (saving refuses a cycle) and a chain has at most four levels.
 
-<Diagram name="guide-build-a-hierarchy" alt="The owner release-guard parks a command that needs approval and asks its parents first, under a delegation mode: ORDERED, ALL or ANY. A refusal ends the command; a parent with no opinion leaves it to a person." caption="Parents advise and review but own nothing here; a person decides last when no parent settles the command." />
+<Diagram name="guide-build-a-hierarchy" alt="The owner release-guard parks a command that needs approval and asks its parents first, under a delegation mode: ORDERED, UNANIMOUS or FIRST. A refusal ends the command; a parent with no opinion leaves it to a person." caption="Parents advise and review but own nothing here; a person decides last when no parent settles the command." />
 
 ## Steps
 
@@ -76,7 +76,7 @@ A supervisor lists `parents` (zero or more). A parent is another supervisor; a s
       },
       "parents": ["policy"],
       "delegation": {
-        "APPROVAL": { "mode": "ALL", "timeoutSeconds": 30 }
+        "APPROVAL": { "mode": "UNANIMOUS", "timeoutSeconds": 30 }
       }
     }
     ```
@@ -91,8 +91,8 @@ A supervisor lists `parents` (zero or more). A parent is another supervisor; a s
     | Mode | The parents asked |
     |---|---|
     | `ORDERED` (default) | Asked one by one; the first answer decides, and a silent parent passes it on |
-    | `ALL` | Asked at once; all must allow, and one refusal is final |
-    | `ANY` | Asked at once; the first answer decides |
+    | `UNANIMOUS` | Asked at once; all must allow, and one refusal is final |
+    | `FIRST` | Asked at once; the first answer decides |
 
     `timeoutSeconds` (default 30) is how long one parent has to answer. A refusal from any parent asked ends the command. A parent with no opinion, a silent one, or a `HIGH` risk need (which only a person approves) leaves the decision to a person.
   </Step>

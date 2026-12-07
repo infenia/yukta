@@ -390,7 +390,7 @@ public final class RuleEngine implements SupervisorEngine {
                 rule.command(probe, UUID.randomUUID().toString()),
                 Cause.tick(),
                 rule.reason(),
-                run.status()));
+                run.status().name()));
       }
     }
     return out;

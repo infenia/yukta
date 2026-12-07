@@ -10,6 +10,7 @@ import static org.mockito.Mockito.mock;
 import com.infenia.yukta.plugin.control.ExecutionControlCommand;
 import com.infenia.yukta.plugin.control.ExecutionEvent;
 import com.infenia.yukta.plugin.control.SupervisorScope;
+import com.infenia.yukta.plugin.control.TaskStatus;
 import com.infenia.yukta.plugin.core.LogLevel;
 import com.infenia.yukta.service.control.directive.DirectiveDispatcher;
 import com.infenia.yukta.service.log.InMemoryExecutionLogStore;
@@ -73,7 +74,7 @@ class SupervisorHostSectionTest {
 
   private static ExecutionEvent node(final String execution, final String node) {
     return new ExecutionEvent.NodeStatusChanged(
-        execution, "s", "w", node, "m", "RUNNING", Map.of(), Instant.now());
+        execution, "s", "w", node, "m", TaskStatus.RUNNING, Map.of(), Instant.now());
   }
 
   @Test
@@ -97,7 +98,8 @@ class SupervisorHostSectionTest {
         .atMost(3, TimeUnit.SECONDS)
         .untilAsserted(() -> {
           feed.publish(
-              new ExecutionEvent.WorkflowStatusChanged("e", "s", "w", "RUNNING", Instant.now()));
+              new ExecutionEvent.WorkflowStatusChanged(
+                  "e", "s", "w", TaskStatus.RUNNING, Instant.now()));
           feed.publish(node("e", "build.compile"));
           feed.publish(
               new ExecutionEvent.LogLine(

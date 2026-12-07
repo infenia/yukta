@@ -7,13 +7,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.infenia.yukta.message.DefaultMessage;
 import com.infenia.yukta.plugin.agentsession.AgentHarnesses;
 import com.infenia.yukta.plugin.agentsession.AgentPreset;
+import com.infenia.yukta.plugin.control.Principal;
 import com.infenia.yukta.plugin.input.Audience;
 import com.infenia.yukta.plugin.input.InputGateway;
 import com.infenia.yukta.plugin.input.InputIdentity;
 import com.infenia.yukta.plugin.input.InputRequestSpec;
 import com.infenia.yukta.plugin.input.InputResponse;
 import com.infenia.yukta.plugin.input.InputRisk;
-import com.infenia.yukta.plugin.input.Responder;
 import com.infenia.yukta.plugin.process.ProcessExecutorGateway;
 import java.io.IOException;
 import java.time.Duration;
@@ -74,7 +74,7 @@ class AgentRequestsTest {
       asked.add(spec);
       return Mono.just(
           new InputResponse(
-              "req", decision, null, Map.of(), Responder.SYSTEM, why, null, Instant.now()));
+              "req", decision, null, Map.of(), Principal.SYSTEM, why, null, Instant.now()));
     };
   }
 
@@ -188,6 +188,6 @@ class AgentRequestsTest {
 
   private static InputResponse answer(final String decision) {
     return new InputResponse(
-        "req", decision, null, Map.of(), Responder.SYSTEM, null, null, Instant.now());
+        "req", decision, null, Map.of(), Principal.SYSTEM, null, null, Instant.now());
   }
 }

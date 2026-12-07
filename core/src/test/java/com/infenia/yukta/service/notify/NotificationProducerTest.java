@@ -11,13 +11,14 @@ import static org.mockito.Mockito.when;
 import com.infenia.yukta.config.YuktaProperties;
 import com.infenia.yukta.model.notify.NotificationRuleSettings;
 import com.infenia.yukta.plugin.control.ExecutionEvent;
+import com.infenia.yukta.plugin.control.Principal;
+import com.infenia.yukta.plugin.control.TaskStatus;
 import com.infenia.yukta.plugin.input.Audience;
 import com.infenia.yukta.plugin.input.InputKind;
 import com.infenia.yukta.plugin.input.InputRequest;
 import com.infenia.yukta.plugin.input.InputRequestSpec;
 import com.infenia.yukta.plugin.input.InputRisk;
 import com.infenia.yukta.plugin.input.InputState;
-import com.infenia.yukta.plugin.input.Responder;
 import com.infenia.yukta.plugin.input.TimeoutAction;
 import com.infenia.yukta.plugin.notify.Notification;
 import com.infenia.yukta.plugin.notify.NotificationSeverity;
@@ -373,10 +374,10 @@ class NotificationProducerTest {
           new ExecutionEvent.InputRequested(
               request(id, InputState.OPEN, InputRisk.LOW, OPERATOR), NOW));
     }
-    handle(answered("a", new Responder(Responder.Type.HUMAN, "arun"), "approve"));
-    handle(answered("b", new Responder(Responder.Type.SUPERVISOR, "guard"), "reject"));
-    handle(answered("c", new Responder(Responder.Type.EXTERNAL, "bot"), "ok"));
-    handle(answered("d", Responder.SYSTEM, "default"));
+    handle(answered("a", new Principal(Principal.Kind.HUMAN, "arun"), "approve"));
+    handle(answered("b", new Principal(Principal.Kind.SUPERVISOR, "guard"), "reject"));
+    handle(answered("c", new Principal(Principal.Kind.EXTERNAL, "bot"), "ok"));
+    handle(answered("d", Principal.SYSTEM, "default"));
     handle(new ExecutionEvent.InputExpired(EXEC, "s1", "wf", "e", NOW, "node"));
     handle(new ExecutionEvent.InputCancelled(EXEC, "s1", "wf", "e", "run-ended", NOW, "node"));
 
@@ -393,7 +394,7 @@ class NotificationProducerTest {
   }
 
   private static ExecutionEvent answered(
-      final String id, final Responder responder, final String decision) {
+      final String id, final Principal responder, final String decision) {
     return new ExecutionEvent.InputAnswered(EXEC, "s1", "wf", id, responder, decision, NOW, "node");
   }
 
@@ -410,13 +411,16 @@ class NotificationProducerTest {
   // ---- runs ----
 
   private static ExecutionEvent status(final String status) {
-    return new ExecutionEvent.WorkflowStatusChanged(EXEC, "s1", "wf", status, NOW);
+    return new ExecutionEvent.WorkflowStatusChanged(
+        EXEC, "s1", "wf", TaskStatus.valueOf(status), NOW);
   }
 
   @Test
   void failedRootRunRaisesAnErrorForOperatorsByDefault() {
     for (final String status : List.of("FAILURE", "TIMED_OUT", "ABORTED")) {
-      handle(new ExecutionEvent.WorkflowStatusChanged("e-" + status, "s1", "wf", status, NOW));
+      handle(
+          new ExecutionEvent.WorkflowStatusChanged(
+              "e-" + status, "s1", "wf", TaskStatus.valueOf(status), NOW));
     }
 
     assertThat(items())
@@ -430,11 +434,10 @@ class NotificationProducerTest {
   }
 
   @Test
-  void successRunningAndUnknownStatusesRaiseNothingByDefault() {
+  void successRunningAndStoppedStatusesRaiseNothingByDefault() {
     handle(status("SUCCESS"));
     handle(status("RUNNING"));
     handle(status("STOPPED"));
-    handle(status("not-a-status"));
 
     assertThat(items()).isEmpty();
   }
@@ -445,7 +448,7 @@ class NotificationProducerTest {
     handle(status("FAILURE"));
     when(tracker.lineage("e2")).thenReturn(new TaskTrackerService.Lineage("e2", 0));
     when(internal.checkInternal("hidden")).thenReturn(Mono.just(true));
-    handle(new ExecutionEvent.WorkflowStatusChanged("e2", "hidden", "wf", "FAILURE", NOW));
+    handle(new ExecutionEvent.WorkflowStatusChanged("e2", "hidden", "wf", TaskStatus.FAILURE, NOW));
 
     assertThat(items()).isEmpty();
   }
@@ -467,9 +470,9 @@ class NotificationProducerTest {
                     Duration.ofMinutes(5))));
 
     handle(status("SUCCESS"));
-    handle(new ExecutionEvent.WorkflowStatusChanged("e9", "s1", "other", "SUCCESS", NOW));
-    handle(new ExecutionEvent.WorkflowStatusChanged("e8", "x", "wf", "SUCCESS", NOW));
-    handle(new ExecutionEvent.WorkflowStatusChanged("e7", null, "wf", "SUCCESS", NOW));
+    handle(new ExecutionEvent.WorkflowStatusChanged("e9", "s1", "other", TaskStatus.SUCCESS, NOW));
+    handle(new ExecutionEvent.WorkflowStatusChanged("e8", "x", "wf", TaskStatus.SUCCESS, NOW));
+    handle(new ExecutionEvent.WorkflowStatusChanged("e7", null, "wf", TaskStatus.SUCCESS, NOW));
 
     assertThat(items())
         .singleElement()
@@ -497,7 +500,8 @@ class NotificationProducerTest {
                     Duration.ZERO)));
 
     handle(status("FAILURE"));
-    handle(new ExecutionEvent.WorkflowStatusChanged("e2", "release-1", "wf", "FAILURE", NOW));
+    handle(
+        new ExecutionEvent.WorkflowStatusChanged("e2", "release-1", "wf", TaskStatus.FAILURE, NOW));
 
     assertThat(items())
         .singleElement()

@@ -15,6 +15,7 @@ import static org.mockito.Mockito.when;
 import com.infenia.yukta.exception.GlobalExceptionHandler;
 import com.infenia.yukta.filter.ApiKeyFilter;
 import com.infenia.yukta.model.execution.WorkflowProgress;
+import com.infenia.yukta.plugin.control.Principal;
 import com.infenia.yukta.plugin.input.Audience;
 import com.infenia.yukta.plugin.input.InputForbiddenException;
 import com.infenia.yukta.plugin.input.InputKind;
@@ -26,7 +27,6 @@ import com.infenia.yukta.plugin.input.InputRequestSpec;
 import com.infenia.yukta.plugin.input.InputResponse;
 import com.infenia.yukta.plugin.input.InputRisk;
 import com.infenia.yukta.plugin.input.InputState;
-import com.infenia.yukta.plugin.input.Responder;
 import com.infenia.yukta.plugin.input.TimeoutAction;
 import com.infenia.yukta.security.ApiKeyAuthenticator;
 import com.infenia.yukta.service.ConflictException;
@@ -172,7 +172,7 @@ class InputRequestsControllerTest {
                 "ok",
                 "fine",
                 Map.of("n", 1),
-                new Responder(Responder.Type.HUMAN, "key:ann"),
+                new Principal(Principal.Kind.HUMAN, "key:ann"),
                 "looks right",
                 null,
                 T0.plusSeconds(30)))

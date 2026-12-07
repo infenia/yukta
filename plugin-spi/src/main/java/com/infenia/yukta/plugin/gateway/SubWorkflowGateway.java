@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Infenia Private Limited
 package com.infenia.yukta.plugin.gateway;
 
+import com.infenia.yukta.plugin.control.TaskStatus;
 import java.io.Serial;
 import java.util.List;
 import java.util.Map;
@@ -34,7 +35,7 @@ public interface SubWorkflowGateway {
   record Result(
       String executionId,
       List<Object> results,
-      String status,
+      TaskStatus status,
       @Nullable String outcome,
       @Nullable String reason) {
 
@@ -50,7 +51,7 @@ public interface SubWorkflowGateway {
      * @param results the payload of every message that reached a terminal node, in order
      */
     public Result(final String executionId, final List<Object> results) {
-      this(executionId, results, "SUCCESS", null, null);
+      this(executionId, results, TaskStatus.SUCCESS, null, null);
     }
   }
 
@@ -66,7 +67,7 @@ public interface SubWorkflowGateway {
     private final String childExecutionId;
 
     /** How it ended: FAILURE, or TIMED_OUT. */
-    private final String endStatus;
+    private final TaskStatus endStatus;
 
     /**
      * Wraps the failure of a child run.
@@ -75,7 +76,7 @@ public interface SubWorkflowGateway {
      * @param status how it ended
      * @param cause the failure
      */
-    public ChildFailed(final String executionId, final String status, final Throwable cause) {
+    public ChildFailed(final String executionId, final TaskStatus status, final Throwable cause) {
       super(cause.getMessage(), cause);
       this.childExecutionId = executionId;
       this.endStatus = status;
@@ -95,7 +96,7 @@ public interface SubWorkflowGateway {
      *
      * @return FAILURE or TIMED_OUT
      */
-    public String status() {
+    public TaskStatus status() {
       return endStatus;
     }
   }

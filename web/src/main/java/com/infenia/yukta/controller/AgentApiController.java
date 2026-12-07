@@ -8,6 +8,7 @@ import com.infenia.yukta.plugin.control.ApprovalNeed;
 import com.infenia.yukta.plugin.control.ExecutionControlCommand;
 import com.infenia.yukta.plugin.control.SupervisorCapabilities;
 import com.infenia.yukta.plugin.control.SupervisorContract;
+import com.infenia.yukta.plugin.control.TaskStatus;
 import com.infenia.yukta.plugin.control.engine.Cause;
 import com.infenia.yukta.plugin.control.engine.Directive;
 import com.infenia.yukta.plugin.control.engine.EngineReads;
@@ -19,6 +20,7 @@ import com.infenia.yukta.service.ConflictException;
 import com.infenia.yukta.service.NotFoundException;
 import com.infenia.yukta.service.supervisor.SupervisorHost;
 import com.infenia.yukta.service.supervisor.agent.AgentHub;
+import com.infenia.yukta.service.supervisor.engine.SupervisorQueries;
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -328,7 +330,7 @@ public class AgentApiController {
       @RequestParam(defaultValue = "50") final int limit) {
     return channel(supervisor(exchange))
         .reads()
-        .executions(status, limit)
+        .executions(SupervisorQueries.statusNamed(status), limit)
         .collectList()
         .map(rows -> ApiResponse.success(200, "Executions", rows));
   }
@@ -518,7 +520,7 @@ public class AgentApiController {
     if (OWNED_RUNNING.equals(selector)) {
       return channel
           .reads()
-          .executions("RUNNING", cap)
+          .executions(TaskStatus.RUNNING, cap)
           .map(EngineReads.RunView::executionId)
           .collectList();
     }

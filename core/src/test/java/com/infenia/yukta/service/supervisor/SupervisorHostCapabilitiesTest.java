@@ -16,6 +16,7 @@ import com.infenia.yukta.plugin.control.ExecutionControlCommand;
 import com.infenia.yukta.plugin.control.ExecutionControlCommand.PauseWorkflowCommand;
 import com.infenia.yukta.plugin.control.ExecutionControlCommand.StopWorkflowCommand;
 import com.infenia.yukta.plugin.control.ExecutionEvent;
+import com.infenia.yukta.plugin.control.Principal;
 import com.infenia.yukta.plugin.control.SupervisorAttachment;
 import com.infenia.yukta.plugin.control.SupervisorCapabilities;
 import com.infenia.yukta.plugin.control.SupervisorScope;
@@ -151,8 +152,8 @@ class SupervisorHostCapabilitiesTest {
     await().atMost(3, TimeUnit.SECONDS).until(() -> seen.get() != null);
 
     assertThat(seen.get().<String>get(ControlActor.CONTEXT_KEY)).isEqualTo("guard");
-    assertThat(seen.get().<ControlActor.Kind>get(ControlActor.KIND_KEY))
-        .isEqualTo(ControlActor.Kind.SUPERVISOR);
+    assertThat(seen.get().<Principal.Kind>get(ControlActor.KIND_KEY))
+        .isEqualTo(Principal.Kind.SUPERVISOR);
   }
 
   @Test

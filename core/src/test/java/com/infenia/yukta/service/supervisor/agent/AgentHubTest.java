@@ -6,7 +6,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.infenia.yukta.plugin.control.ExecutionControlCommand.PauseWorkflowCommand;
 import com.infenia.yukta.plugin.control.ExecutionEvent;
+import com.infenia.yukta.plugin.control.TaskStatus;
 import com.infenia.yukta.plugin.control.engine.Cause;
+import com.infenia.yukta.plugin.control.engine.Cursor;
 import com.infenia.yukta.plugin.control.engine.Directive;
 import com.infenia.yukta.plugin.control.engine.EngineReads;
 import com.infenia.yukta.plugin.control.engine.Signal;
@@ -118,7 +120,7 @@ class AgentHubTest {
   void onlyTheNewestSignalsAreRemembered() {
     final AgentHub.Channel channel = hub.open("s", () -> EngineReads.NONE);
     for (int i = 0; i <= AgentHub.REMEMBERED; i++) {
-      channel.signal(new Signal.Event("e" + i, "c", null));
+      channel.signal(new Signal.Event("e" + i, new Cursor("c"), null));
     }
 
     assertThat(channel.sent("e0")).isFalse();
@@ -130,7 +132,7 @@ class AgentHubTest {
   void sentKnowsTheIdsOfEventsReviewsAndDelegations() {
     final AgentHub.Channel channel = hub.open("s", () -> EngineReads.NONE);
     channel.signal(tick(1));
-    channel.signal(new Signal.Event("ev", "c", null));
+    channel.signal(new Signal.Event("ev", new Cursor("c"), null));
     channel.signal(new Signal.Review("rv", null, Duration.ofSeconds(1)));
     channel.signal(new Signal.Delegated("dl", null, "child", Map.of()));
 
@@ -246,8 +248,8 @@ class AgentHubTest {
   private static EngineReads reading(final String executionId, final Instant started) {
     return new EngineReads() {
       @Override
-      public Flux<RunView> executions(final String status, final int limit) {
-        return Flux.just(new RunView("s", executionId, "w", "RUNNING", started));
+      public Flux<RunView> executions(final TaskStatus status, final int limit) {
+        return Flux.just(new RunView("s", executionId, "w", TaskStatus.RUNNING, started));
       }
 
       @Override

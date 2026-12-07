@@ -9,6 +9,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.infenia.yukta.config.YuktaProperties;
 import com.infenia.yukta.plugin.control.ExecutionEvent;
+import com.infenia.yukta.plugin.control.Principal;
 import com.infenia.yukta.plugin.input.Audience;
 import com.infenia.yukta.plugin.input.InputCancelledException;
 import com.infenia.yukta.plugin.input.InputExpiredException;
@@ -19,7 +20,6 @@ import com.infenia.yukta.plugin.input.InputRequestSpec;
 import com.infenia.yukta.plugin.input.InputResponse;
 import com.infenia.yukta.plugin.input.InputRisk;
 import com.infenia.yukta.plugin.input.InputState;
-import com.infenia.yukta.plugin.input.Responder;
 import com.infenia.yukta.plugin.input.TimeoutAction;
 import com.infenia.yukta.service.input.InputTestSupport.MutableClock;
 import com.infenia.yukta.service.log.ExecutionLogEvent;
@@ -75,7 +75,7 @@ class InputBrokerTest {
         "go",
         "text from " + by,
         Map.of(),
-        new Responder(Responder.Type.HUMAN, by),
+        new Principal(Principal.Kind.HUMAN, by),
         null,
         null,
         java.time.Instant.parse("2026-11-02T10:00:01Z"));
@@ -209,7 +209,7 @@ class InputBrokerTest {
     final InputRequest request = onlyOpen();
     final InputResponse other =
         new InputResponse(
-            "other", "go", null, Map.of(), Responder.SYSTEM, null, null, clock.instant());
+            "other", "go", null, Map.of(), Principal.SYSTEM, null, null, clock.instant());
 
     StepVerifier.create(inputBroker.answer(request.id(), null, other))
         .expectError(IllegalArgumentException.class)
@@ -409,7 +409,7 @@ class InputBrokerTest {
         .singleElement()
         .satisfies(r -> {
           assertThat(r.decision()).isEqualTo("reject");
-          assertThat(r.responder()).isEqualTo(Responder.SYSTEM);
+          assertThat(r.responder()).isEqualTo(Principal.SYSTEM);
         });
     assertThat(
             meters

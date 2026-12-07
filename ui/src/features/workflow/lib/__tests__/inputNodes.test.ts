@@ -75,7 +75,7 @@ describe('responderLabel', () => {
       'Anonymous (no API key)'
     );
     expect(
-      responderLabel(answer({ responderType: 'AUTO', responderId: 'g' }), me)
+      responderLabel(answer({ responderType: 'SUPERVISOR', responderId: 'g' }), me)
     ).toBe('g (supervisor)');
   });
 });

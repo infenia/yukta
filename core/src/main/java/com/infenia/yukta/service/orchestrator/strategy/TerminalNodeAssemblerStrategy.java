@@ -4,10 +4,10 @@ package com.infenia.yukta.service.orchestrator.strategy;
 
 import com.infenia.yukta.message.Message;
 import com.infenia.yukta.message.channel.NodeMessageChannelProvider;
-import com.infenia.yukta.model.execution.TaskStatus;
 import com.infenia.yukta.model.workflow.NodePolicy;
 import com.infenia.yukta.model.workflow.ParentEdgeInfo;
 import com.infenia.yukta.model.workflow.WorkflowNode;
+import com.infenia.yukta.plugin.control.TaskStatus;
 import com.infenia.yukta.plugin.core.NodeConfig;
 import com.infenia.yukta.plugin.core.Plugin;
 import com.infenia.yukta.plugin.core.WorkflowContext;

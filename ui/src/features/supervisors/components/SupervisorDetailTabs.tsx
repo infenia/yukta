@@ -427,8 +427,8 @@ export function OperationsTab({ supervisor }: { supervisor: SupervisorView }) {
 
 const MODES: Record<string, string> = {
   ORDERED: 'Asks in order: the first answer decides',
-  ALL: 'Asks all: every one must agree',
-  ANY: 'Asks all at once: the first answer decides',
+  UNANIMOUS: 'Asks all: every one must agree',
+  FIRST: 'Asks all at once: the first answer decides',
 };
 const KINDS: [string, string][] = [
   ['APPROVAL', 'Approvals'],

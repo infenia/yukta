@@ -3,6 +3,7 @@
 package com.infenia.yukta.controller;
 
 import com.infenia.yukta.plugin.control.ExecutionEvent;
+import com.infenia.yukta.plugin.control.TaskStatus;
 import com.infenia.yukta.plugin.core.LogLevel;
 import java.util.Locale;
 import java.util.Set;
@@ -21,7 +22,8 @@ public enum EventSeverity {
   ERROR;
 
   /** Final statuses that mean a node or run failed. */
-  private static final Set<String> FAILED = Set.of("FAILURE", "ERROR", "TIMED_OUT", "ABORTED");
+  private static final Set<TaskStatus> FAILED =
+      Set.of(TaskStatus.FAILURE, TaskStatus.TIMED_OUT, TaskStatus.ABORTED);
 
   /**
    * Classifies an event. A node that ended {@code UPSTREAM_FAILED} is only the consequence of the
@@ -62,11 +64,11 @@ public enum EventSeverity {
     }
   }
 
-  private static EventSeverity ofStatus(final String status) {
+  private static EventSeverity ofStatus(final TaskStatus status) {
     if (FAILED.contains(status)) {
       return ERROR;
     }
-    return "CANCELLED".equals(status) || "STOPPED".equals(status) ? WARN : INFO;
+    return status == TaskStatus.CANCELLED || status == TaskStatus.STOPPED ? WARN : INFO;
   }
 
   private static EventSeverity ofLevel(final LogLevel level) {

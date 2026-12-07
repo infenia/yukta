@@ -7,6 +7,7 @@ import com.infenia.yukta.plugin.control.Decision;
 import com.infenia.yukta.plugin.control.ExecutionControlCommand;
 import com.infenia.yukta.plugin.control.ExecutionEvent;
 import com.infenia.yukta.plugin.control.SupervisorCapabilities;
+import com.infenia.yukta.plugin.control.engine.Cursor;
 import com.infenia.yukta.plugin.control.engine.Directive;
 import com.infenia.yukta.plugin.control.engine.EngineContext;
 import com.infenia.yukta.plugin.control.engine.EngineReads;
@@ -60,7 +61,7 @@ final class RuleHarness implements EngineContext {
         .run(
             events.map(event -> {
               final String id = "e" + seq.incrementAndGet();
-              return new Signal.Event(id, id, event);
+              return new Signal.Event(id, new Cursor(id), event);
             }))
         .ofType(Directive.Command.class);
   }

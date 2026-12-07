@@ -43,7 +43,7 @@ public record SupervisorView(
   /**
    * How one kind of delegation is asked.
    *
-   * @param mode ORDERED, ALL or ANY
+   * @param mode ORDERED, FIRST or UNANIMOUS
    * @param timeoutSeconds how long one parent has to answer
    */
   public record DelegationView(String mode, long timeoutSeconds) {}

@@ -574,7 +574,7 @@ describe('InputsPanel redesign', () => {
         id: 'h3',
         answer: {
           ...ANSWER,
-          responderType: 'AUTO',
+          responderType: 'SUPERVISOR',
           responderId: 'guard',
           decision: 'reject',
         },

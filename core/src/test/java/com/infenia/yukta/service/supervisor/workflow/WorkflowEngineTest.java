@@ -12,7 +12,9 @@ import static org.mockito.Mockito.when;
 
 import com.infenia.yukta.plugin.control.ExecutionControlCommand;
 import com.infenia.yukta.plugin.control.ExecutionEvent;
+import com.infenia.yukta.plugin.control.TaskStatus;
 import com.infenia.yukta.plugin.control.engine.Cause;
+import com.infenia.yukta.plugin.control.engine.Cursor;
 import com.infenia.yukta.plugin.control.engine.Directive;
 import com.infenia.yukta.plugin.control.engine.EngineConfig;
 import com.infenia.yukta.plugin.control.engine.EngineContext;
@@ -110,7 +112,8 @@ class WorkflowEngineTest {
 
     StepVerifier.create(
             supervisor.decide(
-                new ExecutionEvent.WorkflowStatusChanged("e", "s", "w", "RUNNING", Instant.EPOCH)))
+                new ExecutionEvent.WorkflowStatusChanged(
+                    "e", "s", "w", TaskStatus.RUNNING, Instant.EPOCH)))
         .verifyComplete();
     StepVerifier.create(supervisor.decide(requested("r1"))).verifyComplete();
     StepVerifier.create(supervisor.decide(requested("r1"))).verifyComplete();
@@ -178,7 +181,8 @@ class WorkflowEngineTest {
 
     StepVerifier.create(
             supervisor.decide(
-                new ExecutionEvent.WorkflowStatusChanged("e", "s", "w", "RUNNING", Instant.EPOCH)))
+                new ExecutionEvent.WorkflowStatusChanged(
+                    "e", "s", "w", TaskStatus.RUNNING, Instant.EPOCH)))
         .verifyComplete();
     StepVerifier.create(
             supervisor.decide(
@@ -276,12 +280,15 @@ class WorkflowEngineTest {
     for (int i = 0; i < 1002; i++) {
       supervisor
           .decide(
-              new ExecutionEvent.WorkflowStatusChanged("e" + i, "s", "w", "RUNNING", Instant.EPOCH))
+              new ExecutionEvent.WorkflowStatusChanged(
+                  "e" + i, "s", "w", TaskStatus.RUNNING, Instant.EPOCH))
           .block();
     }
     // the oldest was forgotten, so the same event runs again
     supervisor
-        .decide(new ExecutionEvent.WorkflowStatusChanged("e0", "s", "w", "RUNNING", Instant.EPOCH))
+        .decide(
+            new ExecutionEvent.WorkflowStatusChanged(
+                "e0", "s", "w", TaskStatus.RUNNING, Instant.EPOCH))
         .block();
 
     verify(runner, times(1003))
@@ -303,7 +310,7 @@ class WorkflowEngineTest {
   }
 
   private static Signal event(final String id) {
-    return new Signal.Event(id, id, requested(id));
+    return new Signal.Event(id, new Cursor(id), requested(id));
   }
 
   @Test

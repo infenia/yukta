@@ -7,7 +7,9 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.infenia.yukta.filter.AgentCredentialFilter;
 import com.infenia.yukta.plugin.control.ExecutionControlCommand.PauseWorkflowCommand;
+import com.infenia.yukta.plugin.control.TaskStatus;
 import com.infenia.yukta.plugin.control.engine.Cause;
+import com.infenia.yukta.plugin.control.engine.Cursor;
 import com.infenia.yukta.plugin.control.engine.Directive;
 import com.infenia.yukta.plugin.control.engine.EngineConfig;
 import com.infenia.yukta.plugin.control.engine.EngineContext;
@@ -69,9 +71,9 @@ class AgentApiControllerTest {
       Flux.<Signal>just(
               new Signal.Event(
                   "e5",
-                  "e5",
+                  new Cursor("e5"),
                   new com.infenia.yukta.plugin.control.ExecutionEvent.WorkflowStatusChanged(
-                      "run1", "s", "w", "RUNNING", Instant.EPOCH)),
+                      "run1", "s", "w", TaskStatus.RUNNING, Instant.EPOCH)),
               delegated("q1"),
               review("r1"),
               review("r2"),
@@ -239,8 +241,9 @@ class AgentApiControllerTest {
     final EngineReads reads =
         new EngineReads() {
           @Override
-          public Flux<RunView> executions(final @Nullable String status, final int limit) {
-            return Flux.just(new RunView("s", "run1", "w", status == null ? "ANY" : status, null));
+          public Flux<RunView> executions(final @Nullable TaskStatus status, final int limit) {
+            return Flux.just(
+                new RunView("s", "run1", "w", status == null ? TaskStatus.SUCCESS : status, null));
           }
 
           @Override
@@ -251,7 +254,9 @@ class AgentApiControllerTest {
     running(reads);
     StepVerifier.create(controller.executions(as("a1"), "RUNNING", 5))
         .assertNext(r ->
-            assertThat(r.data()).extracting(EngineReads.RunView::status).containsExactly("RUNNING"))
+            assertThat(r.data())
+                .extracting(EngineReads.RunView::status)
+                .containsExactly(TaskStatus.RUNNING))
         .verifyComplete();
     StepVerifier.create(controller.inputs(as("a1"), 5))
         .assertNext(r -> assertThat(r.data()).isEmpty())
@@ -319,12 +324,12 @@ class AgentApiControllerTest {
   private EngineReads three() {
     return new EngineReads() {
       @Override
-      public Flux<RunView> executions(final @Nullable String status, final int limit) {
+      public Flux<RunView> executions(final @Nullable TaskStatus status, final int limit) {
         return Flux.just(
-                new RunView("s", "r1", "w", "RUNNING", null),
-                new RunView("s", "r2", "x", "RUNNING", null),
-                new RunView("s", "r3", "w", "SUCCESS", null))
-            .filter(run -> status == null || status.equals(run.status()));
+                new RunView("s", "r1", "w", TaskStatus.RUNNING, null),
+                new RunView("s", "r2", "x", TaskStatus.RUNNING, null),
+                new RunView("s", "r3", "w", TaskStatus.SUCCESS, null))
+            .filter(run -> status == null || status == run.status());
       }
 
       @Override
@@ -601,11 +606,12 @@ class AgentApiControllerTest {
 
   @Test
   void anExecutionItsLogsItsWorkflowAndTheSchedulerComeFromTheEnginesReads() {
-    final EngineReads.RunView view = new EngineReads.RunView("s", "run1", "w", "RUNNING", null);
+    final EngineReads.RunView view =
+        new EngineReads.RunView("s", "run1", "w", TaskStatus.RUNNING, null);
     final EngineReads reads =
         new EngineReads() {
           @Override
-          public Flux<RunView> executions(final @Nullable String status, final int limit) {
+          public Flux<RunView> executions(final @Nullable TaskStatus status, final int limit) {
             return Flux.empty();
           }
 
@@ -617,7 +623,7 @@ class AgentApiControllerTest {
           @Override
           public Mono<RunDetail> execution(final String executionId) {
             return "run1".equals(executionId)
-                ? Mono.just(new RunDetail(view, Map.of("build", "RUNNING")))
+                ? Mono.just(new RunDetail(view, Map.of("build", TaskStatus.RUNNING)))
                 : Mono.empty();
           }
 
@@ -639,7 +645,7 @@ class AgentApiControllerTest {
     running(reads);
 
     StepVerifier.create(controller.execution(as("a1"), "run1"))
-        .assertNext(r -> assertThat(r.data().nodes()).containsEntry("build", "RUNNING"))
+        .assertNext(r -> assertThat(r.data().nodes()).containsEntry("build", TaskStatus.RUNNING))
         .verifyComplete();
     StepVerifier.create(controller.logs(as("a1"), "run1", 10))
         .assertNext(r -> assertThat(r.data()).containsExactly("INFO build: hello"))

@@ -223,7 +223,7 @@ describe('the Supervisors tab', () => {
         dryRun: true,
         attachments: 2,
         settings: { allowedCommands: ['PauseWorkflowCommand'] },
-        delegation: { APPROVAL: { mode: 'ALL' }, INPUT: { mode: 'WEIRD' } },
+        delegation: { APPROVAL: { mode: 'UNANIMOUS' }, INPUT: { mode: 'WEIRD' } },
       }),
     ];
     assignments = [

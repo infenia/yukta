@@ -3,6 +3,7 @@
 package com.infenia.yukta.model.execution;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
+import com.infenia.yukta.plugin.control.TaskStatus;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.time.Instant;
 import java.util.Map;

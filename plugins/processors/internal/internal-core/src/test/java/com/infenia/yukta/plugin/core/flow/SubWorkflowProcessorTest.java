@@ -14,6 +14,7 @@ import static org.mockito.Mockito.when;
 
 import com.infenia.yukta.message.DefaultMessage;
 import com.infenia.yukta.message.Message;
+import com.infenia.yukta.plugin.control.TaskStatus;
 import com.infenia.yukta.plugin.core.NodeConfig;
 import com.infenia.yukta.plugin.gateway.SubWorkflowGateway;
 import com.infenia.yukta.plugin.util.VariableResolver;
@@ -168,7 +169,8 @@ class SubWorkflowProcessorTest {
   private void childEnds(final String outcome) {
     when(runner.run(anyString(), anyString(), anyMap(), anyString(), anyInt()))
         .thenReturn(
-            Mono.just(new SubWorkflowGateway.Result("c", List.of(), "SUCCESS", outcome, "why")));
+            Mono.just(
+                new SubWorkflowGateway.Result("c", List.of(), TaskStatus.SUCCESS, outcome, "why")));
   }
 
   @Test
@@ -206,7 +208,7 @@ class SubWorkflowProcessorTest {
         .thenReturn(
             Mono.error(
                 new SubWorkflowGateway.ChildFailed(
-                    "c9", "TIMED_OUT", new IllegalStateException("too slow"))));
+                    "c9", TaskStatus.TIMED_OUT, new IllegalStateException("too slow"))));
 
     StepVerifier.create(run("x", Map.of("workflowId", "child", "routeByOutcome", "true")))
         .assertNext(out -> {
@@ -226,7 +228,7 @@ class SubWorkflowProcessorTest {
         .thenReturn(
             Mono.error(
                 new SubWorkflowGateway.ChildFailed(
-                    "c9", "FAILURE", new IllegalStateException("child broke"))));
+                    "c9", TaskStatus.FAILURE, new IllegalStateException("child broke"))));
 
     StepVerifier.create(run("x", Map.of("workflowId", "child")))
         .verifyErrorSatisfies(e ->

@@ -17,6 +17,7 @@ import com.infenia.yukta.plugin.control.ExecutionEvent;
 import com.infenia.yukta.plugin.control.SupervisorAttachment;
 import com.infenia.yukta.plugin.control.SupervisorCapabilities;
 import com.infenia.yukta.plugin.control.SupervisorScope;
+import com.infenia.yukta.plugin.control.TaskStatus;
 import com.infenia.yukta.plugin.control.engine.Cause;
 import com.infenia.yukta.plugin.control.engine.Directive;
 import com.infenia.yukta.plugin.control.engine.Outcome;
@@ -357,7 +358,8 @@ class SupervisorHostDirectivesTest {
             "OPERATOR"));
     // e2 ends
     feed.publish(
-        new ExecutionEvent.WorkflowStatusChanged("e2", "s", "w", "CANCELLED", Instant.now()));
+        new ExecutionEvent.WorkflowStatusChanged(
+            "e2", "s", "w", TaskStatus.CANCELLED, Instant.now()));
     await().atMost(3, TimeUnit.SECONDS).until(() -> host.held("eng").isEmpty());
   }
 
@@ -497,7 +499,8 @@ class SupervisorHostDirectivesTest {
         new ExecutionEvent.ControlOutcome(
             "e1", "s", "w", "run.pause", "key:alice", true, null, Instant.now(), null, "OPERATOR"));
     feed.publish(
-        new ExecutionEvent.WorkflowStatusChanged("e1", "s", "w", "RUNNING", Instant.now()));
+        new ExecutionEvent.WorkflowStatusChanged(
+            "e1", "s", "w", TaskStatus.RUNNING, Instant.now()));
     feed.publish(
         new ExecutionEvent.LogLine(
             "e1",

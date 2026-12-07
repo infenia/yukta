@@ -45,7 +45,7 @@ public sealed interface Signal {
    * @param cursor where the stream is, to resume after
    * @param event the event
    */
-  record Event(String id, String cursor, ExecutionEvent event) implements Signal {
+  record Event(String id, Cursor cursor, ExecutionEvent event) implements Signal {
     @Override
     public Kind kind() {
       return Kind.EVENT;
@@ -149,7 +149,7 @@ public sealed interface Signal {
    */
   record Started(
       String reason,
-      String cursor,
+      Cursor cursor,
       List<String> executions,
       List<String> openInputs,
       List<String> held)

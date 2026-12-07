@@ -10,6 +10,7 @@ import com.infenia.yukta.plugin.control.DelegationKind;
 import com.infenia.yukta.plugin.control.ExecutionControlCommand;
 import com.infenia.yukta.plugin.control.ExecutionEvent;
 import com.infenia.yukta.plugin.control.Supervisor;
+import com.infenia.yukta.plugin.control.TaskStatus;
 import com.infenia.yukta.plugin.control.engine.Cause;
 import com.infenia.yukta.plugin.control.engine.Directive;
 import com.infenia.yukta.plugin.control.engine.EngineConfig;
@@ -34,6 +35,7 @@ import reactor.core.publisher.Sinks;
 import reactor.test.StepVerifier;
 
 @SuppressWarnings({
+  "PMD.ExcessiveImports",
   "PMD.TooManyMethods",
   "PMD.CouplingBetweenObjects",
   "PMD.AvoidDuplicateLiterals"
@@ -78,7 +80,8 @@ class EngineBackedSupervisorTest {
     assertThat(sup.id()).isEqualTo("s1");
     assertThat(sup.engineType()).isEqualTo("t");
     final ExecutionEvent event =
-        new ExecutionEvent.WorkflowStatusChanged("x", "s", "w", "RUNNING", java.time.Instant.EPOCH);
+        new ExecutionEvent.WorkflowStatusChanged(
+            "x", "s", "w", TaskStatus.RUNNING, java.time.Instant.EPOCH);
     StepVerifier.create(sup.directives(Flux.just(event)).map(Directive.Command::command).take(1))
         .expectNext(STOP)
         .verifyComplete();
@@ -182,7 +185,7 @@ class EngineBackedSupervisorTest {
             sup.replay(
                 Flux.just(
                     new ExecutionEvent.WorkflowStatusChanged(
-                        "e", "s", "w", "RUNNING", java.time.Instant.EPOCH))))
+                        "e", "s", "w", TaskStatus.RUNNING, java.time.Instant.EPOCH))))
         .verifyComplete();
     assertThat(seen).containsExactly(java.time.Instant.EPOCH);
   }
@@ -379,8 +382,8 @@ class EngineBackedSupervisorTest {
     sup.readsFrom(
         new EngineReads() {
           @Override
-          public Flux<RunView> executions(final String status, final int limit) {
-            return Flux.just(new RunView("s", "run1", "w", "RUNNING", null));
+          public Flux<RunView> executions(final TaskStatus status, final int limit) {
+            return Flux.just(new RunView("s", "run1", "w", TaskStatus.RUNNING, null));
           }
 
           @Override
@@ -402,7 +405,7 @@ class EngineBackedSupervisorTest {
     assertThat(starts.get(0).held()).containsExactly("run1");
     // a read that fails leaves its part empty instead of failing the start
     assertThat(starts.get(0).openInputs()).isEmpty();
-    assertThat(starts.get(0).cursor()).matches("e\\d+");
+    assertThat(starts.get(0).cursor().value()).matches("e\\d+");
     assertThat(starts.get(1).reason()).isEqualTo("resubscribe");
   }
 
@@ -582,7 +585,8 @@ class EngineBackedSupervisorTest {
     final var sup =
         supervisor(engine(signals -> signals.doOnNext(seen::add).thenMany(Flux.empty())), false);
     final ExecutionEvent event =
-        new ExecutionEvent.WorkflowStatusChanged("x", "s", "w", "RUNNING", java.time.Instant.EPOCH);
+        new ExecutionEvent.WorkflowStatusChanged(
+            "x", "s", "w", TaskStatus.RUNNING, java.time.Instant.EPOCH);
     sup.directives(Flux.just(event).concatWith(Flux.never())).subscribe();
 
     sup.outcome(new Signal.Result("k", Outcome.APPLIED, null, "x"));
@@ -600,7 +604,8 @@ class EngineBackedSupervisorTest {
                     s -> new Directive.Command(s.kind().name(), STOP, Cause.tick(), null, null))),
             true);
     final ExecutionEvent event =
-        new ExecutionEvent.WorkflowStatusChanged("x", "s", "w", "RUNNING", java.time.Instant.EPOCH);
+        new ExecutionEvent.WorkflowStatusChanged(
+            "x", "s", "w", TaskStatus.RUNNING, java.time.Instant.EPOCH);
 
     StepVerifier.create(sup.replay(Flux.just(event))).expectNextCount(1).verifyComplete();
   }

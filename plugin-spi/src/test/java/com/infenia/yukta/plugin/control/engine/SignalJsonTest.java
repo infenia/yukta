@@ -25,7 +25,7 @@ class SignalJsonTest {
         SignalJson.toWire(
             new Signal.Event(
                 "e1",
-                "c1",
+                new Cursor("c1"),
                 new ExecutionEvent.EventsMissed(2, Instant.parse("2026-11-30T10:00:00Z"))),
             JSON);
     assertThat(wire).containsEntry(TYPE, "Event");
@@ -34,7 +34,8 @@ class SignalJsonTest {
 
   @Test
   void eventWithoutAnEventLeavesItUnnamed() {
-    final Map<String, Object> wire = SignalJson.toWire(new Signal.Event("e2", "c2", null), JSON);
+    final Map<String, Object> wire =
+        SignalJson.toWire(new Signal.Event("e2", new Cursor("c2"), null), JSON);
     assertThat(wire).containsEntry("type", "Event");
     assertThat(wire.get("event")).isNull();
   }

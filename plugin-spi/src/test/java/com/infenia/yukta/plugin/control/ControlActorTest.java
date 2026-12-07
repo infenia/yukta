@@ -11,10 +11,10 @@ class ControlActorTest {
 
   @Test
   void kindOfReadsTheKindTheCommandWasSentWith() {
-    assertThat(ControlActor.kindOf(Context.of(ControlActor.KIND_KEY, ControlActor.Kind.KEY)))
-        .isEqualTo(ControlActor.Kind.KEY);
-    assertThat(ControlActor.kindOf(Context.of(ControlActor.KIND_KEY, ControlActor.Kind.TOKEN)))
-        .isEqualTo(ControlActor.Kind.TOKEN);
+    assertThat(ControlActor.kindOf(Context.of(ControlActor.KIND_KEY, Principal.Kind.HUMAN)))
+        .isEqualTo(Principal.Kind.HUMAN);
+    assertThat(ControlActor.kindOf(Context.of(ControlActor.KIND_KEY, Principal.Kind.EXTERNAL)))
+        .isEqualTo(Principal.Kind.EXTERNAL);
   }
 
   @Test
@@ -22,12 +22,9 @@ class ControlActorTest {
     // A supervisor id can look like an API key name; the kind decides, not the actor string.
     final Context context =
         Context.of(
-            ControlActor.CONTEXT_KEY,
-            "key:ops",
-            ControlActor.KIND_KEY,
-            ControlActor.Kind.SUPERVISOR);
+            ControlActor.CONTEXT_KEY, "key:ops", ControlActor.KIND_KEY, Principal.Kind.SUPERVISOR);
 
-    assertThat(ControlActor.kindOf(context)).isEqualTo(ControlActor.Kind.SUPERVISOR);
+    assertThat(ControlActor.kindOf(context)).isEqualTo(Principal.Kind.SUPERVISOR);
   }
 
   @Test

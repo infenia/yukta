@@ -4,6 +4,7 @@ package com.infenia.yukta.persistence.postgres;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.infenia.yukta.plugin.control.Principal;
 import com.infenia.yukta.plugin.input.Audience;
 import com.infenia.yukta.plugin.input.InputKind;
 import com.infenia.yukta.plugin.input.InputOption;
@@ -12,7 +13,6 @@ import com.infenia.yukta.plugin.input.InputRequestSpec;
 import com.infenia.yukta.plugin.input.InputResponse;
 import com.infenia.yukta.plugin.input.InputRisk;
 import com.infenia.yukta.plugin.input.InputState;
-import com.infenia.yukta.plugin.input.Responder;
 import com.infenia.yukta.plugin.input.TimeoutAction;
 import com.infenia.yukta.plugin.input.Vote;
 import java.time.Duration;
@@ -219,7 +219,7 @@ class R2dbcInputRequestStoreTest extends PostgresTestSupport {
                 "approve",
                 null,
                 Map.of(),
-                new Responder(Responder.Type.HUMAN, "ann"),
+                new Principal(Principal.Kind.HUMAN, "ann"),
                 null,
                 null,
                 T0))

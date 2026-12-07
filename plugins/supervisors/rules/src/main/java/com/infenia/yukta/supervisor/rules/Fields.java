@@ -63,12 +63,12 @@ public class Fields {
         fields.put(WORKFLOW_ID, node.workflowId());
         fields.put(NODE_ID, node.nodeId());
         fields.put(MODULE, node.module());
-        fields.put(STATUS, node.status());
+        fields.put(STATUS, node.status().name());
         fields.put("metadata", node.metadata());
       }
       case ExecutionEvent.WorkflowStatusChanged workflow -> {
         fields.put(WORKFLOW_ID, workflow.workflowId());
-        fields.put(STATUS, workflow.status());
+        fields.put(STATUS, workflow.status().name());
       }
       case ExecutionEvent.ControlOutcome outcome -> {
         fields.put("command", outcome.command());
@@ -97,7 +97,7 @@ public class Fields {
         fields.put(REQUEST_ID, answered.requestId());
         fields.put("decision", answered.decision());
         fields.put("responder", answered.responder().id());
-        fields.put("responderType", answered.responder().type().name());
+        fields.put("responderType", answered.responder().kind().name());
       }
       case ExecutionEvent.InputExpired expired -> {
         fields.put(WORKFLOW_ID, expired.workflowId());

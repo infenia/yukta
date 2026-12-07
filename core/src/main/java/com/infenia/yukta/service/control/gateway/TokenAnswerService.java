@@ -2,9 +2,9 @@
 // SPDX-FileCopyrightText: 2026 Infenia Private Limited
 package com.infenia.yukta.service.control.gateway;
 
-import com.infenia.yukta.model.input.ResponderType;
 import com.infenia.yukta.model.input.Tier;
 import com.infenia.yukta.plugin.control.ControlActor;
+import com.infenia.yukta.plugin.control.Principal;
 import com.infenia.yukta.plugin.input.InputRequest;
 import com.infenia.yukta.plugin.input.InputRisk;
 import com.infenia.yukta.service.control.SupervisedControl;
@@ -144,7 +144,7 @@ public class TokenAnswerService {
               tier != null
                   && external
                   && (request.spec().risk() != InputRisk.HIGH
-                      || tier.type() == ResponderType.HUMAN);
+                      || tier.type() == Principal.Kind.HUMAN);
           if (!mayHandle || !tokens.claim(answer.requestId(), answer.tier(), answer.expires())) {
             return refused(mayHandle ? "replay" : "refused");
           }
@@ -160,7 +160,7 @@ public class TokenAnswerService {
                   null)
               .contextWrite(ctx ->
                   ctx.put(ControlActor.CONTEXT_KEY, ACTOR_PREFIX + answer.tier())
-                      .put(ControlActor.KIND_KEY, ControlActor.Kind.TOKEN))
+                      .put(ControlActor.KIND_KEY, Principal.Kind.EXTERNAL))
               .doOnSuccess(_ -> meters.counter(METRIC, "outcome", "accepted").increment())
               .doOnError(_ -> {
                 tokens.release(answer.requestId(), answer.tier());

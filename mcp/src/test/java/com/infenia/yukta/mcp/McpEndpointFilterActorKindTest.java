@@ -5,6 +5,7 @@ package com.infenia.yukta.mcp;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.infenia.yukta.plugin.control.ControlActor;
+import com.infenia.yukta.plugin.control.Principal;
 import java.util.concurrent.atomic.AtomicReference;
 import lombok.NoArgsConstructor;
 import org.junit.jupiter.api.Test;
@@ -37,6 +38,6 @@ class McpEndpointFilterActorKindTest {
                 }))
         .block();
 
-    assertThat(kind.get()).isEqualTo(ControlActor.Kind.KEY);
+    assertThat(kind.get()).isEqualTo(Principal.Kind.HUMAN);
   }
 }

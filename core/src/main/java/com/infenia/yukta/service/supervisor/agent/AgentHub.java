@@ -3,6 +3,7 @@
 package com.infenia.yukta.service.supervisor.agent;
 
 import com.infenia.yukta.plugin.control.ExecutionEvent;
+import com.infenia.yukta.plugin.control.engine.Cursor;
 import com.infenia.yukta.plugin.control.engine.Directive;
 import com.infenia.yukta.plugin.control.engine.EngineReads;
 import com.infenia.yukta.plugin.control.engine.Signal;
@@ -126,7 +127,7 @@ public final class AgentHub {
           cursor,
           new Signal.Event(
               "missed-" + cursor,
-              String.valueOf(cursor),
+              new Cursor(String.valueOf(cursor)),
               new ExecutionEvent.EventsMissed(count, now)),
           now);
     }

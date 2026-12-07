@@ -7,6 +7,7 @@ import com.infenia.yukta.plugin.control.ControlRequest;
 import com.infenia.yukta.plugin.control.Decision;
 import com.infenia.yukta.plugin.control.DelegationKind;
 import com.infenia.yukta.plugin.control.ExecutionEvent;
+import com.infenia.yukta.plugin.control.engine.Cursor;
 import com.infenia.yukta.plugin.control.engine.Directive;
 import com.infenia.yukta.plugin.control.engine.EngineReads;
 import com.infenia.yukta.plugin.control.engine.Signal;
@@ -159,7 +160,7 @@ public final class EngineBackedSupervisor implements ExecutionSupervisor {
   private Mono<Signal> started() {
     return Mono.defer(() -> {
       final String reason = startedOnce.getAndSet(true) ? "resubscribe" : "first";
-      final String cursor = "e" + SEQ.get();
+      final Cursor cursor = new Cursor("e" + SEQ.get());
       final EngineReads now = reads.get();
       return Mono.zip(
               now.executions(null, SNAPSHOT_ROWS)
@@ -200,7 +201,7 @@ public final class EngineBackedSupervisor implements ExecutionSupervisor {
 
   private Signal event(final ExecutionEvent event) {
     final String n = "e" + SEQ.incrementAndGet();
-    return new Signal.Event(n, n, event);
+    return new Signal.Event(n, new Cursor(n), event);
   }
 
   private Mono<Directive.Command> answer(final Directive.ReviewVerdict verdict) {

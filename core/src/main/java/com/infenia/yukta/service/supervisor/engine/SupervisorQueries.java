@@ -4,9 +4,9 @@ package com.infenia.yukta.service.supervisor.engine;
 
 import com.infenia.yukta.logging.api.PluginLogEntry;
 import com.infenia.yukta.logging.api.PluginLogStore;
-import com.infenia.yukta.model.execution.TaskStatus;
 import com.infenia.yukta.model.execution.WorkflowProgress;
 import com.infenia.yukta.plugin.control.SupervisorScope;
+import com.infenia.yukta.plugin.control.TaskStatus;
 import com.infenia.yukta.plugin.control.engine.EngineReads;
 import com.infenia.yukta.plugin.input.InputRequest;
 import com.infenia.yukta.service.control.gateway.ControlBusGateway;
@@ -88,9 +88,9 @@ public class SupervisorQueries {
       }
 
       @Override
-      public Flux<RunView> executions(final @Nullable String status, final int limit) {
+      public Flux<RunView> executions(final @Nullable TaskStatus status, final int limit) {
         return SupervisorQueries.this
-            .executions(scope, status == null ? null : statusNamed(status), limit)
+            .executions(scope, status, limit)
             .map(run ->
                 new RunView(
                     run.sessionId(),
@@ -142,18 +142,27 @@ public class SupervisorQueries {
    * @param sessionId its session
    * @param executionId its id
    * @param workflowId its workflow
-   * @param status its status name
+   * @param status its status
    * @param startTime when it started
    */
   public record Run(
       String sessionId,
       String executionId,
       String workflowId,
-      String status,
+      TaskStatus status,
       @Nullable Instant startTime) {}
 
-  /** A run status by name, in any case; an unknown name is a bad request that lists the names. */
-  private static TaskStatus statusNamed(final String status) {
+  /**
+   * A run status by name.
+   *
+   * @param status the name, in any case, or {@code null}
+   * @return the status, or {@code null} for none
+   * @throws IllegalArgumentException if the name is unknown; the message lists the names
+   */
+  public static @Nullable TaskStatus statusNamed(final @Nullable String status) {
+    if (status == null) {
+      return null;
+    }
     try {
       return TaskStatus.valueOf(status.strip().toUpperCase(java.util.Locale.ROOT));
     } catch (IllegalArgumentException e) {
@@ -216,11 +225,7 @@ public class SupervisorQueries {
                 .filter(run -> status == null || run.status() == status)
                 .map(run ->
                     new Run(
-                        id,
-                        run.executionId(),
-                        run.workflowId(),
-                        run.status().name(),
-                        run.startTime())))
+                        id, run.executionId(), run.workflowId(), run.status(), run.startTime())))
         .sort(Comparator.comparing(Run::startTime, Comparator.nullsLast(Comparator.reverseOrder())))
         .take(Math.clamp(limit, 1, MAX_ROWS));
   }
@@ -267,12 +272,12 @@ public class SupervisorQueries {
                         nodeStatuses(scope, progress))));
   }
 
-  private static Map<String, String> nodeStatuses(
+  private static Map<String, TaskStatus> nodeStatuses(
       final SupervisorScope scope, final WorkflowProgress progress) {
-    final Map<String, String> out = new LinkedHashMap<>();
+    final Map<String, TaskStatus> out = new LinkedHashMap<>();
     progress.tasks().stream()
         .filter(task -> scope.matches(progress.sessionId(), progress.workflowId(), task.nodeId()))
-        .forEach(task -> out.put(task.nodeId(), task.status().name()));
+        .forEach(task -> out.put(task.nodeId(), task.status()));
     return out;
   }
 

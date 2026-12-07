@@ -11,14 +11,13 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.when;
 
-import com.infenia.yukta.model.input.FinalAction;
 import com.infenia.yukta.model.input.InputRoute;
-import com.infenia.yukta.model.input.Mode;
-import com.infenia.yukta.model.input.ResponderType;
 import com.infenia.yukta.model.input.Tier;
 import com.infenia.yukta.model.session.SessionSnapshot;
 import com.infenia.yukta.plugin.control.ExecutionEvent;
+import com.infenia.yukta.plugin.control.Principal;
 import com.infenia.yukta.plugin.control.SupervisorScope;
+import com.infenia.yukta.plugin.control.VotingMode;
 import com.infenia.yukta.plugin.input.Audience;
 import com.infenia.yukta.plugin.input.InputKind;
 import com.infenia.yukta.plugin.input.InputOption;
@@ -27,7 +26,6 @@ import com.infenia.yukta.plugin.input.InputRequestSpec;
 import com.infenia.yukta.plugin.input.InputResponse;
 import com.infenia.yukta.plugin.input.InputRisk;
 import com.infenia.yukta.plugin.input.InputState;
-import com.infenia.yukta.plugin.input.Responder;
 import com.infenia.yukta.plugin.input.TimeoutAction;
 import com.infenia.yukta.service.input.InputTestSupport.MutableClock;
 import com.infenia.yukta.service.input.route.RouteResolver;
@@ -87,17 +85,31 @@ class InputBrokerRoutesTest {
 
   private static Tier auto(final String selector, final Duration timeout) {
     return new Tier(
-        "auto", List.of(selector), timeout, Mode.FIRST, 0, 0.8, ResponderType.AUTO, null);
+        "auto",
+        List.of(selector),
+        timeout,
+        VotingMode.FIRST,
+        0,
+        0.8,
+        Principal.Kind.SUPERVISOR,
+        null);
   }
 
   private static Tier humans(final Duration timeout) {
     return new Tier(
-        "ops", List.of("role:OPERATOR"), timeout, Mode.FIRST, 0, 0, ResponderType.HUMAN, null);
+        "ops",
+        List.of("role:OPERATOR"),
+        timeout,
+        VotingMode.FIRST,
+        0,
+        0,
+        Principal.Kind.HUMAN,
+        null);
   }
 
-  private static Tier voting(final Mode mode, final int quorum) {
+  private static Tier voting(final VotingMode mode, final int quorum) {
     return new Tier(
-        "panel", List.of("supervisor:*"), null, mode, quorum, 0, ResponderType.AUTO, null);
+        "panel", List.of("supervisor:*"), null, mode, quorum, 0, Principal.Kind.SUPERVISOR, null);
   }
 
   private static InputRequestSpec spec(final String key, final String route) {
@@ -201,7 +213,8 @@ class InputBrokerRoutesTest {
     attached.add(new EligibleSupervisors.Candidate(id, scope));
   }
 
-  private static InputRoute route(final String name, final FinalAction last, final Tier... tiers) {
+  private static InputRoute route(
+      final String name, final TimeoutAction last, final Tier... tiers) {
     return new InputRoute(name, List.of(tiers), last);
   }
 
@@ -216,7 +229,7 @@ class InputBrokerRoutesTest {
 
   private static InputResponse answer(
       final InputRequest request,
-      final Responder who,
+      final Principal who,
       final String decision,
       final Double confidence) {
     return new InputResponse(
@@ -230,8 +243,8 @@ class InputBrokerRoutesTest {
         Instant.parse("2026-11-02T10:00:01Z"));
   }
 
-  private static Responder bot(final String id) {
-    return new Responder(Responder.Type.SUPERVISOR, id);
+  private static Principal bot(final String id) {
+    return new Principal(Principal.Kind.SUPERVISOR, id);
   }
 
   @Test
@@ -261,14 +274,14 @@ class InputBrokerRoutesTest {
     final InputBroker builtIn = broker();
     assertThat(open(builtIn, spec("k1", null)).tier()).isEqualTo("default");
 
-    routes.put("default", route("default", FinalAction.FAIL, humans(Duration.ofHours(1))));
+    routes.put("default", route("default", TimeoutAction.FAIL, humans(Duration.ofHours(1))));
     final InputBroker configured = broker();
     assertThat(openAnother(configured, "k2", "e2", null).tier()).isEqualTo("ops");
   }
 
   @Test
   void sessionNamesItsRouteInTheInputRouteTag() {
-    routes.put("ops-route", route("ops-route", FinalAction.FAIL, humans(null)));
+    routes.put("ops-route", route("ops-route", TimeoutAction.FAIL, humans(null)));
     final SessionSnapshot snapshot = mock(SessionSnapshot.class);
     when(snapshot.tags()).thenReturn(Map.of("input.route", "ops-route"));
     when(sessions.getAllConfigs("session")).thenReturn(Mono.just(snapshot));
@@ -278,7 +291,7 @@ class InputBrokerRoutesTest {
 
   @Test
   void requestKeepsTheRouteItWasOpenedWith() {
-    routes.put("ops-route", route("ops-route", FinalAction.FAIL, humans(null)));
+    routes.put("ops-route", route("ops-route", TimeoutAction.FAIL, humans(null)));
     final SessionSnapshot snapshot = mock(SessionSnapshot.class);
     when(snapshot.tags()).thenReturn(Map.of("input.route", "ops-route"));
     when(sessions.getAllConfigs("session")).thenReturn(Mono.just(snapshot));
@@ -302,7 +315,7 @@ class InputBrokerRoutesTest {
 
   @Test
   void sessionWithoutTheTagOrWithFailingLookupUsesTheDefault() {
-    routes.put("default", route("default", FinalAction.FAIL, humans(null)));
+    routes.put("default", route("default", TimeoutAction.FAIL, humans(null)));
     final SessionSnapshot snapshot = mock(SessionSnapshot.class);
     when(snapshot.tags()).thenReturn(Map.of());
     when(sessions.getAllConfigs("session")).thenReturn(Mono.just(snapshot));
@@ -320,7 +333,7 @@ class InputBrokerRoutesTest {
         "release",
         route(
             "release",
-            FinalAction.FAIL,
+            TimeoutAction.FAIL,
             auto("supervisor:*", THIRTY_SECONDS),
             humans(Duration.ofHours(1))));
     supervisor("watch", WORKFLOW);
@@ -348,8 +361,8 @@ class InputBrokerRoutesTest {
 
   @Test
   void theFinalActionCanAnswerWithTheDefaultOrFollowTheRequest() {
-    routes.put("a", route("a", FinalAction.USE_DEFAULT, humans(Duration.ofMinutes(1))));
-    routes.put("b", route("b", FinalAction.USE_DEFAULT, humans(Duration.ofMinutes(1))));
+    routes.put("a", route("a", TimeoutAction.USE_DEFAULT, humans(Duration.ofMinutes(1))));
+    routes.put("b", route("b", TimeoutAction.USE_DEFAULT, humans(Duration.ofMinutes(1))));
     routes.put("c", route("c", null, humans(Duration.ofMinutes(1))));
     routes.put("d", route("d", null, humans(Duration.ofMinutes(1))));
     final InputBroker broker = broker();
@@ -372,7 +385,7 @@ class InputBrokerRoutesTest {
   void tierWithNoSupervisorToAskIsSkippedAtOnce() {
     routes.put(
         "release",
-        route("release", FinalAction.FAIL, auto("supervisor:*", THIRTY_SECONDS), humans(null)));
+        route("release", TimeoutAction.FAIL, auto("supervisor:*", THIRTY_SECONDS), humans(null)));
     final InputBroker broker = broker();
 
     broker.ask(who("e1", "node"), spec("k1", "release")).subscribe(r -> {}, e -> {});
@@ -385,7 +398,7 @@ class InputBrokerRoutesTest {
   @Test
   void supervisorsOfOtherNodesAreNotAskedAndTheLastTierStaysWhereItIs() {
     routes.put(
-        "only-auto", route("only-auto", FinalAction.FAIL, auto("supervisor:*", THIRTY_SECONDS)));
+        "only-auto", route("only-auto", TimeoutAction.FAIL, auto("supervisor:*", THIRTY_SECONDS)));
     supervisor("elsewhere", OTHER_SECTION);
     final InputBroker broker = broker();
 
@@ -398,7 +411,7 @@ class InputBrokerRoutesTest {
   @Test
   void lowConfidenceAnswerBecomesAdviceAndMovesTheRequestUp() {
     routes.put(
-        "release", route("release", FinalAction.FAIL, auto("supervisor:*", null), humans(null)));
+        "release", route("release", TimeoutAction.FAIL, auto("supervisor:*", null), humans(null)));
     supervisor("watch", WORKFLOW);
     final InputBroker broker = broker();
     final InputRequest low = open(broker, spec("k1", "release"));
@@ -427,7 +440,7 @@ class InputBrokerRoutesTest {
   @Test
   void sureEnoughAnswerEndsTheRequestAndPersonAlwaysDoes() {
     routes.put(
-        "release", route("release", FinalAction.FAIL, auto("supervisor:*", null), humans(null)));
+        "release", route("release", TimeoutAction.FAIL, auto("supervisor:*", null), humans(null)));
     supervisor("watch", WORKFLOW);
     final InputBroker broker = broker();
     final InputRequest sure = open(broker, spec("k1", "release"));
@@ -437,7 +450,7 @@ class InputBrokerRoutesTest {
         .answer(
             byPerson.id(),
             null,
-            answer(byPerson, new Responder(Responder.Type.HUMAN, "ann"), "reject", null))
+            answer(byPerson, new Principal(Principal.Kind.HUMAN, "ann"), "reject", null))
         .block();
 
     assertThat(current(sure).state()).isEqualTo(InputState.ANSWERED);
@@ -446,7 +459,7 @@ class InputBrokerRoutesTest {
 
   @Test
   void lowConfidenceAnswerInTheLastTierIsKeptAsAdviceAndFlagsTheRequest() {
-    routes.put("only-auto", route("only-auto", FinalAction.FAIL, auto("supervisor:*", null)));
+    routes.put("only-auto", route("only-auto", TimeoutAction.FAIL, auto("supervisor:*", null)));
     supervisor("watch", WORKFLOW);
     final InputBroker broker = broker();
     final InputRequest request = open(broker, spec("k1", "only-auto"));
@@ -461,7 +474,8 @@ class InputBrokerRoutesTest {
 
   @Test
   void quorumDecidesWhenEnoughSupervisorsAgree() {
-    routes.put("panel", route("panel", FinalAction.FAIL, voting(Mode.QUORUM, 2), humans(null)));
+    routes.put(
+        "panel", route("panel", TimeoutAction.FAIL, voting(VotingMode.QUORUM, 2), humans(null)));
     supervisor("one", WORKFLOW);
     supervisor("two", WORKFLOW);
     supervisor("three", WORKFLOW);
@@ -485,7 +499,8 @@ class InputBrokerRoutesTest {
 
   @Test
   void splitVoteMovesTheRequestUp() {
-    routes.put("panel", route("panel", FinalAction.FAIL, voting(Mode.QUORUM, 2), humans(null)));
+    routes.put(
+        "panel", route("panel", TimeoutAction.FAIL, voting(VotingMode.QUORUM, 2), humans(null)));
     supervisor("one", WORKFLOW);
     supervisor("two", WORKFLOW);
     final InputBroker broker = broker();
@@ -501,7 +516,8 @@ class InputBrokerRoutesTest {
 
   @Test
   void fewerSupervisorsThanTheQuorumSkipsTheTierAtOnce() {
-    routes.put("panel", route("panel", FinalAction.FAIL, voting(Mode.QUORUM, 3), humans(null)));
+    routes.put(
+        "panel", route("panel", TimeoutAction.FAIL, voting(VotingMode.QUORUM, 3), humans(null)));
     supervisor("one", WORKFLOW);
     supervisor("two", WORKFLOW);
     final InputBroker broker = broker();
@@ -513,7 +529,8 @@ class InputBrokerRoutesTest {
 
   @Test
   void unanimityNeedsEveryEligibleSupervisorToAgree() {
-    routes.put("panel", route("panel", FinalAction.FAIL, voting(Mode.UNANIMOUS, 0), humans(null)));
+    routes.put(
+        "panel", route("panel", TimeoutAction.FAIL, voting(VotingMode.UNANIMOUS, 0), humans(null)));
     supervisor("one", WORKFLOW);
     supervisor("two", WORKFLOW);
     final InputBroker broker = broker();
@@ -536,13 +553,14 @@ class InputBrokerRoutesTest {
             "above",
             List.of("supervisor:parent"),
             null,
-            Mode.FIRST,
+            VotingMode.FIRST,
             0,
             0,
-            ResponderType.AUTO,
+            Principal.Kind.SUPERVISOR,
             null);
     routes.put(
-        "chain", route("chain", FinalAction.FAIL, auto("supervisor:*", null), above, humans(null)));
+        "chain",
+        route("chain", TimeoutAction.FAIL, auto("supervisor:*", null), above, humans(null)));
     supervisor("section", SECTION);
     supervisor("workflow", WORKFLOW);
     reportsTo("section", "workflow");
@@ -583,13 +601,14 @@ class InputBrokerRoutesTest {
             "above",
             List.of("supervisor:parent"),
             null,
-            Mode.FIRST,
+            VotingMode.FIRST,
             0,
             0,
-            ResponderType.AUTO,
+            Principal.Kind.SUPERVISOR,
             null);
     routes.put(
-        "chain", route("chain", FinalAction.FAIL, auto("supervisor:*", null), above, humans(null)));
+        "chain",
+        route("chain", TimeoutAction.FAIL, auto("supervisor:*", null), above, humans(null)));
     supervisor("section", SECTION);
     supervisor("workflow", WORKFLOW);
     reportsTo("section", "workflow");
@@ -618,22 +637,22 @@ class InputBrokerRoutesTest {
             "above",
             List.of("supervisor:parent"),
             THIRTY_SECONDS,
-            Mode.FIRST,
+            VotingMode.FIRST,
             0,
             0,
-            ResponderType.AUTO,
+            Principal.Kind.SUPERVISOR,
             null);
     final Tier first =
         new Tier(
             "first",
             List.of("supervisor:section"),
             THIRTY_SECONDS,
-            Mode.FIRST,
+            VotingMode.FIRST,
             0,
             0,
-            ResponderType.AUTO,
+            Principal.Kind.SUPERVISOR,
             null);
-    routes.put("chain", route("chain", FinalAction.FAIL, first, above, humans(null)));
+    routes.put("chain", route("chain", TimeoutAction.FAIL, first, above, humans(null)));
     supervisor("section", SECTION);
     supervisor("workflow", WORKFLOW);
     reportsTo("section", "workflow");
@@ -653,13 +672,14 @@ class InputBrokerRoutesTest {
             "above",
             List.of("supervisor:parent"),
             null,
-            Mode.FIRST,
+            VotingMode.FIRST,
             0,
             0,
-            ResponderType.AUTO,
+            Principal.Kind.SUPERVISOR,
             null);
     routes.put(
-        "chain", route("chain", FinalAction.FAIL, auto("supervisor:*", null), above, humans(null)));
+        "chain",
+        route("chain", TimeoutAction.FAIL, auto("supervisor:*", null), above, humans(null)));
     supervisor("workflow", WORKFLOW);
     final InputBroker broker = broker();
     final InputRequest request = open(broker, spec("k1", "chain"));
@@ -690,7 +710,7 @@ class InputBrokerRoutesTest {
   @Test
   void requestThatAsksToEscalateAtItsDeadlineMovesUpAndThenEnds() {
     routes.put(
-        "release", route("release", FinalAction.FAIL, auto("supervisor:*", null), humans(null)));
+        "release", route("release", TimeoutAction.FAIL, auto("supervisor:*", null), humans(null)));
     supervisor("watch", WORKFLOW);
     final InputBroker broker = broker();
     final InputRequest request = open(broker, escalating("k1", "release"));
@@ -728,7 +748,7 @@ class InputBrokerRoutesTest {
   }
 
   private static InputResponse bare(
-      final InputRequest request, final Responder who, final String decision) {
+      final InputRequest request, final Principal who, final String decision) {
     return new InputResponse(
         request.id(),
         decision,
@@ -743,7 +763,7 @@ class InputBrokerRoutesTest {
   @Test
   void requestInTierThatNoLongerExistsIsAnsweredAsIsAndFlaggedWhenHandedUp() {
     routes.put(
-        "release", route("release", FinalAction.FAIL, auto("supervisor:*", null), humans(null)));
+        "release", route("release", TimeoutAction.FAIL, auto("supervisor:*", null), humans(null)));
     final InputBroker broker = broker();
     final InputRequest answered = stored("e8", "gone", clock.instant().plusSeconds(3600), null);
     final InputRequest flagged = stored("e9", "gone", clock.instant().plusSeconds(3600), null);
@@ -759,7 +779,7 @@ class InputBrokerRoutesTest {
   @Test
   void supervisorAnswerToAnUnknownOrEndedRequestChangesNothing() {
     routes.put(
-        "release", route("release", FinalAction.FAIL, auto("supervisor:*", null), humans(null)));
+        "release", route("release", TimeoutAction.FAIL, auto("supervisor:*", null), humans(null)));
     supervisor("watch", WORKFLOW);
     final InputBroker broker = broker();
     final InputRequest request = open(broker, spec("k1", "release"));
@@ -792,8 +812,9 @@ class InputBrokerRoutesTest {
   @Test
   void lowConfidenceAdviceWithoutRationaleAndVoteAtStaleVersionAreHandled() {
     routes.put(
-        "release", route("release", FinalAction.FAIL, auto("supervisor:*", null), humans(null)));
-    routes.put("panel", route("panel", FinalAction.FAIL, voting(Mode.QUORUM, 2), humans(null)));
+        "release", route("release", TimeoutAction.FAIL, auto("supervisor:*", null), humans(null)));
+    routes.put(
+        "panel", route("panel", TimeoutAction.FAIL, voting(VotingMode.QUORUM, 2), humans(null)));
     supervisor("watch", WORKFLOW);
     supervisor("two", WORKFLOW);
     final InputBroker broker = broker();
@@ -823,22 +844,22 @@ class InputBrokerRoutesTest {
             "above",
             List.of("supervisor:parent"),
             null,
-            Mode.FIRST,
+            VotingMode.FIRST,
             0,
             0,
-            ResponderType.AUTO,
+            Principal.Kind.SUPERVISOR,
             null);
     final Tier first =
         new Tier(
             "first",
             List.of("supervisor:section"),
             null,
-            Mode.FIRST,
+            VotingMode.FIRST,
             0,
             0,
-            ResponderType.AUTO,
+            Principal.Kind.SUPERVISOR,
             null);
-    routes.put("chain", route("chain", FinalAction.FAIL, first, above, humans(null)));
+    routes.put("chain", route("chain", TimeoutAction.FAIL, first, above, humans(null)));
     supervisor("section", SECTION);
     supervisor("workflow", WORKFLOW);
     reportsTo("section", "workflow");
@@ -846,7 +867,7 @@ class InputBrokerRoutesTest {
     final InputRequest request = open(broker, spec("k1", "chain"));
 
     broker
-        .escalate(request.id(), "unsure", null, new Responder(Responder.Type.HUMAN, "ann"))
+        .escalate(request.id(), "unsure", null, new Principal(Principal.Kind.HUMAN, "ann"))
         .block();
 
     assertThat(current(request).targets()).containsExactly("supervisor:workflow");
@@ -855,7 +876,7 @@ class InputBrokerRoutesTest {
   @Test
   void tierThatRanOutIsHandedUpEvenWhenTheRequestHasNoDeadline() {
     routes.put(
-        "release", route("release", FinalAction.FAIL, auto("supervisor:*", null), humans(null)));
+        "release", route("release", TimeoutAction.FAIL, auto("supervisor:*", null), humans(null)));
     supervisor("watch", WORKFLOW);
     final InputBroker broker = broker();
     final InputRequest request = stored("e7", "auto", null, clock.instant().minusSeconds(1));

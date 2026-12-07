@@ -3,11 +3,11 @@
 package com.infenia.yukta.service.input;
 
 import com.infenia.yukta.config.YuktaProperties;
-import com.infenia.yukta.model.input.FinalAction;
 import com.infenia.yukta.model.input.InputRoute;
-import com.infenia.yukta.model.input.Mode;
 import com.infenia.yukta.model.input.Tier;
 import com.infenia.yukta.plugin.control.ExecutionEvent;
+import com.infenia.yukta.plugin.control.Principal;
+import com.infenia.yukta.plugin.control.VotingMode;
 import com.infenia.yukta.plugin.input.Asked;
 import com.infenia.yukta.plugin.input.InputAsk;
 import com.infenia.yukta.plugin.input.InputCancelledException;
@@ -18,7 +18,6 @@ import com.infenia.yukta.plugin.input.InputRequest;
 import com.infenia.yukta.plugin.input.InputRequestSpec;
 import com.infenia.yukta.plugin.input.InputResponse;
 import com.infenia.yukta.plugin.input.InputState;
-import com.infenia.yukta.plugin.input.Responder;
 import com.infenia.yukta.plugin.input.TimeoutAction;
 import com.infenia.yukta.plugin.input.Vote;
 import com.infenia.yukta.service.input.route.RouteResolver;
@@ -316,7 +315,7 @@ public class InputBroker {
       return Mono.error(
           new IllegalArgumentException("The response is for another request than " + requestId));
     }
-    if (response.responder().type() != Responder.Type.SUPERVISOR) {
+    if (response.responder().kind() != Principal.Kind.SUPERVISOR) {
       return finalAnswer(requestId, expectedVersion, response);
     }
     return store
@@ -367,7 +366,7 @@ public class InputBroker {
     final Double reported = response.confidence();
     final double confidence = reported == null ? 0 : reported;
     if (tier.minConfidence() > 0 && confidence < tier.minConfidence()) {
-      final Responder by = response.responder();
+      final Principal by = response.responder();
       final String advice =
           truncated(
               redactor.text(
@@ -385,7 +384,7 @@ public class InputBroker {
 
   /** The step a hand-up adds: who handed it up (its tier when the system did) and why. */
   private Asked handedUp(
-      final InputRequest current, final String reason, final @Nullable Responder by) {
+      final InputRequest current, final String reason, final @Nullable Principal by) {
     return new Asked(by == null ? current.tier() : by.id(), "escalated", reason, clock.instant());
   }
 
@@ -395,7 +394,7 @@ public class InputBroker {
       final InputRoute route,
       final String reason,
       final @Nullable String advice,
-      final @Nullable Responder by) {
+      final @Nullable Principal by) {
     return moveUp(current, route, reason, advice, by)
         .switchIfEmpty(Mono.defer(() -> flag(current.id(), reason, advice, by)));
   }
@@ -406,7 +405,7 @@ public class InputBroker {
       final Tier tier,
       final @Nullable Long expectedVersion,
       final InputResponse response) {
-    final Responder voter = response.responder();
+    final Principal voter = response.responder();
     if (current.votes().stream().anyMatch(v -> v.voter().equals(voter.id()))) {
       // a supervisor votes once; a second vote changes nothing
       return Mono.just(current);
@@ -450,7 +449,7 @@ public class InputBroker {
     final int eligible = TierTargets.supervisors(request, request.targets(), directory()).size();
     final Map<String, Long> counts = new LinkedHashMap<>();
     votes.forEach(v -> counts.merge(v.decision(), 1L, Long::sum));
-    if (tier.mode() == Mode.QUORUM) {
+    if (tier.mode() == VotingMode.QUORUM) {
       final String winner =
           counts.entrySet().stream()
               .filter(e -> e.getValue() >= tier.quorum())
@@ -523,7 +522,7 @@ public class InputBroker {
       final String requestId,
       final String reason,
       final @Nullable String advice,
-      final @Nullable Responder by) {
+      final @Nullable Principal by) {
     final String cleanReason = redactor.text(reason);
     final @Nullable String cleanAdvice = advice == null ? null : redactor.text(advice);
     return store
@@ -544,7 +543,7 @@ public class InputBroker {
       final String requestId,
       final String reason,
       final @Nullable String advice,
-      final @Nullable Responder by) {
+      final @Nullable Principal by) {
     return transition(
             requestId,
             null,
@@ -571,7 +570,7 @@ public class InputBroker {
       final InputRoute route,
       final String reason,
       final @Nullable String advice,
-      final @Nullable Responder by) {
+      final @Nullable Principal by) {
     final int at = indexOf(route, current.tier());
     if (at < 0 || at + NEXT >= route.tiers().size()) {
       return Mono.empty();
@@ -608,9 +607,9 @@ public class InputBroker {
   }
 
   /** The supervisors whose parents a {@code supervisor:parent} tier asks. */
-  private List<String> askers(final InputRequest current, final @Nullable Responder by) {
+  private List<String> askers(final InputRequest current, final @Nullable Principal by) {
     final EligibleSupervisors bound = directory();
-    if (by != null && by.type() == Responder.Type.SUPERVISOR) {
+    if (by != null && by.kind() == Principal.Kind.SUPERVISOR) {
       return List.of(by.id());
     }
     return TierTargets.supervisors(current, current.targets(), bound).stream()
@@ -629,7 +628,7 @@ public class InputBroker {
     final String why;
     if (!TierTargets.namesOthers(request.targets()) && reach == 0) {
       why = "no-target";
-    } else if (tier.mode() == Mode.QUORUM && reach < tier.quorum()) {
+    } else if (tier.mode() == VotingMode.QUORUM && reach < tier.quorum()) {
       why = "quorum-unreachable";
     } else {
       return Mono.just(request);
@@ -1084,11 +1083,11 @@ public class InputBroker {
 
   /** The last tier gave up: the route's final action, then the request's own. */
   private Mono<Void> finalTimeout(final InputRequest due, final InputRoute route) {
-    final FinalAction action = route.onFinalTimeout();
-    if (action == FinalAction.FAIL) {
+    final TimeoutAction action = route.onFinalTimeout();
+    if (action == TimeoutAction.FAIL) {
       return expireNow(due);
     }
-    if (action == FinalAction.USE_DEFAULT) {
+    if (action == TimeoutAction.USE_DEFAULT) {
       return due.spec().defaultDecision() == null ? expireNow(due) : useDefault(due);
     }
     return end(due);
@@ -1107,7 +1106,7 @@ public class InputBroker {
             Objects.requireNonNull(due.spec().defaultDecision()),
             null,
             Map.of(),
-            Responder.SYSTEM,
+            Principal.SYSTEM,
             "deadline reached",
             null,
             clock.instant());
@@ -1148,14 +1147,14 @@ public class InputBroker {
   }
 
   private void escalated(
-      final InputRequest request, final String reason, final @Nullable Responder by) {
+      final InputRequest request, final String reason, final @Nullable Principal by) {
     count(request, "escalated");
     meters.counter("yukta.input.escalations", "tier", request.tier()).increment();
     final Map<String, Object> facts = new ConcurrentHashMap<>();
     facts.put(PAYLOAD_REASON, truncated(reason));
     facts.put(PAYLOAD_RISK, request.spec().risk().name());
     if (by != null) {
-      facts.put(PAYLOAD_RESPONDER_TYPE, by.type().name());
+      facts.put(PAYLOAD_RESPONDER_TYPE, by.kind().name());
       facts.put(PAYLOAD_RESPONDER_ID, by.id());
     }
     record(request, "INPUT_ESCALATED", facts);
@@ -1164,10 +1163,10 @@ public class InputBroker {
   }
 
   private InputRequest answered(final InputRequest request, final InputResponse response) {
-    final Responder responder = response.responder();
-    finish(request, responder.type() == Responder.Type.SYSTEM ? "defaulted" : "answered");
+    final Principal responder = response.responder();
+    finish(request, responder.kind() == Principal.Kind.SYSTEM ? "defaulted" : "answered");
     final Map<String, Object> facts = new ConcurrentHashMap<>();
-    facts.put(PAYLOAD_RESPONDER_TYPE, responder.type().name());
+    facts.put(PAYLOAD_RESPONDER_TYPE, responder.kind().name());
     facts.put(PAYLOAD_RESPONDER_ID, responder.id());
     facts.put("decision", response.decision());
     facts.put(PAYLOAD_RISK, request.spec().risk().name());

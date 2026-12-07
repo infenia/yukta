@@ -5,6 +5,7 @@ package com.infenia.yukta.filter;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.infenia.yukta.plugin.control.ControlActor;
+import com.infenia.yukta.plugin.control.Principal;
 import java.util.concurrent.atomic.AtomicReference;
 import lombok.NoArgsConstructor;
 import org.junit.jupiter.api.Test;
@@ -43,6 +44,6 @@ class ApiKeyFilterActorKindTest {
             .withProperty("yukta.api-keys[0].sessions", "*"),
         "o-key");
 
-    assertThat(kind.get()).isEqualTo(ControlActor.Kind.KEY);
+    assertThat(kind.get()).isEqualTo(Principal.Kind.HUMAN);
   }
 }

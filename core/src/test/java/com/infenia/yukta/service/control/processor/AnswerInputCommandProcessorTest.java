@@ -8,6 +8,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import com.infenia.yukta.plugin.control.ExecutionControlCommand.AnswerInputCommand;
+import com.infenia.yukta.plugin.control.Principal;
 import com.infenia.yukta.plugin.input.Audience;
 import com.infenia.yukta.plugin.input.InputForbiddenException;
 import com.infenia.yukta.plugin.input.InputKind;
@@ -16,7 +17,6 @@ import com.infenia.yukta.plugin.input.InputRejectedException;
 import com.infenia.yukta.plugin.input.InputRequest;
 import com.infenia.yukta.plugin.input.InputRisk;
 import com.infenia.yukta.plugin.input.InputState;
-import com.infenia.yukta.plugin.input.Responder;
 import com.infenia.yukta.security.ApiRole;
 import com.infenia.yukta.service.ConflictException;
 import com.infenia.yukta.service.NotFoundException;
@@ -82,7 +82,7 @@ class AnswerInputCommandProcessorTest {
 
     assertThat(flow.current(request.id()).state()).isEqualTo(InputState.ANSWERED);
     assertThat(waiting.get().decision()).isEqualTo("approve");
-    assertThat(waiting.get().responder()).isEqualTo(new Responder(Responder.Type.HUMAN, "op"));
+    assertThat(waiting.get().responder()).isEqualTo(new Principal(Principal.Kind.HUMAN, "op"));
     assertThat(waiting.get().rationale()).isEqualTo("because");
   }
 
@@ -282,7 +282,7 @@ class AnswerInputCommandProcessorTest {
     when(guard.clear("exec", "r1", false))
         .thenReturn(
             Mono.just(
-                new InputCommandGuard.Cleared(request, new Responder(Responder.Type.HUMAN, "op"))));
+                new InputCommandGuard.Cleared(request, new Principal(Principal.Kind.HUMAN, "op"))));
     when(broker.answer(any(), any(), any())).thenReturn(Mono.empty());
     final AnswerInputCommand withText =
         new AnswerInputCommand("exec", "r1", null, "ok", "text", Map.of(), null, null);

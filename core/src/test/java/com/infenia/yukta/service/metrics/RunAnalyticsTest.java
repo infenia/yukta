@@ -8,6 +8,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import com.infenia.yukta.plugin.control.ExecutionEvent;
+import com.infenia.yukta.plugin.control.TaskStatus;
 import com.infenia.yukta.service.log.ExecutionLogEvent;
 import com.infenia.yukta.service.log.ExecutionLogStore;
 import com.infenia.yukta.service.review.EngineLatency;
@@ -57,10 +58,10 @@ class RunAnalyticsTest {
       final String status) {
     final Instant start = T0.plusSeconds(startSecond);
     analytics.accept(
-        new ExecutionEvent.WorkflowStatusChanged(id, session, workflow, "RUNNING", start));
+        new ExecutionEvent.WorkflowStatusChanged(id, session, workflow, TaskStatus.RUNNING, start));
     analytics.accept(
         new ExecutionEvent.WorkflowStatusChanged(
-            id, session, workflow, status, start.plusMillis(durationMs)));
+            id, session, workflow, TaskStatus.valueOf(status), start.plusMillis(durationMs)));
   }
 
   private void node(
@@ -71,10 +72,24 @@ class RunAnalyticsTest {
       final String status) {
     analytics.accept(
         new ExecutionEvent.NodeStatusChanged(
-            id, "s1", "w1", module + startMs, module, "RUNNING", Map.of(), T0.plusMillis(startMs)));
+            id,
+            "s1",
+            "w1",
+            module + startMs,
+            module,
+            TaskStatus.RUNNING,
+            Map.of(),
+            T0.plusMillis(startMs)));
     analytics.accept(
         new ExecutionEvent.NodeStatusChanged(
-            id, "s1", "w1", module + startMs, module, status, Map.of(), T0.plusMillis(endMs)));
+            id,
+            "s1",
+            "w1",
+            module + startMs,
+            module,
+            TaskStatus.valueOf(status),
+            Map.of(),
+            T0.plusMillis(endMs)));
   }
 
   @Test
@@ -172,9 +187,11 @@ class RunAnalyticsTest {
 
   @Test
   void neverStartedRunHasNoDuration() {
-    analytics.accept(new ExecutionEvent.WorkflowStatusChanged("q", "s1", "w1", "QUEUED", T0));
     analytics.accept(
-        new ExecutionEvent.WorkflowStatusChanged("q", "s1", "w1", "CANCELLED", T0.plusSeconds(1)));
+        new ExecutionEvent.WorkflowStatusChanged("q", "s1", "w1", TaskStatus.QUEUED, T0));
+    analytics.accept(
+        new ExecutionEvent.WorkflowStatusChanged(
+            "q", "s1", "w1", TaskStatus.CANCELLED, T0.plusSeconds(1)));
 
     assertThat(analytics.snapshot(RunAnalytics.GLOBAL))
         .containsEntry("runs.CANCELLED", 1.0)
@@ -183,12 +200,15 @@ class RunAnalyticsTest {
 
   @Test
   void queueWaitIsTheTimeFromQueuedToRunning() {
-    analytics.accept(new ExecutionEvent.WorkflowStatusChanged("q", "s1", "w1", "QUEUED", T0));
     analytics.accept(
-        new ExecutionEvent.WorkflowStatusChanged("q", "s1", "w1", "RUNNING", T0.plusMillis(1500)));
+        new ExecutionEvent.WorkflowStatusChanged("q", "s1", "w1", TaskStatus.QUEUED, T0));
+    analytics.accept(
+        new ExecutionEvent.WorkflowStatusChanged(
+            "q", "s1", "w1", TaskStatus.RUNNING, T0.plusMillis(1500)));
     // a second RUNNING for the same run does not count again
     analytics.accept(
-        new ExecutionEvent.WorkflowStatusChanged("q", "s1", "w1", "RUNNING", T0.plusMillis(2500)));
+        new ExecutionEvent.WorkflowStatusChanged(
+            "q", "s1", "w1", TaskStatus.RUNNING, T0.plusMillis(2500)));
 
     assertThat(analytics.series(RunAnalytics.GLOBAL, List.of("queue."), HOUR).get("queue.wait.p95"))
         .extracting(MetricsSampler.Point::value)
@@ -249,12 +269,15 @@ class RunAnalyticsTest {
     final RunAnalytics aging = RunAnalyticsFixture.create(new ExecutionEventFeed(), moving);
     for (int i = 0; i < 55; i++) {
       aging.accept(
-          new ExecutionEvent.WorkflowStatusChanged("r" + i, "s" + i, "w" + i, SUCCESS, T0));
+          new ExecutionEvent.WorkflowStatusChanged(
+              "r" + i, "s" + i, "w" + i, TaskStatus.valueOf(SUCCESS), T0));
     }
     final Instant later = T0.plus(Duration.ofHours(30));
     now.set(later);
 
-    aging.accept(new ExecutionEvent.WorkflowStatusChanged("fresh", "sNew", "wNew", SUCCESS, later));
+    aging.accept(
+        new ExecutionEvent.WorkflowStatusChanged(
+            "fresh", "sNew", "wNew", TaskStatus.valueOf(SUCCESS), later));
 
     // the old sessions aged out, so the new one is tracked by name, not folded into "other"
     assertThat(aging.snapshot("session:sNew")).containsEntry("runs.finished", 1.0);
@@ -268,10 +291,11 @@ class RunAnalyticsTest {
         new RunAnalytics(
             feed, Clock.fixed(T0.plusSeconds(600), ZoneOffset.UTC), mock(ExecutionLogStore.class));
     final Instant start = T0;
-    analytics.accept(new ExecutionEvent.WorkflowStatusChanged("dup", "s1", "w1", "RUNNING", start));
+    analytics.accept(
+        new ExecutionEvent.WorkflowStatusChanged("dup", "s1", "w1", TaskStatus.RUNNING, start));
     analytics.accept(
         new ExecutionEvent.WorkflowStatusChanged(
-            "dup", "s1", "w1", SUCCESS, start.plusMillis(1000)));
+            "dup", "s1", "w1", TaskStatus.valueOf(SUCCESS), start.plusMillis(1000)));
     final var finished =
         new ExecutionLogEvent(
             ExecutionLogEvent.Type.RUN_FINISHED,
@@ -292,10 +316,10 @@ class RunAnalyticsTest {
     // once seeded, later runs are counted as usual and nothing is remembered
     analytics.accept(
         new ExecutionEvent.WorkflowStatusChanged(
-            "after", "s1", "w1", "RUNNING", start.plusSeconds(5)));
+            "after", "s1", "w1", TaskStatus.RUNNING, start.plusSeconds(5)));
     analytics.accept(
         new ExecutionEvent.WorkflowStatusChanged(
-            "after", "s1", "w1", SUCCESS, start.plusSeconds(6)));
+            "after", "s1", "w1", TaskStatus.valueOf(SUCCESS), start.plusSeconds(6)));
     assertThat(analytics.snapshot("session:s1")).containsEntry("runs.finished", 2.0);
   }
 
@@ -385,7 +409,14 @@ class RunAnalyticsTest {
     // a repeated end of the same node is not counted twice
     analytics.accept(
         new ExecutionEvent.NodeStatusChanged(
-            "e1", "s1", "w1", "echo0", "echo", SUCCESS, Map.of(), T0.plusMillis(950)));
+            "e1",
+            "s1",
+            "w1",
+            "echo0",
+            "echo",
+            TaskStatus.valueOf(SUCCESS),
+            Map.of(),
+            T0.plusMillis(950)));
 
     final var rows = analytics.modules(RunAnalytics.GLOBAL, HOUR);
 
@@ -402,9 +433,11 @@ class RunAnalyticsTest {
     run("b", "s1", "w1", 10, 3000, FAILURE);
     run("c", "s2", "w2", 20, 200, SUCCESS);
     // never started, so counted but not timed
-    analytics.accept(new ExecutionEvent.WorkflowStatusChanged("q", "s1", "w3", "QUEUED", T0));
     analytics.accept(
-        new ExecutionEvent.WorkflowStatusChanged("q", "s1", "w3", "CANCELLED", T0.plusSeconds(1)));
+        new ExecutionEvent.WorkflowStatusChanged("q", "s1", "w3", TaskStatus.QUEUED, T0));
+    analytics.accept(
+        new ExecutionEvent.WorkflowStatusChanged(
+            "q", "s1", "w3", TaskStatus.CANCELLED, T0.plusSeconds(1)));
 
     final var rows = analytics.workflows(HOUR, 10);
 
@@ -430,14 +463,22 @@ class RunAnalyticsTest {
     run("old", "s1", "w1", 0, 4000, SUCCESS);
     analytics.accept(
         new ExecutionEvent.WorkflowStatusChanged(
-            "now", "s1", "w1", "RUNNING", T0.plusSeconds(500)));
+            "now", "s1", "w1", TaskStatus.RUNNING, T0.plusSeconds(500)));
     analytics.accept(
         new ExecutionEvent.NodeStatusChanged(
-            "now", "s1", "w1", "n1", "echo", "RUNNING", Map.of(), T0.plusSeconds(501)));
+            "now", "s1", "w1", "n1", "echo", TaskStatus.RUNNING, Map.of(), T0.plusSeconds(501)));
     analytics.accept(
         new ExecutionEvent.NodeStatusChanged(
-            "now", "s1", "w1", "n2", "echo", SUCCESS, Map.of(), T0.plusSeconds(502)));
-    analytics.accept(new ExecutionEvent.WorkflowStatusChanged("waiting", "s1", "w1", "QUEUED", T0));
+            "now",
+            "s1",
+            "w1",
+            "n2",
+            "echo",
+            TaskStatus.valueOf(SUCCESS),
+            Map.of(),
+            T0.plusSeconds(502)));
+    analytics.accept(
+        new ExecutionEvent.WorkflowStatusChanged("waiting", "s1", "w1", TaskStatus.QUEUED, T0));
 
     final var live = analytics.liveRuns();
 
@@ -453,10 +494,10 @@ class RunAnalyticsTest {
   void liveRunWithoutHistoryHasNoBaseline() {
     analytics.accept(
         new ExecutionEvent.WorkflowStatusChanged(
-            "fresh", "s1", "w9", "RUNNING", T0.plusSeconds(1)));
+            "fresh", "s1", "w9", TaskStatus.RUNNING, T0.plusSeconds(1)));
     analytics.accept(
         new ExecutionEvent.WorkflowStatusChanged(
-            "fresh2", "s1", "w1", "RUNNING", T0.plusSeconds(2)));
+            "fresh2", "s1", "w1", TaskStatus.RUNNING, T0.plusSeconds(2)));
     run("done", "s1", "w1", 0, 1000, SUCCESS);
 
     assertThat(analytics.liveRuns())
@@ -512,9 +553,11 @@ class RunAnalyticsTest {
     try {
       // the feed drops what it publishes before the reader subscribed: publish once it did
       await().atMost(10, TimeUnit.SECONDS).until(() -> feed.subscriberCount() > 0);
-      feed.publish(new ExecutionEvent.WorkflowStatusChanged("x", "s1", "w1", "RUNNING", T0));
       feed.publish(
-          new ExecutionEvent.WorkflowStatusChanged("x", "s1", "w1", SUCCESS, T0.plusMillis(10)));
+          new ExecutionEvent.WorkflowStatusChanged("x", "s1", "w1", TaskStatus.RUNNING, T0));
+      feed.publish(
+          new ExecutionEvent.WorkflowStatusChanged(
+              "x", "s1", "w1", TaskStatus.valueOf(SUCCESS), T0.plusMillis(10)));
       await()
           .atMost(10, TimeUnit.SECONDS)
           .untilAsserted(() ->
@@ -533,10 +576,11 @@ class RunAnalyticsTest {
               "a" + i, "s1", "w1", "Pause", null, true, null, T0.plusSeconds(590)));
     }
     for (int i = 0; i < 70; i++) {
-      analytics.accept(new ExecutionEvent.WorkflowStatusChanged("q" + i, "s1", "w1", "QUEUED", T0));
+      analytics.accept(
+          new ExecutionEvent.WorkflowStatusChanged("q" + i, "s1", "w1", TaskStatus.QUEUED, T0));
       analytics.accept(
           new ExecutionEvent.WorkflowStatusChanged(
-              "q" + i, "s1", "w1", "RUNNING", T0.plusMillis(i)));
+              "q" + i, "s1", "w1", TaskStatus.RUNNING, T0.plusMillis(i)));
     }
 
     assertThat(analytics.annotations(RunAnalytics.GLOBAL, HOUR)).hasSize(500);
@@ -560,9 +604,10 @@ class RunAnalyticsTest {
     // a node that ends without ever running (zero duration), and one that only queues
     analytics.accept(
         new ExecutionEvent.NodeStatusChanged(
-            "e", "s1", "w1", "n", "echo", "SUCCESS", Map.of(), T0));
+            "e", "s1", "w1", "n", "echo", TaskStatus.SUCCESS, Map.of(), T0));
     analytics.accept(
-        new ExecutionEvent.NodeStatusChanged("e", "s1", "w1", "m", "echo", "QUEUED", Map.of(), T0));
+        new ExecutionEvent.NodeStatusChanged(
+            "e", "s1", "w1", "m", "echo", TaskStatus.QUEUED, Map.of(), T0));
 
     assertThat(analytics.heatmap(RunAnalytics.GLOBAL, HOUR)).isEmpty();
     assertThat(analytics.modules(RunAnalytics.GLOBAL, HOUR).getFirst().avgMs()).isZero();
@@ -570,9 +615,11 @@ class RunAnalyticsTest {
 
   @Test
   void workflowWithOnlyWaitsHasNoBaseline() {
-    analytics.accept(new ExecutionEvent.WorkflowStatusChanged("w", "s1", "w5", "QUEUED", T0));
     analytics.accept(
-        new ExecutionEvent.WorkflowStatusChanged("w", "s1", "w5", "RUNNING", T0.plusSeconds(1)));
+        new ExecutionEvent.WorkflowStatusChanged("w", "s1", "w5", TaskStatus.QUEUED, T0));
+    analytics.accept(
+        new ExecutionEvent.WorkflowStatusChanged(
+            "w", "s1", "w5", TaskStatus.RUNNING, T0.plusSeconds(1)));
 
     assertThat(analytics.liveRuns())
         .extracting(RunAnalytics.LiveRun::p95Ms)
@@ -583,7 +630,7 @@ class RunAnalyticsTest {
   void followedRunsAreCapped() {
     for (int i = 0; i <= 10_000; i++) {
       analytics.accept(
-          new ExecutionEvent.WorkflowStatusChanged("r" + i, "s1", "w1", "RUNNING", T0));
+          new ExecutionEvent.WorkflowStatusChanged("r" + i, "s1", "w1", TaskStatus.RUNNING, T0));
     }
 
     final var live = analytics.liveRuns();
@@ -596,10 +643,12 @@ class RunAnalyticsTest {
   void activeRunSurvivesNewerRuns() {
     for (int i = 0; i < 10_000; i++) {
       analytics.accept(
-          new ExecutionEvent.WorkflowStatusChanged("r" + i, "s1", "w1", "RUNNING", T0));
+          new ExecutionEvent.WorkflowStatusChanged("r" + i, "s1", "w1", TaskStatus.RUNNING, T0));
     }
-    analytics.accept(new ExecutionEvent.WorkflowStatusChanged("r0", "s1", "w1", "RUNNING", T0));
-    analytics.accept(new ExecutionEvent.WorkflowStatusChanged("rx", "s1", "w1", "RUNNING", T0));
+    analytics.accept(
+        new ExecutionEvent.WorkflowStatusChanged("r0", "s1", "w1", TaskStatus.RUNNING, T0));
+    analytics.accept(
+        new ExecutionEvent.WorkflowStatusChanged("rx", "s1", "w1", TaskStatus.RUNNING, T0));
 
     assertThat(analytics.liveRuns())
         .extracting(RunAnalytics.LiveRun::executionId)
@@ -936,10 +985,24 @@ class RunAnalyticsTest {
       final String status) {
     analytics.accept(
         new ExecutionEvent.NodeStatusChanged(
-            id, session, workflow, node, "echo", "RUNNING", Map.of(), T0.plusMillis(startMs)));
+            id,
+            session,
+            workflow,
+            node,
+            "echo",
+            TaskStatus.RUNNING,
+            Map.of(),
+            T0.plusMillis(startMs)));
     analytics.accept(
         new ExecutionEvent.NodeStatusChanged(
-            id, session, workflow, node, "echo", status, Map.of(), T0.plusMillis(endMs)));
+            id,
+            session,
+            workflow,
+            node,
+            "echo",
+            TaskStatus.valueOf(status),
+            Map.of(),
+            T0.plusMillis(endMs)));
   }
 
   @Test
@@ -951,7 +1014,7 @@ class RunAnalyticsTest {
     // ended without running: counted, never timed
     analytics.accept(
         new ExecutionEvent.NodeStatusChanged(
-            "e4", "s2", "w2", "skipped", "echo", "SKIPPED", Map.of(), T0.plusMillis(1)));
+            "e4", "s2", "w2", "skipped", "echo", TaskStatus.SKIPPED, Map.of(), T0.plusMillis(1)));
 
     final var rows = analytics.nodes(RunAnalytics.GLOBAL, HOUR, 10);
 
@@ -998,13 +1061,13 @@ class RunAnalyticsTest {
   void liveRunNamesItsCurrentNodesAndWhetherItIsPaused() {
     analytics.accept(
         new ExecutionEvent.WorkflowStatusChanged(
-            "now", "s1", "w1", "RUNNING", T0.plusSeconds(500)));
+            "now", "s1", "w1", TaskStatus.RUNNING, T0.plusSeconds(500)));
     analytics.accept(
         new ExecutionEvent.NodeStatusChanged(
-            "now", "s1", "w1", "b", "echo", "RUNNING", Map.of(), T0.plusSeconds(501)));
+            "now", "s1", "w1", "b", "echo", TaskStatus.RUNNING, Map.of(), T0.plusSeconds(501)));
     analytics.accept(
         new ExecutionEvent.NodeStatusChanged(
-            "now", "s1", "w1", "a", "echo", "RUNNING", Map.of(), T0.plusSeconds(501)));
+            "now", "s1", "w1", "a", "echo", TaskStatus.RUNNING, Map.of(), T0.plusSeconds(501)));
     assertThat(analytics.liveRuns().getFirst().currentNodes()).containsExactly("a", "b");
     assertThat(analytics.liveRuns().getFirst().paused()).isFalse();
 

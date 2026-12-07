@@ -23,6 +23,7 @@ import com.infenia.yukta.plugin.control.SupervisorAttachment;
 import com.infenia.yukta.plugin.control.SupervisorCategory;
 import com.infenia.yukta.plugin.control.SupervisorDescriptor;
 import com.infenia.yukta.plugin.control.SupervisorScope;
+import com.infenia.yukta.plugin.control.TaskStatus;
 import com.infenia.yukta.plugin.core.ConfigField;
 import com.infenia.yukta.service.ConflictException;
 import com.infenia.yukta.service.NotFoundException;
@@ -1026,7 +1027,7 @@ class SupervisorServiceTest {
                 return events
                     .filter(e ->
                         e instanceof ExecutionEvent.WorkflowStatusChanged changed
-                            && "FAILURE".equals(changed.status()))
+                            && changed.status() == TaskStatus.FAILURE)
                     .map(e ->
                         new com.infenia.yukta.plugin.control.engine.Directive.Command(
                             "k",
@@ -1087,7 +1088,8 @@ class SupervisorServiceTest {
         .expectNext(2)
         .verifyComplete();
     journal.accept(
-        new ExecutionEvent.WorkflowStatusChanged("run1", "s", "w", "RUNNING", Instant.EPOCH));
+        new ExecutionEvent.WorkflowStatusChanged(
+            "run1", "s", "w", TaskStatus.RUNNING, Instant.EPOCH));
     StepVerifier.create(made.replay("r", null, "run1").map(List::size))
         .expectNext(1)
         .verifyComplete();

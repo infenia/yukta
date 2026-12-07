@@ -2,9 +2,9 @@
 // SPDX-FileCopyrightText: 2026 Infenia Private Limited
 package com.infenia.yukta.service.input;
 
+import com.infenia.yukta.plugin.control.Principal;
 import com.infenia.yukta.plugin.input.InputForbiddenException;
 import com.infenia.yukta.plugin.input.InputRequest;
-import com.infenia.yukta.plugin.input.Responder;
 import com.infenia.yukta.service.ConflictException;
 import com.infenia.yukta.service.NotFoundException;
 import com.infenia.yukta.service.leader.LeaderElection;
@@ -15,7 +15,7 @@ import reactor.core.publisher.Mono;
 /**
  * What an answer or an escalation must pass before the broker takes it: this server leads, the
  * request exists and belongs to the run the command names, and the sender is who the authoriser
- * lets through. The result is the request and the sender, as a {@link Responder}.
+ * lets through. The result is the request and the sender, as a {@link Principal}.
  */
 @Component
 public class InputCommandGuard {
@@ -99,16 +99,16 @@ public class InputCommandGuard {
         });
   }
 
-  private static Responder responder(final ActorInfo actor) {
-    final Responder.Type type =
+  private static Principal responder(final ActorInfo actor) {
+    final Principal.Kind type =
         switch (actor.type()) {
-          case SUPERVISOR -> Responder.Type.SUPERVISOR;
-          case EXTERNAL, AGENT -> Responder.Type.EXTERNAL;
-          case HUMAN, UNAUTHENTICATED -> Responder.Type.HUMAN;
+          case SUPERVISOR -> Principal.Kind.SUPERVISOR;
+          case EXTERNAL, AGENT -> Principal.Kind.EXTERNAL;
+          case HUMAN, UNAUTHENTICATED -> Principal.Kind.HUMAN;
         };
-    return new Responder(type, actor.id());
+    return new Principal(type, actor.id());
   }
 
   /** The request as it is, and who sends the command. */
-  public record Cleared(InputRequest request, Responder responder) {}
+  public record Cleared(InputRequest request, Principal responder) {}
 }

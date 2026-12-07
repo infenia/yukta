@@ -10,6 +10,7 @@ import com.infenia.yukta.plugin.control.Decision;
 import com.infenia.yukta.plugin.control.ExecutionControlCommand;
 import com.infenia.yukta.plugin.control.ExecutionEvent;
 import com.infenia.yukta.plugin.control.StopMode;
+import com.infenia.yukta.plugin.control.TaskStatus;
 import com.infenia.yukta.plugin.core.LogLevel;
 import java.time.Clock;
 import java.time.Duration;
@@ -64,7 +65,14 @@ class RuleEngineTest {
   private static ExecutionEvent.NodeStatusChanged node(
       final String execution, final String status, final Map<String, Object> metadata) {
     return new ExecutionEvent.NodeStatusChanged(
-        execution, "s", "wf", "n1", "HTTP_REQUEST", status, metadata, Instant.now());
+        execution,
+        "s",
+        "wf",
+        "n1",
+        "HTTP_REQUEST",
+        TaskStatus.valueOf(status),
+        metadata,
+        Instant.now());
   }
 
   private static List<ExecutionControlCommand> run(
@@ -307,7 +315,7 @@ class RuleEngineTest {
             run(
                 rules,
                 new ExecutionEvent.WorkflowStatusChanged(
-                    "e1", "s", "wf", "FAILURE", Instant.now())))
+                    "e1", "s", "wf", TaskStatus.FAILURE, Instant.now())))
         .isEmpty();
   }
 
@@ -324,7 +332,7 @@ class RuleEngineTest {
             run(
                 rules,
                 new ExecutionEvent.WorkflowStatusChanged(
-                    "e1", "s", "wf", "FAILURE", Instant.now())))
+                    "e1", "s", "wf", TaskStatus.FAILURE, Instant.now())))
         .hasSize(1);
   }
 
@@ -364,7 +372,7 @@ class RuleEngineTest {
     assertThat(
             run(
                 rules,
-                new ExecutionEvent.WorkflowStatusChanged("e1", "s", "wf", "FAILURE", now),
+                new ExecutionEvent.WorkflowStatusChanged("e1", "s", "wf", TaskStatus.FAILURE, now),
                 new ExecutionEvent.ControlOutcome("e1", null, null, "X", "human", false, "no", now),
                 new ExecutionEvent.LogLine("e1", "s", "wf", "n1", "boom", LogLevel.INFO, now)))
         .hasSize(3);
@@ -374,7 +382,7 @@ class RuleEngineTest {
     assertThat(
             run(
                 rules,
-                new ExecutionEvent.WorkflowStatusChanged("e1", "s", "wf", "SUCCESS", now),
+                new ExecutionEvent.WorkflowStatusChanged("e1", "s", "wf", TaskStatus.SUCCESS, now),
                 new ExecutionEvent.ControlOutcome("e1", null, null, "X", "rules", true, null, now),
                 new ExecutionEvent.LogLine("e1", "s", "wf", "n1", "fine", LogLevel.INFO, now)))
         .isEmpty();

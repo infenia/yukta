@@ -6,6 +6,7 @@ import static com.infenia.yukta.plugin.input.InputFixtures.NOW;
 import static com.infenia.yukta.plugin.input.InputFixtures.request;
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.infenia.yukta.plugin.control.Principal;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.json.JsonMapper;
@@ -40,7 +41,7 @@ class InputJsonTest {
             "approve",
             "fine",
             Map.of("n", 1),
-            new Responder(Responder.Type.SUPERVISOR, "risk-watch"),
+            new Principal(Principal.Kind.SUPERVISOR, "risk-watch"),
             "policy 7",
             0.8,
             NOW);
@@ -51,5 +52,11 @@ class InputJsonTest {
   void specRoundTrips() {
     final InputRequestSpec spec = request().spec();
     assertThat(roundTrip(spec, InputRequestSpec.class)).isEqualTo(spec);
+  }
+
+  @Test
+  void answerStoredWithTheOldFieldNameIsStillRead() {
+    assertThat(JSON.readValue("{\"type\":\"HUMAN\",\"id\":\"ann\"}", Principal.class))
+        .isEqualTo(new Principal(Principal.Kind.HUMAN, "ann"));
   }
 }

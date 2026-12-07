@@ -7,6 +7,7 @@ import com.infenia.yukta.plugin.agent.AgentConversationHandle;
 import com.infenia.yukta.plugin.agent.AgentEventKind;
 import com.infenia.yukta.plugin.agent.AgentState;
 import com.infenia.yukta.plugin.agentsession.AgentPreset;
+import com.infenia.yukta.plugin.control.Principal;
 import com.infenia.yukta.plugin.input.Audience;
 import com.infenia.yukta.plugin.input.InputAsk;
 import com.infenia.yukta.plugin.input.InputCancelledException;
@@ -19,7 +20,6 @@ import com.infenia.yukta.plugin.input.InputLimits;
 import com.infenia.yukta.plugin.input.InputRequestSpec;
 import com.infenia.yukta.plugin.input.InputResponse;
 import com.infenia.yukta.plugin.input.InputRisk;
-import com.infenia.yukta.plugin.input.Responder;
 import com.infenia.yukta.plugin.input.TimeoutAction;
 import com.infenia.yukta.plugin.process.ProcessExecutorGateway;
 import java.time.Duration;
@@ -313,8 +313,8 @@ public final class AgentRequests {
     data.put("inputRequestId", answer.requestId());
     data.put("state", "answered");
     data.put("decision", answer.decision());
-    final Responder who = answer.responder();
-    data.put("by", who.type().name().toLowerCase(java.util.Locale.ROOT) + ":" + who.id());
+    final Principal who = answer.responder();
+    data.put("by", who.kind().name().toLowerCase(java.util.Locale.ROOT) + ":" + who.id());
     conversation.emit(AgentEventKind.REQUEST, request.id(), data);
   }
 

@@ -5,7 +5,7 @@ package com.infenia.yukta.service.supervisor.hierarchy;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.infenia.yukta.plugin.control.Delegation;
-import com.infenia.yukta.plugin.control.DelegationMode;
+import com.infenia.yukta.plugin.control.VotingMode;
 import com.infenia.yukta.service.supervisor.hierarchy.DelegationChain.Outcome;
 import com.infenia.yukta.service.supervisor.hierarchy.DelegationChain.Reply;
 import java.time.Duration;
@@ -26,7 +26,7 @@ class DelegationChainTest {
 
   private static final Duration SHORT = Duration.ofMillis(100);
 
-  private static Delegation mode(final DelegationMode mode) {
+  private static Delegation mode(final VotingMode mode) {
     return new Delegation(mode, SHORT);
   }
 
@@ -51,7 +51,7 @@ class DelegationChainTest {
     final var ask = parents(Map.of("a", silent(), "b", Mono.never(), "c", allow(), "d", deny()));
 
     StepVerifier.create(
-            DelegationChain.resolve(mode(DelegationMode.ORDERED), List.of("a", "b", "c", "d"), ask))
+            DelegationChain.resolve(mode(VotingMode.ORDERED), List.of("a", "b", "c", "d"), ask))
         .assertNext(o -> {
           assertThat(o.kind()).isEqualTo(Outcome.Kind.ALLOWED);
           assertThat(o.by()).isEqualTo("c");
@@ -64,8 +64,7 @@ class DelegationChainTest {
   void orderedRefusalIsFinalEvenWhenLaterParentWouldAllow() {
     final var ask = parents(Map.of("a", deny(), "b", allow()));
 
-    StepVerifier.create(
-            DelegationChain.resolve(mode(DelegationMode.ORDERED), List.of("a", "b"), ask))
+    StepVerifier.create(DelegationChain.resolve(mode(VotingMode.ORDERED), List.of("a", "b"), ask))
         .assertNext(o -> {
           assertThat(o.kind()).isEqualTo(Outcome.Kind.REFUSED);
           assertThat(o.by()).isEqualTo("a");
@@ -79,7 +78,7 @@ class DelegationChainTest {
   void allNeedsEveryParentToAllow() {
     StepVerifier.create(
             DelegationChain.resolve(
-                mode(DelegationMode.ALL),
+                mode(VotingMode.UNANIMOUS),
                 List.of("a", "b"),
                 parents(Map.of("a", allow(), "b", allow()))))
         .assertNext(o -> assertThat(o.kind()).isEqualTo(Outcome.Kind.ALLOWED))
@@ -90,7 +89,7 @@ class DelegationChainTest {
   void allWithOneSilentOrSlowParentGoesToPerson() {
     StepVerifier.create(
             DelegationChain.resolve(
-                mode(DelegationMode.ALL),
+                mode(VotingMode.UNANIMOUS),
                 List.of("a", "b", "c"),
                 parents(Map.of("a", allow(), "b", silent(), "c", Mono.never()))))
         .assertNext(o -> {
@@ -104,7 +103,7 @@ class DelegationChainTest {
   void allRefusalByAnyParentIsFinal() {
     StepVerifier.create(
             DelegationChain.resolve(
-                mode(DelegationMode.ALL),
+                mode(VotingMode.UNANIMOUS),
                 List.of("a", "b"),
                 parents(Map.of("a", allow(), "b", deny()))))
         .assertNext(o -> {
@@ -118,7 +117,7 @@ class DelegationChainTest {
   void anyTakesTheFirstAnswerAndIgnoresTheSilent() {
     StepVerifier.create(
             DelegationChain.resolve(
-                mode(DelegationMode.ANY),
+                mode(VotingMode.FIRST),
                 List.of("a", "b"),
                 parents(Map.of("a", Mono.never(), "b", allow()))))
         .assertNext(o -> {
@@ -132,7 +131,7 @@ class DelegationChainTest {
   void anyRefusalThatComesFirstIsFinal() {
     StepVerifier.create(
             DelegationChain.resolve(
-                mode(DelegationMode.ANY),
+                mode(VotingMode.FIRST),
                 List.of("a", "b"),
                 id -> "a".equals(id) ? deny() : allow().delayElement(Duration.ofMillis(50))))
         .assertNext(o -> assertThat(o.kind()).isEqualTo(Outcome.Kind.REFUSED))
@@ -141,7 +140,7 @@ class DelegationChainTest {
 
   @Test
   void noParentsAllSilentOrFailingParentsGoToPersonWithTheChainRecorded() {
-    for (final DelegationMode m : DelegationMode.values()) {
+    for (final VotingMode m : List.of(VotingMode.ORDERED, VotingMode.FIRST, VotingMode.UNANIMOUS)) {
       StepVerifier.create(DelegationChain.resolve(mode(m), List.of(), parents(Map.of())))
           .assertNext(o -> {
             assertThat(o.kind()).isEqualTo(Outcome.Kind.PERSON);
@@ -165,16 +164,16 @@ class DelegationChainTest {
   @Test
   void delegationNeedsPositiveTimeout() {
     org.assertj.core.api.Assertions.assertThatThrownBy(
-            () -> new Delegation(DelegationMode.ANY, Duration.ZERO))
+            () -> new Delegation(VotingMode.FIRST, Duration.ZERO))
         .isInstanceOf(IllegalArgumentException.class);
-    assertThat(Delegation.DEFAULT.mode()).isEqualTo(DelegationMode.ORDERED);
+    assertThat(Delegation.DEFAULT.mode()).isEqualTo(VotingMode.ORDERED);
   }
 
   @Test
   void refusalWithoutReasonSaysRefused() {
     StepVerifier.create(
             DelegationChain.resolve(
-                mode(DelegationMode.ORDERED),
+                mode(VotingMode.ORDERED),
                 List.of("a"),
                 id -> Mono.just(new Reply(DelegationChain.Answer.DENY, null))))
         .assertNext(o -> {

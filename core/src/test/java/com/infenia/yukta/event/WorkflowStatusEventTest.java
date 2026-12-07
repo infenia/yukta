@@ -4,7 +4,7 @@ package com.infenia.yukta.event;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.infenia.yukta.model.execution.TaskStatus;
+import com.infenia.yukta.plugin.control.TaskStatus;
 import com.infenia.yukta.testsupport.Timing;
 import java.time.Instant;
 import java.time.LocalDateTime;
