@@ -204,7 +204,7 @@ public final class ExternalPlugins implements PluginSource, AutoCloseable {
    * Connects to the plugin's MCP server and reads its tool. The pin covers the directory and the
    * tool's input schema, whose properties become the configuration form.
    */
-  @SuppressWarnings({"unchecked"}) // closed by close()
+  @SuppressWarnings({"unchecked", "PMD.CloseResource"}) // closed by close()
   private PluginManifest withTool(final PluginManifest manifest) {
     final String dirDigest = PluginDigest.compute(manifest.dir());
     final McpConnection mcp = connect(manifest);

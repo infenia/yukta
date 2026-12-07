@@ -430,6 +430,7 @@ public class SupervisorHost implements DryRunRecorder {
   }
 
   /** Releases what an engine holds when its supervisor is detached. */
+  @SuppressWarnings("PMD.CloseResource") // the engine is closed here, once, when it is detached
   private static void close(final BoundSupervisor removed) {
     if (removed.delegate() instanceof AutoCloseable closeable) {
       try {

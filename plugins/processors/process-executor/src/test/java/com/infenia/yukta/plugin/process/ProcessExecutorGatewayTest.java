@@ -1387,6 +1387,7 @@ class ProcessExecutorGatewayTest {
   }
 
   @Test
+  @SuppressWarnings("PMD.CloseResource") // Anonymous test stream, not meant to be closed
   void readOutput_ioException_logsWarningAndReturnsPartialCapture(final CapturedOutput output) {
     final InputStream throwingStream =
         new InputStream() {
@@ -1425,6 +1426,7 @@ class ProcessExecutorGatewayTest {
   // --- writeStdin: stdin piping ---
 
   @Test
+  @SuppressWarnings("PMD.CloseResource") // CloseTrackingOutputStream is closed by gateway
   void writeStdin_nullText_closesStreamWithoutWriting() throws IOException {
     final CloseTrackingOutputStream stream = new CloseTrackingOutputStream();
 
@@ -1435,6 +1437,7 @@ class ProcessExecutorGatewayTest {
   }
 
   @Test
+  @SuppressWarnings("PMD.CloseResource") // CloseTrackingOutputStream is closed by gateway
   void writeStdin_emptyText_closesStreamWithoutWriting() throws IOException {
     final CloseTrackingOutputStream stream = new CloseTrackingOutputStream();
 
@@ -1445,6 +1448,7 @@ class ProcessExecutorGatewayTest {
   }
 
   @Test
+  @SuppressWarnings("PMD.CloseResource") // CloseTrackingOutputStream is closed by gateway
   void writeStdin_text_writesUtf8BytesAndClosesStream() throws IOException {
     final CloseTrackingOutputStream stream = new CloseTrackingOutputStream();
 

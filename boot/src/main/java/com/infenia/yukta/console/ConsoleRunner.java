@@ -38,6 +38,7 @@ import tools.jackson.databind.JsonNode;
   "PMD.SystemPrintln",
   "PMD.AvoidCatchingGenericException",
   "PMD.DoNotTerminateVM",
+  "PMD.CloseResource",
   "PMD.ConfusingTernary",
   "PMD.AvoidLiteralsInIfCondition"
 })

@@ -32,6 +32,7 @@ public class PostgresDatabase {
    *
    * @return {@code --name=value} arguments; starts the container on first use
    */
+  @SuppressWarnings("PMD.CloseResource") // stopped by Testcontainers when the JVM exits
   public static List<String> args() {
     final PostgreSQLContainer db = Holder.CONTAINER;
     return List.of(

@@ -35,6 +35,7 @@ import reactor.test.StepVerifier;
   "PMD.AvoidDuplicateLiterals",
   "PMD.AvoidFieldNameMatchingMethodName",
   "PMD.AvoidInstantiatingObjectsInLoops",
+  "PMD.CloseResource",
   "PMD.CouplingBetweenObjects",
   "PMD.FieldDeclarationsShouldBeAtStartOfClass",
   "PMD.ShortMethodName",

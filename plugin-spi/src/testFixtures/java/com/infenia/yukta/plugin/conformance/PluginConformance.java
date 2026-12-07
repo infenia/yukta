@@ -231,7 +231,7 @@ public final class PluginConformance {
     final Plugin node = plugin.forNode(NodeConfig.of(config));
     node.initialize(NodeConfig.of(config)).block(WAIT);
     node.prepare(NodeConfig.of(config)).block(WAIT);
-    try {
+    try (node) {
       final Flux<Message<?>> out = run.apply(node);
       if (node instanceof TriggerPlugin) {
         // a trigger may wait for outside input, so it need not emit; it only must not fail
@@ -241,8 +241,6 @@ public final class PluginConformance {
       } else {
         out.collectList().onErrorResume(e -> Mono.empty()).block(WAIT);
       }
-    } finally {
-      node.close();
     }
   }
 
