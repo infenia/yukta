@@ -4,6 +4,7 @@ package com.infenia.workers;
 
 import com.infenia.yukta.message.DefaultMessage;
 import com.infenia.yukta.message.Message;
+import com.infenia.yukta.plugin.core.NodeConfig;
 import com.infenia.yukta.plugin.core.PluginLogSink;
 import com.infenia.yukta.plugin.core.WorkflowContext;
 import com.infenia.yukta.plugin.type.ProcessorPlugin;
@@ -166,11 +167,12 @@ public class NodeRunner {
       final PluginLogSink logSink =
           (stream, line, level) -> send.accept(NodeFrame.log(stream, line, level));
       final Observation attempt = attempt(start);
+      final NodeConfig nodeConfig = NodeConfig.of(config);
       final Flux<NodeFrame> work =
           plugin
-              .initialize(config)
-              .then(Mono.defer(() -> plugin.prepare(config)))
-              .thenMany(Flux.defer(() -> node.process(input, config)))
+              .initialize(nodeConfig)
+              .then(Mono.defer(() -> plugin.prepare(nodeConfig)))
+              .thenMany(Flux.defer(() -> node.process(input, nodeConfig)))
               .map(message -> NodeFrame.message(mapper.convertValue(message, JSON_OBJECT)))
               .concatWith(Mono.just(NodeFrame.complete()))
               .onErrorResume(error -> {
@@ -210,7 +212,9 @@ public class NodeRunner {
    */
   private static ProcessorPlugin nodeObject(
       final ProcessorPlugin plugin, final Map<String, Object> config) {
-    return plugin.forNode(config) instanceof final ProcessorPlugin own ? own : plugin;
+    return plugin.forNode(NodeConfig.of(config)) instanceof final ProcessorPlugin own
+        ? own
+        : plugin;
   }
 
   /**

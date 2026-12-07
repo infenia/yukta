@@ -9,6 +9,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.infenia.yukta.message.DefaultMessage;
 import com.infenia.yukta.message.Message;
+import com.infenia.yukta.plugin.core.NodeConfig;
 import com.infenia.yukta.testsupport.ExpectedErrorLog;
 import java.util.Arrays;
 import java.util.Collections;
@@ -71,7 +72,7 @@ class SplitterProcessorTest {
 
     StepVerifier.create(
             processor
-                .process(Flux.just(parent), config)
+                .process(Flux.just(parent), NodeConfig.of(config))
                 .contextWrite(ctx -> ctx.put("nodeId", "split-node")))
         .expectNextMatches(m -> verifyChild(m, parent, "apple", 1, 3, false))
         .expectNextMatches(m -> verifyChild(m, parent, "banana", 2, 3, false))
@@ -83,7 +84,8 @@ class SplitterProcessorTest {
   void testChildCarriesParentId() {
     final Message<?> parent =
         DefaultMessage.create(UUID.randomUUID(), Map.of(ITEMS, List.of("a", "b")));
-    StepVerifier.create(processor.process(Flux.just(parent), Map.of(ITEMSPATH, PAYLOAD_ITEMS)))
+    StepVerifier.create(
+            processor.process(Flux.just(parent), NodeConfig.of(Map.of(ITEMSPATH, PAYLOAD_ITEMS))))
         .expectNextMatches(m -> parent.id().equals(m.metadata().get("parentId")))
         .expectNextMatches(m -> parent.id().equals(m.metadata().get("parentId")))
         .verifyComplete();
@@ -97,7 +99,7 @@ class SplitterProcessorTest {
     final Map<String, Object> config =
         Map.of(ITEMSPATH, PAYLOAD_ITEMS, HEADERMAPPING, Map.of("parentOrder", "payload.orderId"));
 
-    StepVerifier.create(processor.process(Flux.just(parent), config))
+    StepVerifier.create(processor.process(Flux.just(parent), NodeConfig.of(config)))
         .expectNextMatches(m -> {
           assertEquals("ORD-123", m.metadata().get("parentOrder"), "Test header mapping");
           return true;
@@ -112,18 +114,18 @@ class SplitterProcessorTest {
         DefaultMessage.create(UUID.randomUUID(), Map.of(ITEMS, items))
             .withPriority(9)
             .withExpiration(System.currentTimeMillis() + 10_000)
-            .withFormatIndicator("v2")
+            .withContentType("v2")
             .withMetadata(Map.of("custom-tech", "val"));
 
     final Map<String, Object> config = Map.of(ITEMSPATH, PAYLOAD_ITEMS);
 
-    StepVerifier.create(processor.process(Flux.just(parent), config))
+    StepVerifier.create(processor.process(Flux.just(parent), NodeConfig.of(config)))
         .expectNextMatches(m -> {
           assertEquals(parent.traceId(), m.traceId(), "Test technical header propagation");
           assertEquals(9, m.priority(), "Test technical header propagation (2)");
           assertEquals(
               parent.expiration(), m.expiration(), "Test technical header propagation (3)");
-          assertEquals("v2", m.formatIndicator(), "Test technical header propagation (4)");
+          assertEquals("v2", m.contentType(), "Test technical header propagation (4)");
           assertEquals(
               "val", m.metadata().get("custom-tech"), "Test technical header propagation (5)");
           return true;
@@ -138,7 +140,7 @@ class SplitterProcessorTest {
     final Message<?> parent = DefaultMessage.create(UUID.randomUUID(), Map.of("stream", items));
     final Map<String, Object> config = Map.of(ITEMSPATH, "payload.stream");
 
-    StepVerifier.create(processor.process(Flux.just(parent), config))
+    StepVerifier.create(processor.process(Flux.just(parent), NodeConfig.of(config)))
         .expectNextMatches(m -> {
           assertEquals(1, m.payload(), "Test stream split");
           assertEquals(0, m.sequenceSize(), "Test stream split (2)");
@@ -161,7 +163,7 @@ class SplitterProcessorTest {
 
     StepVerifier.create(
             processor
-                .process(Flux.just(parent), config)
+                .process(Flux.just(parent), NodeConfig.of(config))
                 .contextWrite(ctx -> ctx.put("nodeId", "split-node")))
         .expectNextMatches(m -> {
           assertEquals("error-out", m.sourcePort(), "Test error port");
@@ -177,7 +179,7 @@ class SplitterProcessorTest {
     final Message<?> parent = DefaultMessage.create(UUID.randomUUID(), "not-a-map");
     final Map<String, Object> config = Map.of(ITEMSPATH, PAYLOAD_ITEMS, STRICTMODE, true);
 
-    StepVerifier.create(processor.process(Flux.just(parent), config))
+    StepVerifier.create(processor.process(Flux.just(parent), NodeConfig.of(config)))
         .expectErrorMatches(e -> e.getMessage().contains("Splitter failed"))
         .verify();
   }
@@ -188,7 +190,7 @@ class SplitterProcessorTest {
     final Message<?> parent = DefaultMessage.create(UUID.randomUUID(), Map.of(ITEMS, items));
     final Map<String, Object> config = Map.of(ITEMSPATH, PAYLOAD_ITEMS, "parallel", false);
 
-    StepVerifier.create(processor.process(Flux.just(parent), config))
+    StepVerifier.create(processor.process(Flux.just(parent), NodeConfig.of(config)))
         .expectNextCount(3)
         .verifyComplete();
   }
@@ -234,10 +236,11 @@ class SplitterProcessorTest {
 
   @Test
   void testOutputPorts() {
-    assertEquals(List.of(DEFAULT), processor.getOutputPorts(Map.of()), "Test output ports");
+    assertEquals(
+        List.of(DEFAULT), processor.getOutputPorts(NodeConfig.of(Map.of())), "Test output ports");
     assertEquals(
         List.of(DEFAULT, "fail"),
-        processor.getOutputPorts(Map.of("errorPort", "fail")),
+        processor.getOutputPorts(NodeConfig.of(Map.of("errorPort", "fail"))),
         "Test output ports (2)");
   }
 
@@ -247,7 +250,7 @@ class SplitterProcessorTest {
     final Message<?> parent = DefaultMessage.create(UUID.randomUUID(), Map.of("it", items));
     final Map<String, Object> config = Map.of(ITEMSPATH, "payload.it");
 
-    StepVerifier.create(processor.process(Flux.just(parent), config))
+    StepVerifier.create(processor.process(Flux.just(parent), NodeConfig.of(config)))
         .expectNextMatches(m -> m.payload().equals(1))
         .expectNextMatches(m -> m.payload().equals(2))
         .verifyComplete();
@@ -259,7 +262,7 @@ class SplitterProcessorTest {
     final Message<?> parent = DefaultMessage.create(UUID.randomUUID(), Map.of("arr", items));
     final Map<String, Object> config = Map.of(ITEMSPATH, "payload.arr");
 
-    StepVerifier.create(processor.process(Flux.just(parent), config))
+    StepVerifier.create(processor.process(Flux.just(parent), NodeConfig.of(config)))
         .expectNextMatches(m -> "a".equals(m.payload()))
         .expectNextMatches(m -> "b".equals(m.payload()))
         .verifyComplete();
@@ -271,7 +274,7 @@ class SplitterProcessorTest {
         DefaultMessage.create(UUID.randomUUID(), Map.of("arr", new int[] {1, 2}));
     final Map<String, Object> config = Map.of(ITEMSPATH, "payload.arr");
 
-    StepVerifier.create(processor.process(Flux.just(parent), config))
+    StepVerifier.create(processor.process(Flux.just(parent), NodeConfig.of(config)))
         .expectNextMatches(m -> Integer.valueOf(1).equals(m.payload()))
         .expectNextMatches(m -> Integer.valueOf(2).equals(m.payload()))
         .verifyComplete();
@@ -284,7 +287,7 @@ class SplitterProcessorTest {
     final Map<String, Object> config =
         Map.of(ITEMSPATH, PAYLOAD_ITEMS, HEADERMAPPING, Map.of(ERR, "1/0"), "errorPort", "bad");
 
-    StepVerifier.create(processor.process(Flux.just(parent), config))
+    StepVerifier.create(processor.process(Flux.just(parent), NodeConfig.of(config)))
         .expectNextMatches(m -> "bad".equals(m.sourcePort()) && m.failureReason() != null)
         .verifyComplete();
   }
@@ -295,7 +298,7 @@ class SplitterProcessorTest {
     final Message<?> parent = DefaultMessage.create(UUID.randomUUID(), Map.of("item", item));
     final Map<String, Object> config = Map.of(ITEMSPATH, "payload.item");
 
-    StepVerifier.create(processor.process(Flux.just(parent), config))
+    StepVerifier.create(processor.process(Flux.just(parent), NodeConfig.of(config)))
         .expectNextMatches(m -> {
           assertEquals("only-one", m.payload(), "Test single object split");
           assertEquals(1, m.sequenceSize(), "Test single object split (2)");
@@ -309,7 +312,8 @@ class SplitterProcessorTest {
     final Message<?> parent = DefaultMessage.create(UUID.randomUUID(), Map.of());
     final Map<String, Object> config = Map.of(ITEMSPATH, "payload.missing", STRICTMODE, false);
 
-    StepVerifier.create(processor.process(Flux.just(parent), config)).verifyComplete();
+    StepVerifier.create(processor.process(Flux.just(parent), NodeConfig.of(config)))
+        .verifyComplete();
   }
 
   @Test
@@ -325,7 +329,7 @@ class SplitterProcessorTest {
             STRICTMODE,
             true);
 
-    StepVerifier.create(processor.process(Flux.just(parent), config))
+    StepVerifier.create(processor.process(Flux.just(parent), NodeConfig.of(config)))
         .expectErrorMatches(e -> e.getMessage().contains("Mapping failed"))
         .verify();
   }
@@ -343,7 +347,7 @@ class SplitterProcessorTest {
             STRICTMODE,
             true);
 
-    StepVerifier.create(processor.process(Flux.just(parent), config))
+    StepVerifier.create(processor.process(Flux.just(parent), NodeConfig.of(config)))
         .expectErrorMatches(e -> e.getMessage().contains("Mapping failed"))
         .verify();
   }
@@ -355,7 +359,7 @@ class SplitterProcessorTest {
     final Map<String, Object> config =
         Map.of(ITEMSPATH, PAYLOAD_ITEMS, HEADERMAPPING, Map.of(ERR, "1/0"), STRICTMODE, false);
 
-    StepVerifier.create(processor.process(Flux.just(parent), config))
+    StepVerifier.create(processor.process(Flux.just(parent), NodeConfig.of(config)))
         .expectNextMatches(m -> !m.metadata().containsKey(ERR))
         .verifyComplete();
   }
@@ -365,14 +369,16 @@ class SplitterProcessorTest {
     final Message<?> parent = DefaultMessage.create(UUID.randomUUID(), "not-a-map");
     final Map<String, Object> config = Map.of(ITEMSPATH, PAYLOAD_ITEMS, STRICTMODE, false);
 
-    StepVerifier.create(processor.process(Flux.just(parent), config)).verifyComplete();
+    StepVerifier.create(processor.process(Flux.just(parent), NodeConfig.of(config)))
+        .verifyComplete();
   }
 
   @Test
   void testValidateConfig() {
-    StepVerifier.create(processor.validateConfig(Map.of(ITEMSPATH, ITEMS))).verifyComplete();
+    StepVerifier.create(processor.validateConfig(NodeConfig.of(Map.of(ITEMSPATH, ITEMS))))
+        .verifyComplete();
 
-    StepVerifier.create(processor.validateConfig(Map.of()))
+    StepVerifier.create(processor.validateConfig(NodeConfig.of(Map.of())))
         .expectError(IllegalArgumentException.class)
         .verify();
   }
@@ -381,7 +387,7 @@ class SplitterProcessorTest {
   void testPrepare() {
     final Map<String, Object> config =
         Map.of(ITEMSPATH, PAYLOAD_ITEMS, HEADERMAPPING, Map.of("h1", "payload.f1"));
-    StepVerifier.create(processor.prepare(config)).verifyComplete();
+    StepVerifier.create(processor.prepare(NodeConfig.of(config))).verifyComplete();
   }
 
   @Test
@@ -389,7 +395,7 @@ class SplitterProcessorTest {
     final Message<?> parent = DefaultMessage.create(UUID.randomUUID(), Map.of());
     final Map<String, Object> config = Map.of(ITEMSPATH, "payload.missing", STRICTMODE, true);
 
-    StepVerifier.create(processor.process(Flux.just(parent), config))
+    StepVerifier.create(processor.process(Flux.just(parent), NodeConfig.of(config)))
         .expectErrorMatches(e -> e.getMessage().contains("Splitter failed"))
         .verify();
   }
@@ -399,10 +405,11 @@ class SplitterProcessorTest {
     final Message<?> parent =
         DefaultMessage.create(UUID.randomUUID(), Map.of(ITEMS, List.of("a")))
             .withExpiration(500L)
-            .withFormatIndicator("json-v2");
+            .withContentType("json-v2");
 
-    StepVerifier.create(processor.process(Flux.just(parent), Map.of(ITEMSPATH, PAYLOAD_ITEMS)))
-        .expectNextMatches(m -> m.expiration() == 500L && "json-v2".equals(m.formatIndicator()))
+    StepVerifier.create(
+            processor.process(Flux.just(parent), NodeConfig.of(Map.of(ITEMSPATH, PAYLOAD_ITEMS))))
+        .expectNextMatches(m -> m.expiration() == 500L && "json-v2".equals(m.contentType()))
         .verifyComplete();
   }
 
@@ -413,9 +420,9 @@ class SplitterProcessorTest {
 
     assertEquals(
         List.of(DEFAULT, ERR),
-        processor.getOutputPorts(config),
+        processor.getOutputPorts(NodeConfig.of(config)),
         "Test null items routed to error port");
-    StepVerifier.create(processor.process(Flux.just(parent), config))
+    StepVerifier.create(processor.process(Flux.just(parent), NodeConfig.of(config)))
         .expectNextMatches(m -> ERR.equals(m.sourcePort()) && m.failureReason() != null)
         .verifyComplete();
   }
@@ -425,7 +432,7 @@ class SplitterProcessorTest {
     final Map<String, Object> config =
         Map.of(ITEMSPATH, PAYLOAD_ITEMS, HEADERMAPPING, Map.of("a", 1, "b", "payload.x"));
 
-    StepVerifier.create(processor.prepare(config)).verifyComplete();
+    StepVerifier.create(processor.prepare(NodeConfig.of(config))).verifyComplete();
   }
 
   @Test
@@ -433,12 +440,14 @@ class SplitterProcessorTest {
     final Message<?> parent =
         DefaultMessage.create(UUID.randomUUID(), Collections.singletonMap(ITEMS, null));
 
-    StepVerifier.create(processor.process(Flux.just(parent), Map.of(ITEMSPATH, PAYLOAD_ITEMS)))
+    StepVerifier.create(
+            processor.process(Flux.just(parent), NodeConfig.of(Map.of(ITEMSPATH, PAYLOAD_ITEMS))))
         .expectErrorMatches(e -> e.getMessage().contains("itemsPath null"))
         .verify();
     StepVerifier.create(
             processor.process(
-                Flux.just(parent), Map.of(ITEMSPATH, PAYLOAD_ITEMS, STRICTMODE, false)))
+                Flux.just(parent),
+                NodeConfig.of(Map.of(ITEMSPATH, PAYLOAD_ITEMS, STRICTMODE, false))))
         .verifyComplete();
   }
 
@@ -447,7 +456,7 @@ class SplitterProcessorTest {
         DefaultMessage.create(UUID.randomUUID(), Map.of("items", Collections.singletonList(1)));
     final Map<String, Object> config = new java.util.HashMap<>(extra);
     config.putIfAbsent("itemsPath", "payload.items");
-    return processor.process(Flux.just(parent), config);
+    return processor.process(Flux.just(parent), NodeConfig.of(config));
   }
 
   @Test
@@ -467,13 +476,16 @@ class SplitterProcessorTest {
 
   @Test
   void testOutputPortsBlankAndNamedErrorPort() {
-    assertEquals(List.of("default"), processor.getOutputPorts(Map.of("errorPort", " ")));
-    assertEquals(List.of("default", "e"), processor.getOutputPorts(Map.of("errorPort", "e")));
+    assertEquals(
+        List.of("default"), processor.getOutputPorts(NodeConfig.of(Map.of("errorPort", " "))));
+    assertEquals(
+        List.of("default", "e"), processor.getOutputPorts(NodeConfig.of(Map.of("errorPort", "e"))));
   }
 
   @Test
   void testPrepareWithNonMapMapping() {
-    StepVerifier.create(processor.prepare(Map.of("itemsPath", "x", "headerMapping", "oops")))
+    StepVerifier.create(
+            processor.prepare(NodeConfig.of(Map.of("itemsPath", "x", "headerMapping", "oops"))))
         .verifyComplete();
   }
 

@@ -2,7 +2,7 @@
   "core": 0.92,
   "mcp": 0.948,
   "messaging": 0.905,
-  "plugin-api": 0.916,
+  "plugin-spi": 0.916,
   "plugins/processors/decision": 0.922,
   "plugins/processors/file-io": 0.936,
   "plugins/processors/http-request": 0.956,

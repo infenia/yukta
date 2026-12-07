@@ -47,7 +47,7 @@ variables, and the documentation site.
   reviews each change, and a maintainer merges it once the review is positive and `CI Gate` passes.
   A maintainer who is the only person able to review their own change records the reasoning in
   the pull request and waits for review from another maintainer or contributor when the change
-  touches `plugin-api`, `messaging`, `build-logic`, security-relevant code or a public API.
+  touches `plugin-spi`, `messaging`, `build-logic`, security-relevant code or a public API.
 * **Larger changes** (new modules, public API or schema changes, security-model changes) start
   as an Epic on the [Yukta Roadmap project](https://github.com/orgs/infenia/projects), with a
   design note in `design/`. Discussion happens on the issue. The change proceeds when the

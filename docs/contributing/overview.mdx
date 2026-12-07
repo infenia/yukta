@@ -21,7 +21,7 @@ Yukta is a multi-module Gradle build. Each module has one job, and the pages in 
 |---|---|
 | [`boot`](/contributing/modules/boot) | The Spring Boot application, its profiles, static serving and the GraalVM native image |
 | [`core`](/contributing/modules/core) | The DAG orchestration engine: admission, execution, control, checkpoints and the MCP tools that sit on them. Also see the [core reference](/contributing/core-reference) |
-| [`plugin-api`](/contributing/modules/plugin-api) | The contracts a plugin implements: triggers, processors, terminals, supervisors and control planes |
+| [`plugin-spi`](/contributing/modules/plugin-spi) | The contracts a plugin implements: triggers, processors, terminals, supervisors and control planes |
 | [`plugins`](/contributing/modules/plugins) | The built-in node types, supervisors and control planes. For supervisors, see the [supervisors guide](/contributing/supervisors) |
 | [`messaging`](/contributing/modules/messaging) | The message envelope that travels along every edge, and the node message channel hook |
 | [`web`](/contributing/modules/web) | The HTTP front door: REST calls and event streams, validation, and the standard response envelope |
@@ -37,10 +37,10 @@ Yukta is a multi-module Gradle build. Each module has one job, and the pages in 
 
 ## How they fit together
 
-<img className="yk-diagram block dark:hidden" src="/images/diagrams/module-map.light.svg" alt="Clients reach the web, mcp and ui modules, which call core. Core uses plugin-api and plugins, messaging, persistence-postgres and workers. The boot module wires them into one Spring Boot app." loading="lazy" />
-<img className="yk-diagram hidden dark:block" src="/images/diagrams/module-map.dark.svg" alt="Clients reach the web, mcp and ui modules, which call core. Core uses plugin-api and plugins, messaging, persistence-postgres and workers. The boot module wires them into one Spring Boot app." loading="lazy" />
+<img className="yk-diagram block dark:hidden" src="/images/diagrams/module-map.light.svg" alt="Clients reach the web, mcp and ui modules, which call core. Core uses plugin-spi and plugins, messaging, persistence-postgres and workers. The boot module wires them into one Spring Boot app." loading="lazy" />
+<img className="yk-diagram hidden dark:block" src="/images/diagrams/module-map.dark.svg" alt="Clients reach the web, mcp and ui modules, which call core. Core uses plugin-spi and plugins, messaging, persistence-postgres and workers. The boot module wires them into one Spring Boot app." loading="lazy" />
 
-Clients talk to `web`, `mcp` or `ui`, which translate requests into calls on `core`. The engine runs each node by calling a plugin through the contracts in `plugin-api`. State goes to the stores in `core` (files or memory) or `persistence-postgres`, and nodes can run on other machines through `workers`. `boot` wires everything into one application.
+Clients talk to `web`, `mcp` or `ui`, which translate requests into calls on `core`. The engine runs each node by calling a plugin through the contracts in `plugin-spi`. State goes to the stores in `core` (files or memory) or `persistence-postgres`, and nodes can run on other machines through `workers`. `boot` wires everything into one application.
 
 ## Where to start
 
@@ -52,7 +52,7 @@ Clients talk to `web`, `mcp` or `ui`, which translate requests into calls on `co
     Components, scenarios and design decisions of the engine.
   </Card>
   <Card title="Writing a plugin" icon="plug" href="/guides/extend/write-a-plugin">
-    How to add a node type, with the plugin-api contracts explained.
+    How to add a node type, with the plugin-spi contracts explained.
   </Card>
   <Card title="Build and quality gates" icon="shield-check" href="/contributing/modules/build-logic">
     What `./gradlew check` runs, where, and why a pull request builds only changed modules.

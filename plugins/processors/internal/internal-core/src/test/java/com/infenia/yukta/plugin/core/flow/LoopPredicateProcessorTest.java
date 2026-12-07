@@ -12,6 +12,7 @@ import static org.mockito.Mockito.when;
 
 import com.infenia.yukta.message.DefaultMessage;
 import com.infenia.yukta.message.Message;
+import com.infenia.yukta.plugin.core.NodeConfig;
 import com.infenia.yukta.plugin.core.Plugin;
 import com.infenia.yukta.plugin.core.WorkflowContext;
 import com.infenia.yukta.plugin.exception.RunAbortedException;
@@ -35,7 +36,7 @@ import reactor.util.context.Context;
 
 /** Loop predicate processor test. */
 @ExtendWith(MockitoExtension.class)
-@SuppressWarnings({"PMD.TooManyMethods", "PMD.TooManyStaticImports"})
+@SuppressWarnings({"PMD.TooManyMethods", "PMD.TooManyStaticImports", "PMD.ExcessiveImports"})
 @NoArgsConstructor
 class LoopPredicateProcessorTest {
 
@@ -123,7 +124,7 @@ class LoopPredicateProcessorTest {
 
     StepVerifier.create(
             processor
-                .process(Flux.just(inputMsg), config)
+                .process(Flux.just(inputMsg), NodeConfig.of(config))
                 .contextWrite(Context.of("executionId", "e1", "nodeId", "n1")))
         .expectNextMatches(msg -> (int) msg.payload() == 3)
         .verifyComplete();
@@ -159,7 +160,7 @@ class LoopPredicateProcessorTest {
 
     StepVerifier.create(
             processor
-                .process(Flux.just(inputMsg), config)
+                .process(Flux.just(inputMsg), NodeConfig.of(config))
                 .contextWrite(Context.of("executionId", "e1", "nodeId", "n1")))
         .expectNextMatches(msg -> (int) msg.payload() == 2)
         .verifyComplete();
@@ -182,7 +183,7 @@ class LoopPredicateProcessorTest {
 
     StepVerifier.create(
             processor
-                .process(Flux.just(inputMsg), config)
+                .process(Flux.just(inputMsg), NodeConfig.of(config))
                 .contextWrite(Context.of("executionId", "e1", "nodeId", "n1")))
         .expectErrorMatches(e ->
             e instanceof RunAbortedException
@@ -201,7 +202,8 @@ class LoopPredicateProcessorTest {
       StepVerifier.create(
               processor.process(
                   Flux.just(DefaultMessage.create(UUID.randomUUID(), TEST)),
-                  Map.of(TARGETPLUGINID, TARGET, FAILURESTRATEGY, strategy, MAXITERATIONS, 5)))
+                  NodeConfig.of(
+                      Map.of(TARGETPLUGINID, TARGET, FAILURESTRATEGY, strategy, MAXITERATIONS, 5))))
           .expectError(RunAbortedException.class)
           .verify();
     }
@@ -216,7 +218,8 @@ class LoopPredicateProcessorTest {
     StepVerifier.create(
             processor.process(
                 Flux.just(DefaultMessage.create(UUID.randomUUID(), TEST)),
-                Map.of(TARGETPLUGINID, TARGET, FAILURESTRATEGY, "RETRY", MAXITERATIONS, 3)))
+                NodeConfig.of(
+                    Map.of(TARGETPLUGINID, TARGET, FAILURESTRATEGY, "RETRY", MAXITERATIONS, 3))))
         .expectNextMatches(m -> TEST.equals(m.payload()))
         .verifyComplete();
     verify(targetPlugin, times(3)).process(any(), any());
@@ -226,11 +229,12 @@ class LoopPredicateProcessorTest {
   void validateConfigIsPassedOnToTheTarget() {
     final Map<String, Object> targetConfig = Map.of("k", "v");
     when(registry.find(TARGET)).thenReturn(Optional.<Plugin>of(targetPlugin));
-    when(targetPlugin.validateConfig(targetConfig))
+    when(targetPlugin.validateConfig(NodeConfig.of(targetConfig)))
         .thenReturn(Mono.error(new IllegalArgumentException("bad target config")));
 
     StepVerifier.create(
-            processor.validateConfig(Map.of(TARGETPLUGINID, TARGET, TARGETCONFIG, targetConfig)))
+            processor.validateConfig(
+                NodeConfig.of(Map.of(TARGETPLUGINID, TARGET, TARGETCONFIG, targetConfig))))
         .expectErrorMessage("bad target config")
         .verify();
   }
@@ -241,12 +245,12 @@ class LoopPredicateProcessorTest {
     final WorkflowContext context =
         new WorkflowContext("loop", java.util.List.of(), java.util.List.of());
     when(registry.find(TARGET)).thenReturn(Optional.<Plugin>of(targetPlugin));
-    when(targetPlugin.validateInContext(context, targetConfig))
+    when(targetPlugin.validateInContext(context, NodeConfig.of(targetConfig)))
         .thenReturn(Mono.error(new IllegalStateException("bad wiring")));
 
     StepVerifier.create(
             processor.validateInContext(
-                context, Map.of(TARGETPLUGINID, TARGET, TARGETCONFIG, targetConfig)))
+                context, NodeConfig.of(Map.of(TARGETPLUGINID, TARGET, TARGETCONFIG, targetConfig))))
         .expectErrorMessage("bad wiring")
         .verify();
   }
@@ -255,7 +259,7 @@ class LoopPredicateProcessorTest {
   void validateConfigRejectsAnUnknownTarget() {
     when(registry.find(MISSING)).thenReturn(Optional.empty());
 
-    StepVerifier.create(processor.validateConfig(Map.of(TARGETPLUGINID, MISSING)))
+    StepVerifier.create(processor.validateConfig(NodeConfig.of(Map.of(TARGETPLUGINID, MISSING))))
         .expectError(IllegalArgumentException.class)
         .verify();
   }
@@ -266,14 +270,14 @@ class LoopPredicateProcessorTest {
     final Map<String, Object> config =
         Map.of(TARGETPLUGINID, TARGET, TARGETCONFIG, targetConfig, EXITCONDITION, "true");
     when(registry.find(TARGET)).thenReturn(Optional.<Plugin>of(targetPlugin));
-    when(targetPlugin.initialize(targetConfig)).thenReturn(Mono.empty());
-    when(targetPlugin.prepare(targetConfig)).thenReturn(Mono.empty());
+    when(targetPlugin.initialize(NodeConfig.of(targetConfig))).thenReturn(Mono.empty());
+    when(targetPlugin.prepare(NodeConfig.of(targetConfig))).thenReturn(Mono.empty());
 
-    StepVerifier.create(processor.initialize(config)).verifyComplete();
-    StepVerifier.create(processor.prepare(config)).verifyComplete();
+    StepVerifier.create(processor.initialize(NodeConfig.of(config))).verifyComplete();
+    StepVerifier.create(processor.prepare(NodeConfig.of(config))).verifyComplete();
 
-    verify(targetPlugin).initialize(targetConfig);
-    verify(targetPlugin).prepare(targetConfig);
+    verify(targetPlugin).initialize(NodeConfig.of(targetConfig));
+    verify(targetPlugin).prepare(NodeConfig.of(targetConfig));
   }
 
   @Test
@@ -291,9 +295,10 @@ class LoopPredicateProcessorTest {
   @Test
   void testPrepare() {
     when(registry.find(TARGET)).thenReturn(Optional.<Plugin>of(targetPlugin));
-    when(targetPlugin.prepare(Map.of())).thenReturn(Mono.empty());
+    when(targetPlugin.prepare(NodeConfig.of(Map.of()))).thenReturn(Mono.empty());
 
-    StepVerifier.create(processor.prepare(Map.of(TARGETPLUGINID, TARGET, EXITCONDITION, "true")))
+    StepVerifier.create(
+            processor.prepare(NodeConfig.of(Map.of(TARGETPLUGINID, TARGET, EXITCONDITION, "true"))))
         .verifyComplete();
   }
 
@@ -303,7 +308,7 @@ class LoopPredicateProcessorTest {
     StepVerifier.create(
             processor.process(
                 Flux.just(DefaultMessage.create(UUID.randomUUID(), TEST)),
-                Map.of(TARGETPLUGINID, MISSING)))
+                NodeConfig.of(Map.of(TARGETPLUGINID, MISSING))))
         .expectError(IllegalArgumentException.class)
         .verify();
   }
@@ -315,7 +320,7 @@ class LoopPredicateProcessorTest {
     StepVerifier.create(
             processor.process(
                 Flux.just(DefaultMessage.create(UUID.randomUUID(), TEST)),
-                Map.of(TARGETPLUGINID, "trigger")))
+                NodeConfig.of(Map.of(TARGETPLUGINID, "trigger"))))
         .expectError(IllegalArgumentException.class)
         .verify();
   }
@@ -328,7 +333,8 @@ class LoopPredicateProcessorTest {
         Map.of(TARGETPLUGINID, TARGET, FAILURESTRATEGY, "SKIP", MAXITERATIONS, 5);
 
     StepVerifier.create(
-            processor.process(Flux.just(DefaultMessage.create(UUID.randomUUID(), TEST)), config))
+            processor.process(
+                Flux.just(DefaultMessage.create(UUID.randomUUID(), TEST)), NodeConfig.of(config)))
         .expectNextMatches(m -> TEST.equals(m.payload()))
         .verifyComplete();
 
@@ -346,7 +352,8 @@ class LoopPredicateProcessorTest {
         Map.of(TARGETPLUGINID, targetId, FAILURESTRATEGY, "SKIP", MAXITERATIONS, 1);
     StepVerifier.create(
             processor.process(
-                Flux.just(DefaultMessage.create(UUID.randomUUID(), TEST)), configSkip))
+                Flux.just(DefaultMessage.create(UUID.randomUUID(), TEST)),
+                NodeConfig.of(configSkip)))
         .expectNextMatches(m -> TEST.equals(m.payload()))
         .verifyComplete();
 
@@ -355,7 +362,8 @@ class LoopPredicateProcessorTest {
         Map.of(TARGETPLUGINID, targetId, FAILURESTRATEGY, "RETRY", MAXITERATIONS, 1);
     StepVerifier.create(
             processor.process(
-                Flux.just(DefaultMessage.create(UUID.randomUUID(), TEST)), configRetry))
+                Flux.just(DefaultMessage.create(UUID.randomUUID(), TEST)),
+                NodeConfig.of(configRetry)))
         .expectNextMatches(m -> TEST.equals(m.payload()))
         .verifyComplete();
 
@@ -364,7 +372,8 @@ class LoopPredicateProcessorTest {
         Map.of(TARGETPLUGINID, targetId, FAILURESTRATEGY, "ABORT");
     StepVerifier.create(
             processor.process(
-                Flux.just(DefaultMessage.create(UUID.randomUUID(), TEST)), configAbort))
+                Flux.just(DefaultMessage.create(UUID.randomUUID(), TEST)),
+                NodeConfig.of(configAbort)))
         .expectError(RuntimeException.class)
         .verify();
   }
@@ -387,7 +396,8 @@ class LoopPredicateProcessorTest {
             EXITCONDITION,
             "false");
     StepVerifier.create(
-            processor.process(Flux.just(DefaultMessage.create(UUID.randomUUID(), 0)), config))
+            processor.process(
+                Flux.just(DefaultMessage.create(UUID.randomUUID(), 0)), NodeConfig.of(config)))
         .expectNextMatches(m -> Integer.valueOf(1).equals(m.payload()) || VAL.equals(m.payload()))
         .verifyComplete();
   }
@@ -401,7 +411,8 @@ class LoopPredicateProcessorTest {
 
     final Map<String, Object> config = Map.of(TARGETPLUGINID, targetId, EXITCONDITION, "");
     StepVerifier.create(
-            processor.process(Flux.just(DefaultMessage.create(UUID.randomUUID(), TEST)), config))
+            processor.process(
+                Flux.just(DefaultMessage.create(UUID.randomUUID(), TEST)), NodeConfig.of(config)))
         .expectNextMatches(m -> VAL.equals(m.payload()))
         .verifyComplete();
   }
@@ -416,7 +427,8 @@ class LoopPredicateProcessorTest {
 
     final Map<String, Object> config = Map.of(TARGETPLUGINID, targetId, MAXITERATIONS, 1);
     StepVerifier.create(
-            processor.process(Flux.just(DefaultMessage.create(UUID.randomUUID(), TEST)), config))
+            processor.process(
+                Flux.just(DefaultMessage.create(UUID.randomUUID(), TEST)), NodeConfig.of(config)))
         .expectNextCount(1)
         .verifyComplete();
   }
@@ -427,7 +439,7 @@ class LoopPredicateProcessorTest {
     StepVerifier.create(
             processor.process(
                 Flux.just(DefaultMessage.create(UUID.randomUUID(), "x")),
-                Map.of("targetPluginId", "t")))
+                NodeConfig.of(Map.of("targetPluginId", "t"))))
         .expectError(IllegalArgumentException.class)
         .verify();
   }

@@ -25,7 +25,7 @@ import reactor.test.StepVerifier;
 @NoArgsConstructor
 class ExecutionControlTest {
 
-  static final Message<?> TEST_MESSAGE = mock(Message.class);
+  static final Message<?> TEST_MESSAGE = mock(com.infenia.yukta.message.DefaultMessage.class);
 
   @Test
   void testPayloadImmutability() {

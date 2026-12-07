@@ -5468,11 +5468,19 @@ export interface components {
         ConfigField: {
             defaultValue?: unknown;
             description?: string;
+            group?: string;
+            label?: string;
+            /** Format: double */
+            max?: number;
+            /** Format: double */
+            min?: number;
             name?: string;
             options?: string[];
+            pattern?: string;
+            placeholder?: string;
             required?: boolean;
             /** @enum {string} */
-            type?: "STRING" | "NUMBER" | "BOOLEAN" | "ENUM" | "LIST" | "MAP" | "EXPRESSION" | "SECRET";
+            type?: "STRING" | "NUMBER" | "BOOLEAN" | "ENUM" | "LIST" | "MAP" | "EXPRESSION" | "SECRET" | "JSON" | "DURATION" | "CODE" | "FILE";
         };
         /** @description Request object for session configuration, supporting both initialization and runtime updates */
         ConfigRequest: {

@@ -6,6 +6,7 @@ import com.infenia.yukta.message.DefaultMessage;
 import com.infenia.yukta.message.Message;
 import com.infenia.yukta.plugin.core.ConfigField;
 import com.infenia.yukta.plugin.core.FailureMode;
+import com.infenia.yukta.plugin.core.NodeConfig;
 import com.infenia.yukta.plugin.core.PluginDescriptor;
 import com.infenia.yukta.plugin.core.PluginGuard;
 import com.infenia.yukta.plugin.core.PluginMetricsReporter;
@@ -39,7 +40,12 @@ import tools.jackson.databind.ObjectMapper;
  * Config values (url, method, headers, body) support variable expressions and {@code decrypted:}
  * secrets.
  */
-@SuppressWarnings({"PMD.TooManyMethods", "PMD.UseConcurrentHashMap"})
+@SuppressWarnings({
+  "PMD.TooManyMethods",
+  "PMD.UseConcurrentHashMap",
+  "PMD.ExcessiveImports",
+  "PMD.CouplingBetweenObjects"
+})
 @Slf4j
 @Component
 @SuppressFBWarnings(
@@ -193,7 +199,7 @@ public final class HttpRequestPlugin implements ProcessorPlugin {
    * @return the configured (or default) request timeout plus a margin
    */
   @Override
-  public Duration getDefaultTimeout(final Map<String, Object> config) {
+  public Duration getDefaultTimeout(final NodeConfig config) {
     final long seconds =
         config.get(TIMEOUT) instanceof final Number number && number.longValue() > 0
             ? number.longValue()
@@ -202,15 +208,15 @@ public final class HttpRequestPlugin implements ProcessorPlugin {
   }
 
   @Override
-  public List<String> getOutputPorts(final Map<String, Object> config) {
+  public List<String> getOutputPorts(final NodeConfig config) {
     if (routeByStatus(config)) {
       return List.of(PORT_SUCCESS, PORT_FAILURE);
     }
-    return getOutputPorts();
+    return List.of("default");
   }
 
   @Override
-  public Flux<Message<?>> process(final Flux<Message<?>> input, final Map<String, Object> config) {
+  public Flux<Message<?>> process(final Flux<Message<?>> input, final NodeConfig config) {
     return PluginGuard.counted(
         input.flatMapSequential(
             message -> request(message, config),
@@ -252,7 +258,7 @@ public final class HttpRequestPlugin implements ProcessorPlugin {
     final Message<?> output =
         DefaultMessage.from(original, payload)
             .withMetadata(metadata)
-            .withFormatIndicator(mediaType(result.headers()));
+            .withContentType(mediaType(result.headers()));
     // from() inherits the upstream port, so always stamp one explicitly
     final String port =
         routeByStatus(config) ? (result.isSuccess() ? PORT_SUCCESS : PORT_FAILURE) : PORT_DEFAULT;
@@ -269,18 +275,18 @@ public final class HttpRequestPlugin implements ProcessorPlugin {
   }
 
   /**
-   * The headers, plus the message's formatIndicator as Content-Type when a text body is sent and
-   * none is configured (a JSON file read as text then goes out as application/json).
+   * The headers, plus the message's contentType as Content-Type when a text body is sent and none
+   * is configured (a JSON file read as text then goes out as application/json).
    */
   private static Map<String, String> withContentType(
-      final Map<String, String> headers, final Object body, final String formatIndicator) {
+      final Map<String, String> headers, final Object body, final String contentType) {
     if (!(body instanceof String)
-        || formatIndicator == null
+        || contentType == null
         || headers.keySet().stream().anyMatch(CONTENT_TYPE::equalsIgnoreCase)) {
       return headers;
     }
     final Map<String, String> copy = new LinkedHashMap<>(headers);
-    copy.put(CONTENT_TYPE, formatIndicator);
+    copy.put(CONTENT_TYPE, contentType);
     return copy;
   }
 
@@ -315,7 +321,7 @@ public final class HttpRequestPlugin implements ProcessorPlugin {
           return new HttpRequestSpec(
               tuple.getT2().toUpperCase(Locale.ROOT),
               tuple.getT1(),
-              withContentType(tuple.getT3(), body, message.formatIndicator()),
+              withContentType(tuple.getT3(), body, message.contentType()),
               body,
               Duration.ofSeconds(timeout));
         });
@@ -345,7 +351,7 @@ public final class HttpRequestPlugin implements ProcessorPlugin {
   }
 
   @Override
-  public Mono<Void> validateConfig(final Map<String, Object> config) {
+  public Mono<Void> validateConfig(final NodeConfig config) {
     return Mono.<Void>fromRunnable(() -> checkConfig(config))
         .doOnError(e ->
             log.atWarn().log("HTTP request configuration validation failed: {}", e.getMessage()));

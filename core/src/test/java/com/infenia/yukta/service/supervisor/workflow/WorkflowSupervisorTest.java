@@ -10,13 +10,13 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import com.infenia.yukta.plugin.control.ControlDecision;
 import com.infenia.yukta.plugin.control.ExecutionControlCommand;
 import com.infenia.yukta.plugin.control.ExecutionEvent;
 import com.infenia.yukta.plugin.control.Supervisor;
 import com.infenia.yukta.service.input.InputTestSupport;
 import com.infenia.yukta.service.redact.InputRedactor;
 import com.infenia.yukta.service.sessionstore.InternalSessions;
+import com.infenia.yukta.service.supervisor.ControlDecision;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;

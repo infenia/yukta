@@ -6,7 +6,8 @@ plugins {
 }
 
 dependencies {
-    api(project(":plugin-api"))
+    api(project(":plugin-spi"))
+    api(project(":plugin-support"))
     api(project(":messaging"))
 
     // Default plugins
@@ -38,7 +39,7 @@ dependencies {
     testImplementation(libs.awaitility)
 
     // Short forms of the model records for tests (testFixtures), shared by the modules above core
-    testFixturesApi(project(":plugin-api"))
+    testFixturesApi(project(":plugin-spi"))
     testFixturesImplementation(libs.spring.boot.starter.validation)
     testFixturesImplementation(libs.spring.boot.starter.webflux)
     testFixturesImplementation(libs.spring.boot.starter.actuator)

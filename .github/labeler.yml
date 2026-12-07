@@ -29,10 +29,10 @@ messaging:
           - 'messaging/**'
 
 # Plugin API (contract used by every plugin)
-plugin-api:
+plugin-spi:
   - changed-files:
       - any-glob-to-any-file:
-          - 'plugin-api/**'
+          - 'plugin-spi/**'
 
 # MCP server
 mcp:

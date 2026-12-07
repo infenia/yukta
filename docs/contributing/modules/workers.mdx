@@ -37,10 +37,10 @@ Some nodes are heavy or risky: they start programs, call models, run scripts or 
 | Clients | REST (GET /api/workers), web UI, workflows with engine.placement |
 | core | Engine, WorkerRegistry, RemoteNodes and RemoteProcessor, leader election |
 | workers | RSocket server and client, the node channel, drain. This page. (this module) |
-| plugin-api + plugins | The processors that run on a worker |
+| plugin-spi + plugins | The processors that run on a worker |
 | RSocket / Netty | Transport, back-pressure, TLS |
 
-The module depends on core and plugin-api. Core defines the RemoteNodeExecutor interface; this module implements it. Core also holds the registry and the placement logic, so part of the story is in core.
+The module depends on core and plugin-spi. Core defines the RemoteNodeExecutor interface; this module implements it. Core also holds the registry and the placement logic, so part of the story is in core.
 
 ### The vocabulary in eight cards
 

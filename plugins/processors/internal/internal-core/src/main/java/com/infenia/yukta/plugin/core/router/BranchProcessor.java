@@ -4,6 +4,7 @@ package com.infenia.yukta.plugin.core.router;
 
 import com.infenia.yukta.message.Message;
 import com.infenia.yukta.plugin.core.ConfigField;
+import com.infenia.yukta.plugin.core.NodeConfig;
 import com.infenia.yukta.plugin.core.PluginDescriptor;
 import com.infenia.yukta.plugin.core.PluginGuard;
 import com.infenia.yukta.plugin.core.PluginMetricsReporter;
@@ -140,7 +141,7 @@ public final class BranchProcessor implements ProcessorPlugin {
 
   @Override
   @SuppressWarnings(UNCHECKED)
-  public List<String> getOutputPorts(final Map<String, Object> config) {
+  public List<String> getOutputPorts(final NodeConfig config) {
     final Map<String, String> cases =
         (Map<String, String>) config.getOrDefault(CONFIG_CASES, Map.of());
     final String defaultPort = (String) config.get(DEF_PORT);
@@ -162,7 +163,7 @@ public final class BranchProcessor implements ProcessorPlugin {
 
   @Override
   @SuppressWarnings(UNCHECKED)
-  public Mono<Void> prepare(final Map<String, Object> config) {
+  public Mono<Void> prepare(final NodeConfig config) {
     final String mode = (String) config.get(CONFIG_MODE);
     if (MODE_SELECT_KEY.equals(mode)) {
       SpelUtils.preParse((String) config.get(CONFIG_SELECTOR));
@@ -176,7 +177,7 @@ public final class BranchProcessor implements ProcessorPlugin {
   }
 
   @Override
-  public Flux<Message<?>> process(final Flux<Message<?>> input, final Map<String, Object> config) {
+  public Flux<Message<?>> process(final Flux<Message<?>> input, final NodeConfig config) {
     return PluginGuard.counted(doProcess(input, config), reporter, "branch");
   }
 
@@ -270,7 +271,7 @@ public final class BranchProcessor implements ProcessorPlugin {
 
   @Override
   @SuppressWarnings(UNCHECKED)
-  public Mono<Void> validateConfig(final Map<String, Object> config) {
+  public Mono<Void> validateConfig(final NodeConfig config) {
     final String mode = (String) config.get(CONFIG_MODE);
     if ((!MODE_SELECT_KEY.equals(mode) && !MODE_EXPRESSION.equals(mode))) {
       return Mono.error(
@@ -289,8 +290,7 @@ public final class BranchProcessor implements ProcessorPlugin {
 
   @Override
   @SuppressWarnings(UNCHECKED)
-  public Mono<Void> validateInContext(
-      final WorkflowContext context, final Map<String, Object> config) {
+  public Mono<Void> validateInContext(final WorkflowContext context, final NodeConfig config) {
     // Each case/default port must have an outgoing edge
     final Map<String, String> cases =
         (Map<String, String>) config.getOrDefault(CONFIG_CASES, Map.of());

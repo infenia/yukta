@@ -3,10 +3,10 @@
 package com.infenia.yukta.plugin.terminal;
 
 import com.infenia.yukta.message.Message;
+import com.infenia.yukta.plugin.core.NodeConfig;
 import com.infenia.yukta.plugin.core.PluginDescriptor;
 import com.infenia.yukta.plugin.core.UiDesign;
 import com.infenia.yukta.plugin.type.TerminalPlugin;
-import java.util.Map;
 import java.util.Optional;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -41,17 +41,17 @@ public class ConsoleTerminalPlugin implements TerminalPlugin {
   }
 
   @Override
-  public Mono<Void> validateConfig(final Map<String, Object> config) {
+  public Mono<Void> validateConfig(final NodeConfig config) {
     return Mono.empty();
   }
 
   @Override
-  public Mono<Void> initialize(final Map<String, Object> config) {
+  public Mono<Void> initialize(final NodeConfig config) {
     return Mono.empty();
   }
 
   @Override
-  public Mono<Void> consume(final Flux<Message<?>> input, final Map<String, Object> config) {
+  public Mono<Void> consume(final Flux<Message<?>> input, final NodeConfig config) {
     return input
         .doOnNext(msg -> {
           if (log.isDebugEnabled()) {

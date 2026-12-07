@@ -8,6 +8,7 @@ import static org.mockito.Mockito.mock;
 import com.infenia.yukta.plugin.control.ExecutionSupervisor;
 import com.infenia.yukta.plugin.control.Supervisor;
 import com.infenia.yukta.plugin.control.SupervisorFactory;
+import com.infenia.yukta.plugin.control.engine.SupervisorEngineFactory;
 import com.infenia.yukta.plugin.core.ConfigField;
 import com.infenia.yukta.service.log.InMemoryExecutionLogStore;
 import java.util.List;
@@ -56,14 +57,6 @@ class SupervisorServiceCatalogTest {
     };
   }
 
-  private static SupervisorFactory refusing(final String type) {
-    return factory(
-        type,
-        () -> {
-          throw new IllegalStateException("cannot be made here");
-        });
-  }
-
   private static SupervisorService service(final SupervisorFactory... factories) {
     return new SupervisorService(
         new InMemorySupervisorStore(),
@@ -86,7 +79,13 @@ class SupervisorServiceCatalogTest {
 
   @Test
   void knownTypeShowsItsSchemaSecretsAndDefaults() {
-    final SupervisorService service = service(refusing("t"));
+    final SupervisorService service =
+        service(
+            factory(
+                "t",
+                () -> {
+                  throw new IllegalStateException("cannot be made here");
+                }));
 
     assertThat(service.configSchema("t"))
         .extracting(ConfigField::name)
@@ -157,12 +156,25 @@ class SupervisorServiceCatalogTest {
   }
 
   @Test
+  void enginesBecomeSupervisorTypesUnlessFactoryOfTheSameTypeExists() {
+    final SupervisorEngineFactory engine = mock(SupervisorEngineFactory.class);
+    org.mockito.Mockito.when(engine.type()).thenReturn("engine");
+    final SupervisorEngineFactory shadowed = mock(SupervisorEngineFactory.class);
+    org.mockito.Mockito.when(shadowed.type()).thenReturn("t");
+    final SupervisorService service = service(factory("t", () -> mock(ExecutionSupervisor.class)));
+
+    service.setEngines(List.of(engine, shadowed));
+
+    assertThat(service.presets("engine")).isPresent();
+    assertThat(service.defaultAllowedCommands("t")).containsExactly("PauseWorkflowCommand");
+  }
+
+  @Test
   void supervisorThatWantsItsAttachmentIdIsToldBeforeItStarts() {
     final ExecutionSupervisor aware =
         mock(
             ExecutionSupervisor.class,
-            org.mockito.Mockito.withSettings()
-                .extraInterfaces(com.infenia.yukta.plugin.control.AttachmentAware.class));
+            org.mockito.Mockito.withSettings().extraInterfaces(AttachmentAware.class));
     final SupervisorService service = service(factory("t", () -> aware));
     service.saveSupervisor(new Supervisor("s1", "t", Map.of(), false)).block();
 
@@ -172,7 +184,6 @@ class SupervisorServiceCatalogTest {
                 "att-1", "s1", new com.infenia.yukta.plugin.control.SupervisorScope.Global(), true))
         .block();
 
-    org.mockito.Mockito.verify((com.infenia.yukta.plugin.control.AttachmentAware) aware)
-        .bindTo("att-1");
+    org.mockito.Mockito.verify((AttachmentAware) aware).bindTo("att-1");
   }
 }

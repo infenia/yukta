@@ -9,7 +9,9 @@ import static org.mockito.Mockito.verify;
 
 import com.infenia.yukta.message.DefaultMessage;
 import com.infenia.yukta.message.Message;
+import com.infenia.yukta.plugin.core.NodeConfig;
 import com.infenia.yukta.plugin.core.PluginMetricsReporter;
+import com.infenia.yukta.plugin.core.WorkflowContext;
 import com.infenia.yukta.testsupport.ExpectedErrorLog;
 import java.util.List;
 import java.util.Map;
@@ -83,7 +85,7 @@ class FilterProcessorTest {
 
     StepVerifier.create(
             processor
-                .process(Flux.just(msg), config)
+                .process(Flux.just(msg), NodeConfig.of(config))
                 .contextWrite(ctx -> ctx.put(NODEID, TEST_NODE)))
         .expectNextMatches(m -> {
           assertEquals(msg.payload(), m.payload(), "Test spel match");
@@ -106,7 +108,7 @@ class FilterProcessorTest {
 
     StepVerifier.create(
             processor
-                .process(Flux.just(msg), config)
+                .process(Flux.just(msg), NodeConfig.of(config))
                 .contextWrite(ctx -> ctx.put(NODEID, TEST_NODE)))
         .expectNextMatches(m -> DEFAULT.equals(m.sourcePort()))
         .verifyComplete();
@@ -119,7 +121,7 @@ class FilterProcessorTest {
     final Map<String, Object> config = Map.of(CONDITION, PAYLOAD_STATUS_ACTIVE);
     final Message<?> msg = DefaultMessage.create(UUID.randomUUID(), Map.of(STATUS, "INACTIVE"));
 
-    StepVerifier.create(processor.process(Flux.just(msg), config)).verifyComplete();
+    StepVerifier.create(processor.process(Flux.just(msg), NodeConfig.of(config))).verifyComplete();
   }
 
   @Test
@@ -129,7 +131,7 @@ class FilterProcessorTest {
 
     StepVerifier.create(
             processor
-                .process(Flux.just(msg), config)
+                .process(Flux.just(msg), NodeConfig.of(config))
                 .contextWrite(ctx -> ctx.put(NODEID, TEST_NODE)))
         .expectNextMatches(m -> {
           assertEquals(msg.payload(), m.payload(), "Test simple engine match");
@@ -148,7 +150,7 @@ class FilterProcessorTest {
 
     StepVerifier.create(
             processor
-                .process(Flux.just(msg), config)
+                .process(Flux.just(msg), NodeConfig.of(config))
                 .contextWrite(ctx -> ctx.put(NODEID, TEST_NODE)))
         .expectNextMatches(m -> {
           assertEquals("dead-letter", m.sourcePort(), "Test discard port");
@@ -168,7 +170,7 @@ class FilterProcessorTest {
 
     StepVerifier.create(
             processor
-                .process(Flux.just(msg), config)
+                .process(Flux.just(msg), NodeConfig.of(config))
                 .contextWrite(ctx -> ctx.put(NODEID, TEST_NODE)))
         .expectErrorMatches(
             e -> e instanceof com.infenia.yukta.plugin.exception.FilterEvaluationException)
@@ -183,7 +185,7 @@ class FilterProcessorTest {
         Map.of(CONDITION, "payload.invalidField > 100", "strictMode", false);
     final Message<?> msg = DefaultMessage.create(UUID.randomUUID(), Map.of(STATUS, ACTIVE_2));
 
-    StepVerifier.create(processor.process(Flux.just(msg), config)).verifyComplete();
+    StepVerifier.create(processor.process(Flux.just(msg), NodeConfig.of(config))).verifyComplete();
   }
 
   @Test
@@ -202,26 +204,30 @@ class FilterProcessorTest {
 
   @Test
   void testOutputPorts() {
-    assertEquals(List.of(DEFAULT), processor.getOutputPorts(Map.of()), "Test output ports");
+    assertEquals(
+        List.of(DEFAULT), processor.getOutputPorts(NodeConfig.of(Map.of())), "Test output ports");
     assertEquals(
         List.of(DEFAULT, "discard"),
-        processor.getOutputPorts(Map.of("discardPort", "discard")),
+        processor.getOutputPorts(NodeConfig.of(Map.of("discardPort", "discard"))),
         "Test output ports (2)");
   }
 
   @Test
   void testValidateConfig() {
-    StepVerifier.create(processor.validateConfig(Map.of(CONDITION, TRUE))).verifyComplete();
+    StepVerifier.create(processor.validateConfig(NodeConfig.of(Map.of(CONDITION, TRUE))))
+        .verifyComplete();
 
-    StepVerifier.create(processor.validateConfig(Map.of()))
+    StepVerifier.create(processor.validateConfig(NodeConfig.of(Map.of())))
         .expectError(IllegalArgumentException.class)
         .verify();
 
-    StepVerifier.create(processor.validateConfig(Map.of(CONDITION, TRUE, ENGINE, "INVALID")))
+    StepVerifier.create(
+            processor.validateConfig(NodeConfig.of(Map.of(CONDITION, TRUE, ENGINE, "INVALID"))))
         .expectError(IllegalArgumentException.class)
         .verify();
 
-    StepVerifier.create(processor.validateConfig(Map.of(CONDITION, TRUE, ENGINE, "REGO")))
+    StepVerifier.create(
+            processor.validateConfig(NodeConfig.of(Map.of(CONDITION, TRUE, ENGINE, "REGO"))))
         .expectErrorMatches(e -> e.getMessage().contains("reserved"))
         .verify();
   }
@@ -229,14 +235,16 @@ class FilterProcessorTest {
   @Test
   void testInitialize() {
     // SpEL
-    StepVerifier.create(processor.initialize(Map.of(CONDITION, TRUE, ENGINE, "SpEL")))
+    StepVerifier.create(
+            processor.initialize(NodeConfig.of(Map.of(CONDITION, TRUE, ENGINE, "SpEL"))))
         .verifyComplete();
     // SIMPLE
     StepVerifier.create(
-            processor.initialize(Map.of(CONDITION, PAYLOAD_STATUS_ACTIVE, ENGINE, "SIMPLE")))
+            processor.initialize(
+                NodeConfig.of(Map.of(CONDITION, PAYLOAD_STATUS_ACTIVE, ENGINE, "SIMPLE"))))
         .verifyComplete();
     // Error
-    StepVerifier.create(processor.initialize(Map.of()))
+    StepVerifier.create(processor.initialize(NodeConfig.of(Map.of())))
         .expectError(IllegalArgumentException.class)
         .verify();
   }
@@ -248,12 +256,12 @@ class FilterProcessorTest {
   }
 
   @Test
-  void testOptimizationHints() {
-    assertTrue(
-        processor.suppressOptimizationHint(Map.of("allowAfterHeavy", true)),
-        "Test optimization hints");
-    assertEquals(
-        false, processor.suppressOptimizationHint(Map.of()), "Test optimization hints (2)");
+  void testAllowAfterHeavySkipsThePlacementCheck() {
+    StepVerifier.create(
+            processor.validateInContext(
+                new WorkflowContext("f", List.of(), List.of()),
+                NodeConfig.of(Map.of("allowAfterHeavy", true))))
+        .verifyComplete();
   }
 
   @Test
@@ -266,24 +274,24 @@ class FilterProcessorTest {
 
     // Should log warning but complete
     org.junit.jupiter.api.Assertions.assertNull(
-        processor.validateInContext(context, Map.of()).block(), "Completes empty");
-    processor.validateInContext(context, Map.of()).block();
+        processor.validateInContext(context, NodeConfig.of(Map.of())).block(), "Completes empty");
+    processor.validateInContext(context, NodeConfig.of(Map.of())).block();
 
     // Should skip warning
-    processor.validateInContext(context, Map.of("allowAfterHeavy", true)).block();
+    processor.validateInContext(context, NodeConfig.of(Map.of("allowAfterHeavy", true))).block();
 
     // No incoming edges
     processor
         .validateInContext(
             new com.infenia.yukta.plugin.core.WorkflowContext("node1", List.of(), List.of()),
-            Map.of())
+            NodeConfig.of(Map.of()))
         .block();
   }
 
   @Test
   void testDefaultLifecycleMethods() {
-    processor.prepare(Map.of()).block();
-    processor.shutdown(Map.of()).block();
+    processor.prepare(NodeConfig.of(Map.of())).block();
+    processor.close();
     org.junit.jupiter.api.Assertions.assertNull(
         processor.onControlSignal(null).block(), "Completes empty");
   }
@@ -295,7 +303,9 @@ class FilterProcessorTest {
 
     // Switch to manual initialization if needed, but here we just test process with bad engine
     StepVerifier.create(
-            processor.process(Flux.just(msg), config).contextWrite(ctx -> ctx.put(NODEID, "test")))
+            processor
+                .process(Flux.just(msg), NodeConfig.of(config))
+                .contextWrite(ctx -> ctx.put(NODEID, "test")))
         .expectErrorMatches(e ->
             e instanceof com.infenia.yukta.plugin.exception.FilterEvaluationException
                 && e.getCause().getMessage().contains("Unsupported engine"))
@@ -304,7 +314,8 @@ class FilterProcessorTest {
 
   private Flux<Message<?>> run(final Map<String, Object> config, final Object payload) {
     return processor
-        .process(Flux.just(DefaultMessage.create(UUID.randomUUID(), payload)), config)
+        .process(
+            Flux.just(DefaultMessage.create(UUID.randomUUID(), payload)), NodeConfig.of(config))
         .contextWrite(ctx -> ctx.put("nodeId", "n"));
   }
 
@@ -322,10 +333,15 @@ class FilterProcessorTest {
 
   @Test
   void testInitializeBlankConditionAndUnknownEngine() {
-    StepVerifier.create(processor.initialize(Map.of("condition", " "))).expectError().verify();
-    StepVerifier.create(processor.initialize(Map.of("condition", "x", "engine", "OTHER")))
+    StepVerifier.create(processor.initialize(NodeConfig.of(Map.of("condition", " "))))
+        .expectError()
+        .verify();
+    StepVerifier.create(
+            processor.initialize(NodeConfig.of(Map.of("condition", "x", "engine", "OTHER"))))
         .verifyComplete();
-    StepVerifier.create(processor.initialize(Map.of("condition", "a exists", "engine", "SIMPLE")))
+    StepVerifier.create(
+            processor.initialize(
+                NodeConfig.of(Map.of("condition", "a exists", "engine", "SIMPLE"))))
         .verifyComplete();
   }
 
@@ -333,36 +349,43 @@ class FilterProcessorTest {
   void testEnginePolicyObjectIsNotTheExpressionEngine() {
     final Map<String, Object> policy = Map.of("onError", "CONTINUE");
 
-    StepVerifier.create(processor.validateConfig(Map.of("condition", "x", "engine", policy)))
+    StepVerifier.create(
+            processor.validateConfig(NodeConfig.of(Map.of("condition", "x", "engine", policy))))
         .verifyComplete();
     StepVerifier.create(
             processor.validateConfig(
-                Map.of("condition", "x", "engine", policy, "language", "SIMPLE")))
+                NodeConfig.of(Map.of("condition", "x", "engine", policy, "language", "SIMPLE"))))
         .verifyComplete();
     StepVerifier.create(
             processor.validateConfig(
-                Map.of("condition", "x", "engine", policy, "language", "NOPE")))
+                NodeConfig.of(Map.of("condition", "x", "engine", policy, "language", "NOPE"))))
         .expectError()
         .verify();
   }
 
   @Test
   void testValidateConfigBranches() {
-    StepVerifier.create(processor.validateConfig(Map.of("condition", " "))).expectError().verify();
-    StepVerifier.create(processor.validateConfig(Map.of("condition", "x", "engine", "SIMPLE")))
-        .verifyComplete();
-    StepVerifier.create(processor.validateConfig(Map.of("condition", "x", "engine", "REGO")))
+    StepVerifier.create(processor.validateConfig(NodeConfig.of(Map.of("condition", " "))))
         .expectError()
         .verify();
-    StepVerifier.create(processor.validateConfig(Map.of("condition", "x", "engine", "NOPE")))
+    StepVerifier.create(
+            processor.validateConfig(NodeConfig.of(Map.of("condition", "x", "engine", "SIMPLE"))))
+        .verifyComplete();
+    StepVerifier.create(
+            processor.validateConfig(NodeConfig.of(Map.of("condition", "x", "engine", "REGO"))))
+        .expectError()
+        .verify();
+    StepVerifier.create(
+            processor.validateConfig(NodeConfig.of(Map.of("condition", "x", "engine", "NOPE"))))
         .expectError()
         .verify();
   }
 
   @Test
   void testOutputPortsBlankDiscardPort() {
-    assertEquals(List.of("default"), processor.getOutputPorts(Map.of("discardPort", " ")));
-    assertEquals(List.of("default"), processor.getOutputPorts(Map.of()));
+    assertEquals(
+        List.of("default"), processor.getOutputPorts(NodeConfig.of(Map.of("discardPort", " "))));
+    assertEquals(List.of("default"), processor.getOutputPorts(NodeConfig.of(Map.of())));
   }
 
   @org.junit.jupiter.api.Test

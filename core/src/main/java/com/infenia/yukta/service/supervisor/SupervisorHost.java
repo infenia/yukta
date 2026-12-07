@@ -4,7 +4,6 @@ package com.infenia.yukta.service.supervisor;
 
 import com.infenia.yukta.config.YuktaProperties;
 import com.infenia.yukta.plugin.control.ControlActor;
-import com.infenia.yukta.plugin.control.ControlPlanePlugin;
 import com.infenia.yukta.plugin.control.ExecutionControlCommand;
 import com.infenia.yukta.plugin.control.ExecutionEvent;
 import com.infenia.yukta.plugin.control.ExecutionSupervisor;
@@ -431,7 +430,7 @@ public class SupervisorHost implements DryRunRecorder {
   }
 
   /** Releases what an engine holds when its supervisor is detached. */
-  @SuppressWarnings("PMD.CloseResource") // closing it is the point; the host does not own it
+  @SuppressWarnings("PMD.CloseResource") // the engine is closed here, once, when it is detached
   private static void close(final BoundSupervisor removed) {
     if (removed.delegate() instanceof AutoCloseable closeable) {
       try {

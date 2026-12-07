@@ -7,7 +7,8 @@ plugins {
 
 dependencies {
     api(project(":messaging"))
-    implementation(project(":plugin-api"))
+    implementation(project(":plugin-spi"))
+    implementation(project(":plugin-support"))
     implementation(libs.spring.boot.starter.webflux)
     // JDBC drivers are supplied by the deployer; H2 is only the test database.
     testRuntimeOnly(libs.h2)

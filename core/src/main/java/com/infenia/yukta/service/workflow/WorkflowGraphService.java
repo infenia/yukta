@@ -4,6 +4,7 @@ package com.infenia.yukta.service.workflow;
 
 import com.infenia.yukta.model.workflow.WorkflowDefinition;
 import com.infenia.yukta.model.workflow.WorkflowNode;
+import com.infenia.yukta.plugin.core.NodeConfig;
 import com.infenia.yukta.plugin.core.Plugin;
 import com.infenia.yukta.plugin.core.PluginCategory;
 import com.infenia.yukta.plugin.core.UiDesign;
@@ -69,7 +70,7 @@ public class WorkflowGraphService {
               plugin.getCategory(),
               plugin.describe().description(),
               plugin.describe().uiDesign().orElse(null),
-              plugin.getOutputPorts(node.config()));
+              plugin.getOutputPorts(NodeConfig.of(node.config())));
     }
     return enriched;
   }

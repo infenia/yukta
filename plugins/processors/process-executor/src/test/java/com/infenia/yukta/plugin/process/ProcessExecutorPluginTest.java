@@ -12,6 +12,7 @@ import static org.mockito.Mockito.when;
 
 import com.infenia.yukta.message.DefaultMessage;
 import com.infenia.yukta.message.Message;
+import com.infenia.yukta.plugin.core.NodeConfig;
 import com.infenia.yukta.plugin.core.PluginLogSink;
 import com.infenia.yukta.plugin.core.PluginMetricsReporter;
 import com.infenia.yukta.plugin.core.WorkflowContext;
@@ -98,7 +99,7 @@ class ProcessExecutorPluginTest {
   }
 
   private void gatewayReturns(final ProcessExecutionResult result) {
-    when(gateway.executeForResult(any())).thenReturn(Mono.just(result));
+    when(gateway.executeForResult(any(), any())).thenReturn(Mono.just(result));
   }
 
   private static Message<?> message(final Object payload) {
@@ -112,7 +113,9 @@ class ProcessExecutorPluginTest {
 
     StepVerifier.create(
             plugin
-                .process(Flux.just(message("in")), Map.of("command", List.of("echo", "ok")))
+                .process(
+                    Flux.just(message("in")),
+                    NodeConfig.of(Map.of("command", List.of("echo", "ok"))))
                 .contextWrite(Context.of(WorkflowContext.LOG_SINK_KEY, sink)))
         .expectNextCount(1)
         .verifyComplete();
@@ -124,17 +127,19 @@ class ProcessExecutorPluginTest {
   void process_exportsTheIdsOfTheRun_andTheWorkflowsOwnEntryWins() {
     final ArgumentCaptor<ProcessExecutionSpec> specCaptor =
         ArgumentCaptor.forClass(ProcessExecutionSpec.class);
-    when(gateway.executeForResult(specCaptor.capture())).thenReturn(Mono.just(successResult("ok")));
+    when(gateway.executeForResult(specCaptor.capture(), any()))
+        .thenReturn(Mono.just(successResult("ok")));
 
     StepVerifier.create(
             plugin
                 .process(
                     Flux.just(message("in")),
-                    Map.of(
-                        "command",
-                        List.of("echo"),
-                        "env",
-                        Map.of("YUKTA_SESSION_ID", "mine", "OTHER", "x")))
+                    NodeConfig.of(
+                        Map.of(
+                            "command",
+                            List.of("echo"),
+                            "env",
+                            Map.of("YUKTA_SESSION_ID", "mine", "OTHER", "x"))))
                 .contextWrite(Context.of("executionId", "e-1", "sessionId", "s-1")))
         .expectNextCount(1)
         .verifyComplete();
@@ -149,10 +154,12 @@ class ProcessExecutorPluginTest {
   void process_withoutRunContext_addsNoIds() {
     final ArgumentCaptor<ProcessExecutionSpec> specCaptor =
         ArgumentCaptor.forClass(ProcessExecutionSpec.class);
-    when(gateway.executeForResult(specCaptor.capture())).thenReturn(Mono.just(successResult("ok")));
+    when(gateway.executeForResult(specCaptor.capture(), any()))
+        .thenReturn(Mono.just(successResult("ok")));
 
     StepVerifier.create(
-            plugin.process(Flux.just(message("in")), Map.of("command", List.of("echo"))))
+            plugin.process(
+                Flux.just(message("in")), NodeConfig.of(Map.of("command", List.of("echo")))))
         .expectNextCount(1)
         .verifyComplete();
 
@@ -164,7 +171,7 @@ class ProcessExecutorPluginTest {
   private int peakConcurrency(final Map<String, Object> config, final int count) {
     final AtomicInteger inFlight = new AtomicInteger();
     final AtomicInteger peak = new AtomicInteger();
-    when(gateway.executeForResult(any()))
+    when(gateway.executeForResult(any(), any()))
         .thenAnswer(invocation ->
             Mono.defer(() -> {
               peak.accumulateAndGet(inFlight.incrementAndGet(), Math::max);
@@ -173,7 +180,9 @@ class ProcessExecutorPluginTest {
                   .doOnTerminate(inFlight::decrementAndGet);
             }));
     StepVerifier.create(
-            plugin.process(Flux.range(0, count).map(ProcessExecutorPluginTest::message), config))
+            plugin.process(
+                Flux.range(0, count).map(ProcessExecutorPluginTest::message),
+                NodeConfig.of(config)))
         .expectNextCount(count)
         .verifyComplete();
     return peak.get();
@@ -196,7 +205,8 @@ class ProcessExecutorPluginTest {
   @Test
   void validateConfig_rejectsNonPositiveConcurrency() {
     StepVerifier.create(
-            plugin.validateConfig(Map.of("command", List.of("echo", "ok"), "concurrency", 0)))
+            plugin.validateConfig(
+                NodeConfig.of(Map.of("command", List.of("echo", "ok"), "concurrency", 0))))
         .expectErrorMessage("concurrency must be a positive whole number, got: 0")
         .verify();
   }
@@ -210,9 +220,10 @@ class ProcessExecutorPluginTest {
     config.put("useShell", true);
     final ArgumentCaptor<ProcessExecutionSpec> specCaptor =
         ArgumentCaptor.forClass(ProcessExecutionSpec.class);
-    when(gateway.executeForResult(specCaptor.capture())).thenReturn(Mono.just(successResult("1")));
+    when(gateway.executeForResult(specCaptor.capture(), any()))
+        .thenReturn(Mono.just(successResult("1")));
 
-    StepVerifier.create(plugin.process(Flux.just(message("in")), config))
+    StepVerifier.create(plugin.process(Flux.just(message("in")), NodeConfig.of(config)))
         .expectNextCount(1)
         .verifyComplete();
 
@@ -225,12 +236,13 @@ class ProcessExecutorPluginTest {
     when(resolver.resolve(eq("${payload.q}"), any())).thenReturn(Mono.just("a b"));
     final ArgumentCaptor<ProcessExecutionSpec> specCaptor =
         ArgumentCaptor.forClass(ProcessExecutionSpec.class);
-    when(gateway.executeForResult(specCaptor.capture()))
+    when(gateway.executeForResult(specCaptor.capture(), any()))
         .thenReturn(Mono.just(successResult("a b")));
 
     StepVerifier.create(
             plugin.process(
-                Flux.just(message("in")), Map.of("command", List.of("echo", "${payload.q}"))))
+                Flux.just(message("in")),
+                NodeConfig.of(Map.of("command", List.of("echo", "${payload.q}")))))
         .expectNextCount(1)
         .verifyComplete();
 
@@ -240,7 +252,8 @@ class ProcessExecutorPluginTest {
   @Test
   void useShell_numberIsNotAnAnswer() {
     StepVerifier.create(
-            plugin.validateConfig(Map.of("command", List.of("echo", "hi"), "useShell", 1)))
+            plugin.validateConfig(
+                NodeConfig.of(Map.of("command", List.of("echo", "hi"), "useShell", 1))))
         .expectErrorMessage("useShell must be true or false, not an expression")
         .verify();
   }
@@ -249,7 +262,8 @@ class ProcessExecutorPluginTest {
   void useShell_mayBeWrittenAsTrueOrFalseText() {
     for (final String text : List.of("true", "FALSE")) {
       StepVerifier.create(
-              plugin.validateConfig(Map.of("command", List.of("echo", "hi"), "useShell", text)))
+              plugin.validateConfig(
+                  NodeConfig.of(Map.of("command", List.of("echo", "hi"), "useShell", text))))
           .verifyComplete();
     }
   }
@@ -259,10 +273,10 @@ class ProcessExecutorPluginTest {
     final Map<String, Object> config =
         Map.of("command", List.of("echo", "hi"), "useShell", "${payload.shell}");
 
-    StepVerifier.create(plugin.validateConfig(config))
+    StepVerifier.create(plugin.validateConfig(NodeConfig.of(config)))
         .expectErrorMessage("useShell must be true or false, not an expression")
         .verify();
-    StepVerifier.create(plugin.process(Flux.just(message("in")), config))
+    StepVerifier.create(plugin.process(Flux.just(message("in")), NodeConfig.of(config)))
         .expectErrorMessage("useShell must be true or false, not an expression")
         .verify();
   }
@@ -304,7 +318,7 @@ class ProcessExecutorPluginTest {
             plugin
                 .process(
                     Flux.just(message("x")),
-                    Map.of("command", List.of("true"), "metadataFrom", metadataFrom))
+                    NodeConfig.of(Map.of("command", List.of("true"), "metadataFrom", metadataFrom)))
                 .blockLast());
     return (Map<String, Object>) out.metadata().get(Message.NODE_METADATA_KEY);
   }
@@ -332,7 +346,8 @@ class ProcessExecutorPluginTest {
             plugin
                 .process(
                     Flux.just(message("x")),
-                    Map.of("command", List.of("true"), "metadataFrom", Map.of("cost", "c")))
+                    NodeConfig.of(
+                        Map.of("command", List.of("true"), "metadataFrom", Map.of("cost", "c"))))
                 .blockLast());
     assertThat(noOutput.metadata()).doesNotContainKey(Message.NODE_METADATA_KEY);
     assertThat(liftedFrom("{\"total_cost_usd\": null}", Map.of("cost", "total_cost_usd"))).isNull();
@@ -341,7 +356,8 @@ class ProcessExecutorPluginTest {
   @Test
   void validateConfig_rejectsMetadataFromThatIsNotMap() {
     StepVerifier.create(
-            plugin.validateConfig(Map.of("command", List.of("true"), "metadataFrom", "cost")))
+            plugin.validateConfig(
+                NodeConfig.of(Map.of("command", List.of("true"), "metadataFrom", "cost"))))
         .expectErrorMessage("metadataFrom must be a map of key to path")
         .verify();
   }
@@ -359,7 +375,7 @@ class ProcessExecutorPluginTest {
     final Map<String, Object> config = Map.of("command", List.of("echo", "hello"));
     gatewayReturns(successResult("hello"));
 
-    StepVerifier.create(plugin.process(Flux.just(message("input")), config))
+    StepVerifier.create(plugin.process(Flux.just(message("input")), NodeConfig.of(config)))
         .assertNext(msg -> {
           final Map<String, Object> payload = (Map<String, Object>) msg.payload();
           assertThat(payload)
@@ -382,7 +398,7 @@ class ProcessExecutorPluginTest {
         Map.of("command", List.of("echo"), "outputFormat", "STRUCTURED", "includeOutput", false);
     gatewayReturns(successResult("hello"));
 
-    StepVerifier.create(plugin.process(Flux.just(message("input")), config))
+    StepVerifier.create(plugin.process(Flux.just(message("input")), NodeConfig.of(config)))
         .assertNext(msg -> {
           final Map<String, Object> payload = (Map<String, Object>) msg.payload();
           assertThat(payload).doesNotContainKey("stdout").doesNotContainKey("stderr");
@@ -395,7 +411,7 @@ class ProcessExecutorPluginTest {
     final Map<String, Object> config = Map.of("command", List.of("echo"), "includeInput", true);
     gatewayReturns(successResult("out"));
 
-    StepVerifier.create(plugin.process(Flux.just(message("original-data")), config))
+    StepVerifier.create(plugin.process(Flux.just(message("original-data")), NodeConfig.of(config)))
         .assertNext(msg -> {
           final Map<String, Object> payload = (Map<String, Object>) msg.payload();
           assertThat(payload).containsEntry("input", "original-data");
@@ -420,7 +436,7 @@ class ProcessExecutorPluginTest {
             List.of(Map.of("format", "junit", "glob", "TEST-*.xml")));
     gatewayReturns(successResult("out"));
 
-    StepVerifier.create(plugin.process(Flux.just(message("x")), config))
+    StepVerifier.create(plugin.process(Flux.just(message("x")), NodeConfig.of(config)))
         .assertNext(msg -> {
           final Map<String, Object> payload = (Map<String, Object>) msg.payload();
           assertThat(payload).containsEntry("totalFailures", 1);
@@ -439,7 +455,7 @@ class ProcessExecutorPluginTest {
             List.of(Map.of("format", "junit", "glob", "no-such-report-*.xml")));
     gatewayReturns(successResult("out"));
 
-    StepVerifier.create(plugin.process(Flux.just(message("x")), config))
+    StepVerifier.create(plugin.process(Flux.just(message("x")), NodeConfig.of(config)))
         .assertNext(msg ->
             assertThat((Map<String, Object>) msg.payload()).containsEntry("totalFailures", 0))
         .verifyComplete();
@@ -449,7 +465,9 @@ class ProcessExecutorPluginTest {
   void process_withoutReports_hasNoFailuresKey() {
     gatewayReturns(successResult("out"));
 
-    StepVerifier.create(plugin.process(Flux.just(message("x")), Map.of("command", List.of("true"))))
+    StepVerifier.create(
+            plugin.process(
+                Flux.just(message("x")), NodeConfig.of(Map.of("command", List.of("true")))))
         .assertNext(
             msg -> assertThat((Map<String, Object>) msg.payload()).doesNotContainKey("failures"))
         .verifyComplete();
@@ -458,16 +476,18 @@ class ProcessExecutorPluginTest {
   @Test
   void validateConfig_rejectsBadReports() {
     StepVerifier.create(
-            plugin.validateConfig(Map.of("command", List.of("true"), "reports", "junit")))
+            plugin.validateConfig(
+                NodeConfig.of(Map.of("command", List.of("true"), "reports", "junit"))))
         .expectErrorMessage("reports must be a list of {format, glob}")
         .verify();
     StepVerifier.create(
             plugin.validateConfig(
-                Map.of(
-                    "command",
-                    List.of("true"),
-                    "reports",
-                    List.of(Map.of("format", "tap", "glob", "x")))))
+                NodeConfig.of(
+                    Map.of(
+                        "command",
+                        List.of("true"),
+                        "reports",
+                        List.of(Map.of("format", "tap", "glob", "x"))))))
         .expectError(IllegalArgumentException.class)
         .verify();
   }
@@ -481,7 +501,8 @@ class ProcessExecutorPluginTest {
     gatewayReturns(successResult("hello"));
 
     StepVerifier.create(
-            plugin.process(Flux.just(input), Map.of("command", List.of("echo", "hello"))))
+            plugin.process(
+                Flux.just(input), NodeConfig.of(Map.of("command", List.of("echo", "hello")))))
         .assertNext(msg -> {
           assertThat(msg.metadata().get("exitCode")).isEqualTo(0);
           assertThat(msg.metadata().get("traceId")).isEqualTo("123");
@@ -497,7 +518,7 @@ class ProcessExecutorPluginTest {
     final Map<String, Object> config = Map.of("command", List.of("false"));
     gatewayReturns(failedResult(3, "boom"));
 
-    StepVerifier.create(plugin.process(Flux.just(message("input")), config))
+    StepVerifier.create(plugin.process(Flux.just(message("input")), NodeConfig.of(config)))
         .verifyErrorSatisfies(error -> {
           assertThat(error).isInstanceOf(WorkflowExecutionException.class);
           assertThat(error.getMessage()).contains("exit code 3").contains("boom");
@@ -513,7 +534,8 @@ class ProcessExecutorPluginTest {
     gatewayReturns(failedResult(1, lines));
 
     StepVerifier.create(
-            plugin.process(Flux.just(message("input")), Map.of("command", List.of("x"))))
+            plugin.process(
+                Flux.just(message("input")), NodeConfig.of(Map.of("command", List.of("x")))))
         .verifyErrorSatisfies(error ->
             assertThat(error.getMessage())
                 .contains("line 4999")
@@ -528,7 +550,8 @@ class ProcessExecutorPluginTest {
     gatewayReturns(failedResult(1, "x".repeat(100_000) + "END"));
 
     StepVerifier.create(
-            plugin.process(Flux.just(message("input")), Map.of("command", List.of("x"))))
+            plugin.process(
+                Flux.just(message("input")), NodeConfig.of(Map.of("command", List.of("x")))))
         .verifyErrorSatisfies(
             error -> assertThat(error.getMessage()).endsWith("END").hasSizeLessThan(9_000));
   }
@@ -538,7 +561,8 @@ class ProcessExecutorPluginTest {
     gatewayReturns(failedResult(1, "x".repeat(100_000) + "END"));
 
     StepVerifier.create(
-            plugin.process(Flux.just(message("input")), Map.of("command", List.of("x"))))
+            plugin.process(
+                Flux.just(message("input")), NodeConfig.of(Map.of("command", List.of("x")))))
         .verifyErrorSatisfies(
             error -> assertThat(error.getMessage()).contains("[... 91811 characters cut ...]"));
   }
@@ -547,13 +571,14 @@ class ProcessExecutorPluginTest {
   void process_useShellWrittenAsText_reachesTheSpec() {
     final ArgumentCaptor<ProcessExecutionSpec> specCaptor =
         ArgumentCaptor.forClass(ProcessExecutionSpec.class);
-    when(gateway.executeForResult(specCaptor.capture())).thenReturn(Mono.just(successResult("ok")));
+    when(gateway.executeForResult(specCaptor.capture(), any()))
+        .thenReturn(Mono.just(successResult("ok")));
 
     for (final String text : List.of("true", "false")) {
       StepVerifier.create(
               plugin.process(
                   Flux.just(message("test")),
-                  Map.of("command", List.of("echo", "hi"), "useShell", text)))
+                  NodeConfig.of(Map.of("command", List.of("echo", "hi"), "useShell", text))))
           .expectNextCount(1)
           .verifyComplete();
     }
@@ -567,13 +592,13 @@ class ProcessExecutorPluginTest {
   void process_nonZeroExitWithCapturedStderr_errorMessageIncludesStderr() {
     final Map<String, Object> config =
         Map.of("command", List.of("false"), "failureMode", "ERROR", "captureStderr", true);
-    when(gateway.executeForResult(any()))
+    when(gateway.executeForResult(any(), any()))
         .thenReturn(
             Mono.just(
                 ProcessExecutionResult.of(
                     2, List.of("out"), List.of("something went wrong"), 0L, false, false)));
 
-    StepVerifier.create(plugin.process(Flux.just(message("input")), config))
+    StepVerifier.create(plugin.process(Flux.just(message("input")), NodeConfig.of(config)))
         .verifyErrorSatisfies(error ->
             assertThat(error.getMessage())
                 .contains("exit code 2")
@@ -586,7 +611,7 @@ class ProcessExecutorPluginTest {
     final Map<String, Object> config = Map.of("command", List.of("sleep", "99"), "timeout", 1);
     gatewayReturns(timedOutResult());
 
-    StepVerifier.create(plugin.process(Flux.just(message("input")), config))
+    StepVerifier.create(plugin.process(Flux.just(message("input")), NodeConfig.of(config)))
         .verifyErrorSatisfies(error -> {
           assertThat(error).isInstanceOf(WorkflowExecutionException.class);
           assertThat(error.getMessage()).contains("timed out after 1s");
@@ -599,7 +624,7 @@ class ProcessExecutorPluginTest {
         Map.of("command", List.of("false"), "failureMode", "continue");
     gatewayReturns(failedResult(3, "boom"));
 
-    StepVerifier.create(plugin.process(Flux.just(message("input")), config))
+    StepVerifier.create(plugin.process(Flux.just(message("input")), NodeConfig.of(config)))
         .assertNext(msg -> {
           final Map<String, Object> payload = (Map<String, Object>) msg.payload();
           assertThat(payload)
@@ -617,7 +642,7 @@ class ProcessExecutorPluginTest {
         Map.of("command", List.of("sleep", "99"), "failureMode", "CONTINUE");
     gatewayReturns(timedOutResult());
 
-    StepVerifier.create(plugin.process(Flux.just(message("input")), config))
+    StepVerifier.create(plugin.process(Flux.just(message("input")), NodeConfig.of(config)))
         .assertNext(msg -> {
           final Map<String, Object> payload = (Map<String, Object>) msg.payload();
           assertThat(payload).containsEntry("timedOut", true).containsEntry("success", false);
@@ -634,7 +659,7 @@ class ProcessExecutorPluginTest {
     final Map<String, Object> config = Map.of("command", List.of("echo"), "outputFormat", "RAW");
     gatewayReturns(successResult("line1", "line2"));
 
-    StepVerifier.create(plugin.process(Flux.just(message("input")), config))
+    StepVerifier.create(plugin.process(Flux.just(message("input")), NodeConfig.of(config)))
         .assertNext(msg -> assertThat(msg.payload()).isEqualTo("line1\nline2"))
         .verifyComplete();
   }
@@ -645,7 +670,7 @@ class ProcessExecutorPluginTest {
         Map.of("command", List.of("echo"), "outputFormat", "passthrough");
     gatewayReturns(successResult("ignored"));
 
-    StepVerifier.create(plugin.process(Flux.just(message("original")), config))
+    StepVerifier.create(plugin.process(Flux.just(message("original")), NodeConfig.of(config)))
         .assertNext(msg -> {
           assertThat(msg.payload()).isEqualTo("original");
           assertThat(msg.metadata().get("exitCode")).isEqualTo(0);
@@ -662,14 +687,14 @@ class ProcessExecutorPluginTest {
         StepVerifier.create(
                 plugin.process(
                     Flux.just(message("in")),
-                    Map.of("command", List.of("echo"), "outputFormat", format)))
-            .assertNext(msg -> assertThat(msg.formatIndicator()).as(format).isEqualTo(type))
+                    NodeConfig.of(Map.of("command", List.of("echo"), "outputFormat", format))))
+            .assertNext(msg -> assertThat(msg.contentType()).as(format).isEqualTo(type))
             .verifyComplete());
     StepVerifier.create(
             plugin.process(
-                Flux.just(message("in").withFormatIndicator("text/csv")),
-                Map.of("command", List.of("echo"), "outputFormat", "PASSTHROUGH")))
-        .assertNext(msg -> assertThat(msg.formatIndicator()).isEqualTo("text/csv"))
+                Flux.just(message("in").withContentType("text/csv")),
+                NodeConfig.of(Map.of("command", List.of("echo"), "outputFormat", "PASSTHROUGH"))))
+        .assertNext(msg -> assertThat(msg.contentType()).isEqualTo("text/csv"))
         .verifyComplete();
   }
 
@@ -680,7 +705,7 @@ class ProcessExecutorPluginTest {
     final Map<String, Object> config = Map.of("command", List.of("report"), "outputFormat", "JSON");
     gatewayReturns(successResult("{\"passed\": 10, \"failed\": 0}"));
 
-    StepVerifier.create(plugin.process(Flux.just(message("input")), config))
+    StepVerifier.create(plugin.process(Flux.just(message("input")), NodeConfig.of(config)))
         .assertNext(msg -> {
           final Map<String, Object> payload = (Map<String, Object>) msg.payload();
           final Map<String, Object> output = (Map<String, Object>) payload.get("output");
@@ -695,7 +720,7 @@ class ProcessExecutorPluginTest {
     final Map<String, Object> config = Map.of("command", List.of("report"), "outputFormat", "json");
     gatewayReturns(successResult("not json at all"));
 
-    StepVerifier.create(plugin.process(Flux.just(message("input")), config))
+    StepVerifier.create(plugin.process(Flux.just(message("input")), NodeConfig.of(config)))
         .verifyErrorSatisfies(error -> {
           assertThat(error).isInstanceOf(WorkflowExecutionException.class);
           assertThat(error.getMessage()).contains("parse process output as JSON");
@@ -711,7 +736,7 @@ class ProcessExecutorPluginTest {
             "failureMode", "CONTINUE");
     gatewayReturns(successResult("not json at all"));
 
-    StepVerifier.create(plugin.process(Flux.just(message("input")), config))
+    StepVerifier.create(plugin.process(Flux.just(message("input")), NodeConfig.of(config)))
         .assertNext(msg -> {
           final Map<String, Object> payload = (Map<String, Object>) msg.payload();
           assertThat(payload.get("output")).isNull();
@@ -729,7 +754,7 @@ class ProcessExecutorPluginTest {
             "failureMode", "CONTINUE");
     gatewayReturns(failedResult(1, "not json"));
 
-    StepVerifier.create(plugin.process(Flux.just(message("input")), config))
+    StepVerifier.create(plugin.process(Flux.just(message("input")), NodeConfig.of(config)))
         .assertNext(msg -> {
           final Map<String, Object> payload = (Map<String, Object>) msg.payload();
           assertThat(payload).containsKey("output").doesNotContainKey("parseError");
@@ -743,13 +768,14 @@ class ProcessExecutorPluginTest {
 
   @Test
   void process_missingCommand_errorsWithIllegalArgument() {
-    StepVerifier.create(plugin.process(Flux.just(message("test")), Map.of()))
+    StepVerifier.create(plugin.process(Flux.just(message("test")), NodeConfig.of(Map.of())))
         .verifyError(IllegalArgumentException.class);
   }
 
   @Test
   void process_emptyCommandList_errorsWithIllegalArgument() {
-    StepVerifier.create(plugin.process(Flux.just(message("test")), Map.of("command", List.of())))
+    StepVerifier.create(
+            plugin.process(Flux.just(message("test")), NodeConfig.of(Map.of("command", List.of()))))
         .verifyError(IllegalArgumentException.class);
   }
 
@@ -757,7 +783,7 @@ class ProcessExecutorPluginTest {
   void process_zeroTimeout_errorsWithIllegalArgument() {
     final Map<String, Object> config = Map.of("command", List.of("sleep", "1"), "timeout", 0);
 
-    StepVerifier.create(plugin.process(Flux.just(message("test")), config))
+    StepVerifier.create(plugin.process(Flux.just(message("test")), NodeConfig.of(config)))
         .verifyError(IllegalArgumentException.class);
   }
 
@@ -766,10 +792,10 @@ class ProcessExecutorPluginTest {
     final Map<String, Object> config = Map.of("command", List.of("echo", "hello"));
     final ArgumentCaptor<ProcessExecutionSpec> specCaptor =
         ArgumentCaptor.forClass(ProcessExecutionSpec.class);
-    when(gateway.executeForResult(specCaptor.capture()))
+    when(gateway.executeForResult(specCaptor.capture(), any()))
         .thenReturn(Mono.just(successResult("hello")));
 
-    StepVerifier.create(plugin.process(Flux.just(message("test")), config))
+    StepVerifier.create(plugin.process(Flux.just(message("test")), NodeConfig.of(config)))
         .expectNextCount(1)
         .verifyComplete();
 
@@ -797,10 +823,10 @@ class ProcessExecutorPluginTest {
     config.put("maxOutputBytes", 2048);
     final ArgumentCaptor<ProcessExecutionSpec> specCaptor =
         ArgumentCaptor.forClass(ProcessExecutionSpec.class);
-    when(gateway.executeForResult(specCaptor.capture()))
+    when(gateway.executeForResult(specCaptor.capture(), any()))
         .thenReturn(Mono.just(successResult("hello")));
 
-    StepVerifier.create(plugin.process(Flux.just(message("test")), config))
+    StepVerifier.create(plugin.process(Flux.just(message("test")), NodeConfig.of(config)))
         .expectNextCount(1)
         .verifyComplete();
 
@@ -820,10 +846,10 @@ class ProcessExecutorPluginTest {
     final Map<String, Object> config = Map.of("command", List.of("echo"), "workingDir", "");
     final ArgumentCaptor<ProcessExecutionSpec> specCaptor =
         ArgumentCaptor.forClass(ProcessExecutionSpec.class);
-    when(gateway.executeForResult(specCaptor.capture()))
+    when(gateway.executeForResult(specCaptor.capture(), any()))
         .thenReturn(Mono.just(successResult("out")));
 
-    StepVerifier.create(plugin.process(Flux.just(message("test")), config))
+    StepVerifier.create(plugin.process(Flux.just(message("test")), NodeConfig.of(config)))
         .expectNextCount(1)
         .verifyComplete();
 
@@ -837,7 +863,7 @@ class ProcessExecutorPluginTest {
     config.put("workingDir", null);
     gatewayReturns(successResult("out"));
 
-    StepVerifier.create(plugin.process(Flux.just(message("test")), config))
+    StepVerifier.create(plugin.process(Flux.just(message("test")), NodeConfig.of(config)))
         .expectNextCount(1)
         .verifyComplete();
   }
@@ -850,10 +876,10 @@ class ProcessExecutorPluginTest {
     final Map<String, Object> config = Map.of("command", List.of("echo"), "env", envWithNull);
     final ArgumentCaptor<ProcessExecutionSpec> specCaptor =
         ArgumentCaptor.forClass(ProcessExecutionSpec.class);
-    when(gateway.executeForResult(specCaptor.capture()))
+    when(gateway.executeForResult(specCaptor.capture(), any()))
         .thenReturn(Mono.just(successResult("out")));
 
-    StepVerifier.create(plugin.process(Flux.just(message("test")), config))
+    StepVerifier.create(plugin.process(Flux.just(message("test")), NodeConfig.of(config)))
         .expectNextCount(1)
         .verifyComplete();
 
@@ -869,10 +895,10 @@ class ProcessExecutorPluginTest {
     config.put("env", null);
     final ArgumentCaptor<ProcessExecutionSpec> specCaptor =
         ArgumentCaptor.forClass(ProcessExecutionSpec.class);
-    when(gateway.executeForResult(specCaptor.capture()))
+    when(gateway.executeForResult(specCaptor.capture(), any()))
         .thenReturn(Mono.just(successResult("out")));
 
-    StepVerifier.create(plugin.process(Flux.just(message("test")), config))
+    StepVerifier.create(plugin.process(Flux.just(message("test")), NodeConfig.of(config)))
         .expectNextCount(1)
         .verifyComplete();
 
@@ -883,7 +909,7 @@ class ProcessExecutorPluginTest {
   void process_invalidOutputFormat_errorsWithIllegalArgument() {
     final Map<String, Object> config = Map.of("command", List.of("echo"), "outputFormat", "XML");
 
-    StepVerifier.create(plugin.process(Flux.just(message("test")), config))
+    StepVerifier.create(plugin.process(Flux.just(message("test")), NodeConfig.of(config)))
         .verifyErrorSatisfies(error -> {
           assertThat(error).isInstanceOf(IllegalArgumentException.class);
           assertThat(error.getMessage()).contains("Unknown outputFormat");
@@ -894,7 +920,7 @@ class ProcessExecutorPluginTest {
   void process_invalidFailureMode_errorsWithIllegalArgument() {
     final Map<String, Object> config = Map.of("command", List.of("echo"), "failureMode", "RETRY");
 
-    StepVerifier.create(plugin.process(Flux.just(message("test")), config))
+    StepVerifier.create(plugin.process(Flux.just(message("test")), NodeConfig.of(config)))
         .verifyErrorSatisfies(error -> {
           assertThat(error).isInstanceOf(IllegalArgumentException.class);
           assertThat(error.getMessage()).contains("Unknown failureMode");
@@ -906,20 +932,20 @@ class ProcessExecutorPluginTest {
   @Test
   void process_gatewayGenericError_propagates() {
     final Map<String, Object> config = Map.of("command", List.of("bad-command"));
-    when(gateway.executeForResult(any()))
+    when(gateway.executeForResult(any(), any()))
         .thenReturn(Mono.error(new RuntimeException("Generic execution error")));
 
-    StepVerifier.create(plugin.process(Flux.just(message("test")), config))
+    StepVerifier.create(plugin.process(Flux.just(message("test")), NodeConfig.of(config)))
         .verifyError(RuntimeException.class);
   }
 
   @Test
   void process_gatewayWorkflowExecutionException_propagatesWithDetails() {
     final Map<String, Object> config = Map.of("command", List.of("fail"));
-    when(gateway.executeForResult(any()))
+    when(gateway.executeForResult(any(), any()))
         .thenReturn(Mono.error(new WorkflowExecutionException("Workflow failed: exit code 5")));
 
-    StepVerifier.create(plugin.process(Flux.just(message("test")), config))
+    StepVerifier.create(plugin.process(Flux.just(message("test")), NodeConfig.of(config)))
         .verifyErrorSatisfies(error -> {
           assertThat(error).isInstanceOf(WorkflowExecutionException.class);
           assertThat(error.getMessage()).contains("exit code");
@@ -934,7 +960,8 @@ class ProcessExecutorPluginTest {
         Map.of("command", List.of("echo", "hello"), "outputFormat", "PASSTHROUGH");
     gatewayReturns(successResult("hello"));
 
-    StepVerifier.create(plugin.process(Flux.just(message("msg1"), message("msg2")), config))
+    StepVerifier.create(
+            plugin.process(Flux.just(message("msg1"), message("msg2")), NodeConfig.of(config)))
         .assertNext(msg -> assertThat(msg.payload()).isEqualTo("msg1"))
         .assertNext(msg -> assertThat(msg.payload()).isEqualTo("msg2"))
         .verifyComplete();
@@ -944,40 +971,45 @@ class ProcessExecutorPluginTest {
 
   @Test
   void validateConfig_missingCommand_errors() {
-    StepVerifier.create(plugin.validateConfig(Map.of()))
+    StepVerifier.create(plugin.validateConfig(NodeConfig.of(Map.of())))
         .verifyError(IllegalArgumentException.class);
   }
 
   @Test
   void validateConfig_commandPresent_completes() {
-    StepVerifier.create(plugin.validateConfig(Map.of("command", List.of("echo", "test"))))
+    StepVerifier.create(
+            plugin.validateConfig(NodeConfig.of(Map.of("command", List.of("echo", "test")))))
         .verifyComplete();
   }
 
   @Test
   void validateConfig_nonPositiveNumericTimeout_errors() {
-    StepVerifier.create(plugin.validateConfig(Map.of("command", List.of("echo"), "timeout", 0)))
+    StepVerifier.create(
+            plugin.validateConfig(NodeConfig.of(Map.of("command", List.of("echo"), "timeout", 0))))
         .verifyErrorSatisfies(
             error -> assertThat(error.getMessage()).contains("timeout must be positive"));
   }
 
   @Test
   void validateConfig_positiveNumericTimeout_completes() {
-    StepVerifier.create(plugin.validateConfig(Map.of("command", List.of("echo"), "timeout", 60)))
+    StepVerifier.create(
+            plugin.validateConfig(NodeConfig.of(Map.of("command", List.of("echo"), "timeout", 60))))
         .verifyComplete();
   }
 
   @Test
   void validateConfig_expressionTimeout_skipsNumericValidation() {
     StepVerifier.create(
-            plugin.validateConfig(Map.of("command", List.of("echo"), "timeout", "${env.TIMEOUT}")))
+            plugin.validateConfig(
+                NodeConfig.of(Map.of("command", List.of("echo"), "timeout", "${env.TIMEOUT}"))))
         .verifyComplete();
   }
 
   @Test
   void validateConfig_invalidOutputFormat_errors() {
     StepVerifier.create(
-            plugin.validateConfig(Map.of("command", List.of("echo"), "outputFormat", "YAML")))
+            plugin.validateConfig(
+                NodeConfig.of(Map.of("command", List.of("echo"), "outputFormat", "YAML"))))
         .verifyErrorSatisfies(
             error -> assertThat(error.getMessage()).contains("Unknown outputFormat"));
   }
@@ -985,7 +1017,8 @@ class ProcessExecutorPluginTest {
   @Test
   void validateConfig_invalidFailureMode_errors() {
     StepVerifier.create(
-            plugin.validateConfig(Map.of("command", List.of("echo"), "failureMode", "IGNORE")))
+            plugin.validateConfig(
+                NodeConfig.of(Map.of("command", List.of("echo"), "failureMode", "IGNORE"))))
         .verifyErrorSatisfies(
             error -> assertThat(error.getMessage()).contains("Unknown failureMode"));
   }
@@ -994,18 +1027,20 @@ class ProcessExecutorPluginTest {
   void validateConfig_validFormatsAndModes_completes() {
     StepVerifier.create(
             plugin.validateConfig(
-                Map.of(
-                    "command", List.of("echo"),
-                    "outputFormat", "json",
-                    "failureMode", "continue",
-                    "inputMode", "stdin")))
+                NodeConfig.of(
+                    Map.of(
+                        "command", List.of("echo"),
+                        "outputFormat", "json",
+                        "failureMode", "continue",
+                        "inputMode", "stdin"))))
         .verifyComplete();
   }
 
   @Test
   void validateConfig_invalidInputMode_errors() {
     StepVerifier.create(
-            plugin.validateConfig(Map.of("command", List.of("echo"), "inputMode", "SOCKET")))
+            plugin.validateConfig(
+                NodeConfig.of(Map.of("command", List.of("echo"), "inputMode", "SOCKET"))))
         .verifyErrorSatisfies(
             error -> assertThat(error.getMessage()).contains("Unknown inputMode"));
   }
@@ -1019,9 +1054,10 @@ class ProcessExecutorPluginTest {
     final Map<String, Object> config = Map.of("command", List.of("deploy", "${payload.version}"));
     final ArgumentCaptor<ProcessExecutionSpec> specCaptor =
         ArgumentCaptor.forClass(ProcessExecutionSpec.class);
-    when(gateway.executeForResult(specCaptor.capture())).thenReturn(Mono.just(successResult("ok")));
+    when(gateway.executeForResult(specCaptor.capture(), any()))
+        .thenReturn(Mono.just(successResult("ok")));
 
-    StepVerifier.create(plugin.process(Flux.just(input), config))
+    StepVerifier.create(plugin.process(Flux.just(input), NodeConfig.of(config)))
         .expectNextCount(1)
         .verifyComplete();
 
@@ -1040,9 +1076,10 @@ class ProcessExecutorPluginTest {
     final Map<String, Object> config = Map.of("command", List.of("echo"), "inputMode", "ENV");
     final ArgumentCaptor<ProcessExecutionSpec> specCaptor =
         ArgumentCaptor.forClass(ProcessExecutionSpec.class);
-    when(gateway.executeForResult(specCaptor.capture())).thenReturn(Mono.just(successResult("ok")));
+    when(gateway.executeForResult(specCaptor.capture(), any()))
+        .thenReturn(Mono.just(successResult("ok")));
 
-    StepVerifier.create(plugin.process(Flux.just(input), config))
+    StepVerifier.create(plugin.process(Flux.just(input), NodeConfig.of(config)))
         .expectNextCount(1)
         .verifyComplete();
 
@@ -1058,9 +1095,10 @@ class ProcessExecutorPluginTest {
     final Map<String, Object> config = Map.of("command", List.of("echo"), "inputMode", "env");
     final ArgumentCaptor<ProcessExecutionSpec> specCaptor =
         ArgumentCaptor.forClass(ProcessExecutionSpec.class);
-    when(gateway.executeForResult(specCaptor.capture())).thenReturn(Mono.just(successResult("ok")));
+    when(gateway.executeForResult(specCaptor.capture(), any()))
+        .thenReturn(Mono.just(successResult("ok")));
 
-    StepVerifier.create(plugin.process(Flux.just(input), config))
+    StepVerifier.create(plugin.process(Flux.just(input), NodeConfig.of(config)))
         .expectNextCount(1)
         .verifyComplete();
 
@@ -1077,9 +1115,10 @@ class ProcessExecutorPluginTest {
             "env", Map.of("YUKTA_PAYLOAD", "explicit-override"));
     final ArgumentCaptor<ProcessExecutionSpec> specCaptor =
         ArgumentCaptor.forClass(ProcessExecutionSpec.class);
-    when(gateway.executeForResult(specCaptor.capture())).thenReturn(Mono.just(successResult("ok")));
+    when(gateway.executeForResult(specCaptor.capture(), any()))
+        .thenReturn(Mono.just(successResult("ok")));
 
-    StepVerifier.create(plugin.process(Flux.just(input), config))
+    StepVerifier.create(plugin.process(Flux.just(input), NodeConfig.of(config)))
         .expectNextCount(1)
         .verifyComplete();
 
@@ -1092,7 +1131,7 @@ class ProcessExecutorPluginTest {
     final Map<String, Object> metadata = new HashMap<>();
     metadata.put("present", "yes");
     metadata.put("absent", null);
-    final Message<?> input = mock(Message.class);
+    final Message<?> input = mock(DefaultMessage.class);
     // First call (env export) sees the null value; later calls (output message construction)
     // get a null-free view since DefaultMessage rejects null metadata values
     when(input.metadata()).thenReturn(metadata, Map.of("present", "yes"));
@@ -1100,9 +1139,10 @@ class ProcessExecutorPluginTest {
     final Map<String, Object> config = Map.of("command", List.of("echo"), "inputMode", "ENV");
     final ArgumentCaptor<ProcessExecutionSpec> specCaptor =
         ArgumentCaptor.forClass(ProcessExecutionSpec.class);
-    when(gateway.executeForResult(specCaptor.capture())).thenReturn(Mono.just(successResult("ok")));
+    when(gateway.executeForResult(specCaptor.capture(), any()))
+        .thenReturn(Mono.just(successResult("ok")));
 
-    StepVerifier.create(plugin.process(Flux.just(input), config))
+    StepVerifier.create(plugin.process(Flux.just(input), NodeConfig.of(config)))
         .expectNextCount(1)
         .verifyComplete();
 
@@ -1120,9 +1160,10 @@ class ProcessExecutorPluginTest {
     final Map<String, Object> config = Map.of("command", List.of("cat"), "inputMode", "STDIN");
     final ArgumentCaptor<ProcessExecutionSpec> specCaptor =
         ArgumentCaptor.forClass(ProcessExecutionSpec.class);
-    when(gateway.executeForResult(specCaptor.capture())).thenReturn(Mono.just(successResult("ok")));
+    when(gateway.executeForResult(specCaptor.capture(), any()))
+        .thenReturn(Mono.just(successResult("ok")));
 
-    StepVerifier.create(plugin.process(Flux.just(input), config))
+    StepVerifier.create(plugin.process(Flux.just(input), NodeConfig.of(config)))
         .expectNextCount(1)
         .verifyComplete();
 
@@ -1135,9 +1176,10 @@ class ProcessExecutorPluginTest {
     final Map<String, Object> config = Map.of("command", List.of("cat"), "inputMode", "stdin");
     final ArgumentCaptor<ProcessExecutionSpec> specCaptor =
         ArgumentCaptor.forClass(ProcessExecutionSpec.class);
-    when(gateway.executeForResult(specCaptor.capture())).thenReturn(Mono.just(successResult("ok")));
+    when(gateway.executeForResult(specCaptor.capture(), any()))
+        .thenReturn(Mono.just(successResult("ok")));
 
-    StepVerifier.create(plugin.process(Flux.just(input), config))
+    StepVerifier.create(plugin.process(Flux.just(input), NodeConfig.of(config)))
         .expectNextCount(1)
         .verifyComplete();
 
@@ -1150,9 +1192,10 @@ class ProcessExecutorPluginTest {
     final Map<String, Object> config = Map.of("command", List.of("cat"), "inputMode", "STDIN");
     final ArgumentCaptor<ProcessExecutionSpec> specCaptor =
         ArgumentCaptor.forClass(ProcessExecutionSpec.class);
-    when(gateway.executeForResult(specCaptor.capture())).thenReturn(Mono.just(successResult("ok")));
+    when(gateway.executeForResult(specCaptor.capture(), any()))
+        .thenReturn(Mono.just(successResult("ok")));
 
-    StepVerifier.create(plugin.process(Flux.just(input), config))
+    StepVerifier.create(plugin.process(Flux.just(input), NodeConfig.of(config)))
         .expectNextCount(1)
         .verifyComplete();
 
@@ -1165,9 +1208,10 @@ class ProcessExecutorPluginTest {
     final Map<String, Object> config = Map.of("command", List.of("echo"), "inputMode", "NONE");
     final ArgumentCaptor<ProcessExecutionSpec> specCaptor =
         ArgumentCaptor.forClass(ProcessExecutionSpec.class);
-    when(gateway.executeForResult(specCaptor.capture())).thenReturn(Mono.just(successResult("ok")));
+    when(gateway.executeForResult(specCaptor.capture(), any()))
+        .thenReturn(Mono.just(successResult("ok")));
 
-    StepVerifier.create(plugin.process(Flux.just(input), config))
+    StepVerifier.create(plugin.process(Flux.just(input), NodeConfig.of(config)))
         .expectNextCount(1)
         .verifyComplete();
 
@@ -1181,7 +1225,7 @@ class ProcessExecutorPluginTest {
     final Map<String, Object> config = Map.of("command", List.of("cat"), "inputMode", "STDIN");
     gatewayReturns(successResult("ok"));
 
-    StepVerifier.create(plugin.process(Flux.just(input), config))
+    StepVerifier.create(plugin.process(Flux.just(input), NodeConfig.of(config)))
         .verifyErrorSatisfies(error -> {
           assertThat(error).isInstanceOf(WorkflowExecutionException.class);
           assertThat(error.getMessage()).contains("serialize input payload");
@@ -1192,7 +1236,7 @@ class ProcessExecutorPluginTest {
   void process_invalidInputMode_errorsWithIllegalArgument() {
     final Map<String, Object> config = Map.of("command", List.of("echo"), "inputMode", "PIPE");
 
-    StepVerifier.create(plugin.process(Flux.just(message("test")), config))
+    StepVerifier.create(plugin.process(Flux.just(message("test")), NodeConfig.of(config)))
         .verifyErrorSatisfies(error -> {
           assertThat(error).isInstanceOf(IllegalArgumentException.class);
           assertThat(error.getMessage()).contains("Unknown inputMode");
@@ -1203,13 +1247,13 @@ class ProcessExecutorPluginTest {
 
   @Test
   void getOutputPorts_defaultConfig_singleDefaultPort() {
-    assertThat(plugin.getOutputPorts(Map.of("command", List.of("echo"))))
+    assertThat(plugin.getOutputPorts(NodeConfig.of(Map.of("command", List.of("echo")))))
         .containsExactly("default");
   }
 
   @Test
   void getOutputPorts_routeByExitCode_successAndFailurePorts() {
-    assertThat(plugin.getOutputPorts(Map.of("routeByExitCode", true)))
+    assertThat(plugin.getOutputPorts(NodeConfig.of(Map.of("routeByExitCode", true))))
         .containsExactly("success", "failure");
   }
 
@@ -1219,7 +1263,7 @@ class ProcessExecutorPluginTest {
         Map.of("command", List.of("echo"), "failureMode", "CONTINUE", "routeByExitCode", true);
     gatewayReturns(successResult("ok"));
 
-    StepVerifier.create(plugin.process(Flux.just(message("input")), config))
+    StepVerifier.create(plugin.process(Flux.just(message("input")), NodeConfig.of(config)))
         .assertNext(msg -> assertThat(msg.sourcePort()).isEqualTo("success"))
         .verifyComplete();
   }
@@ -1230,7 +1274,7 @@ class ProcessExecutorPluginTest {
         Map.of("command", List.of("false"), "failureMode", "CONTINUE", "routeByExitCode", true);
     gatewayReturns(failedResult(3, "boom"));
 
-    StepVerifier.create(plugin.process(Flux.just(message("input")), config))
+    StepVerifier.create(plugin.process(Flux.just(message("input")), NodeConfig.of(config)))
         .assertNext(msg -> {
           assertThat(msg.sourcePort()).isEqualTo("failure");
           assertThat(msg.metadata().get("exitCode")).isEqualTo(3);
@@ -1242,10 +1286,10 @@ class ProcessExecutorPluginTest {
   void process_routeByExitCodeCommandNotInstalled_stampsFailurePort() {
     final Map<String, Object> config =
         Map.of("command", List.of("uv"), "failureMode", "CONTINUE", "routeByExitCode", true);
-    when(gateway.executeForResult(any()))
+    when(gateway.executeForResult(any(), any()))
         .thenReturn(Mono.error(new IOException("Cannot run program \"uv\"")));
 
-    StepVerifier.create(plugin.process(Flux.just(message("input")), config))
+    StepVerifier.create(plugin.process(Flux.just(message("input")), NodeConfig.of(config)))
         .assertNext(msg -> {
           assertThat(msg.sourcePort()).isEqualTo("failure");
           assertThat(msg.metadata().get("exitCode")).isEqualTo(127);
@@ -1255,10 +1299,11 @@ class ProcessExecutorPluginTest {
 
   @Test
   void process_commandNotInstalled_errorsWhenFailureModeIsError() {
-    when(gateway.executeForResult(any())).thenReturn(Mono.error(new IOException("no such")));
+    when(gateway.executeForResult(any(), any())).thenReturn(Mono.error(new IOException("no such")));
 
     StepVerifier.create(
-            plugin.process(Flux.just(message("input")), Map.of("command", List.of("uv"))))
+            plugin.process(
+                Flux.just(message("input")), NodeConfig.of(Map.of("command", List.of("uv")))))
         .expectError(IOException.class)
         .verify();
   }
@@ -1270,7 +1315,7 @@ class ProcessExecutorPluginTest {
             "command", List.of("sleep", "99"), "failureMode", "CONTINUE", "routeByExitCode", true);
     gatewayReturns(timedOutResult());
 
-    StepVerifier.create(plugin.process(Flux.just(message("input")), config))
+    StepVerifier.create(plugin.process(Flux.just(message("input")), NodeConfig.of(config)))
         .assertNext(msg -> assertThat(msg.sourcePort()).isEqualTo("failure"))
         .verifyComplete();
   }
@@ -1280,7 +1325,7 @@ class ProcessExecutorPluginTest {
     final Map<String, Object> config = Map.of("command", List.of("echo"), "routeByExitCode", true);
     gatewayReturns(successResult("ok"));
 
-    StepVerifier.create(plugin.process(Flux.just(message("input")), config))
+    StepVerifier.create(plugin.process(Flux.just(message("input")), NodeConfig.of(config)))
         .verifyErrorSatisfies(error -> {
           assertThat(error).isInstanceOf(IllegalArgumentException.class);
           assertThat(error.getMessage()).contains("requires failureMode: CONTINUE");
@@ -1292,7 +1337,7 @@ class ProcessExecutorPluginTest {
     final Map<String, Object> config = Map.of("command", List.of("echo"));
     gatewayReturns(successResult("ok"));
 
-    StepVerifier.create(plugin.process(Flux.just(message("input")), config))
+    StepVerifier.create(plugin.process(Flux.just(message("input")), NodeConfig.of(config)))
         .assertNext(msg -> assertThat(msg.sourcePort()).isNull())
         .verifyComplete();
   }
@@ -1300,7 +1345,8 @@ class ProcessExecutorPluginTest {
   @Test
   void validateConfig_routeByExitCodeWithoutContinue_errors() {
     StepVerifier.create(
-            plugin.validateConfig(Map.of("command", List.of("echo"), "routeByExitCode", true)))
+            plugin.validateConfig(
+                NodeConfig.of(Map.of("command", List.of("echo"), "routeByExitCode", true))))
         .verifyErrorSatisfies(
             error -> assertThat(error.getMessage()).contains("requires failureMode: CONTINUE"));
   }
@@ -1309,13 +1355,14 @@ class ProcessExecutorPluginTest {
   void validateConfig_routeByExitCodeWithContinue_completes() {
     StepVerifier.create(
             plugin.validateConfig(
-                Map.of(
-                    "command",
-                    List.of("echo"),
-                    "failureMode",
-                    "CONTINUE",
-                    "routeByExitCode",
-                    true)))
+                NodeConfig.of(
+                    Map.of(
+                        "command",
+                        List.of("echo"),
+                        "failureMode",
+                        "CONTINUE",
+                        "routeByExitCode",
+                        true))))
         .verifyComplete();
   }
 
@@ -1329,17 +1376,21 @@ class ProcessExecutorPluginTest {
 
   @Test
   void defaultTimeout_followsTheProcessTimeoutPlusMargin() {
-    assertThat(plugin.getDefaultTimeout(Map.of())).isEqualTo(Duration.ofSeconds(330));
-    assertThat(plugin.getDefaultTimeout(Map.of("timeout", 600L)))
+    assertThat(plugin.getDefaultTimeout(NodeConfig.of(Map.of())))
+        .isEqualTo(Duration.ofSeconds(330));
+    assertThat(plugin.getDefaultTimeout(NodeConfig.of(Map.of("timeout", 600L))))
         .isEqualTo(Duration.ofSeconds(660));
-    assertThat(plugin.getDefaultTimeout(Map.of("timeout", 2))).isEqualTo(Duration.ofSeconds(7));
+    assertThat(plugin.getDefaultTimeout(NodeConfig.of(Map.of("timeout", 2))))
+        .isEqualTo(Duration.ofSeconds(7));
   }
 
   @Test
   void defaultTimeout_ignoresUnusableTimeout() {
-    assertThat(plugin.getDefaultTimeout(Map.of("timeout", -1))).isEqualTo(Duration.ofSeconds(330));
-    assertThat(plugin.getDefaultTimeout(Map.of("timeout", 0))).isEqualTo(Duration.ofSeconds(330));
-    assertThat(plugin.getDefaultTimeout(Map.of("timeout", "#{expr}")))
+    assertThat(plugin.getDefaultTimeout(NodeConfig.of(Map.of("timeout", -1))))
+        .isEqualTo(Duration.ofSeconds(330));
+    assertThat(plugin.getDefaultTimeout(NodeConfig.of(Map.of("timeout", 0))))
+        .isEqualTo(Duration.ofSeconds(330));
+    assertThat(plugin.getDefaultTimeout(NodeConfig.of(Map.of("timeout", "#{expr}"))))
         .isEqualTo(Duration.ofSeconds(330));
   }
 
@@ -1357,7 +1408,8 @@ class ProcessExecutorPluginTest {
     gatewayReturns(successResult("hello"));
     StepVerifier.create(
             plugin.process(
-                Flux.just(message("input")), Map.of("command", List.of("echo", "hello"))))
+                Flux.just(message("input")),
+                NodeConfig.of(Map.of("command", List.of("echo", "hello")))))
         .expectNextCount(1)
         .verifyComplete();
     assertThat(counts).containsExactly("process:OK");

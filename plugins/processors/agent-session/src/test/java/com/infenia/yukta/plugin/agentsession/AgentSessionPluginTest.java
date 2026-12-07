@@ -9,6 +9,7 @@ import static org.mockito.Mockito.when;
 import com.infenia.yukta.message.DefaultMessage;
 import com.infenia.yukta.message.Message;
 import com.infenia.yukta.plugin.agent.AgentProtocol;
+import com.infenia.yukta.plugin.core.NodeConfig;
 import com.infenia.yukta.plugin.core.PluginLogSink;
 import com.infenia.yukta.plugin.core.WorkflowContext;
 import com.infenia.yukta.plugin.process.ProcessExecutorGateway;
@@ -43,7 +44,8 @@ import tools.jackson.databind.ObjectMapper;
   "PMD.AvoidDuplicateLiterals",
   "PMD.TooManyMethods",
   "PMD.CouplingBetweenObjects",
-  "PMD.GodClass"
+  "PMD.GodClass",
+  "PMD.ExcessiveImports"
 })
 class AgentSessionPluginTest {
 
@@ -251,7 +253,7 @@ class AgentSessionPluginTest {
         plugin
             .process(
                 Flux.just(DefaultMessage.create(UUID.randomUUID(), "in")),
-                Map.of("harness", harness, "prompt", "fix it"))
+                NodeConfig.of(Map.of("harness", harness, "prompt", "fix it")))
             .contextWrite(Context.of(WorkflowContext.LOG_SINK_KEY, sink))
             .collectList()
             .blockOptional(Duration.ofSeconds(30))
@@ -311,17 +313,21 @@ class AgentSessionPluginTest {
 
   @Test
   void validateConfig_namesTheKnownHarnessesAndRefusesWhatItCannotDo() {
-    StepVerifier.create(plugin.validateConfig(Map.of("harness", "nope", "prompt", "p")))
+    StepVerifier.create(
+            plugin.validateConfig(NodeConfig.of(Map.of("harness", "nope", "prompt", "p"))))
         .expectErrorMessage(
             "unknown harness 'nope'; one of [acpfresh, antigravity, antigravity-tui, asker,"
                 + " capable, claude-code, claude-tui, codex, codex-tui, crash, failed, max,"
                 + " modeled, mute, noisy, ok, pi, pty, rcrash, resumable, rmissing, slow, terminal,"
                 + " thinker]")
         .verify();
-    StepVerifier.create(plugin.validateConfig(Map.of("harness", "ok", "prompt", "p", "model", "m")))
+    StepVerifier.create(
+            plugin.validateConfig(
+                NodeConfig.of(Map.of("harness", "ok", "prompt", "p", "model", "m"))))
         .expectErrorMessage("harness 'ok' does not take a model; remove model")
         .verify();
-    StepVerifier.create(plugin.validateConfig(Map.of("harness", "ok", "prompt", "p")))
+    StepVerifier.create(
+            plugin.validateConfig(NodeConfig.of(Map.of("harness", "ok", "prompt", "p"))))
         .verifyComplete();
   }
 
@@ -370,7 +376,8 @@ class AgentSessionPluginTest {
     return plugin
         .process(
             Flux.just(DefaultMessage.create(UUID.randomUUID(), "in")),
-            Map.of("harness", harness, "prompt", "go", "session", session, "onBusy", onBusy))
+            NodeConfig.of(
+                Map.of("harness", harness, "prompt", "go", "session", session, "onBusy", onBusy)))
         .collectList()
         .blockOptional(Duration.ofSeconds(30))
         .orElseThrow()
@@ -420,11 +427,13 @@ class AgentSessionPluginTest {
   @Test
   void validateConfig_refusesSessionOnHarnessThatCannotResume() {
     StepVerifier.create(
-            plugin.validateConfig(Map.of("harness", "ok", "prompt", "p", "session", "k")))
+            plugin.validateConfig(
+                NodeConfig.of(Map.of("harness", "ok", "prompt", "p", "session", "k"))))
         .expectErrorMessage("harness 'ok' cannot resume a session; remove session")
         .verify();
     StepVerifier.create(
-            plugin.validateConfig(Map.of("harness", "resumable", "prompt", "p", "onBusy", "NOW")))
+            plugin.validateConfig(
+                NodeConfig.of(Map.of("harness", "resumable", "prompt", "p", "onBusy", "NOW"))))
         .expectErrorMessage("onBusy must be WAIT or FAIL, got: NOW")
         .verify();
   }
@@ -435,7 +444,7 @@ class AgentSessionPluginTest {
     final Map<String, Object> config = new java.util.concurrent.ConcurrentHashMap<>(extra);
     config.putAll(Map.of("harness", "asker", "prompt", "list", "approvals", "ASK"));
     return plugin
-        .process(Flux.just(DefaultMessage.create(UUID.randomUUID(), "in")), config)
+        .process(Flux.just(DefaultMessage.create(UUID.randomUUID(), "in")), NodeConfig.of(config))
         .contextWrite(
             Context.of(
                 "sessionId", "s-1", "workflowId", "w-1", "executionId", "e-1", "nodeId", "n-1"))
@@ -497,15 +506,18 @@ class AgentSessionPluginTest {
   @Test
   void validateConfig_approvalsNeedHarnessThatCanAsk() {
     StepVerifier.create(
-            plugin.validateConfig(Map.of("harness", "ok", "prompt", "p", "approvals", "ASK")))
+            plugin.validateConfig(
+                NodeConfig.of(Map.of("harness", "ok", "prompt", "p", "approvals", "ASK"))))
         .expectErrorMessage("harness 'ok' cannot ask for approvals; remove approvals")
         .verify();
     StepVerifier.create(
-            plugin.validateConfig(Map.of("harness", "asker", "prompt", "p", "approvals", "MAYBE")))
+            plugin.validateConfig(
+                NodeConfig.of(Map.of("harness", "asker", "prompt", "p", "approvals", "MAYBE"))))
         .expectErrorMessage("approvals must be NONE or ASK, got: MAYBE")
         .verify();
     StepVerifier.create(
-            plugin.validateConfig(Map.of("harness", "asker", "prompt", "p", "approvals", "ASK")))
+            plugin.validateConfig(
+                NodeConfig.of(Map.of("harness", "asker", "prompt", "p", "approvals", "ASK"))))
         .verifyComplete();
   }
 
@@ -513,19 +525,23 @@ class AgentSessionPluginTest {
   void theCodexPreset_cannotTakeMaxTurnsSessionsOrApprovals() {
     // the shipped preset declares only what it was written to do
     StepVerifier.create(
-            plugin.validateConfig(Map.of("harness", "codex", "prompt", "p", "maxTurns", 3)))
+            plugin.validateConfig(
+                NodeConfig.of(Map.of("harness", "codex", "prompt", "p", "maxTurns", 3))))
         .expectErrorMessage("harness 'codex' has no turn limit; remove maxTurns")
         .verify();
     StepVerifier.create(
-            plugin.validateConfig(Map.of("harness", "codex", "prompt", "p", "session", "k")))
+            plugin.validateConfig(
+                NodeConfig.of(Map.of("harness", "codex", "prompt", "p", "session", "k"))))
         .expectErrorMessage("harness 'codex' cannot resume a session; remove session")
         .verify();
     StepVerifier.create(
-            plugin.validateConfig(Map.of("harness", "codex", "prompt", "p", "approvals", "ASK")))
+            plugin.validateConfig(
+                NodeConfig.of(Map.of("harness", "codex", "prompt", "p", "approvals", "ASK"))))
         .expectErrorMessage("harness 'codex' cannot ask for approvals; remove approvals")
         .verify();
     StepVerifier.create(
-            plugin.validateConfig(Map.of("harness", "codex", "prompt", "p", "model", "gpt-5")))
+            plugin.validateConfig(
+                NodeConfig.of(Map.of("harness", "codex", "prompt", "p", "model", "gpt-5"))))
         .verifyComplete();
   }
 
@@ -538,9 +554,12 @@ class AgentSessionPluginTest {
   @Test
   void identityPortsAndTheStepTimeoutFollowTheProcessTimeout() {
     assertThat(plugin.getType()).isEqualTo("AGENT_SESSION");
-    assertThat(plugin.getOutputPorts()).containsExactly("success", "failure", "incomplete");
-    assertThat(plugin.getDefaultTimeout(Map.of())).isEqualTo(Duration.ofSeconds(660));
-    assertThat(plugin.getDefaultTimeout(Map.of("timeout", 10))).isEqualTo(Duration.ofSeconds(40));
+    assertThat(plugin.getOutputPorts(NodeConfig.of(Map.of())))
+        .containsExactly("success", "failure", "incomplete");
+    assertThat(plugin.getDefaultTimeout(NodeConfig.of(Map.of())))
+        .isEqualTo(Duration.ofSeconds(660));
+    assertThat(plugin.getDefaultTimeout(NodeConfig.of(Map.of("timeout", 10))))
+        .isEqualTo(Duration.ofSeconds(40));
   }
 
   @Test
@@ -551,7 +570,16 @@ class AgentSessionPluginTest {
           plugin
               .process(
                   Flux.just(DefaultMessage.create(UUID.randomUUID(), "in")),
-                  Map.of("harness", "ok", "prompt", "p", "workingDir", dir.toString(), "env", env))
+                  NodeConfig.of(
+                      Map.of(
+                          "harness",
+                          "ok",
+                          "prompt",
+                          "p",
+                          "workingDir",
+                          dir.toString(),
+                          "env",
+                          env)))
               .collectList()
               .blockOptional(Duration.ofSeconds(30))
               .orElseThrow();
@@ -575,7 +603,8 @@ class AgentSessionPluginTest {
     final var config = Map.<String, Object>of("harness", "rmissing", "prompt", "p", "session", "e");
 
     StepVerifier.create(
-            plugin.process(Flux.just(DefaultMessage.create(UUID.randomUUID(), "in")), config))
+            plugin.process(
+                Flux.just(DefaultMessage.create(UUID.randomUUID(), "in")), NodeConfig.of(config)))
         .expectError()
         .verify(Duration.ofSeconds(30));
     final Message<?> next = runIn("resumable", "e", "FAIL");
@@ -589,7 +618,7 @@ class AgentSessionPluginTest {
         plugin
             .process(
                 Flux.just(DefaultMessage.create(UUID.randomUUID(), "in")),
-                Map.of("harness", "slow", "prompt", "p", "session", "c"))
+                NodeConfig.of(Map.of("harness", "slow", "prompt", "p", "session", "c")))
             .subscribe();
     org.awaitility.Awaitility.await().pollDelay(Duration.ofMillis(300)).until(() -> true);
     running.dispose();
@@ -608,7 +637,7 @@ class AgentSessionPluginTest {
     config.putAll(Map.of("harness", harness, "prompt", "fix it"));
     final PluginLogSink sink = (stream, line, level) -> log.add(stream + ":" + line);
     return plugin
-        .process(Flux.just(DefaultMessage.create(UUID.randomUUID(), "in")), config)
+        .process(Flux.just(DefaultMessage.create(UUID.randomUUID(), "in")), NodeConfig.of(config))
         .contextWrite(
             Context.of(
                 "sessionId",
@@ -724,7 +753,7 @@ class AgentSessionPluginTest {
             plugin
                 .process(
                     Flux.just(DefaultMessage.create(UUID.randomUUID(), "in")),
-                    Map.of("harness", "rmissing", "prompt", "p"))
+                    NodeConfig.of(Map.of("harness", "rmissing", "prompt", "p")))
                 .contextWrite(
                     Context.of(
                         "sessionId",
@@ -748,7 +777,7 @@ class AgentSessionPluginTest {
         plugin
             .process(
                 Flux.just(DefaultMessage.create(UUID.randomUUID(), "in")),
-                Map.of("harness", "slow", "prompt", "p"))
+                NodeConfig.of(Map.of("harness", "slow", "prompt", "p")))
             .contextWrite(
                 Context.of(
                     "sessionId", "s-1", "workflowId", "w-1", "executionId", "e-1", "nodeId", "n-1"))
@@ -828,14 +857,16 @@ class AgentSessionPluginTest {
   @Test
   void anAcpHarnessThatDoesNotDeclareResumeRefusesSessionKey() {
     StepVerifier.create(
-            plugin.validateConfig(Map.of("harness", "acpfresh", "prompt", "p", "session", "k")))
+            plugin.validateConfig(
+                NodeConfig.of(Map.of("harness", "acpfresh", "prompt", "p", "session", "k"))))
         .expectErrorMessage("harness 'acpfresh' cannot resume a session; remove session")
         .verify();
   }
 
   @Test
   void terminalHarnessWithoutItsPtyBlockIsRefusedWhenTheNodeIsChecked() {
-    StepVerifier.create(plugin.validateConfig(Map.of("harness", "pty", "prompt", "p")))
+    StepVerifier.create(
+            plugin.validateConfig(NodeConfig.of(Map.of("harness", "pty", "prompt", "p"))))
         .expectErrorMessage("harness 'pty' has no 'pty' block; remove harness")
         .verify();
   }
@@ -924,7 +955,8 @@ class AgentSessionPluginTest {
                 org.springframework.test.util.ReflectionTestUtils.getField(plugin, "adapters"))
         .remove(AgentProtocol.ACP);
 
-    StepVerifier.create(plugin.validateConfig(Map.of("harness", "acpfresh", "prompt", "p")))
+    StepVerifier.create(
+            plugin.validateConfig(NodeConfig.of(Map.of("harness", "acpfresh", "prompt", "p"))))
         .expectErrorSatisfies(e -> assertThat(e).hasMessageContaining("does not support yet"))
         .verify();
   }

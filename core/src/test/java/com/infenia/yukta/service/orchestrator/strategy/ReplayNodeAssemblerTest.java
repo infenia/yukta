@@ -63,7 +63,7 @@ class ReplayNodeAssemblerTest {
 
   @Test
   void replay_emitsRecordedMessagesAndReportsRunningThenSuccess() {
-    final Message<?> recorded = Mockito.mock(Message.class);
+    final Message<?> recorded = Mockito.mock(com.infenia.yukta.message.DefaultMessage.class);
 
     assembler.replay(node, 0, 16, List.of(recorded), PREVIOUS_EXECUTION_ID).assemble(context);
 
@@ -85,7 +85,12 @@ class ReplayNodeAssemblerTest {
   @Test
   void replay_reportsCancelledWhenTheConsumerCancelsBeforeCompletion() {
     assembler
-        .replay(node, 0, 16, List.of(Mockito.mock(Message.class)), PREVIOUS_EXECUTION_ID)
+        .replay(
+            node,
+            0,
+            16,
+            List.of(Mockito.mock(com.infenia.yukta.message.DefaultMessage.class)),
+            PREVIOUS_EXECUTION_ID)
         .assemble(context);
 
     StepVerifier.create(streams[0], 0).thenCancel().verify();
