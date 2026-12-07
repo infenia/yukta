@@ -7,6 +7,7 @@ import com.infenia.yukta.model.workflow.WorkflowDefinition;
 import com.infenia.yukta.model.workflow.WorkflowDefinition.Node;
 import com.infenia.yukta.model.workflow.WorkflowEdge;
 import com.infenia.yukta.model.workflow.WorkflowNode;
+import com.infenia.yukta.plugin.core.NodeConfig;
 import com.infenia.yukta.plugin.core.Plugin;
 import com.infenia.yukta.service.orchestrator.compiler.WorkflowCompiler;
 import com.infenia.yukta.service.orchestrator.validator.WorkflowValidator;
@@ -129,8 +130,8 @@ public class WorkflowPreparator {
                         new IllegalArgumentException("Plugin not found: " + node.type()));
                   }
                   return plugin
-                      .initialize(node.config())
-                      .then(Mono.defer(() -> plugin.prepare(node.config())))
+                      .initialize(NodeConfig.of(node.config()))
+                      .then(Mono.defer(() -> plugin.prepare(NodeConfig.of(node.config()))))
                       .doOnSuccess(_ ->
                           log.atDebug()
                               .addKeyValue(LOG_KEY_NODE_ID, node.nodeId())

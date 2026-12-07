@@ -7,6 +7,7 @@ import static org.awaitility.Awaitility.await;
 
 import com.infenia.yukta.message.DefaultMessage;
 import com.infenia.yukta.message.Message;
+import com.infenia.yukta.plugin.core.NodeConfig;
 import com.infenia.yukta.plugin.core.Plugin;
 import com.infenia.yukta.plugin.type.ProcessorPlugin;
 import com.infenia.yukta.plugin.type.TerminalPlugin;
@@ -135,12 +136,14 @@ class PluginRuntimeAcceptanceTest {
       final Flux<Message<?>> input = source.asFlux().doOnCancel(() -> cancelled.set(true));
       final Disposable running;
       if (plugin instanceof ProcessorPlugin processor) {
-        running = processor.process(input, fixture.getValue()).subscribe(m -> {}, e -> {});
+        running =
+            processor.process(input, NodeConfig.of(fixture.getValue())).subscribe(m -> {}, e -> {});
       } else if (plugin instanceof TerminalPlugin terminal) {
-        running = terminal.consume(input, fixture.getValue()).subscribe(v -> {}, e -> {});
+        running =
+            terminal.consume(input, NodeConfig.of(fixture.getValue())).subscribe(v -> {}, e -> {});
       } else {
         final TriggerPlugin trigger = (TriggerPlugin) plugin;
-        running = trigger.start(fixture.getValue()).subscribe(m -> {}, e -> {});
+        running = trigger.start(NodeConfig.of(fixture.getValue())).subscribe(m -> {}, e -> {});
         running.dispose();
         if (!running.isDisposed()) {
           failures.add(fixture.getKey() + ": a trigger stays subscribed after a cancel");
@@ -183,7 +186,10 @@ class PluginRuntimeAcceptanceTest {
       }
       final Map<String, Object> big = Map.of("x", 1, "items", List.of(1), "blob", "x".repeat(BIG));
       try {
-        processor.process(Flux.just(message(big)), fixture.getValue()).collectList().block(WAIT);
+        processor
+            .process(Flux.just(message(big)), NodeConfig.of(fixture.getValue()))
+            .collectList()
+            .block(WAIT);
       } catch (final RuntimeException e) {
         failures.addAll(problemsOf(fixture.getKey(), e));
       }
@@ -198,8 +204,8 @@ class PluginRuntimeAcceptanceTest {
       final Plugin plugin = registry.get(fixture.getKey());
       try {
         for (int i = 0; i < 2; i++) {
-          plugin.initialize(fixture.getValue()).block(WAIT);
-          plugin.shutdown(fixture.getValue()).block(WAIT);
+          plugin.initialize(NodeConfig.of(fixture.getValue())).block(WAIT);
+          plugin.close();
         }
       } catch (final RuntimeException e) {
         failures.add(fixture.getKey() + ": " + e);

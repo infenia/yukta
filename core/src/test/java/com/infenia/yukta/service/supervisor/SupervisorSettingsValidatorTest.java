@@ -231,6 +231,16 @@ class SupervisorSettingsValidatorTest {
     }
 
     @Test
+    void jsonFieldsAcceptAnyValue() {
+      final List<ConfigField> json =
+          List.of(ConfigField.optional("body", Type.JSON, null, "payload"));
+      assertThatCode(() -> SupervisorSettingsValidator.check(Map.of("body", List.of("a", 1)), json))
+          .doesNotThrowAnyException();
+      assertThatCode(() -> SupervisorSettingsValidator.check(Map.of("body", "text"), json))
+          .doesNotThrowAnyException();
+    }
+
+    @Test
     void choicesRefuseValuesThatAreNotText() {
       assertThat(issues(Map.of(URL, "u", MODE, 3)))
           .containsExactly(new Issue("settings.mode", "must be one of [A, B]"));

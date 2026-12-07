@@ -5,6 +5,7 @@ package com.infenia.yukta.plugin.file;
 import com.infenia.yukta.message.Message;
 import com.infenia.yukta.plugin.core.ConfigField;
 import com.infenia.yukta.plugin.core.FailureMode;
+import com.infenia.yukta.plugin.core.NodeConfig;
 import com.infenia.yukta.plugin.core.PluginDescriptor;
 import com.infenia.yukta.plugin.core.PluginMetricsReporter;
 import com.infenia.yukta.plugin.core.PluginTier;
@@ -53,7 +54,7 @@ public final class FileWritePlugin extends AbstractFilePlugin {
             + "- path: file relative to baseDir; defaults to the payload's 'path' field.\n"
             + "- contentField: payload field holding the text (default 'content'); a plain String"
             + " payload is written as is; other content is written as JSON when the message's"
-            + " formatIndicator is a JSON type.\n"
+            + " contentType is a JSON type.\n"
             + "- append: true to append a line instead of overwriting (default false).",
         Optional.of(new UiDesign("blue", "edit_document", "File Write", 140, 80)));
   }
@@ -91,7 +92,7 @@ public final class FileWritePlugin extends AbstractFilePlugin {
   }
 
   @Override
-  public Mono<Void> validateConfig(final Map<String, Object> config) {
+  public Mono<Void> validateConfig(final NodeConfig config) {
     return Mono.fromRunnable(() -> {
       FileSandbox.baseDir(config);
       FailureMode.from(config.get(FAILURE_MODE));
@@ -103,7 +104,7 @@ public final class FileWritePlugin extends AbstractFilePlugin {
   }
 
   @Override
-  public Flux<Message<?>> process(final Flux<Message<?>> input, final Map<String, Object> config) {
+  public Flux<Message<?>> process(final Flux<Message<?>> input, final NodeConfig config) {
     final boolean append = Boolean.TRUE.equals(config.get("append"));
     final String field = String.valueOf(config.getOrDefault("contentField", "content"));
     return perMessage(
@@ -119,7 +120,7 @@ public final class FileWritePlugin extends AbstractFilePlugin {
           }
           // structured content marked as JSON (an HTTP response body, say) is written as JSON
           final String text =
-              content instanceof String || !isJson(message.formatIndicator())
+              content instanceof String || !isJson(message.contentType())
                   ? String.valueOf(content)
                   : JSON.writeValueAsString(content);
           Files.createDirectories(java.util.Objects.requireNonNull(file.getParent()));

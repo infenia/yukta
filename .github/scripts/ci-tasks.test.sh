@@ -35,8 +35,8 @@ expect 'mcp/src/A.java' "$affected" '":architecture :boot :e2e :mcp :plus:plus-a
 expect 'core/src/A.java' "$affected" \
   '":architecture :boot :core :e2e :mcp :plus :plus:persistence-postgres :plus:plus-architecture :plus:workers :web"'
 expect 'core/src/A.java' "$shards" '"platform infra e2e postgres-acceptance workers-acceptance"'
-# 31 modules: :plugins:processors:agent-session depends on :messaging, so it is rebuilt with it
-expect 'messaging/src/A.java' '.affected | length' '32'
+# :plugins:processors:agent-session depends on :messaging, so it is rebuilt with it
+expect 'messaging/src/A.java' '.affected | length' '33'
 expect 'messaging/src/A.java' '.affected | index(":cli")' 'null'
 
 # Plugin-to-plugin dependencies are followed transitively.
@@ -89,7 +89,7 @@ expect 'core/gradle.lockfile' '.full' 'false'
 
 # FULL=true (main, schedule, dispatch, `ci:full` label) runs every shard and E2E.
 got=$(FULL=true "$planner" </dev/null | jq -c '[([.shards[].name] | join(" ")), (.affected | length), .e2e]')
-want='["platform infra plugins cli ui e2e postgres-acceptance workers-acceptance",35,true]'
+want='["platform infra plugins cli ui e2e postgres-acceptance workers-acceptance",36,true]'
 [ "$got" = "$want" ] || fail "FULL=true" "$want" "$got"
 
 # A dependency on a module missing from settings.gradle.kts must fail loudly, not be skipped.

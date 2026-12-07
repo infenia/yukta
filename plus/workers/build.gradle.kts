@@ -9,7 +9,7 @@ plugins {
 // -Pyukta.workers=true; see design/decisions/0006-remote-workers.md.
 dependencies {
     implementation(project(":core"))
-    implementation(project(":plugin-api"))
+    implementation(project(":plugin-spi"))
     implementation(libs.spring.boot.starter.rsocket)
     implementation(libs.spring.boot.starter.actuator)
 

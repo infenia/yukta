@@ -3,12 +3,14 @@
 package com.infenia.yukta.plugin.decision;
 
 import com.infenia.yukta.plugin.core.ConfigField;
+import com.infenia.yukta.plugin.core.NodeContext;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import reactor.util.context.ContextView;
 
 /**
@@ -108,12 +110,12 @@ final class DecisionWindow<T> {
     }
     final String scope =
         "session".equals(persist)
-            ? context.getOrDefault("sessionId", "unknown")
-            : context.getOrDefault("executionId", "unknown");
+            ? Objects.requireNonNullElse(NodeContext.from(context).sessionId(), "unknown")
+            : Objects.requireNonNullElse(NodeContext.from(context).executionId(), "unknown");
     final Object configured = config.get(WINDOW_KEY);
     final String key =
         configured == null || configured.toString().isBlank()
-            ? context.getOrDefault("nodeId", "unknown")
+            ? Objects.requireNonNullElse(NodeContext.from(context).nodeId(), "unknown")
             : configured.toString();
     synchronized (SHARED) {
       return (DecisionWindow<T>)

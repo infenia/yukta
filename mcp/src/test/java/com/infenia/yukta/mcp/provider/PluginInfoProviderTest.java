@@ -13,6 +13,7 @@ import com.infenia.yukta.mcp.dto.PluginCreationGuide;
 import com.infenia.yukta.mcp.dto.PluginDetails;
 import com.infenia.yukta.mcp.dto.PluginSummary;
 import com.infenia.yukta.plugin.core.ConfigField;
+import com.infenia.yukta.plugin.core.NodeConfig;
 import com.infenia.yukta.plugin.core.Plugin;
 import com.infenia.yukta.plugin.core.PluginCategory;
 import com.infenia.yukta.plugin.core.PluginDescriptor;
@@ -71,7 +72,7 @@ class PluginInfoProviderTest {
     when(off.getType()).thenReturn("LLM_TEST");
     when(off.getCategory()).thenReturn(PluginCategory.PROCESSOR);
     when(off.describe()).thenReturn(new PluginDescriptor("desc", "pattern", Optional.empty()));
-    when(off.getOutputPorts()).thenReturn(List.of());
+    when(off.getOutputPorts(org.mockito.ArgumentMatchers.any())).thenReturn(List.of());
     when(registry.get("LLM_TEST")).thenReturn(null);
     when(registry.getDisabled("LLM_TEST")).thenReturn(off);
     when(registry.enableHint("LLM_TEST")).thenReturn("set it");
@@ -88,7 +89,7 @@ class PluginInfoProviderTest {
     when(plugin.getType()).thenReturn("test-plugin");
     when(plugin.getCategory()).thenReturn(PluginCategory.PROCESSOR);
     when(plugin.describe()).thenReturn(new PluginDescriptor("desc", "pattern", Optional.empty()));
-    when(plugin.getOutputPorts()).thenReturn(List.of());
+    when(plugin.getOutputPorts(org.mockito.ArgumentMatchers.any())).thenReturn(List.of());
     final var field = ConfigField.required("url", ConfigField.Type.STRING, "where to send");
     when(plugin.getConfigSchema()).thenReturn(List.of(field));
     when(registry.get("test-plugin")).thenReturn(plugin);
@@ -105,9 +106,9 @@ class PluginInfoProviderTest {
     when(plugin.getType()).thenReturn("BRANCH");
     when(plugin.getCategory()).thenReturn(PluginCategory.PROCESSOR);
     when(plugin.describe()).thenReturn(new PluginDescriptor("desc", "pattern", Optional.empty()));
-    when(plugin.getOutputPorts()).thenReturn(List.of("default"));
+    when(plugin.getOutputPorts(org.mockito.ArgumentMatchers.any())).thenReturn(List.of("default"));
     Map<String, Object> config = Map.of("routes", List.of("high", "low"));
-    when(plugin.getOutputPorts(config)).thenReturn(List.of("high", "low"));
+    when(plugin.getOutputPorts(NodeConfig.of(config))).thenReturn(List.of("high", "low"));
     when(registry.get("BRANCH")).thenReturn(plugin);
 
     assertEquals(List.of("default"), provider.getPluginDetails("BRANCH", null).outputPorts());

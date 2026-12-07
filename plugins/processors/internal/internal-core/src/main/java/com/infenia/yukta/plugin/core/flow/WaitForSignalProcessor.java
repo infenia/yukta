@@ -5,6 +5,8 @@ package com.infenia.yukta.plugin.core.flow;
 import com.infenia.yukta.message.DefaultMessage;
 import com.infenia.yukta.message.Message;
 import com.infenia.yukta.plugin.core.ConfigField;
+import com.infenia.yukta.plugin.core.NodeConfig;
+import com.infenia.yukta.plugin.core.NodeContext;
 import com.infenia.yukta.plugin.core.PluginDescriptor;
 import com.infenia.yukta.plugin.input.Audience;
 import com.infenia.yukta.plugin.input.InputAsk;
@@ -22,7 +24,6 @@ import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
@@ -51,7 +52,7 @@ import reactor.core.publisher.Mono;
  * finished); a message that is produced again waits again. A timeout is not recorded.
  */
 @Component
-@SuppressWarnings("PMD.TooManyMethods")
+@SuppressWarnings({"PMD.TooManyMethods", "PMD.ExcessiveImports"})
 public final class WaitForSignalProcessor implements ProcessorPlugin {
 
   /** Action that fails the message. */
@@ -141,7 +142,7 @@ public final class WaitForSignalProcessor implements ProcessorPlugin {
   }
 
   @Override
-  public boolean requiresControlPlane() {
+  public boolean requiresControlPlane(final NodeConfig config) {
     return true;
   }
 
@@ -151,13 +152,13 @@ public final class WaitForSignalProcessor implements ProcessorPlugin {
   }
 
   @Override
-  public Duration getDefaultTimeout(final Map<String, Object> config) {
+  public Duration getDefaultTimeout(final NodeConfig config) {
     // the engine's idle timeout must outlast the wait itself
     return timeout(config).plusSeconds(30);
   }
 
   @Override
-  public Duration getMinimumTimeout(final Map<String, Object> config) {
+  public Duration getMinimumTimeout(final NodeConfig config) {
     // timeoutSeconds is the wait; an idle timeout of the same length would fail the node before
     // onTimeout: CONTINUE can let the message go on
     try {
@@ -168,7 +169,7 @@ public final class WaitForSignalProcessor implements ProcessorPlugin {
   }
 
   @Override
-  public Mono<Void> validateConfig(final Map<String, Object> config) {
+  public Mono<Void> validateConfig(final NodeConfig config) {
     return Mono.fromRunnable(() -> {
       signalName(config);
       timeout(config);
@@ -176,15 +177,17 @@ public final class WaitForSignalProcessor implements ProcessorPlugin {
   }
 
   @Override
-  public Flux<Message<?>> process(final Flux<Message<?>> input, final Map<String, Object> config) {
+  public Flux<Message<?>> process(final Flux<Message<?>> input, final NodeConfig config) {
     final String name = signalName(config);
     final Duration timeout = timeout(config);
     final boolean continueOnTimeout = CONTINUE.equals(config.get(ON_TIMEOUT));
     final boolean dropOnReject = CONTINUE.equals(config.get(ON_REJECT));
     return input.concatMap(message ->
         Mono.deferContextual(ctx -> {
-          final String executionId = ctx.getOrDefault("executionId", "unknown");
-          final String nodeId = ctx.getOrDefault("nodeId", "unknown");
+          final String executionId =
+              Optional.ofNullable(NodeContext.from(ctx).executionId()).orElse("unknown");
+          final String nodeId =
+              Optional.ofNullable(NodeContext.from(ctx).nodeId()).orElse("unknown");
           return remembered(executionId, nodeId, name, message)
               .switchIfEmpty(
                   Mono.defer(() ->
@@ -232,7 +235,7 @@ public final class WaitForSignalProcessor implements ProcessorPlugin {
   }
 
   private static Decision decision(final InputResponse response) {
-    return new Decision(response.decision(), Objects.requireNonNullElse(response.text(), ""));
+    return new Decision(response.decision(), Optional.ofNullable(response.text()).orElse(""));
   }
 
   /** What a signal answered: the decision and its text. */

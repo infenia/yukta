@@ -18,6 +18,7 @@ import com.infenia.yukta.model.workflow.WorkflowDefinition.Node;
 import com.infenia.yukta.model.workflow.WorkflowEdge;
 import com.infenia.yukta.model.workflow.WorkflowNode;
 import com.infenia.yukta.model.workflow.WorkflowTemplate;
+import com.infenia.yukta.plugin.core.NodeConfig;
 import com.infenia.yukta.plugin.core.Plugin;
 import com.infenia.yukta.service.orchestrator.compiler.WorkflowCompiler;
 import com.infenia.yukta.service.orchestrator.validator.WorkflowValidator;
@@ -77,8 +78,8 @@ class WorkflowPreparatorTest {
 
     when(registry.get("plugin-type")).thenReturn(plugin);
     when(validator.validate(def)).thenReturn(Mono.empty());
-    when(plugin.initialize(Map.of())).thenReturn(Mono.empty());
-    when(plugin.prepare(Map.of())).thenReturn(Mono.empty());
+    when(plugin.initialize(NodeConfig.of(Map.of()))).thenReturn(Mono.empty());
+    when(plugin.prepare(NodeConfig.of(Map.of()))).thenReturn(Mono.empty());
     when(topologicalSortService.computeTopologicalOrder(anyList(), anyMap(), anyMap()))
         .thenReturn(List.of(workflowNode));
     when(compiler.compileTemplate(anyList(), anyMap(), anyMap(), anyList())).thenReturn(template);
@@ -94,7 +95,7 @@ class WorkflowPreparatorTest {
         })
         .verifyComplete();
 
-    verify(plugin).initialize(Map.of());
+    verify(plugin).initialize(NodeConfig.of(Map.of()));
     verify(topologicalSortService).computeTopologicalOrder(anyList(), anyMap(), anyMap());
     verify(compiler).compileTemplate(anyList(), anyMap(), anyMap(), anyList());
   }
@@ -121,8 +122,8 @@ class WorkflowPreparatorTest {
             new com.infenia.yukta.service.worker.RemoteNodes(provider));
     when(registry.get("HTTP_REQUEST")).thenReturn(processor);
     when(validator.validate(def)).thenReturn(Mono.empty());
-    when(processor.initialize(placed)).thenReturn(Mono.empty());
-    when(processor.prepare(placed)).thenReturn(Mono.empty());
+    when(processor.initialize(NodeConfig.of(placed))).thenReturn(Mono.empty());
+    when(processor.prepare(NodeConfig.of(placed))).thenReturn(Mono.empty());
     when(topologicalSortService.computeTopologicalOrder(anyList(), anyMap(), anyMap()))
         .thenReturn(List.of(new WorkflowNode("n1", "HTTP_REQUEST", placed)));
     when(compiler.compileTemplate(anyList(), anyMap(), anyMap(), anyList())).thenReturn(template);
@@ -133,7 +134,7 @@ class WorkflowPreparatorTest {
                 .isInstanceOf(com.infenia.yukta.service.worker.RemoteProcessor.class))
         .verifyComplete();
 
-    verify(processor).initialize(placed);
+    verify(processor).initialize(NodeConfig.of(placed));
   }
 
   @Test
@@ -153,8 +154,8 @@ class WorkflowPreparatorTest {
             null);
     when(registry.get("plugin-type")).thenReturn(plugin);
     when(validator.validate(def)).thenReturn(Mono.empty());
-    when(plugin.initialize(Map.of())).thenReturn(Mono.empty());
-    when(plugin.prepare(Map.of())).thenReturn(Mono.empty());
+    when(plugin.initialize(NodeConfig.of(Map.of()))).thenReturn(Mono.empty());
+    when(plugin.prepare(NodeConfig.of(Map.of()))).thenReturn(Mono.empty());
     when(topologicalSortService.computeTopologicalOrder(anyList(), anyMap(), anyMap()))
         .thenReturn(List.of(new WorkflowNode("n1", "plugin-type", Map.of())));
     when(compiler.compileTemplate(anyList(), anyMap(), anyMap(), anyList())).thenReturn(template);
@@ -270,7 +271,7 @@ class WorkflowPreparatorTest {
             e -> e instanceof RuntimeException && "init failed".equals(e.getMessage()))
         .verify();
 
-    verify(plugin, never()).shutdown(any());
+    verify(plugin, never()).close();
   }
 
   @Test
@@ -301,8 +302,8 @@ class WorkflowPreparatorTest {
 
     when(registry.get("plugin-type")).thenReturn(plugin);
     when(validator.validate(def)).thenReturn(Mono.empty());
-    when(plugin.initialize(config)).thenReturn(Mono.empty());
-    when(plugin.prepare(config)).thenReturn(Mono.empty());
+    when(plugin.initialize(NodeConfig.of(config))).thenReturn(Mono.empty());
+    when(plugin.prepare(NodeConfig.of(config))).thenReturn(Mono.empty());
     when(topologicalSortService.computeTopologicalOrder(anyList(), anyMap(), anyMap()))
         .thenReturn(List.of(workflowNode));
     when(compiler.compileTemplate(anyList(), anyMap(), anyMap(), anyList())).thenReturn(template);
@@ -311,7 +312,7 @@ class WorkflowPreparatorTest {
         .assertNext(pw -> assertThat(pw).isNotNull())
         .verifyComplete();
 
-    verify(plugin).initialize(config);
+    verify(plugin).initialize(NodeConfig.of(config));
   }
 
   @Test
@@ -331,7 +332,7 @@ class WorkflowPreparatorTest {
             e -> e instanceof IllegalArgumentException && "cycle detected".equals(e.getMessage()))
         .verify();
 
-    verify(plugin, never()).shutdown(any());
+    verify(plugin, never()).close();
   }
 
   @Test
@@ -375,9 +376,9 @@ class WorkflowPreparatorTest {
 
     StepVerifier.create(preparator.prepareWorkflow(def)).expectNextCount(1).verifyComplete();
 
-    verify(plugin).initialize(cfgA);
-    verify(plugin).initialize(cfgB);
-    verify(plugin, never()).shutdown(any());
+    verify(plugin).initialize(NodeConfig.of(cfgA));
+    verify(plugin).initialize(NodeConfig.of(cfgB));
+    verify(plugin, never()).close();
   }
 
   @Test

@@ -131,7 +131,7 @@ class PluginControllerTest {
         .thenReturn(
             new PluginDescriptor(
                 "desc", PATTERN, Optional.of(new UiDesign("blue", "api", "Test", 100, 100))));
-    when(plugin.getOutputPorts()).thenReturn(List.of("default"));
+    when(plugin.getOutputPorts(org.mockito.ArgumentMatchers.any())).thenReturn(List.of("default"));
     when(plugin.getConfigSchema())
         .thenReturn(List.of(ConfigField.required("url", ConfigField.Type.STRING, "the url")));
     when(registry.get(TEST_PLUGIN)).thenReturn(plugin);
@@ -179,7 +179,7 @@ class PluginControllerTest {
     when(plugin.getType()).thenReturn(TEST_PLUGIN);
     when(plugin.getCategory()).thenReturn(PluginCategory.PROCESSOR);
     when(plugin.describe()).thenReturn(new PluginDescriptor("desc", PATTERN, Optional.empty()));
-    when(plugin.getOutputPorts()).thenReturn(List.of("default"));
+    when(plugin.getOutputPorts(org.mockito.ArgumentMatchers.any())).thenReturn(List.of("default"));
     when(registry.get(TEST_PLUGIN)).thenReturn(plugin);
 
     final var result =

@@ -8,6 +8,7 @@ import com.infenia.yukta.message.channel.NodeMessageChannelProvider;
 import com.infenia.yukta.model.workflow.NodePolicy;
 import com.infenia.yukta.model.workflow.ParentEdgeInfo;
 import com.infenia.yukta.model.workflow.WorkflowNode;
+import com.infenia.yukta.plugin.core.NodeConfig;
 import com.infenia.yukta.plugin.core.Plugin;
 import com.infenia.yukta.plugin.core.PluginCategory;
 import com.infenia.yukta.plugin.type.TriggerPlugin;
@@ -93,7 +94,8 @@ public class TriggerNodeAssemblerStrategy implements NodeAssemblerStrategy {
       final NodeMessageChannel channel = channelProvider.channelFor(node.nodeId(), node.config());
       tracker.recordPluginStart(context.executionId());
       Flux<Message<?>> stream =
-          channel.outbound(node.nodeId(), context.executionId(), trigger.start(node.config()));
+          channel.outbound(
+              node.nodeId(), context.executionId(), trigger.start(NodeConfig.of(node.config())));
       if (trigger.isBlocking()) {
         log.atDebug()
             .addKeyValue("nodeId", node.nodeId())

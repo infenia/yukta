@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.infenia.yukta.message.DefaultMessage;
 import com.infenia.yukta.message.Message;
+import com.infenia.yukta.plugin.core.NodeConfig;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -31,7 +32,7 @@ class ValidateProcessorTest {
 
   private Message<?> run(final Object payload) {
     final Message<?> input = DefaultMessage.create(UUID.randomUUID(), payload);
-    return processor.process(Flux.just(input), config).blockFirst();
+    return processor.process(Flux.just(input), NodeConfig.of(config)).blockFirst();
   }
 
   @Test
@@ -65,7 +66,7 @@ class ValidateProcessorTest {
                     DefaultMessage.create(
                         UUID.randomUUID(),
                         Map.of("s", "x", "n", 1, "b", true, "o", Map.of(), "a", List.of()))),
-                all)
+                NodeConfig.of(all))
             .blockFirst();
     assertThat(valid.sourcePort()).isEqualTo("default");
   }
@@ -73,19 +74,20 @@ class ValidateProcessorTest {
   @Test
   void metadataAndConfigValidation() {
     assertThat(processor.getType()).isEqualTo("VALIDATE");
-    assertThat(processor.getOutputPorts()).containsExactly("default", "invalid");
+    assertThat(processor.getOutputPorts(NodeConfig.of(Map.of())))
+        .containsExactly("default", "invalid");
     assertThat(processor.describe().usagePattern()).contains("required");
-    StepVerifier.create(processor.validateConfig(config)).verifyComplete();
-    StepVerifier.create(processor.validateConfig(Map.of()))
+    StepVerifier.create(processor.validateConfig(NodeConfig.of(config))).verifyComplete();
+    StepVerifier.create(processor.validateConfig(NodeConfig.of(Map.of())))
         .expectError(IllegalArgumentException.class)
         .verify();
-    StepVerifier.create(processor.validateConfig(Map.of("required", "name")))
+    StepVerifier.create(processor.validateConfig(NodeConfig.of(Map.of("required", "name"))))
         .expectError(IllegalArgumentException.class)
         .verify();
-    StepVerifier.create(processor.validateConfig(Map.of(TYPES, "string")))
+    StepVerifier.create(processor.validateConfig(NodeConfig.of(Map.of(TYPES, "string"))))
         .expectError(IllegalArgumentException.class)
         .verify();
-    StepVerifier.create(processor.validateConfig(Map.of(TYPES, Map.of("a", "date"))))
+    StepVerifier.create(processor.validateConfig(NodeConfig.of(Map.of(TYPES, Map.of("a", "date")))))
         .expectError(IllegalArgumentException.class)
         .verify();
   }
@@ -103,11 +105,12 @@ class ValidateProcessorTest {
   @Test
   void requiredOnlyConfig_isValidAndChecksPresence() {
     final Map<String, Object> requiredOnly = Map.of("required", List.of("a"));
-    StepVerifier.create(processor.validateConfig(requiredOnly)).verifyComplete();
+    StepVerifier.create(processor.validateConfig(NodeConfig.of(requiredOnly))).verifyComplete();
     final Message<?> out =
         processor
             .process(
-                Flux.just(DefaultMessage.create(UUID.randomUUID(), Map.of("a", 1))), requiredOnly)
+                Flux.just(DefaultMessage.create(UUID.randomUUID(), Map.of("a", 1))),
+                NodeConfig.of(requiredOnly))
             .blockFirst();
     assertThat(out.sourcePort()).isEqualTo("default");
   }

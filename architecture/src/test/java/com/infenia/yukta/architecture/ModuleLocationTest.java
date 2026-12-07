@@ -20,7 +20,7 @@ class ModuleLocationTest {
   private static final Map<String, String> ANCHORS =
       Map.of(
           "com.infenia.yukta.message.Message", "messaging",
-          "com.infenia.yukta.plugin.core.Plugin", "plugin-api",
+          "com.infenia.yukta.plugin.core.Plugin", "plugin-spi",
           "com.infenia.yukta.service.plugin.PluginRegistry", "core",
           "com.infenia.yukta.exception.GlobalExceptionHandler", "web",
           "com.infenia.yukta.mcp.AppMcpTools", "mcp",

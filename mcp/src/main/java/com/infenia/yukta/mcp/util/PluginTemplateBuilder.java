@@ -33,8 +33,8 @@ public class PluginTemplateBuilder {
           """
           import com.infenia.yukta.message.DefaultMessage;
           import com.infenia.yukta.message.Message;
+          import com.infenia.yukta.plugin.core.NodeConfig;
           import com.infenia.yukta.plugin.type.TriggerPlugin;
-          import java.util.Map;
           import org.springframework.stereotype.Component;
           import reactor.core.publisher.Flux;
 
@@ -44,7 +44,7 @@ public class PluginTemplateBuilder {
             public String getType() { return "MY_TRIGGER"; }
 
             @Override
-            public Flux<Message<?>> start(final Map<String, Object> config) {
+            public Flux<Message<?>> start(final NodeConfig config) {
               // Emit the messages that start the workflow; the engine sets the trace id to the run's
               return Flux.just(DefaultMessage.create(null, "triggered"));
             }
@@ -58,8 +58,8 @@ public class PluginTemplateBuilder {
           """
           import com.infenia.yukta.message.DefaultMessage;
           import com.infenia.yukta.message.Message;
+          import com.infenia.yukta.plugin.core.NodeConfig;
           import com.infenia.yukta.plugin.type.ProcessorPlugin;
-          import java.util.Map;
           import org.springframework.stereotype.Component;
           import reactor.core.publisher.Flux;
 
@@ -70,7 +70,7 @@ public class PluginTemplateBuilder {
 
             @Override
             public Flux<Message<?>> process(
-                final Flux<Message<?>> input, final Map<String, Object> config) {
+                final Flux<Message<?>> input, final NodeConfig config) {
               // Transform each message; DefaultMessage.from keeps the original's identity
               return input.map(message -> DefaultMessage.from(message, "processed"));
             }
@@ -83,8 +83,8 @@ public class PluginTemplateBuilder {
           "terminal",
           """
           import com.infenia.yukta.message.Message;
+          import com.infenia.yukta.plugin.core.NodeConfig;
           import com.infenia.yukta.plugin.type.TerminalPlugin;
-          import java.util.Map;
           import org.springframework.stereotype.Component;
           import reactor.core.publisher.Flux;
           import reactor.core.publisher.Mono;
@@ -96,7 +96,7 @@ public class PluginTemplateBuilder {
 
             @Override
             public Mono<Void> consume(
-                final Flux<Message<?>> input, final Map<String, Object> config) {
+                final Flux<Message<?>> input, final NodeConfig config) {
               // Handle every message that reaches the end of the workflow
               return input.doOnNext(message -> { /* use message.payload() */ }).then();
             }

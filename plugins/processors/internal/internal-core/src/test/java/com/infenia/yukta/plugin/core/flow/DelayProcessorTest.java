@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.infenia.yukta.message.DefaultMessage;
 import com.infenia.yukta.message.Message;
+import com.infenia.yukta.plugin.core.NodeConfig;
 import java.time.Duration;
 import java.util.Map;
 import java.util.UUID;
@@ -29,7 +30,8 @@ class DelayProcessorTest {
     final Message<?> first = DefaultMessage.create(UUID.randomUUID(), Map.of("n", 1));
     final Message<?> second = DefaultMessage.create(UUID.randomUUID(), Map.of("n", 2));
     final long start = System.nanoTime();
-    StepVerifier.create(processor.process(Flux.just(first, second), Map.of(DELAYMS, 50)))
+    StepVerifier.create(
+            processor.process(Flux.just(first, second), NodeConfig.of(Map.of(DELAYMS, 50))))
         .expectNext(first, second)
         .verifyComplete();
     assertThat(Duration.ofNanos(System.nanoTime() - start))
@@ -44,11 +46,12 @@ class DelayProcessorTest {
 
   @Test
   void validateConfig_requiresPositiveDelay() {
-    StepVerifier.create(processor.validateConfig(Map.of(DELAYMS, 5))).verifyComplete();
-    StepVerifier.create(processor.validateConfig(Map.of()))
+    StepVerifier.create(processor.validateConfig(NodeConfig.of(Map.of(DELAYMS, 5))))
+        .verifyComplete();
+    StepVerifier.create(processor.validateConfig(NodeConfig.of(Map.of())))
         .expectError(IllegalArgumentException.class)
         .verify();
-    StepVerifier.create(processor.validateConfig(Map.of(DELAYMS, 0)))
+    StepVerifier.create(processor.validateConfig(NodeConfig.of(Map.of(DELAYMS, 0))))
         .expectError(IllegalArgumentException.class)
         .verify();
   }

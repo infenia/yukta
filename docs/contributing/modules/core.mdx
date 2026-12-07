@@ -33,7 +33,7 @@ Teams automate multi-step jobs: receive an event, ask an LLM, call an API, wait 
 | Clients | REST, web UI, MCP agents, CLI |
 | web / mcp / ui | Translate requests into calls on core |
 | core | The engine and control plane. This page. (this module) |
-| plugin-api + plugins | The contract and the actual node types |
+| plugin-spi + plugins | The contract and the actual node types |
 | boot | Wires it into one Spring Boot app |
 
 ### Terms to know first
@@ -181,7 +181,7 @@ The contract between the engine and the work a node does: triggers produce messa
 - A plugin receives a stream of messages and a context holding the execution id, the node id, a heartbeat function and, for sub-workflows, a result collector. It never sees the engine's own policy options.
 - A plugin that does long, silent work (say a ten-minute script) calls the heartbeat now and then to tell the engine it is alive; otherwise the idle timeout would fail it. Blocking plugins run on virtual threads, which are cheap threads that do not tie up the main event loop.
 - A named signal, for example 'approved', can be sent to a running plugin through the same ordered, audited path as other commands. WAIT_FOR_SIGNAL uses this to hold a message until a person decides.
-- Safety rails: workflows may read only allow-listed environment variables, scripts may use only a small set of Java classes, and process execution can be limited to named commands. The expression and script engines are not part of core: expressions run in plugin-api and scripts in the script plugin (see Expressions & Secrets).
+- Safety rails: workflows may read only allow-listed environment variables, scripts may use only a small set of Java classes, and process execution can be limited to named commands. The expression and script engines are not part of core: expressions run in plugin-spi and scripts in the script plugin (see Expressions & Secrets).
 
 - **Guarantees.** With retry or error routing on, the plugin is called once per message and receives a stable message id plus an attempt counter (1, 2, 3...). Retries repeat the same id, so a plugin can use it to avoid doing the same side effect twice.
 - **State.** State inside a plugin is the plugin's own business. Signal waits (WAIT_FOR_SIGNAL and MCP_TOOL_CALL approvals) are held in memory.
@@ -307,7 +307,7 @@ Resolves the $\{...\} values in a node's configuration against the current messa
 - A node's configuration can contain $\{...\} placeholders. The resolver in core replaces them for each message: payload fields ($\{payload.x\}), message metadata ($\{metadata.key\}), and typed values such as $\{payload.secs:int\}; an untyped value stays text. A timeout written as an expression is only known when the first message arrives, so the node starts with the default and is re-timed then.
 - Environment and system values are read only from an allow-list: YUKTA_VAR_\* variables, yukta.var.\* properties, a few harmless names and anything listed in yukta.variables.allowed. Names that look like secrets stay blocked even when listed.
 - Secrets are written decrypted:name. The default provider reads the environment variable YUKTA_SECRET_NAME, so values never appear in the workflow definition. $\{context.x\} reads a plain text, number or flag from the run's Reactor context; keys starting yukta. and object values are hidden.
-- The evaluators are not part of core. Conditions and mappings run through the expression utility in plugin-api, and scripts through a sandboxed JavaScript engine in the script plugin (only java.time and a few value classes are visible to scripts).
+- The evaluators are not part of core. Conditions and mappings run through the expression utility in plugin-spi, and scripts through a sandboxed JavaScript engine in the script plugin (only java.time and a few value classes are visible to scripts).
 
 - **Guarantees.** A workflow cannot read an environment variable or system property outside the allow-list, and secret-looking names are never exposed.
 - **State.** Nothing is stored: values are resolved per message from the message, the run context and the environment.

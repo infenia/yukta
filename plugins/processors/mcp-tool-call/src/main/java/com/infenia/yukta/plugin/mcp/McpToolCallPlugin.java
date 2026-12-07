@@ -6,6 +6,8 @@ import com.infenia.yukta.message.DefaultMessage;
 import com.infenia.yukta.message.Message;
 import com.infenia.yukta.plugin.core.ConfigField;
 import com.infenia.yukta.plugin.core.FailureMode;
+import com.infenia.yukta.plugin.core.NodeConfig;
+import com.infenia.yukta.plugin.core.NodeContext;
 import com.infenia.yukta.plugin.core.PluginDescriptor;
 import com.infenia.yukta.plugin.core.PluginMetricsReporter;
 import com.infenia.yukta.plugin.core.PluginTier;
@@ -28,6 +30,7 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.ObjectProvider;
@@ -80,7 +83,6 @@ public final class McpToolCallPlugin implements ProcessorPlugin {
   private static final String RESET = "reset";
   private static final long DEFAULT_TIMEOUT_SECONDS = 60L;
   private static final long MARGIN_SECONDS = 5L;
-  private static final Runnable NO_OP = Thread::onSpinWait;
 
   private final McpClientGateway gateway;
   private final VariableResolver resolver;
@@ -210,7 +212,7 @@ public final class McpToolCallPlugin implements ProcessorPlugin {
 
   /** A node with a run budget stays on the control plane, which keeps the run's one ledger. */
   @Override
-  public boolean requiresControlPlane(final Map<String, Object> config) {
+  public boolean requiresControlPlane(final NodeConfig config) {
     return RunBudgets.budgeted(config);
   }
 
@@ -288,7 +290,7 @@ public final class McpToolCallPlugin implements ProcessorPlugin {
    * @return the configured (or default) timeout plus a margin
    */
   @Override
-  public Duration getDefaultTimeout(final Map<String, Object> config) {
+  public Duration getDefaultTimeout(final NodeConfig config) {
     final long seconds = timeoutSeconds(config.get(TIMEOUT)).orElse(DEFAULT_TIMEOUT_SECONDS);
     return Duration.ofSeconds(seconds + MARGIN_SECONDS)
         .plus(ToolApproval.wait(config))
@@ -308,12 +310,12 @@ public final class McpToolCallPlugin implements ProcessorPlugin {
   }
 
   @Override
-  public List<String> getOutputPorts(final Map<String, Object> config) {
-    return routeByStatus(config) ? List.of(PORT_SUCCESS, PORT_FAILURE) : getOutputPorts();
+  public List<String> getOutputPorts(final NodeConfig config) {
+    return routeByStatus(config) ? List.of(PORT_SUCCESS, PORT_FAILURE) : List.of("default");
   }
 
   @Override
-  public Mono<Void> prepare(final Map<String, Object> config) {
+  public Mono<Void> prepare(final NodeConfig config) {
     return Mono.fromRunnable(() -> {
       if (config.get(ARGUMENTS) instanceof final String expression) {
         SpelUtils.preParse(expression);
@@ -322,8 +324,7 @@ public final class McpToolCallPlugin implements ProcessorPlugin {
   }
 
   @Override
-  public Mono<Void> validateInContext(
-      final WorkflowContext context, final Map<String, Object> config) {
+  public Mono<Void> validateInContext(final WorkflowContext context, final NodeConfig config) {
     if (!routeByStatus(config)) {
       return Mono.empty();
     }
@@ -349,7 +350,7 @@ public final class McpToolCallPlugin implements ProcessorPlugin {
   }
 
   @Override
-  public Flux<Message<?>> process(final Flux<Message<?>> input, final Map<String, Object> config) {
+  public Flux<Message<?>> process(final Flux<Message<?>> input, final NodeConfig config) {
     return input.flatMapSequential(
         message -> call(message, config),
         ConfigValidation.concurrency(config, DEFAULT_CONCURRENCY));
@@ -360,11 +361,9 @@ public final class McpToolCallPlugin implements ProcessorPlugin {
     final long started = System.nanoTime();
     return Mono.deferContextual(
             ctx -> {
-              final String nodeId = ctx.getOrDefault("nodeId", UNKNOWN);
-              final Runnable heartbeat =
-                  ctx.hasKey(WorkflowContext.HEARTBEAT_KEY)
-                      ? ctx.get(WorkflowContext.HEARTBEAT_KEY)
-                      : NO_OP;
+              final String nodeId =
+                  Objects.requireNonNullElse(NodeContext.from(ctx).nodeId(), UNKNOWN);
+              final Runnable heartbeat = NodeContext.from(ctx).heartbeat();
               return resolveSpec(message, config)
                   .flatMap(spec ->
                       allowed(config, spec.tool())
@@ -372,7 +371,8 @@ public final class McpToolCallPlugin implements ProcessorPlugin {
                           .then(
                               Mono.defer(() ->
                                   ToolBudget.charge(
-                                      ctx.getOrDefault("executionId", UNKNOWN),
+                                      Objects.requireNonNullElse(
+                                          NodeContext.from(ctx).executionId(), UNKNOWN),
                                       nodeId,
                                       config,
                                       reporter)))
@@ -558,7 +558,7 @@ public final class McpToolCallPlugin implements ProcessorPlugin {
   }
 
   @Override
-  public Mono<Void> validateConfig(final Map<String, Object> config) {
+  public Mono<Void> validateConfig(final NodeConfig config) {
     return Mono.<Void>fromRunnable(
             () -> {
               checkConfig(config);

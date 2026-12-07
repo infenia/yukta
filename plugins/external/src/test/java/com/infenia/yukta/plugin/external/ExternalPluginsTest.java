@@ -11,6 +11,7 @@ import static org.mockito.Mockito.when;
 import com.infenia.yukta.message.DefaultMessage;
 import com.infenia.yukta.message.Message;
 import com.infenia.yukta.plugin.core.ConfigField;
+import com.infenia.yukta.plugin.core.NodeConfig;
 import com.infenia.yukta.plugin.core.Plugin;
 import com.infenia.yukta.plugin.core.PluginCategory;
 import com.infenia.yukta.plugin.core.PluginLogSink;
@@ -87,7 +88,7 @@ class ExternalPluginsTest {
     StepVerifier.create(
             echo.process(
                     Flux.just(input(Map.of("text", "hi"))),
-                    Map.of("greeting", "hello", "undeclared", "kept out"))
+                    NodeConfig.of(Map.of("greeting", "hello", "undeclared", "kept out")))
                 .contextWrite(ctx -> ctx.put(WorkflowContext.LOG_SINK_KEY, sink)))
         .assertNext(out -> {
           @SuppressWarnings("unchecked")
@@ -112,7 +113,7 @@ class ExternalPluginsTest {
         ",\"ports\":[\"default\",\"other\"]");
     final ProcessorPlugin echo = (ProcessorPlugin) only(load(List.of(ECHO)));
 
-    StepVerifier.create(echo.process(Flux.just(input("x")), Map.of()))
+    StepVerifier.create(echo.process(Flux.just(input("x")), NodeConfig.of(Map.of())))
         .assertNext(out -> {
           assertThat(out.payload()).isEqualTo(1);
           assertThat(out.sourcePort()).isEqualTo("other");
@@ -127,7 +128,7 @@ class ExternalPluginsTest {
     plugin(ECHO, "processor", "echo boom >&2; exit 3\n", "");
     final ProcessorPlugin echo = (ProcessorPlugin) only(load(List.of(ECHO)));
 
-    StepVerifier.create(echo.process(Flux.just(input("x")), Map.of()))
+    StepVerifier.create(echo.process(Flux.just(input("x")), NodeConfig.of(Map.of())))
         .expectErrorMessage("Plugin ECHO exited with code 3")
         .verify();
   }
@@ -146,7 +147,7 @@ class ExternalPluginsTest {
         "wrote an invalid output");
     plugin(ECHO, "processor", "echo '{\"payload\":1,\"x-trace\":\"t\"}'\n", "");
     final ProcessorPlugin echo = (ProcessorPlugin) only(load(List.of(ECHO)));
-    StepVerifier.create(echo.process(Flux.just(input("x")), Map.of()))
+    StepVerifier.create(echo.process(Flux.just(input("x")), NodeConfig.of(Map.of())))
         .assertNext(out -> assertThat(out.payload()).isEqualTo(1))
         .verifyComplete();
   }
@@ -189,7 +190,7 @@ class ExternalPluginsTest {
   void binaryPayloads_travelAsBase64() throws IOException {
     plugin(ECHO, "processor", "echo '{\"payload\":{\"$binary\":\"aGk=\"}}'\n", "");
     final ProcessorPlugin out = (ProcessorPlugin) only(load(List.of(ECHO)));
-    StepVerifier.create(out.process(Flux.just(input("x")), Map.of()))
+    StepVerifier.create(out.process(Flux.just(input("x")), NodeConfig.of(Map.of())))
         .assertNext(
             m -> assertThat((byte[]) m.payload()).isEqualTo("hi".getBytes(StandardCharsets.UTF_8)))
         .verifyComplete();
@@ -198,7 +199,8 @@ class ExternalPluginsTest {
     plugin(ECHO, "processor", ECHO_SCRIPT, "");
     final ProcessorPlugin echo = (ProcessorPlugin) only(load(List.of(ECHO)));
     StepVerifier.create(
-            echo.process(Flux.just(input("hi".getBytes(StandardCharsets.UTF_8))), Map.of()))
+            echo.process(
+                Flux.just(input("hi".getBytes(StandardCharsets.UTF_8))), NodeConfig.of(Map.of())))
         .assertNext(m -> assertThat(m.payload().toString()).contains("payload={$binary=aGk=}"))
         .verifyComplete();
   }
@@ -209,7 +211,7 @@ class ExternalPluginsTest {
     final ProcessorPlugin echo = (ProcessorPlugin) only(load(List.of(ECHO)));
 
     StepVerifier.create(
-            echo.process(Flux.just(input("x")), Map.of())
+            echo.process(Flux.just(input("x")), NodeConfig.of(Map.of()))
                 .contextWrite(ctx -> ctx.put("executionId", "e1").put("nodeId", "n1")))
         .assertNext(out -> {
           @SuppressWarnings("unchecked")
@@ -246,7 +248,7 @@ class ExternalPluginsTest {
                         root, List.of(ECHO), gateway, resolver, 1024, 1, NO_CONTAINERS, NO_HTTP)
                     .plugins());
 
-    StepVerifier.create(echo.process(Flux.just(input("x")), Map.of()))
+    StepVerifier.create(echo.process(Flux.just(input("x")), NodeConfig.of(Map.of())))
         .expectErrorMessage("Plugin ECHO wrote 2 outputs, more than 1")
         .verify();
   }
@@ -256,7 +258,8 @@ class ExternalPluginsTest {
     plugin("SINK", "terminal", "cat >> seen.txt; echo >> seen.txt; echo ignored\n", "");
     final TerminalPlugin sink = (TerminalPlugin) only(load(List.of("SINK")));
 
-    StepVerifier.create(sink.consume(Flux.just(input("a"), input("b")), Map.of())).verifyComplete();
+    StepVerifier.create(sink.consume(Flux.just(input("a"), input("b")), NodeConfig.of(Map.of())))
+        .verifyComplete();
     assertThat(Files.readAllLines(root.resolve("SINK/seen.txt"))).hasSize(2);
   }
 
@@ -310,10 +313,14 @@ class ExternalPluginsTest {
     plugin(ECHO, "processor", ECHO_SCRIPT, "");
     final Plugin echo = only(load(List.of(ECHO)));
 
-    StepVerifier.create(echo.validateConfig(Map.of()))
+    StepVerifier.create(echo.validateConfig(NodeConfig.of(Map.of())))
         .expectErrorMessage("ECHO: required config 'greeting' is missing")
         .verify();
-    StepVerifier.create(echo.validateConfig(Map.of("greeting", "x"))).verifyComplete();
+    StepVerifier.create(echo.validateConfig(NodeConfig.of(Map.of("greeting", "x"))))
+        .verifyComplete();
+    StepVerifier.create(echo.validateConfig(null))
+        .expectErrorMessage("ECHO: required config 'greeting' is missing")
+        .verify();
   }
 
   @Test
@@ -339,7 +346,7 @@ class ExternalPluginsTest {
             .replace("[\"sh\",\"run.sh\"]", "[\"./run\"]"));
     final ProcessorPlugin echo = (ProcessorPlugin) only(load(List.of(ECHO)));
 
-    StepVerifier.create(echo.process(Flux.just(input("x")), Map.of()))
+    StepVerifier.create(echo.process(Flux.just(input("x")), NodeConfig.of(Map.of())))
         .assertNext(out -> assertThat(out.payload()).isEqualTo(7))
         .verifyComplete();
   }
@@ -360,7 +367,7 @@ class ExternalPluginsTest {
     final Path manifest = root.resolve(ECHO).resolve(ExternalPlugins.MANIFEST);
     Files.writeString(manifest, Files.readString(manifest).replace("\"10s\"", "\"500ms\""));
     final ProcessorPlugin slow = (ProcessorPlugin) only(load(List.of(ECHO)));
-    StepVerifier.create(slow.process(Flux.just(input("x")), Map.of()))
+    StepVerifier.create(slow.process(Flux.just(input("x")), NodeConfig.of(Map.of())))
         .expectErrorMessage("Plugin ECHO timed out after PT0.5S")
         .verify();
 
@@ -371,7 +378,7 @@ class ExternalPluginsTest {
                 new ExternalPlugins(
                         root, List.of("BIG"), gateway, resolver, 50, 10, NO_CONTAINERS, NO_HTTP)
                     .plugins());
-    StepVerifier.create(big.process(Flux.just(input("x")), Map.of()))
+    StepVerifier.create(big.process(Flux.just(input("x")), NodeConfig.of(Map.of())))
         .expectErrorMessage("Plugin BIG wrote more than 50 bytes")
         .verify();
   }
@@ -381,7 +388,8 @@ class ExternalPluginsTest {
     plugin(ECHO, "processor", ECHO_SCRIPT, "");
     final ProcessorPlugin echo = (ProcessorPlugin) only(load(List.of(ECHO)));
 
-    StepVerifier.create(echo.process(Flux.just(input("x").withTraceId(null)), Map.of()))
+    StepVerifier.create(
+            echo.process(Flux.just(input("x").withTraceId(null)), NodeConfig.of(Map.of())))
         .assertNext(out -> assertThat(out.payload().toString()).doesNotContain("traceId"))
         .verifyComplete();
   }
@@ -400,13 +408,13 @@ class ExternalPluginsTest {
     assertThat(echo.getConfigSchema())
         .extracting(ConfigField::name)
         .containsExactly("greeting", "tone");
-    assertThat(echo.getOutputPorts()).containsExactly("default");
-    assertThat(echo.getDefaultTimeout()).isEqualTo(Duration.ofSeconds(15));
+    assertThat(echo.getOutputPorts(NodeConfig.of(Map.of()))).containsExactly("default");
+    assertThat(echo.getDefaultTimeout(NodeConfig.of(Map.of()))).isEqualTo(Duration.ofSeconds(15));
     assertThat(echo.getTier()).isEqualTo(PluginTier.SPECIFIC);
     assertThat(echo.isRestricted()).isTrue();
     assertThat(sink.getCategory()).isEqualTo(PluginCategory.TERMINAL);
-    assertThat(sink.getOutputPorts()).isEmpty();
-    StepVerifier.create(echo.validateConfig(null))
+    assertThat(sink.getOutputPorts(NodeConfig.of(Map.of()))).isEmpty();
+    StepVerifier.create(echo.validateConfig(NodeConfig.of(null)))
         .expectErrorMessage("ECHO: required config 'greeting' is missing")
         .verify();
   }
@@ -434,6 +442,20 @@ class ExternalPluginsTest {
       timed.put("timeout", d.getKey());
       assertThat(PluginManifest.from(timed, root).timeout()).isEqualTo(d.getValue());
     }
+  }
+
+  @Test
+  void manifest_readsNumericBoundsWhenGiven() {
+    final Map<String, Object> json =
+        Map.of(
+            "type", "T",
+            "category", "processor",
+            "description", "d",
+            "config", List.of(Map.of("name", "n", "type", "NUMBER", "min", 1, "max", 9.5)),
+            "run", Map.of("command", List.of("x")));
+    final ConfigField field = PluginManifest.from(json, root).config().get(0);
+    assertThat(field.min()).isEqualTo(1.0);
+    assertThat(field.max()).isEqualTo(9.5);
   }
 
   @Test
@@ -540,7 +562,7 @@ class ExternalPluginsTest {
   private void assertFails(final String script, final String message) throws IOException {
     plugin(ECHO, "processor", script, "");
     final ProcessorPlugin echo = (ProcessorPlugin) only(load(List.of(ECHO)));
-    StepVerifier.create(echo.process(Flux.just(input("x")), Map.of()))
+    StepVerifier.create(echo.process(Flux.just(input("x")), NodeConfig.of(Map.of())))
         .expectErrorSatisfies(e -> assertThat(e).hasMessageContaining(message))
         .verify();
   }
@@ -550,7 +572,7 @@ class ExternalPluginsTest {
       throws IOException {
     plugin(ECHO, "processor", script, "");
     final ProcessorPlugin echo = (ProcessorPlugin) only(load(List.of(ECHO)));
-    StepVerifier.create(echo.process(Flux.just(input("x")), Map.of()))
+    StepVerifier.create(echo.process(Flux.just(input("x")), NodeConfig.of(Map.of())))
         .expectErrorSatisfies(e -> assertThat(e).isInstanceOf(type).hasMessageContaining(message))
         .verify();
   }

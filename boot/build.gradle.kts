@@ -106,7 +106,7 @@ dependencies {
 
     // WorkflowAcceptanceTest and SupervisorAcceptanceTest run PROCESS_EXECUTOR whatever -Pyukta.plugins says
     testImplementation(project(":plugins:processors:process-executor"))
-    testImplementation(testFixtures(project(":plugin-api")))
+    testImplementation(testFixtures(project(":plugin-spi")))
     testImplementation(testFixtures(project(":core")))
     testImplementation(libs.spring.boot.starter.webflux.test)
     testImplementation(libs.spring.boot.starter.validation.test)

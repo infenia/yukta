@@ -8,6 +8,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import com.infenia.yukta.message.DefaultMessage;
 import com.infenia.yukta.message.Message;
 import com.infenia.yukta.plugin.core.ConfigField;
+import com.infenia.yukta.plugin.core.NodeConfig;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -30,12 +31,15 @@ class SupervisorDecisionTerminalTest {
     assertThat(terminal.getType()).isEqualTo("SUPERVISOR_DECISION");
     assertThat(terminal.describe().description()).isNotBlank();
     assertThat(terminal.getConfigSchema()).isNotEmpty();
-    assertThat(terminal.completionMetadata(Map.of())).containsEntry("outcome", "SUCCESS");
-    assertThat(terminal.completionMetadata(Map.of("outcome", "escalate", "reason", "unsure")))
+    assertThat(terminal.completionMetadata(NodeConfig.of(Map.of())))
+        .containsEntry("outcome", "SUCCESS");
+    assertThat(
+            terminal.completionMetadata(
+                NodeConfig.of(Map.of("outcome", "escalate", "reason", "unsure"))))
         .containsEntry("outcome", "ESCALATE")
         .containsEntry("reason", "unsure");
-    StepVerifier.create(terminal.validateConfig(Map.of())).verifyComplete();
-    StepVerifier.create(terminal.validateConfig(Map.of("outcome", "maybe")))
+    StepVerifier.create(terminal.validateConfig(NodeConfig.of(Map.of()))).verifyComplete();
+    StepVerifier.create(terminal.validateConfig(NodeConfig.of(Map.of("outcome", "maybe"))))
         .expectError(IllegalArgumentException.class)
         .verify();
   }
@@ -51,7 +55,7 @@ class SupervisorDecisionTerminalTest {
                             List.of(Map.of("type", "PauseWorkflow", "executionId", "e1")))),
                     of("plain text"),
                     of(Map.of("other", 1))),
-                Map.of()))
+                NodeConfig.of(Map.of())))
         .verifyComplete();
   }
 
@@ -66,7 +70,7 @@ class SupervisorDecisionTerminalTest {
                             List.of(
                                 Map.of("type", "PauseWorkflow", "executionId", "e1"),
                                 Map.of("type", "Nope", "executionId", "e1"))))),
-                Map.of()))
+                NodeConfig.of(Map.of())))
         .expectErrorSatisfies(
             error -> assertThat(error).hasMessageContaining("1 of 2 commands are not valid"))
         .verify();
@@ -78,8 +82,10 @@ class SupervisorDecisionTerminalTest {
     for (int i = 0; i < 11; i++) {
       many.add(Map.of("type", "PauseWorkflow", "executionId", "e" + i));
     }
-    assertThatThrownBy(
-            () -> terminal.consume(Flux.just(of(Map.of("commands", many))), Map.of()).block())
+    assertThatThrownBy(() ->
+            terminal
+                .consume(Flux.just(of(Map.of("commands", many))), NodeConfig.of(Map.of()))
+                .block())
         .hasMessageContaining("at most 10");
   }
 
@@ -89,7 +95,8 @@ class SupervisorDecisionTerminalTest {
     for (int i = 0; i < 10; i++) {
       ten.add(Map.of("type", "PauseWorkflow", "executionId", "e" + i));
     }
-    StepVerifier.create(terminal.consume(Flux.just(of(Map.of("commands", ten))), Map.of()))
+    StepVerifier.create(
+            terminal.consume(Flux.just(of(Map.of("commands", ten))), NodeConfig.of(Map.of())))
         .verifyComplete();
   }
 

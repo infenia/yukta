@@ -58,7 +58,7 @@ The detailed reference that used to live here is in path-scoped rules: each load
 | PostgreSQL stores | `plus/.claude/rules/postgres-stores.md` | `plus/persistence-postgres/**` |
 | `SUB_WORKFLOW` | `plugins/.claude/rules/sub-workflows.md` | `plugins/processors/internal/**` |
 | LLM and MCP-tool budgets | `plugins/.claude/rules/llm-budgets.md` | `llm-call`, `mcp-tool-call` |
-| `${env.X}`, expression safety, script and process limits | `plugin-api/.claude/rules/expressions-and-environment.md` | `plugin-api/src/main/java/**/util/**` |
+| `${env.X}`, expression safety, script and process limits | `plugin-spi/.claude/rules/expressions-and-environment.md` | `plugin-spi/src/main/java/**/util/**` |
 
 ## Key File Locations
 - **Services**: `src/main/java/com/infenia/yukta/service/`
