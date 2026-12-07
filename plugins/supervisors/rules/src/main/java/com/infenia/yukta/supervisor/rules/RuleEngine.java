@@ -89,7 +89,7 @@ public final class RuleEngine implements SupervisorEngine {
           ConfigField.required(
               "rules",
               ConfigField.Type.LIST,
-              "The rules, in order; each has an id, a when and a then (or deny)"));
+              "The rules, in order; each has an id, a when and a list of then actions (or deny)"));
 
   /** Example settings: pause the workflow after three failures in a minute. */
   public static final Map<String, Object> EXAMPLE =
@@ -110,7 +110,7 @@ public final class RuleEngine implements SupervisorEngine {
                       "withinSeconds",
                       60),
                   "then",
-                  Map.of("command", "PauseWorkflow"))));
+                  List.of(Map.of("command", "PauseWorkflow")))));
 
   /** Profile settings that are capabilities for the host, not rules. */
   private static final Set<String> CAPABILITY_KEYS = SupervisorCommonSettings.KEYS;
@@ -122,11 +122,11 @@ public final class RuleEngine implements SupervisorEngine {
   private static final JsonMapper JSON =
       JsonMapper.builder().enable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES).build();
 
-  /** The rules that react to events. */
-  private final List<EventRule> eventRules = new ArrayList<>();
+  /** The rules that react to events, each as its actions in order. */
+  private final List<List<EventRule>> eventRules = new ArrayList<>();
 
-  /** Rules with an {@code every}, run on a timer. */
-  private final List<EventRule> timedRules = new ArrayList<>();
+  /** Rules with an {@code every}, run on a timer, each as its actions in order. */
+  private final List<List<EventRule>> timedRules = new ArrayList<>();
 
   /** The timer and the reads the server gives the engine. */
   private final EngineContext context;
@@ -176,7 +176,9 @@ public final class RuleEngine implements SupervisorEngine {
     this.context = context;
     this.clock = context.clock();
     ruleSet.rules().forEach(this::register);
-    this.loadWarning = answerWarning(eventRules, capabilities).orElse(null);
+    this.loadWarning =
+        answerWarning(eventRules.stream().flatMap(List::stream).toList(), capabilities)
+            .orElse(null);
     if (loadWarning != null) {
       log.atWarn().log(loadWarning);
     }
@@ -192,7 +194,7 @@ public final class RuleEngine implements SupervisorEngine {
   /* default */ static Optional<String> answerWarning(
       final List<EventRule> rules, final SupervisorCapabilities capabilities) {
     final List<String> answering =
-        rules.stream().filter(EventRule::answers).map(EventRule::ruleId).toList();
+        rules.stream().filter(EventRule::answers).map(EventRule::ruleId).distinct().toList();
     return answering.isEmpty() || capabilities.canAnswer()
         ? Optional.empty()
         : Optional.of(
@@ -216,7 +218,7 @@ public final class RuleEngine implements SupervisorEngine {
   private void register(final Rule rule) {
     final String ruleId = rule.id();
     final When when = rule.when();
-    final Then then = rule.then();
+    final List<Then> then = rule.then();
     final Deny deny = rule.deny();
     final RequireApproval gate = rule.requireApproval();
     if (ruleId == null || ruleId.isBlank()) {
@@ -232,12 +234,12 @@ public final class RuleEngine implements SupervisorEngine {
       approvalRules.add(new ApprovalRule(ruleId, gate));
     } else if (deny != null) {
       denyRules.add(new DenyRule(ruleId, deny));
-    } else if (when == null || then == null) {
+    } else if (when == null || then == null || then.isEmpty()) {
       throw new IllegalArgumentException("Rule '" + ruleId + "' needs both when and then");
     } else if (when.every() != null) {
-      timedRules.add(timed(ruleId, when, then));
+      timedRules.add(then.stream().map(action -> timed(ruleId, when, action)).toList());
     } else {
-      eventRules.add(new EventRule(ruleId, when, then));
+      eventRules.add(then.stream().map(action -> new EventRule(ruleId, when, action)).toList());
     }
   }
 
@@ -336,16 +338,17 @@ public final class RuleEngine implements SupervisorEngine {
   }
 
   /** The commands of a timed rule, one tick at a time, over the runs the supervisor owns. */
-  private Flux<Directive> ticking(final EventRule rule) {
+  private Flux<Directive> ticking(final List<EventRule> actions) {
+    final EventRule first = actions.getFirst();
     return context
-        .ticks(period(rule.ruleId(), rule.every()))
+        .ticks(period(first.ruleId(), first.every()))
         .index()
         .concatMap(tick ->
             context
                 .reads()
                 .executions(null, ReadCounts.MAX_RUNS)
                 .collectList()
-                .flatMapIterable(runs -> fireOnTick(rule, tick.getT1(), runs)));
+                .flatMapIterable(runs -> fireOnTick(actions, tick.getT1(), runs)));
   }
 
   /** Records when a run last did something, for {@code idleSeconds} in timed rules. */
@@ -375,7 +378,7 @@ public final class RuleEngine implements SupervisorEngine {
   }
 
   private List<Directive> fireOnTick(
-      final EventRule rule, final long tick, final List<EngineReads.RunView> runs) {
+      final List<EventRule> actions, final long tick, final List<EngineReads.RunView> runs) {
     final ReadCounts counts = new ReadCounts(runs);
     final List<Directive> out = new ArrayList<>();
     for (final EngineReads.RunView run : runs) {
@@ -383,14 +386,17 @@ public final class RuleEngine implements SupervisorEngine {
       final ExecutionEvent probe =
           new ExecutionEvent.WorkflowStatusChanged(
               run.executionId(), run.sessionId(), run.workflowId(), run.status(), clock.instant());
-      if (rule.matches(probe, 0, facts)) {
-        out.add(
-            new Directive.Command(
-                rule.ruleId() + ":tick" + tick + ":" + run.executionId(),
-                rule.command(probe, UUID.randomUUID().toString()),
-                Cause.tick(),
-                rule.reason(),
-                run.status().name()));
+      for (int i = 0; i < actions.size(); i++) {
+        final EventRule rule = actions.get(i);
+        if (rule.matches(probe, 0, facts)) {
+          out.add(
+              new Directive.Command(
+                  rule.ruleId() + ":tick" + tick + ":" + run.executionId() + ":" + i,
+                  rule.command(probe, UUID.randomUUID().toString()),
+                  Cause.tick(),
+                  rule.reason(),
+                  run.status().name()));
+        }
       }
     }
     return out;
@@ -434,14 +440,19 @@ public final class RuleEngine implements SupervisorEngine {
 
   private List<Fired> react(final ExecutionEvent event) {
     final List<Fired> commands = new ArrayList<>();
-    for (final EventRule rule : eventRules) {
-      final int attempt = attempts.getOrDefault(event.executionId(), 0);
-      if (rule.matches(event, attempt) && countReached(rule, event)) {
-        final String newExecutionId = UUID.randomUUID().toString();
-        if (rule.restarts()) {
-          attempts.put(newExecutionId, attempt + 1);
+    final int attempt = attempts.getOrDefault(event.executionId(), 0);
+    for (final List<EventRule> actions : eventRules) {
+      final List<EventRule> matching =
+          actions.stream().filter(action -> action.matches(event, attempt)).toList();
+      // the event counts once for the rule, however many actions it has
+      if (!matching.isEmpty() && countReached(matching.getFirst(), event)) {
+        for (final EventRule action : matching) {
+          final String newExecutionId = UUID.randomUUID().toString();
+          if (action.restarts()) {
+            attempts.put(newExecutionId, attempt + 1);
+          }
+          commands.add(new Fired(action, action.command(event, newExecutionId)));
         }
-        commands.add(new Fired(rule, rule.command(event, newExecutionId)));
       }
     }
     return commands;

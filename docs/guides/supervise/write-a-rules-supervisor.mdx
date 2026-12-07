@@ -45,7 +45,7 @@ import { ReaderState } from "/snippets/reader-state.jsx";
           {
             "id": "pause-on-repeated-failure",
             "when": { "event": "NodeStatusChanged", "status": "FAILURE", "count": 3, "withinSeconds": 60 },
-            "then": { "command": "run.pause", "reason": "3 nodes failed within 60 seconds" }
+            "then": [{ "command": "run.pause", "reason": "3 nodes failed within 60 seconds" }]
           },
           {
             "id": "no-kill",
@@ -84,7 +84,7 @@ import { ReaderState } from "/snippets/reader-state.jsx";
   </Step>
 
   <Step title="Answer or escalate input requests">
-    Instead of a `command`, `then` can hold `answer` or `escalate` for an `InputRequested` or `InputEscalated` event. The supervisor needs `canAnswer: true` and a `maxRisk` that reaches the request (`LOW` or `MEDIUM`; `HIGH` is people only). The answer must be one of the request's option ids.
+    Instead of a `command`, an action of `then` can hold `answer` or `escalate` for an `InputRequested` or `InputEscalated` event. The supervisor needs `canAnswer: true` and a `maxRisk` that reaches the request (`LOW` or `MEDIUM`; `HIGH` is people only). The answer must be one of the request's option ids.
 
     ```json
     {
@@ -98,12 +98,12 @@ import { ReaderState } from "/snippets/reader-state.jsx";
           {
             "id": "approve-low-risk-staging",
             "when": { "event": "InputRequested", "if": "kind == 'APPROVAL' and risk == 'LOW' and context['environment'] == 'staging'" },
-            "then": { "answer": { "decision": "approve", "rationale": "policy 7: low risk changes to staging are pre-approved", "confidence": 1.0 } }
+            "then": [{ "answer": { "decision": "approve", "rationale": "policy 7: low risk changes to staging are pre-approved", "confidence": 1.0 } }]
           },
           {
             "id": "escalate-everything-else",
             "when": { "event": "InputRequested", "if": "not (kind == 'APPROVAL' and risk == 'LOW' and context['environment'] == 'staging')" },
-            "then": { "escalate": { "reason": "not covered by policy 7", "advice": "Check the change and its target environment before you answer." } }
+            "then": [{ "escalate": { "reason": "not covered by policy 7", "advice": "Check the change and its target environment before you answer." } }]
           }
         ]
       }
@@ -167,7 +167,7 @@ An `AGENT_SESSION` node announces every change of its conversation as `AgentConv
 {
   "id": "interrupt-slow-agent",
   "when": {"event": "AgentConversationChanged", "if": "state == 'RUNNING' and runningSeconds > 600"},
-  "then": {"command": "agent.interrupt", "reason": "running for more than ten minutes"}
+  "then": [{"command": "agent.interrupt", "reason": "running for more than ten minutes"}]
 }
 ```
 

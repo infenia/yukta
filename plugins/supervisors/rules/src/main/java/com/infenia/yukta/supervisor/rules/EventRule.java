@@ -17,7 +17,7 @@ import org.springframework.expression.EvaluationException;
 import org.springframework.expression.Expression;
 
 /**
- * A rule that reacts to events with a command, or with an answer to or an escalation of the input
+ * One action of a rule that reacts to events: a command, an answer to or an escalation of the input
  * request an event carries.
  */
 @Slf4j

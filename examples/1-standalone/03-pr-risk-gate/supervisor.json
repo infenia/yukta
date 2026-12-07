@@ -8,12 +8,12 @@
       {
         "id": "advise-the-reviewer",
         "when": { "event": "InputRequested" },
-        "then": {
+        "then": [{
           "escalate": {
             "reason": "borderline score: no rule decides this PR",
             "advice": "Read the files under migrations/ and auth/ first, and check that tests were added."
           }
-        }
+        }]
       }
     ]
   }

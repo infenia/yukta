@@ -62,6 +62,9 @@ describe('ruleSentence', () => {
     expect(said({ when: {}, then: { command: 'Odd' } })).toBe(
       'When anything happens Then Odd'
     );
+    expect(
+      said({ then: [{ command: 'PauseWorkflow' }, { escalate: {} }] })
+    ).toBe('When anything happens Then pause the run, then hand it up');
     expect(said({ then: {} })).toBe('When anything happens Then any command');
     expect(said({ when: {} })).toBe('When anything happens Then any command');
   });

@@ -238,7 +238,9 @@ public final class WorkflowEngine implements AttachedEngine {
     try {
       return Boolean.TRUE.equals(
           when.getValue(
-              SimpleEvaluationContext.forPropertyAccessors(new MapAccessor()).build(),
+              SimpleEvaluationContext.forPropertyAccessors(new MapAccessor())
+                  .withAssignmentDisabled()
+                  .build(),
               payload(event).get("event"),
               Boolean.class));
     } catch (final org.springframework.expression.EvaluationException e) {

@@ -20,8 +20,8 @@ import org.springframework.expression.spel.support.DataBindingMethodResolver;
  */
 final class SafeMethodResolver implements MethodResolver {
 
-  /** Methods allowed on any receiver. */
-  private static final Set<String> ALLOWED =
+  /** Methods allowed on any receiver; {@code docs/reference/expressions.mdx} lists them. */
+  /* default */ static final Set<String> ALLOWED =
       Set.of(
           "equals",
           "hashCode",

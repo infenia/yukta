@@ -108,7 +108,10 @@ export function ruleSentence(rule: Fields, index: number): RuleSentence {
     return {
       id,
       when: whenEvent((rule.when ?? {}) as Fields),
-      then: thenAction((rule.then ?? {}) as Fields),
+      then: [rule.then ?? {}]
+        .flat()
+        .map((action) => thenAction(action as Fields))
+        .join(', then '),
     };
   }
   return { id, when: 'not a rule this page can read', then: 'see the JSON' };
