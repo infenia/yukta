@@ -159,7 +159,7 @@ func TestAssignmentsAreChangedOnlyForTheOnesMadeByHand(t *testing.T) {
 func TestParentsAreSetAndTheDelegationModesAreKeptOrChanged(t *testing.T) {
 	r, c := newLastCall(t, `{"data":{"id":"p","type":"rules","description":"d","dryRun":false,"settings":{"a":1},"delegation":{"INPUT":{"mode":"UNANIMOUS"}}}}`)
 
-	if _, err := c.SetParents("p", []string{"boss"}, map[string]string{"approval": "any"}); err != nil {
+	if _, err := c.SetParents("p", []string{"boss"}, map[string]string{"approval": "first"}); err != nil {
 		t.Fatal(err)
 	}
 	if r.method != "PUT" || r.uri != "/api/supervisors/p" {
