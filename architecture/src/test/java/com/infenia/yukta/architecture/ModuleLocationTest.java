@@ -28,6 +28,7 @@ class ModuleLocationTest {
           "com.infenia.yukta.supervisor.rules.RuleSupervisorFactory", "rules");
 
   @Test
+  @SuppressWarnings("PMD.LooseCoupling")
   void everyAnchorResolvesToItsModule() {
     final JavaClasses classes =
         new ClassFileImporter()

@@ -276,6 +276,7 @@ class SqlQueryPluginTest {
   }
 
   @Test
+  @SuppressWarnings("PMD.CloseResource") // closed by the test, or owned by the registry
   void springConstructorReportsMetrics() {
     final List<String> counts = new ArrayList<>();
     final SqlQueryPlugin reporting =

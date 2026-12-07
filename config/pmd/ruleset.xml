@@ -58,7 +58,7 @@
          must not close it. -->
     <rule ref="category/java/errorprone.xml/CloseResource">
         <properties>
-            <property name="allowedResourceTypes" value="java.io.ByteArrayOutputStream,java.io.ByteArrayInputStream,java.io.StringWriter,java.io.CharArrayWriter,java.util.stream.Stream,java.util.stream.IntStream,java.util.stream.LongStream,java.util.stream.DoubleStream,com.infenia.yukta.plugin.core.Plugin,com.infenia.yukta.plugin.type.ProcessorPlugin,com.infenia.yukta.plugin.type.TriggerPlugin,com.infenia.yukta.plugin.type.TerminalPlugin"/>
+            <property name="allowedResourceTypes" value="java.io.ByteArrayOutputStream,java.io.ByteArrayInputStream,java.io.StringWriter,java.io.CharArrayWriter,java.util.stream.Stream,java.util.stream.IntStream,java.util.stream.LongStream,java.util.stream.DoubleStream,com.infenia.yukta.service.plugin.PluginRegistry,com.infenia.yukta.plugin.core.Plugin,com.infenia.yukta.plugin.type.ProcessorPlugin,com.infenia.yukta.plugin.type.TriggerPlugin,com.infenia.yukta.plugin.type.TerminalPlugin"/>
         </properties>
     </rule>
     <!-- NodeConfig is the plugin SPI's configuration type; it is a Map on purpose, not an implementation

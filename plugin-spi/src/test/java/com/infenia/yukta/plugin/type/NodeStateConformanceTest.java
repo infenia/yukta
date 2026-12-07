@@ -53,6 +53,7 @@ class NodeStateConformanceTest {
   }
 
   @Test
+  @SuppressWarnings("PMD.CloseResource") // closed by the test, or owned by the registry
   void forNode_defaultsToThePluginItself() {
     final ProcessorPlugin plugin = new FieldStatePlugin();
     assertThat(plugin.forNode(NodeConfig.of(CONFIG_A))).isSameAs(plugin);
