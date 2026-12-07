@@ -11,7 +11,7 @@ const TIPS = [
   'Define a workflow once as JSON nodes and edges, then run it from REST, the web UI or MCP.',
   'An approval step waits for an input request: approve it here, or from the band above the prompt.',
   'Swagger UI lives at /swagger-ui.html on the server.',
-  'Extend Yukta with Trigger, Processor and Terminal plugins through plugin-api.',
+  'Extend Yukta with Trigger, Processor and Terminal plugins through plugin-spi.',
   'Stop ends a run and every sub-workflow it started.',
   'Workflow versions can be diffed and rolled back: ask Claude for diff_workflow_versions or rollback_workflow.',
   'Claude can start, pause and inspect workflows through the Yukta MCP tools.',

@@ -4,6 +4,7 @@ package com.infenia.yukta.plugin.decision;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.infenia.yukta.plugin.core.NodeConfig;
 import java.time.Duration;
 import java.util.HashMap;
 import java.util.Map;
@@ -43,7 +44,8 @@ class DecisionConcurrencyTest {
             }));
     final GatePlugin plugin = new GatePlugin(model, FakeModel.plainResolver());
     StepVerifier.create(
-            plugin.process(Flux.range(0, count).map(i -> FakeModel.message("p")), config))
+            plugin.process(
+                Flux.range(0, count).map(i -> FakeModel.message("p")), NodeConfig.of(config)))
         .expectNextCount(count)
         .verifyComplete();
     return peak.get();
@@ -63,7 +65,7 @@ class DecisionConcurrencyTest {
   void validateConfigRejectsNonPositiveConcurrency() {
     final GatePlugin plugin = new GatePlugin(FakeModel.always(Map.of()), FakeModel.plainResolver());
 
-    StepVerifier.create(plugin.validateConfig(config("concurrency", 0)))
+    StepVerifier.create(plugin.validateConfig(NodeConfig.of(config("concurrency", 0))))
         .expectErrorMessage("concurrency must be a positive whole number, got: 0")
         .verify();
   }

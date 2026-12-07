@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Infenia Private Limited
 package com.infenia.yukta.plugin.core.flow;
 
+import com.infenia.yukta.plugin.core.NodeConfig;
 import com.infenia.yukta.plugin.core.Plugin;
 import com.infenia.yukta.plugin.gateway.PluginLookup;
 import com.infenia.yukta.plugin.type.ProcessorPlugin;
@@ -52,7 +53,7 @@ class LoopTarget {
    * @return the target's configuration, empty if none is set
    */
   @SuppressWarnings("unchecked")
-  /* default */ static Map<String, Object> configOf(final Map<String, Object> config) {
-    return (Map<String, Object>) config.getOrDefault(CONFIG, Map.of());
+  /* default */ static NodeConfig configOf(final Map<String, Object> config) {
+    return NodeConfig.of((Map<String, Object>) config.getOrDefault(CONFIG, Map.of()));
   }
 }

@@ -87,7 +87,7 @@ public class NodePolicies {
           onAttempt.run();
           final int attempt = attempts.incrementAndGet();
           return processing.apply(
-              message.withRetryCount(attempt - 1).withHeader(ATTEMPT_HEADER, attempt));
+              EngineOwned.withRetryCount(message, attempt - 1).withHeader(ATTEMPT_HEADER, attempt));
         });
     if (policy.elementTimeout() != null) {
       result = result.timeout(policy.elementTimeout());

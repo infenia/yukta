@@ -9,7 +9,7 @@ language: en-US
 
 tone_instructions: >
   Review Yukta's Java/Spring Boot backend, Go CLI, and JTE+Alpine.js+Tailwind frontend with focus on
-  reactive patterns, plugin-api compliance, security, and test coverage. See path_instructions for detailed guidance.
+  reactive patterns, plugin-spi compliance, security, and test coverage. See path_instructions for detailed guidance.
 
 reviews:
   profile: assertive
@@ -57,7 +57,7 @@ reviews:
       instructions: 'Core orchestration engine: prioritize reactive stream patterns, DAG correctness, thread safety, error handling in orchestration flows'
 
     - path: 'plugins/**'
-      instructions: 'Plugin implementations: ensure plugin-api contract compliance, proper resource cleanup, error propagation'
+      instructions: 'Plugin implementations: ensure plugin-spi contract compliance, proper resource cleanup, error propagation'
 
     - path: 'web/src/main/**'
       instructions: 'REST API layer: validate request validation, response serialization, HTTP status codes, error responses'

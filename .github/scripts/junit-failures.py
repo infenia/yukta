@@ -130,7 +130,7 @@ def severity_of(cls, detail):
     return "Medium"
 
 
-SIMPLE_MODULES = {"boot", "core", "mcp", "messaging", "plugin-api", "web"}
+SIMPLE_MODULES = {"boot", "core", "mcp", "messaging", "plugin-spi", "web"}
 
 
 def repro_of(cls, module):

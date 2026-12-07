@@ -10,6 +10,7 @@ import static org.mockito.Mockito.when;
 
 import com.infenia.yukta.message.DefaultMessage;
 import com.infenia.yukta.message.Message;
+import com.infenia.yukta.plugin.core.NodeConfig;
 import com.infenia.yukta.plugin.core.flow.InputFakes.Gateway;
 import com.infenia.yukta.plugin.core.flow.InputFakes.ListStore;
 import com.infenia.yukta.plugin.input.InputExpiredException;
@@ -39,7 +40,8 @@ import reactor.test.StepVerifier;
   "PMD.AvoidDuplicateLiterals",
   "PMD.TooManyMethods",
   "PMD.UseConcurrentHashMap",
-  "PMD.TooManyStaticImports"
+  "PMD.TooManyStaticImports",
+  "PMD.ExcessiveImports"
 })
 class AskInputProcessorTest {
 
@@ -56,7 +58,7 @@ class AskInputProcessorTest {
 
   private Flux<Message<?>> run(
       final AskInputProcessor processor, final Map<String, Object> config) {
-    return processor.process(Flux.just(input), config).contextWrite(InputFakes.NODE);
+    return processor.process(Flux.just(input), NodeConfig.of(config)).contextWrite(InputFakes.NODE);
   }
 
   private static AskInputProcessor processor(final Gateway gateway) {
@@ -229,7 +231,7 @@ class AskInputProcessorTest {
   @Test
   void validationChecksEveryKey() {
     final AskInputProcessor processor = processor(null);
-    assertThat(processor.validateConfig(config()).block()).isNull();
+    assertThat(processor.validateConfig(NodeConfig.of(config())).block()).isNull();
     final List<Map<String, Object>> bad =
         List.of(
             Map.of(),
@@ -251,7 +253,7 @@ class AskInputProcessorTest {
             config("responseSchema", "{}"),
             config("options", "approve"));
     for (final Map<String, Object> config : bad) {
-      assertThatThrownBy(() -> processor.validateConfig(config).block())
+      assertThatThrownBy(() -> processor.validateConfig(NodeConfig.of(config)).block())
           .as(config.toString())
           .isInstanceOf(IllegalArgumentException.class);
     }
@@ -291,13 +293,15 @@ class AskInputProcessorTest {
   @Test
   void contextMustBeSmallMap() {
     final AskInputProcessor processor = processor(null);
-    assertThatThrownBy(() -> processor.validateConfig(config("context", "text")).block())
+    assertThatThrownBy(
+            () -> processor.validateConfig(NodeConfig.of(config("context", "text"))).block())
         .isInstanceOf(IllegalArgumentException.class);
     final Map<String, Object> many = new HashMap<>();
     for (int i = 0; i < 17; i++) {
       many.put("k" + i, "v");
     }
-    assertThatThrownBy(() -> processor.validateConfig(config("context", many)).block())
+    assertThatThrownBy(
+            () -> processor.validateConfig(NodeConfig.of(config("context", many))).block())
         .isInstanceOf(IllegalArgumentException.class);
   }
 
@@ -305,14 +309,15 @@ class AskInputProcessorTest {
   void metadataOfThePluginIsDescribed() {
     final AskInputProcessor processor = processor(null);
     assertThat(processor.getType()).isEqualTo("ASK_INPUT");
-    assertThat(processor.requiresControlPlane()).isTrue();
-    assertThat(processor.getDefaultTimeout(config("ttlSeconds", 100)))
+    assertThat(processor.requiresControlPlane(NodeConfig.of(Map.of()))).isTrue();
+    assertThat(processor.getDefaultTimeout(NodeConfig.of(config("ttlSeconds", 100))))
         .isEqualTo(Duration.ofSeconds(130));
-    assertThat(processor.getDefaultTimeout(config())).isEqualTo(Duration.ofSeconds(3630));
+    assertThat(processor.getDefaultTimeout(NodeConfig.of(config())))
+        .isEqualTo(Duration.ofSeconds(3630));
     // a timeoutSeconds shorter than the wait is raised to it; an expression has no floor
-    assertThat(processor.getMinimumTimeout(config("ttlSeconds", 100)))
+    assertThat(processor.getMinimumTimeout(NodeConfig.of(config("ttlSeconds", 100))))
         .isEqualTo(Duration.ofSeconds(130));
-    assertThat(processor.getMinimumTimeout(config("ttlSeconds", "${payload.s}")))
+    assertThat(processor.getMinimumTimeout(NodeConfig.of(config("ttlSeconds", "${payload.s}"))))
         .isEqualTo(Duration.ZERO);
     assertThat(processor.getConfigSchema())
         .extracting("name")
@@ -404,7 +409,8 @@ class AskInputProcessorTest {
 
   @Test
   void ttlMustBeNumber() {
-    assertThatThrownBy(() -> processor(null).validateConfig(config("ttlSeconds", "soon")).block())
+    assertThatThrownBy(() ->
+            processor(null).validateConfig(NodeConfig.of(config("ttlSeconds", "soon"))).block())
         .isInstanceOf(IllegalArgumentException.class);
   }
 

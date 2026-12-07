@@ -7,6 +7,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.infenia.yukta.message.DefaultMessage;
 import com.infenia.yukta.message.Message;
+import com.infenia.yukta.plugin.core.NodeConfig;
 import com.infenia.yukta.plugin.notify.NotificationGateway;
 import com.infenia.yukta.plugin.notify.NotificationSeverity;
 import com.infenia.yukta.plugin.notify.NotificationSpec;
@@ -70,7 +71,8 @@ class NotifyTerminalInboxTest {
             terminal(true)
                 .consume(
                     messages(Map.of("text", "first"), "second"),
-                    config("severity", "warn", "audience", List.of("role:ADMIN", "key:arun"))))
+                    NodeConfig.of(
+                        config("severity", "warn", "audience", List.of("role:ADMIN", "key:arun")))))
         .verifyComplete();
 
     assertThat(raised).extracting(NotificationSpec::body).containsExactly("first", "second");
@@ -88,7 +90,8 @@ class NotifyTerminalInboxTest {
     StepVerifier.create(
             terminal(true)
                 .consume(
-                    messages("x"), config("text", "fixed", "audience", "role:VIEWER, key:sam")))
+                    messages("x"),
+                    NodeConfig.of(config("text", "fixed", "audience", "role:VIEWER, key:sam"))))
         .verifyComplete();
 
     assertThat(raised.getFirst().body()).isEqualTo("fixed");
@@ -100,21 +103,22 @@ class NotifyTerminalInboxTest {
   void gatewayFailureFailsTheNodeOrWithContinueRoutesTheError() {
     fail = true;
 
-    StepVerifier.create(terminal(true).consume(messages("x"), config()))
+    StepVerifier.create(terminal(true).consume(messages("x"), NodeConfig.of(config())))
         .expectError(IllegalStateException.class)
         .verify();
-    StepVerifier.create(terminal(true).consume(messages("x"), config("failureMode", "CONTINUE")))
+    StepVerifier.create(
+            terminal(true).consume(messages("x"), NodeConfig.of(config("failureMode", "CONTINUE"))))
         .verifyComplete();
   }
 
   @Test
   void withoutGatewayBeanTheInboxTargetIsAnError() {
-    StepVerifier.create(terminal(false).consume(messages("x"), config()))
+    StepVerifier.create(terminal(false).consume(messages("x"), NodeConfig.of(config())))
         .expectError(IllegalStateException.class)
         .verify();
     final NotifyTerminal emptyProvider = terminal(false);
     emptyProvider.setNotificationGateway(provider(null));
-    StepVerifier.create(emptyProvider.consume(messages("x"), config()))
+    StepVerifier.create(emptyProvider.consume(messages("x"), NodeConfig.of(config())))
         .expectError(IllegalStateException.class)
         .verify();
   }
@@ -123,21 +127,23 @@ class NotifyTerminalInboxTest {
   void validationRequiresTitleAndKnownSeverityAndSelectorsButNoUrl() {
     final NotifyTerminal terminal = terminal(true);
 
-    StepVerifier.create(terminal.validateConfig(config())).verifyComplete();
-    StepVerifier.create(terminal.validateConfig(Map.of("target", "inbox")))
+    StepVerifier.create(terminal.validateConfig(NodeConfig.of(config()))).verifyComplete();
+    StepVerifier.create(terminal.validateConfig(NodeConfig.of(Map.of("target", "inbox"))))
         .expectError(IllegalArgumentException.class)
         .verify();
-    StepVerifier.create(terminal.validateConfig(config("severity", "LOUD")))
+    StepVerifier.create(terminal.validateConfig(NodeConfig.of(config("severity", "LOUD"))))
         .expectError(IllegalArgumentException.class)
         .verify();
-    StepVerifier.create(terminal.validateConfig(config("audience", "supervisor:*")))
+    StepVerifier.create(terminal.validateConfig(NodeConfig.of(config("audience", "supervisor:*"))))
         .expectError(IllegalArgumentException.class)
         .verify();
     StepVerifier.create(
-            terminal.validateConfig(Map.of("target", "carrier-pigeon", "url", "https://x.example")))
+            terminal.validateConfig(
+                NodeConfig.of(Map.of("target", "carrier-pigeon", "url", "https://x.example"))))
         .expectError(IllegalArgumentException.class)
         .verify();
-    assertThatThrownBy(() -> terminal.consume(messages("x"), Map.of("target", "inbox")))
+    assertThatThrownBy(
+            () -> terminal.consume(messages("x"), NodeConfig.of(Map.of("target", "inbox"))))
         .isInstanceOf(IllegalArgumentException.class);
   }
 
@@ -145,13 +151,14 @@ class NotifyTerminalInboxTest {
   void webhookConfigurationIsUnchangedWhetherOrNotTargetIsGiven() {
     final NotifyTerminal terminal = terminal(true);
 
-    StepVerifier.create(terminal.validateConfig(Map.of("url", "https://hooks.example.com/x")))
+    StepVerifier.create(
+            terminal.validateConfig(NodeConfig.of(Map.of("url", "https://hooks.example.com/x"))))
         .verifyComplete();
     StepVerifier.create(
             terminal.validateConfig(
-                Map.of("target", "WEBHOOK", "url", "https://hooks.example.com/x")))
+                NodeConfig.of(Map.of("target", "WEBHOOK", "url", "https://hooks.example.com/x"))))
         .verifyComplete();
-    StepVerifier.create(terminal.validateConfig(Map.of("target", "webhook")))
+    StepVerifier.create(terminal.validateConfig(NodeConfig.of(Map.of("target", "webhook"))))
         .expectError(IllegalArgumentException.class)
         .verify();
     assertThat(raised).isEmpty();

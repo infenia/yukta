@@ -4,6 +4,7 @@ package com.infenia.yukta.service.testing;
 
 import com.infenia.yukta.message.DefaultMessage;
 import com.infenia.yukta.message.Message;
+import com.infenia.yukta.plugin.core.NodeConfig;
 import com.infenia.yukta.plugin.type.ProcessorPlugin;
 import com.infenia.yukta.plugin.type.TerminalPlugin;
 import com.infenia.yukta.plugin.type.TriggerPlugin;
@@ -63,7 +64,7 @@ public class StubPlugins {
       }
 
       @Override
-      public Flux<Message<?>> start(final Map<String, Object> config) {
+      public Flux<Message<?>> start(final NodeConfig config) {
         return StubMessages.messages(config);
       }
     };
@@ -83,13 +84,12 @@ public class StubPlugins {
       }
 
       @Override
-      public List<String> getOutputPorts(final Map<String, Object> config) {
+      public List<String> getOutputPorts(final NodeConfig config) {
         return List.of("default", "success", "failure");
       }
 
       @Override
-      public Flux<Message<?>> process(
-          final Flux<Message<?>> input, final Map<String, Object> config) {
+      public Flux<Message<?>> process(final Flux<Message<?>> input, final NodeConfig config) {
         return input.concatMap(_ -> StubMessages.messages(config));
       }
     };
@@ -109,7 +109,7 @@ public class StubPlugins {
       }
 
       @Override
-      public Mono<Void> consume(final Flux<Message<?>> input, final Map<String, Object> config) {
+      public Mono<Void> consume(final Flux<Message<?>> input, final NodeConfig config) {
         return input.then();
       }
     };

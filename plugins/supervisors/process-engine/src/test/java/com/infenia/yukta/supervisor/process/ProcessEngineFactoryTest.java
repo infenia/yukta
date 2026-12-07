@@ -25,7 +25,6 @@ import reactor.test.StepVerifier;
 /** The program decides; the server only checks that it may run and what it says. */
 @SuppressWarnings({
   "PMD.AvoidDuplicateLiterals",
-  "PMD.CloseResource",
   "PMD.FieldDeclarationsShouldBeAtStartOfClass",
   "PMD.LambdaCanBeMethodReference",
   "PMD.ShortMethodName",

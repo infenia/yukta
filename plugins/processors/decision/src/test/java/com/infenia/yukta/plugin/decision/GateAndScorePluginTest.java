@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.infenia.yukta.message.Message;
 import com.infenia.yukta.plugin.core.ConfigField;
+import com.infenia.yukta.plugin.core.NodeConfig;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -30,7 +31,9 @@ class GateAndScorePluginTest {
   }
 
   private static Message<?> run(final DecisionPlugin plugin, final Map<String, Object> config) {
-    return plugin.process(Flux.just(FakeModel.message("payload")), config).blockFirst();
+    return plugin
+        .process(Flux.just(FakeModel.message("payload")), NodeConfig.of(config))
+        .blockFirst();
   }
 
   private static GatePlugin gate(final double yes) {
@@ -43,7 +46,7 @@ class GateAndScorePluginTest {
     final FakeModel model = FakeModel.always(Map.of("gate", new Answer.YesNo(0.9)));
     final Map<String, Object> budget = Map.of("maxTokens", 100);
     new GatePlugin(model, FakeModel.plainResolver())
-        .process(Flux.just(FakeModel.message("x")), config("budget", budget))
+        .process(Flux.just(FakeModel.message("x")), NodeConfig.of(config("budget", budget)))
         .blockFirst();
 
     assertThat(model.asked.getFirst().spec().budget()).isEqualTo(budget);
@@ -67,7 +70,7 @@ class GateAndScorePluginTest {
     final FakeModel model = FakeModel.always(Map.of("gate", new Answer.YesNo(1)));
 
     new GatePlugin(model, FakeModel.plainResolver())
-        .process(Flux.just(FakeModel.message("x")), config())
+        .process(Flux.just(FakeModel.message("x")), NodeConfig.of(config()))
         .blockFirst();
 
     assertThat(model.asked.getFirst().questions())
@@ -80,13 +83,13 @@ class GateAndScorePluginTest {
 
     assertThat(plugin.getType()).isEqualTo("GATE");
     assertThat(plugin.describe().description()).contains("yes/no");
-    assertThat(plugin.getOutputPorts(config())).containsExactly("pass", "reject");
+    assertThat(plugin.getOutputPorts(NodeConfig.of(config()))).containsExactly("pass", "reject");
     final List<ConfigField> schema = plugin.getConfigSchema();
     assertThat(schema.stream().map(ConfigField::name)).startsWith("question", "threshold");
     assertThat(schema.stream().filter(ConfigField::required).map(ConfigField::name))
         .containsExactly("question", "model");
-    StepVerifier.create(plugin.validateConfig(config())).verifyComplete();
-    StepVerifier.create(plugin.validateConfig(config("question", "")))
+    StepVerifier.create(plugin.validateConfig(NodeConfig.of(config()))).verifyComplete();
+    StepVerifier.create(plugin.validateConfig(NodeConfig.of(config("question", ""))))
         .expectErrorMessage("question is required")
         .verify();
   }
@@ -120,21 +123,23 @@ class GateAndScorePluginTest {
 
     assertThat(plugin.getType()).isEqualTo("SCORE");
     assertThat(plugin.describe().description()).contains("ordered scale");
-    assertThat(plugin.getOutputPorts(valid)).containsExactly("default");
-    assertThat(plugin.getOutputPorts(config("threshold", 1))).containsExactly("high", "low");
+    assertThat(plugin.getOutputPorts(NodeConfig.of(valid))).containsExactly("default");
+    assertThat(plugin.getOutputPorts(NodeConfig.of(config("threshold", 1))))
+        .containsExactly("high", "low");
     assertThat(
             plugin.getConfigSchema().stream().filter(ConfigField::required).map(ConfigField::name))
         .containsExactly("question", "levels", "model");
-    StepVerifier.create(plugin.validateConfig(valid)).verifyComplete();
-    StepVerifier.create(plugin.validateConfig(config("levels", List.of("one"))))
+    StepVerifier.create(plugin.validateConfig(NodeConfig.of(valid))).verifyComplete();
+    StepVerifier.create(plugin.validateConfig(NodeConfig.of(config("levels", List.of("one")))))
         .expectErrorMessage("levels needs 2 to 26 entries")
         .verify();
-    StepVerifier.create(plugin.validateConfig(config("levels", "text")))
+    StepVerifier.create(plugin.validateConfig(NodeConfig.of(config("levels", "text"))))
         .expectErrorMessage("levels needs 2 to 26 entries")
         .verify();
     StepVerifier.create(
             plugin.validateConfig(
-                config("levels", java.util.stream.IntStream.range(0, 27).boxed().toList())))
+                NodeConfig.of(
+                    config("levels", java.util.stream.IntStream.range(0, 27).boxed().toList()))))
         .expectErrorMessage("levels needs 2 to 26 entries")
         .verify();
   }

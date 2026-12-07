@@ -22,7 +22,6 @@ import reactor.core.publisher.Flux;
 /** Rules with an {@code every} look at the owned runs on a timer. */
 @SuppressWarnings({
   "PMD.AvoidDuplicateLiterals",
-  "PMD.LooseCoupling",
   "PMD.TooManyMethods",
   "PMD.UnitTestShouldIncludeAssert"
 })
@@ -151,6 +150,7 @@ class TimedRulesTest {
   }
 
   @Test
+  @SuppressWarnings("PMD.LooseCoupling") // ReadCounts is a map on purpose
   void theReadCountsAnswerZeroForStatusNobodyHas() {
     final ReadCounts counts = new ReadCounts(List.of());
     assertThat(counts.get("FAILURE")).isEqualTo(0L);

@@ -30,7 +30,7 @@ import reactor.test.StepVerifier;
 import tools.jackson.databind.json.JsonMapper;
 
 /** The {@code http} engine passes signals to the agent and the agent's directives back. */
-@SuppressWarnings({"PMD.AvoidDuplicateLiterals", "PMD.CloseResource", "PMD.TooManyMethods"})
+@SuppressWarnings({"PMD.AvoidDuplicateLiterals", "PMD.TooManyMethods"})
 class HttpEngineTest {
 
   private final AgentHub hub = new AgentHub();

@@ -76,7 +76,8 @@ public class ConfigRedactor {
         workflow.supervisors(),
         workflow.groupColors(),
         workflow.admission(),
-        workflow.durable());
+        workflow.durable(),
+        workflow.schemaVersion());
   }
 
   /**

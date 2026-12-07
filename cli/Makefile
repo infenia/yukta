@@ -69,9 +69,9 @@ sync-skills: ## Copy ../skills into the CLI (embedded) and the Claude plugin
 		done; \
 	done
 
-sync-schemas: ## Copy the plugin wire schemas from plugin-api (embedded by plugin validate)
-	@cp ../plugin-api/src/main/resources/schema/plugin/v1/manifest.schema.json \
-		../plugin-api/src/main/resources/schema/plugin/v1/message-out.schema.json internal/pluginspec/schema/
+sync-schemas: ## Copy the plugin wire schemas from plugin-spi (embedded by plugin validate)
+	@cp ../plugin-spi/src/main/resources/schema/plugin/v1/manifest.schema.json \
+		../plugin-spi/src/main/resources/schema/plugin/v1/message-out.schema.json internal/pluginspec/schema/
 
 test: ## Run Go tests
 	@go test ./...

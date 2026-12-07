@@ -54,7 +54,6 @@ class PostgresHaE2eTest {
   }
 
   @Test
-  @SuppressWarnings("PMD.CloseResource") // the servers stop with the JVM
   void oneServerLeadsAndTheStandbyTakesOverWhenItStops() {
     final DedicatedServer first =
         DedicatedServer.start(

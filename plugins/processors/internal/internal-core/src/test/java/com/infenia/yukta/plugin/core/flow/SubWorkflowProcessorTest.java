@@ -14,6 +14,7 @@ import static org.mockito.Mockito.when;
 
 import com.infenia.yukta.message.DefaultMessage;
 import com.infenia.yukta.message.Message;
+import com.infenia.yukta.plugin.core.NodeConfig;
 import com.infenia.yukta.plugin.gateway.SubWorkflowGateway;
 import com.infenia.yukta.plugin.util.VariableResolver;
 import java.time.Duration;
@@ -46,7 +47,8 @@ class SubWorkflowProcessorTest {
 
   private Flux<Message<?>> run(final Object payload, final Map<String, Object> config) {
     return processor
-        .process(Flux.just(DefaultMessage.create(UUID.randomUUID(), payload)), config)
+        .process(
+            Flux.just(DefaultMessage.create(UUID.randomUUID(), payload)), NodeConfig.of(config))
         .contextWrite(
             Context.of(
                 "sessionId", "s1", "executionId", "e1", "payload", Map.of("yukta.depth", 2)));
@@ -132,7 +134,7 @@ class SubWorkflowProcessorTest {
             processor
                 .process(
                     Flux.just(DefaultMessage.create(UUID.randomUUID(), "x")),
-                    Map.of("workflowId", "child"))
+                    NodeConfig.of(Map.of("workflowId", "child")))
                 .contextWrite(Context.empty()))
         .expectNextCount(1)
         .verifyComplete();
@@ -235,10 +237,12 @@ class SubWorkflowProcessorTest {
 
   @Test
   void portsAreDeclaredOnlyWhenRoutingByOutcome() {
-    assertThat(processor.getOutputPorts(Map.of("workflowId", "c", "routeByOutcome", true)))
+    assertThat(
+            processor.getOutputPorts(
+                NodeConfig.of(Map.of("workflowId", "c", "routeByOutcome", true))))
         .containsExactly("success", "failure", "retry", "escalate");
-    assertThat(processor.getOutputPorts(Map.of("workflowId", "c")))
-        .isEqualTo(processor.getOutputPorts());
+    assertThat(processor.getOutputPorts(NodeConfig.of(Map.of("workflowId", "c"))))
+        .isEqualTo(processor.getOutputPorts(NodeConfig.of(Map.of())));
   }
 
   @Test
@@ -277,7 +281,7 @@ class SubWorkflowProcessorTest {
 
     StepVerifier.create(
             processor
-                .process(input, Map.of("workflowId", "child", "concurrency", 2))
+                .process(input, NodeConfig.of(Map.of("workflowId", "child", "concurrency", 2)))
                 .contextWrite(Context.of("sessionId", "s1", "executionId", "e1")))
         .assertNext(out -> assertThat(out.payload()).isInstanceOf(Map.class))
         .expectNextCount(3)
@@ -306,7 +310,7 @@ class SubWorkflowProcessorTest {
 
     StepVerifier.create(
             processor
-                .process(input, Map.of("workflowId", "child"))
+                .process(input, NodeConfig.of(Map.of("workflowId", "child")))
                 .contextWrite(Context.of("sessionId", "s1", "executionId", "e1")))
         .expectNextCount(3)
         .verifyComplete();
@@ -316,11 +320,14 @@ class SubWorkflowProcessorTest {
 
   @Test
   void concurrencyIsValidated() {
-    StepVerifier.create(processor.validateConfig(Map.of("workflowId", "c", "concurrency", 16)))
+    StepVerifier.create(
+            processor.validateConfig(NodeConfig.of(Map.of("workflowId", "c", "concurrency", 16))))
         .verifyComplete();
     for (final Object bad : List.of(0, 17, "many")) {
-      assertThatThrownBy(
-              () -> processor.validateConfig(Map.of("workflowId", "c", "concurrency", bad)).block())
+      assertThatThrownBy(() ->
+              processor
+                  .validateConfig(NodeConfig.of(Map.of("workflowId", "c", "concurrency", bad)))
+                  .block())
           .isInstanceOf(IllegalArgumentException.class)
           .hasMessageContaining("concurrency");
     }
@@ -329,26 +336,35 @@ class SubWorkflowProcessorTest {
 
   @Test
   void configIsValidated_andMetadataIsDescribed() {
-    StepVerifier.create(processor.validateConfig(Map.of("workflowId", "child"))).verifyComplete();
+    StepVerifier.create(processor.validateConfig(NodeConfig.of(Map.of("workflowId", "child"))))
+        .verifyComplete();
     StepVerifier.create(
-            processor.validateConfig(Map.of("workflowId", "child", "payload", Map.of("a", 1))))
+            processor.validateConfig(
+                NodeConfig.of(Map.of("workflowId", "child", "payload", Map.of("a", 1)))))
         .verifyComplete();
     assertThatThrownBy(() ->
-            processor.validateConfig(Map.of("workflowId", "c", "timeoutSeconds", "soon")).block())
-        .isInstanceOf(IllegalArgumentException.class);
-    assertThatThrownBy(() -> processor.validateConfig(Map.of("workflowId", " ")).block())
-        .isInstanceOf(IllegalArgumentException.class);
-    assertThatThrownBy(() -> processor.validateConfig(Map.of()).block())
+            processor
+                .validateConfig(NodeConfig.of(Map.of("workflowId", "c", "timeoutSeconds", "soon")))
+                .block())
         .isInstanceOf(IllegalArgumentException.class);
     assertThatThrownBy(
-            () -> processor.validateConfig(Map.of("workflowId", "c", "timeoutSeconds", 0)).block())
+            () -> processor.validateConfig(NodeConfig.of(Map.of("workflowId", " "))).block())
         .isInstanceOf(IllegalArgumentException.class);
-    assertThatThrownBy(
-            () -> processor.validateConfig(Map.of("workflowId", "c", "payload", "text")).block())
+    assertThatThrownBy(() -> processor.validateConfig(NodeConfig.of(Map.of())).block())
+        .isInstanceOf(IllegalArgumentException.class);
+    assertThatThrownBy(() ->
+            processor
+                .validateConfig(NodeConfig.of(Map.of("workflowId", "c", "timeoutSeconds", 0)))
+                .block())
+        .isInstanceOf(IllegalArgumentException.class);
+    assertThatThrownBy(() ->
+            processor
+                .validateConfig(NodeConfig.of(Map.of("workflowId", "c", "payload", "text")))
+                .block())
         .isInstanceOf(IllegalArgumentException.class);
     assertThat(processor.getType()).isEqualTo("SUB_WORKFLOW");
-    assertThat(processor.requiresControlPlane()).isTrue();
-    assertThat(processor.getDefaultTimeout(Map.of("workflowId", "c")))
+    assertThat(processor.requiresControlPlane(NodeConfig.of(Map.of()))).isTrue();
+    assertThat(processor.getDefaultTimeout(NodeConfig.of(Map.of("workflowId", "c"))))
         .isEqualTo(Duration.ofSeconds(310));
     assertThat(processor.describe().description()).contains("workflow");
     assertThat(processor.getConfigSchema()).extracting("name").contains("workflowId");

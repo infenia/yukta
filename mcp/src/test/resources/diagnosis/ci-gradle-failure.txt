@@ -21,7 +21,7 @@ Calculating task graph as no cached configuration is available for tasks: :archi
 > Task :architecture:generateTestEffectiveLombokConfig FROM-CACHE
 > Task :core:generateEffectiveLombokConfig FROM-CACHE
 > Task :architecture:generateEffectiveLombokConfig FROM-CACHE
-> Task :plugin-api:generateEffectiveLombokConfig FROM-CACHE
+> Task :plugin-spi:generateEffectiveLombokConfig FROM-CACHE
 > Task :architecture:compileJava NO-SOURCE
 > Task :architecture:generateTestFixturesEffectiveLombokConfig FROM-CACHE
 > Task :architecture:classes UP-TO-DATE
@@ -61,7 +61,7 @@ Calculating task graph as no cached configuration is available for tasks: :archi
 > Task :architecture:processTestResources
 > Task :messaging:processResources
 > Task :messaging:classes
-> Task :plugin-api:processResources
+> Task :plugin-spi:processResources
 > Task :plugins:external:processResources
 > Task :plugins:processors:decision:processResources NO-SOURCE
 > Task :messaging:jar
@@ -99,10 +99,10 @@ Calculating task graph as no cached configuration is available for tasks: :archi
 > Task :boot:generateTestEffectiveLombokConfig FROM-CACHE
 > Task :architecture:spotbugsTestFixtures FROM-CACHE
 > Task :core:generateTestFixturesEffectiveLombokConfig FROM-CACHE
-> Task :plugin-api:generateTestFixturesEffectiveLombokConfig FROM-CACHE
+> Task :plugin-spi:generateTestFixturesEffectiveLombokConfig FROM-CACHE
 > Task :boot:bootBuildInfo
 > Task :boot:generateAotTestEffectiveLombokConfig FROM-CACHE
-> Task :plugin-api:processTestFixturesResources NO-SOURCE
+> Task :plugin-spi:processTestFixturesResources NO-SOURCE
 > Task :boot:verifyNettyVersion
 > Task :core:processTestFixturesResources NO-SOURCE
 > Task :core:generateTestEffectiveLombokConfig FROM-CACHE
@@ -119,7 +119,7 @@ Calculating task graph as no cached configuration is available for tasks: :archi
 > Task :boot:cyclonedxDirectBom FROM-CACHE
 > Task :boot:cyclonedxBom FROM-CACHE
 > Task :boot:processResources
-> Task :plugin-api:compileJava FROM-CACHE
+> Task :plugin-spi:compileJava FROM-CACHE
 > Task :plugins:processors:mcp-tool-call:compileJava FROM-CACHE
 > Task :plugins:processors:http-request:compileJava FROM-CACHE
 > Task :plugins:processors:file-io:compileJava FROM-CACHE
@@ -133,7 +133,7 @@ Calculating task graph as no cached configuration is available for tasks: :archi
 > Task :plugins:triggers:api-trigger:compileJava FROM-CACHE
 > Task :plugins:triggers:constant-source:compileJava FROM-CACHE
 > Task :plugins:triggers:schedule-trigger:compileJava FROM-CACHE
-> Task :plugin-api:classes
+> Task :plugin-spi:classes
 > Task :plugins:processors:decision:compileJava FROM-CACHE
 > Task :plugins:processors:decision:classes UP-TO-DATE
 > Task :plugins:triggers:webhook-trigger:compileJava FROM-CACHE
@@ -151,7 +151,7 @@ Calculating task graph as no cached configuration is available for tasks: :archi
 > Task :plugins:supervisors:process-engine:classes UP-TO-DATE
 > Task :plugins:processors:sql-query:jar
 > Task :plugins:supervisors:rules:classes UP-TO-DATE
-> Task :plugin-api:jar
+> Task :plugin-spi:jar
 > Task :plugins:terminals:console-terminal:classes UP-TO-DATE
 > Task :plugins:supervisors:process-engine:jar
 > Task :plugins:terminals:notify-terminal:classes UP-TO-DATE
@@ -173,9 +173,9 @@ Calculating task graph as no cached configuration is available for tasks: :archi
 > Task :plugins:triggers:webhook-trigger:jar
 > Task :plugins:processors:internal:script-js:jar
 > Task :plugins:processors:internal:internal-core:jar
-> Task :plugin-api:compileTestFixturesJava FROM-CACHE
-> Task :plugin-api:testFixturesClasses UP-TO-DATE
-> Task :plugin-api:testFixturesJar
+> Task :plugin-spi:compileTestFixturesJava FROM-CACHE
+> Task :plugin-spi:testFixturesClasses UP-TO-DATE
+> Task :plugin-spi:testFixturesJar
 
 > Task :boot:collectReachabilityMetadata
 [native-image-plugin] Using GraalVM reachability metadata repository version 1.0.21

@@ -2,14 +2,14 @@
 title: "Plugin contract reference"
 sidebarTitle: "Plugin contract"
 description: "What a trigger, processor or terminal plugin declares and which operations it implements, with the default of each."
-keywords: ["plugin contract", "plugin-api", "Plugin", "forNode", "requiresControlPlane", "ConfigField", "PluginDescriptor"]
+keywords: ["plugin contract", "plugin-spi", "Plugin", "forNode", "requiresControlPlane", "ConfigField", "PluginDescriptor"]
 ---
 
 import { Diagram } from "/snippets/diagram.jsx";
 
 # Plugin contract reference
 
-A plugin is the implementation behind a node `type`; it implements `Plugin` through one role interface (`TriggerPlugin`, `ProcessorPlugin` or `TerminalPlugin`) from the `plugin-api` module.
+A plugin is the implementation behind a node `type`; it implements `Plugin` through one role interface (`TriggerPlugin`, `ProcessorPlugin` or `TerminalPlugin`) from the `plugin-spi` module.
 
 <Diagram
   name="ref-plugin-contract"

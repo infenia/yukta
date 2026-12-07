@@ -10,6 +10,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import com.infenia.yukta.message.DefaultMessage;
+import com.infenia.yukta.plugin.core.NodeConfig;
 import com.infenia.yukta.plugin.core.Plugin;
 import com.infenia.yukta.plugin.mcp.McpClientGateway;
 import com.infenia.yukta.plugin.process.ProcessExecutorGateway;
@@ -39,7 +40,7 @@ import reactor.test.StepVerifier;
  * run} echoes stdin as the payload or sleeps for the image {@code sleepy}.
  */
 @DisabledOnOs(OS.WINDOWS)
-@SuppressWarnings({"PMD.TooManyStaticImports", "PMD.TooManyMethods"})
+@SuppressWarnings({"PMD.TooManyStaticImports", "PMD.TooManyMethods", "PMD.ExcessiveImports"})
 class ImagePluginsTest {
 
   private static final String IMG = "IMG";
@@ -82,7 +83,8 @@ class ImagePluginsTest {
         (ProcessorPlugin) only(load(Map.of("img", List.of("--network=none"))));
 
     StepVerifier.create(
-            plugin.process(Flux.just(DefaultMessage.create(UUID.randomUUID(), "x")), Map.of()))
+            plugin.process(
+                Flux.just(DefaultMessage.create(UUID.randomUUID(), "x")), NodeConfig.of(Map.of())))
         .assertNext(out -> assertThat(out.payload().toString()).contains("yukta/message/v1"))
         .verifyComplete();
     assertThat(lines()).hasSize(2).first().isEqualTo("image inspect present");
@@ -107,7 +109,8 @@ class ImagePluginsTest {
     final ProcessorPlugin plugin = (ProcessorPlugin) only(load(Map.of()));
 
     StepVerifier.create(
-            plugin.process(Flux.just(DefaultMessage.create(UUID.randomUUID(), "x")), Map.of()))
+            plugin.process(
+                Flux.just(DefaultMessage.create(UUID.randomUUID(), "x")), NodeConfig.of(Map.of())))
         .expectErrorMessage("Plugin IMG timed out after PT1S")
         .verify(Duration.ofSeconds(20));
     assertThat(lines()).last().asString().matches("rm -f yukta-img-[0-9a-f-]{36}");
@@ -119,7 +122,8 @@ class ImagePluginsTest {
     final ProcessorPlugin plugin = (ProcessorPlugin) only(load(Map.of()));
 
     StepVerifier.create(
-            plugin.process(Flux.just(DefaultMessage.create(UUID.randomUUID(), "x")), Map.of()))
+            plugin.process(
+                Flux.just(DefaultMessage.create(UUID.randomUUID(), "x")), NodeConfig.of(Map.of())))
         .expectSubscription()
         .thenAwait(Duration.ofMillis(500))
         .thenCancel()
