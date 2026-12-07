@@ -114,7 +114,8 @@ public class DraftRuns {
         List.of(),
         draft.groupColors(),
         draft.admission(),
-        draft.durable());
+        draft.durable(),
+        draft.schemaVersion());
   }
 
   /** The node and every node with a path to it. */

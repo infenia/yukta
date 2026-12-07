@@ -10,7 +10,8 @@ plugins {
 // Test-only module: it holds the ArchUnit rules and needs every Java module on its classpath.
 dependencies {
     testImplementation(project(":messaging"))
-    testImplementation(project(":plugin-api"))
+    testImplementation(project(":plugin-spi"))
+    testImplementation(project(":plugin-support"))
     testImplementation(project(":core"))
     testImplementation(project(":web"))
     testImplementation(project(":mcp"))

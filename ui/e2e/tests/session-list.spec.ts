@@ -185,8 +185,11 @@ test.describe('Session List Page - Mocked API', () => {
 
   test.describe('Loading States', () => {
     test('should show loading state during initial load', async ({ page }) => {
+      // Held until the loading state has been seen: a timed delay can be missed on a slow runner
+      let release!: () => void;
+      const held = new Promise<void>((resolve) => (release = resolve));
       await page.route('**/api/sessions/summaries*', async (route) => {
-        await new Promise((resolve) => setTimeout(resolve, 500));
+        await held;
         await route.fulfill({
           status: 200,
           contentType: 'application/json',
@@ -202,6 +205,7 @@ test.describe('Session List Page - Mocked API', () => {
 
       const navigation = page.goto('/sessions', { waitUntil: 'commit' });
       await expect(page.getByText('Loading sessions...')).toBeVisible();
+      release();
       await navigation;
       await waitForLoadingComplete(page);
       await expect(page.getByText('Loading sessions...')).not.toBeVisible();

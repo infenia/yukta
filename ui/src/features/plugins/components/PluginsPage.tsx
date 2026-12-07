@@ -47,8 +47,9 @@ const defaultText = (value: unknown) =>
 function DisabledPlugin({ plugin }: { plugin: PluginSummary }) {
   return (
     <article className="mx-auto flex max-w-5xl min-w-0 flex-col gap-3">
-      <h2 className="text-headline-lg text-on-surface">
+      <h2 className="text-headline-lg text-on-surface flex items-center gap-2">
         {pluginLabel(plugin.type)}
+        <span className="text-label-sm text-warning font-normal">Disabled</span>
       </h2>
       <p className="text-body-md text-on-surface-variant">
         Disabled on this server.
@@ -395,7 +396,14 @@ export function PluginsPage() {
                           p.enabled === false && 'opacity-60'
                         )}
                       >
-                        <span className="block">{pluginLabel(p.type)}</span>
+                        <span className="flex items-center justify-between gap-2">
+                          {pluginLabel(p.type)}
+                          {p.enabled === false && (
+                            <span className="text-label-sm text-muted-foreground font-normal">
+                              Disabled
+                            </span>
+                          )}
+                        </span>
                         <span className="text-code-sm block text-[11px] opacity-75">
                           {p.type}
                           {p.enabled === false && ' · disabled'}

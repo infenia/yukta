@@ -5,6 +5,8 @@ package com.infenia.yukta.plugin.trigger;
 import com.infenia.yukta.message.DefaultMessage;
 import com.infenia.yukta.message.Message;
 import com.infenia.yukta.plugin.core.ConfigField;
+import com.infenia.yukta.plugin.core.NodeConfig;
+import com.infenia.yukta.plugin.core.NodeContext;
 import com.infenia.yukta.plugin.core.PluginDescriptor;
 import com.infenia.yukta.plugin.type.TriggerPlugin;
 import java.util.List;
@@ -59,7 +61,7 @@ public final class SupervisorSignalTrigger implements TriggerPlugin {
   }
 
   @Override
-  public Mono<Void> validateConfig(final Map<String, Object> config) {
+  public Mono<Void> validateConfig(final NodeConfig config) {
     return Mono.fromRunnable(() -> {
       final Object listed = config.get(SIGNALS_KEY);
       if (listed == null || listed.toString().isBlank()) {
@@ -74,9 +76,13 @@ public final class SupervisorSignalTrigger implements TriggerPlugin {
   }
 
   @Override
-  public Flux<Message<?>> start(final Map<String, Object> config) {
+  public Flux<Message<?>> start(final NodeConfig config) {
     return Flux.deferContextual(ctx -> {
-      final Map<String, Object> payload = ctx.getOrDefault("payload", Map.of());
+      @SuppressWarnings("unchecked")
+      final Map<String, Object> payload =
+          NodeContext.from(ctx).runPayload() instanceof Map<?, ?> given
+              ? (Map<String, Object>) given
+              : Map.of();
       return Flux.just(DefaultMessage.create(null, payload).withSourcePort("default"));
     });
   }

@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://raw.githubusercontent.com/infenia/yukta/main/plugin-api/src/main/resources/schema/plugin/v1/manifest.schema.json",
+  "$id": "https://raw.githubusercontent.com/infenia/yukta/main/plugin-spi/src/main/resources/schema/plugin/v1/manifest.schema.json",
   "title": "Yukta plugin manifest v1",
   "description": "Describes a community plugin: a processor or terminal that runs outside the Yukta server. The operator places the plugin's directory in the plugins directory and lists its type in the enable list. Unknown properties are refused, so a typo fails at startup.",
   "type": "object",
@@ -40,14 +40,14 @@
   "then": { "not": { "required": ["ports"] } },
   "$defs": {
     "configField": {
-      "description": "Same shape as ConfigField in plugin-api.",
+      "description": "Same shape as ConfigField in plugin-spi.",
       "type": "object",
       "additionalProperties": false,
       "required": ["name", "type"],
       "properties": {
         "name": { "type": "string", "pattern": "^[a-zA-Z][a-zA-Z0-9_]{0,63}$" },
         "type": {
-          "enum": ["STRING", "NUMBER", "BOOLEAN", "ENUM", "LIST", "MAP", "EXPRESSION", "SECRET"]
+          "enum": ["STRING", "NUMBER", "BOOLEAN", "ENUM", "LIST", "MAP", "EXPRESSION", "SECRET", "JSON", "DURATION", "CODE", "FILE"]
         },
         "required": { "type": "boolean" },
         "default": {},
@@ -57,7 +57,13 @@
           "uniqueItems": true,
           "items": { "type": "string" }
         },
-        "description": { "type": "string", "maxLength": 500 }
+        "description": { "type": "string", "maxLength": 500 },
+        "label": { "type": "string", "maxLength": 80 },
+        "placeholder": { "type": "string", "maxLength": 200 },
+        "group": { "type": "string", "maxLength": 80 },
+        "pattern": { "type": "string", "maxLength": 500 },
+        "min": { "type": "number" },
+        "max": { "type": "number" }
       },
       "if": { "properties": { "type": { "const": "ENUM" } } },
       "then": { "required": ["options"] }

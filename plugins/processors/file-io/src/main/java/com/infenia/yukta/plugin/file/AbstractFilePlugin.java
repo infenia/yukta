@@ -5,6 +5,7 @@ package com.infenia.yukta.plugin.file;
 import com.infenia.yukta.message.Message;
 import com.infenia.yukta.plugin.core.ConfigField;
 import com.infenia.yukta.plugin.core.FailureMode;
+import com.infenia.yukta.plugin.core.NodeConfig;
 import com.infenia.yukta.plugin.core.PluginGuard;
 import com.infenia.yukta.plugin.core.PluginMetricsReporter;
 import com.infenia.yukta.plugin.type.ProcessorPlugin;
@@ -48,10 +49,10 @@ abstract class AbstractFilePlugin implements ProcessorPlugin {
   }
 
   @Override
-  public List<String> getOutputPorts(final Map<String, Object> config) {
+  public List<String> getOutputPorts(final NodeConfig config) {
     return FailureMode.from(config.get(FAILURE_MODE)) == FailureMode.CONTINUE
         ? List.of("default", PluginGuard.ERROR_PORT)
-        : getOutputPorts();
+        : List.of("default");
   }
 
   /**

@@ -2,13 +2,13 @@
 // SPDX-FileCopyrightText: 2026 Infenia Private Limited
 package com.infenia.yukta.service.supervisor.workflow;
 
-import com.infenia.yukta.plugin.control.ControlDecision;
-import com.infenia.yukta.plugin.control.ControlPlanePlugin;
 import com.infenia.yukta.plugin.control.ExecutionControlCommand;
 import com.infenia.yukta.plugin.control.ExecutionEvent;
 import com.infenia.yukta.plugin.control.SupervisorResultMapper;
 import com.infenia.yukta.service.redact.InputRedactor;
 import com.infenia.yukta.service.sessionstore.InternalSessions;
+import com.infenia.yukta.service.supervisor.ControlDecision;
+import com.infenia.yukta.service.supervisor.ControlPlanePlugin;
 import java.time.Duration;
 import java.util.LinkedHashMap;
 import java.util.Map;

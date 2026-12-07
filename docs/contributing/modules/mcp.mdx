@@ -34,7 +34,7 @@ People run Yukta through a web UI or REST calls. AI agents (a coding assistant i
 | boot | Hosts the web server and sets the MCP endpoint /mcp, STATELESS, ASYNC |
 | mcp | Tools, prompts, resources, the key filter. This page. (this module) |
 | core | Sessions, the control bus, plugin registry, log store: the real work |
-| plugin-api + plugins | The node types a workflow is built from |
+| plugin-spi + plugins | The node types a workflow is built from |
 
 mcp depends on core only. It does not depend on web, so REST and MCP are two independent doors into the same engine.
 

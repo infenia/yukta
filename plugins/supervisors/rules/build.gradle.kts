@@ -5,7 +5,7 @@ plugins {
 }
 
 dependencies {
-    api(project(":plugin-api"))
+    api(project(":plugin-spi"))
     implementation(libs.spring.expression)
     implementation(libs.spring.boot.starter.webflux)
     implementation(libs.jackson.databind)

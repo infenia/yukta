@@ -29,7 +29,7 @@ import java.util.Map;
  * @param <T> the type of the payload
  */
 @SuppressWarnings("PMD.TooManyMethods")
-public interface Message<T> {
+public sealed interface Message<T> permits DefaultMessage {
 
   /**
    * Metadata key under which a node hands values (a {@code Map}) to its own task record: they are
@@ -87,13 +87,13 @@ public interface Message<T> {
   long expiration();
 
   /**
-   * Indicates the data format or schema version.
+   * The media type of the payload, such as {@code application/json} or {@code text/csv}, when a
+   * plugin knows it (a file read, an HTTP response). Expressions also read it as {@code
+   * formatIndicator}, its name before the interface freeze.
    *
-   * <p>Reserved: carried and copied, but nothing in the engine acts on it yet.
-   *
-   * @return the format indicator
+   * @return the media type, or {@code null} when unknown
    */
-  String formatIndicator();
+  String contentType();
 
   /**
    * The port from which the message was emitted.
@@ -241,22 +241,6 @@ public interface Message<T> {
   Message<T> withSourcePort(String sourcePort);
 
   /**
-   * Create a copy of this message with a new source node ID.
-   *
-   * @param sourceNodeId the new source node ID
-   * @return a new message instance
-   */
-  Message<T> withSourceNodeId(String sourceNodeId);
-
-  /**
-   * Create a copy of this message with a new workflow ID.
-   *
-   * @param workflowId the new workflow ID
-   * @return a new message instance
-   */
-  Message<T> withWorkflowId(String workflowId);
-
-  /**
    * Create a copy of this message with a new expiration timestamp.
    *
    * @param expiration the new expiration timestamp
@@ -265,12 +249,12 @@ public interface Message<T> {
   Message<T> withExpiration(long expiration);
 
   /**
-   * Create a copy of this message with a new format indicator.
+   * Create a copy of this message with a new media type.
    *
-   * @param formatIndicator the new format indicator
+   * @param contentType the media type
    * @return a new message instance
    */
-  Message<T> withFormatIndicator(String formatIndicator);
+  Message<T> withContentType(String contentType);
 
   /**
    * Create a copy of this message with a new timestamp.
@@ -279,16 +263,6 @@ public interface Message<T> {
    * @return a new message instance
    */
   Message<T> withTimestamp(java.time.Instant timestamp);
-
-  /**
-   * Add a component to the history list, keeping at most {@link DefaultMessage#MAX_HISTORY} entries
-   * (the oldest are dropped). Core's stream topology stamps every node itself, so plugins must not
-   * call this.
-   *
-   * @param nodeId the ID of the node currently processing the message
-   * @return a new message instance with the updated history
-   */
-  Message<T> withAddedHistory(String nodeId);
 
   /**
    * Create a copy of this message with sequence information.
@@ -317,14 +291,6 @@ public interface Message<T> {
    * @return a new message instance
    */
   Message<T> withFailure(String origDest, String reason, String detail);
-
-  /**
-   * Create a copy of this message with a specific retry count.
-   *
-   * @param count the retry count
-   * @return a new message instance
-   */
-  Message<T> withRetryCount(int count);
 
   /**
    * Create a copy of this message with a new payload, preserving all headers.

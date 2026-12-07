@@ -9,6 +9,7 @@ import com.github.jknack.handlebars.Template;
 import com.infenia.yukta.message.DefaultMessage;
 import com.infenia.yukta.message.Message;
 import com.infenia.yukta.plugin.core.ConfigField;
+import com.infenia.yukta.plugin.core.NodeConfig;
 import com.infenia.yukta.plugin.core.PluginDescriptor;
 import com.infenia.yukta.plugin.core.UiDesign;
 import com.infenia.yukta.plugin.core.WorkflowContext;
@@ -36,7 +37,6 @@ import reactor.core.publisher.Mono;
   "PMD.TooManyMethods",
   "PMD.AvoidCatchingGenericException",
   "PMD.GodClass",
-  "PMD.CyclomaticComplexity",
   "PMD.CollapsibleIfStatements",
   "PMD.GuardLogStatement"
 })
@@ -148,7 +148,7 @@ public class MapperProcessor implements ProcessorPlugin {
             + " errors.\n"
             + "- envelope: Map setting fields of the output message, each value a literal or a"
             + " ${...} expression read from the input message: priority, ttlMs (expires that"
-            + " many ms from now), formatIndicator, replyTo, correlationId.",
+            + " many ms from now), contentType, replyTo, correlationId.",
         Optional.of(new UiDesign("slate", "swap_horiz", "Mapper", 140, 80)));
   }
 
@@ -172,7 +172,7 @@ public class MapperProcessor implements ProcessorPlugin {
             ENVELOPE,
             ConfigField.Type.MAP,
             null,
-            "Output envelope: priority, ttlMs, formatIndicator, replyTo, correlationId"));
+            "Output envelope: priority, ttlMs, contentType, replyTo, correlationId"));
   }
 
   @Override
@@ -182,7 +182,7 @@ public class MapperProcessor implements ProcessorPlugin {
 
   @Override
   @SuppressWarnings(UNCHECKED)
-  public Mono<Void> initialize(final Map<String, Object> config) {
+  public Mono<Void> initialize(final NodeConfig config) {
     final String mode = (String) config.get(CONFIG_MODE);
     final Object mapping = config.get(CONFIG_MAPPING);
 
@@ -229,7 +229,7 @@ public class MapperProcessor implements ProcessorPlugin {
 
   @Override
   @SuppressWarnings(UNCHECKED)
-  public Flux<Message<?>> process(final Flux<Message<?>> input, final Map<String, Object> config) {
+  public Flux<Message<?>> process(final Flux<Message<?>> input, final NodeConfig config) {
     final String mode = (String) config.get(CONFIG_MODE);
     final Object mapping = config.get(CONFIG_MAPPING);
     final boolean dropOriginal = (Boolean) config.getOrDefault(DROP_ORIG, true);
@@ -397,7 +397,7 @@ public class MapperProcessor implements ProcessorPlugin {
   }
 
   @Override
-  public Mono<Void> validateConfig(final Map<String, Object> config) {
+  public Mono<Void> validateConfig(final NodeConfig config) {
     final String mode = (String) config.get(CONFIG_MODE);
     if (mode == null
         || (!MODE_PROJECTION.equals(mode)
@@ -417,15 +417,7 @@ public class MapperProcessor implements ProcessorPlugin {
   }
 
   @Override
-  @SuppressWarnings("removal")
-  public boolean isComputationallyHeavy(final Map<String, Object> config) {
-    final String mode = (String) config.get(CONFIG_MODE);
-    return MODE_SCRIPT.equals(mode);
-  }
-
-  @Override
-  public Mono<Void> validateInContext(
-      final WorkflowContext context, final Map<String, Object> config) {
+  public Mono<Void> validateInContext(final WorkflowContext context, final NodeConfig config) {
     final String mode = (String) config.get(CONFIG_MODE);
     final Object mapping = config.get(CONFIG_MAPPING);
 

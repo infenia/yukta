@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.infenia.yukta.message.DefaultMessage;
 import com.infenia.yukta.message.Message;
+import com.infenia.yukta.plugin.core.NodeConfig;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -25,12 +26,16 @@ class StubPluginsTest {
 
   @Test
   void triggerEmitsTheStubbedMessagesWithTheirPorts() {
-    final List<Message<?>> out = plugins.stubTrigger().start(CONFIG).collectList().block();
+    final List<Message<?>> out =
+        plugins.stubTrigger().start(NodeConfig.of(CONFIG)).collectList().block();
 
     assertThat(out).extracting(m -> (Object) m.payload()).containsExactly("a", "b");
     assertThat(out).extracting(Message::sourcePort).containsExactly("success", null);
-    assertThat(plugins.stubTrigger().start(Map.of()).collectList().block()).isEmpty();
-    assertThat(plugins.stubTrigger().start(Map.of("emit", "x")).collectList().block()).isEmpty();
+    assertThat(plugins.stubTrigger().start(NodeConfig.of(Map.of())).collectList().block())
+        .isEmpty();
+    assertThat(
+            plugins.stubTrigger().start(NodeConfig.of(Map.of("emit", "x"))).collectList().block())
+        .isEmpty();
   }
 
   @Test
@@ -40,8 +45,9 @@ class StubPluginsTest {
             DefaultMessage.create(UUID.randomUUID(), "1"),
             DefaultMessage.create(UUID.randomUUID(), "2"));
 
-    assertThat(plugins.stubProcessor().process(input, CONFIG).collectList().block()).hasSize(4);
-    assertThat(plugins.stubProcessor().getOutputPorts(CONFIG))
+    assertThat(plugins.stubProcessor().process(input, NodeConfig.of(CONFIG)).collectList().block())
+        .hasSize(4);
+    assertThat(plugins.stubProcessor().getOutputPorts(NodeConfig.of(CONFIG)))
         .containsExactly("default", "success", "failure");
     assertThat(plugins.stubProcessor().getType()).isEqualTo(StubPlugins.PROCESSOR);
   }
@@ -50,7 +56,7 @@ class StubPluginsTest {
   void terminalTakesEverythingAndEmitsNothing() {
     final Flux<Message<?>> input = Flux.just(DefaultMessage.create(UUID.randomUUID(), "1"));
 
-    plugins.stubTerminal().consume(input, Map.of()).block();
+    plugins.stubTerminal().consume(input, NodeConfig.of(Map.of())).block();
 
     assertThat(plugins.stubTerminal().getType()).isEqualTo(StubPlugins.TERMINAL);
     assertThat(plugins.stubTrigger().getType()).isEqualTo(StubPlugins.TRIGGER);

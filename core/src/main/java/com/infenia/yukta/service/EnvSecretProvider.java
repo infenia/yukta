@@ -59,11 +59,6 @@ public class EnvSecretProvider implements SecretProvider {
   }
 
   @Override
-  public Mono<String> getSecret(final String key) {
-    return getSecret(key, SecretContext.NONE);
-  }
-
-  @Override
   public Mono<String> getSecret(final String key, final SecretContext context) {
     String value = null;
     // "__" separates a scope from the key, so a key cannot name another scope's secret. It is

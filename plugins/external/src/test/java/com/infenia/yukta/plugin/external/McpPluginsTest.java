@@ -13,6 +13,7 @@ import static org.mockito.Mockito.when;
 import com.infenia.yukta.message.DefaultMessage;
 import com.infenia.yukta.message.Message;
 import com.infenia.yukta.plugin.core.ConfigField;
+import com.infenia.yukta.plugin.core.NodeConfig;
 import com.infenia.yukta.plugin.core.Plugin;
 import com.infenia.yukta.plugin.mcp.McpCallResult;
 import com.infenia.yukta.plugin.mcp.McpClientGateway;
@@ -90,7 +91,8 @@ class McpPluginsTest {
             org.assertj.core.groups.Tuple.tuple("items", ConfigField.Type.LIST, false),
             org.assertj.core.groups.Tuple.tuple("opts", ConfigField.Type.MAP, false));
     StepVerifier.create(
-            echo.process(Flux.just(input()), Map.of("text", "hi", "undeclared", "kept out")))
+            echo.process(
+                Flux.just(input()), NodeConfig.of(Map.of("text", "hi", "undeclared", "kept out"))))
         .assertNext(out -> {
           assertThat(out.payload()).isEqualTo(Map.of("text", "hi"));
           assertThat(out.sourcePort()).isEqualTo("default");
@@ -109,10 +111,10 @@ class McpPluginsTest {
   @Test
   void serverThatExits_failsTheCall_andStartsAgainForTheNext() throws IOException {
     final ProcessorPlugin exit = processor(stdio("exit", "processor"));
-    StepVerifier.create(exit.process(Flux.just(input()), Map.of()))
+    StepVerifier.create(exit.process(Flux.just(input()), NodeConfig.of(Map.of())))
         .expectErrorMessage("Plugin TOOL: the MCP server exited")
         .verify(Duration.ofSeconds(10));
-    StepVerifier.create(exit.process(Flux.just(input()), Map.of()))
+    StepVerifier.create(exit.process(Flux.just(input()), NodeConfig.of(Map.of())))
         .expectErrorMessage("Plugin TOOL: the MCP server exited")
         .verify(Duration.ofSeconds(10));
   }
@@ -120,7 +122,7 @@ class McpPluginsTest {
   @Test
   void terminal_callsTheTool() throws IOException {
     final TerminalPlugin text = (TerminalPlugin) only(stdio("text", "terminal"));
-    StepVerifier.create(text.consume(Flux.just(input()), Map.of())).verifyComplete();
+    StepVerifier.create(text.consume(Flux.just(input()), NodeConfig.of(Map.of()))).verifyComplete();
   }
 
   @Test
@@ -152,7 +154,7 @@ class McpPluginsTest {
     final ProcessorPlugin echo = processor(stdio("echo", "processor"));
     source.close();
     source.close();
-    StepVerifier.create(echo.process(Flux.just(input()), Map.of("text", "x")))
+    StepVerifier.create(echo.process(Flux.just(input()), NodeConfig.of(Map.of("text", "x"))))
         .expectErrorMessage("Plugin TOOL is closed")
         .verify();
   }
@@ -181,7 +183,7 @@ class McpPluginsTest {
             new Containers(cli.toString(), Map.of()),
             http);
     final ProcessorPlugin text = (ProcessorPlugin) only(source.plugins());
-    StepVerifier.create(text.process(Flux.just(input()), Map.of()))
+    StepVerifier.create(text.process(Flux.just(input()), NodeConfig.of(Map.of())))
         .assertNext(out -> assertThat(out.payload()).isEqualTo("plain"))
         .verifyComplete();
     source.close();
@@ -209,7 +211,7 @@ class McpPluginsTest {
     manifest("{\"url\":\"http://localhost:1/mcp\",\"tool\":\"remote\"}", "processor");
     final ProcessorPlugin remote = (ProcessorPlugin) only(load());
 
-    StepVerifier.create(remote.process(Flux.just(input()), Map.of("q", "x")))
+    StepVerifier.create(remote.process(Flux.just(input()), NodeConfig.of(Map.of("q", "x"))))
         .assertNext(out -> assertThat(out.payload()).isEqualTo(Map.of("ok", 1)))
         .verifyComplete();
     final ArgumentCaptor<Runnable> heartbeat = ArgumentCaptor.forClass(Runnable.class);
@@ -223,7 +225,7 @@ class McpPluginsTest {
 
   private void assertOutput(final String tool, final Object payload) throws IOException {
     final ProcessorPlugin plugin = processor(stdio(tool, "processor"));
-    StepVerifier.create(plugin.process(Flux.just(input()), Map.of()))
+    StepVerifier.create(plugin.process(Flux.just(input()), NodeConfig.of(Map.of())))
         .assertNext(out -> assertThat(out.payload()).isEqualTo(payload))
         .verifyComplete();
     source.close();
@@ -231,7 +233,7 @@ class McpPluginsTest {
 
   private void assertFails(final String tool, final String message) throws IOException {
     final ProcessorPlugin plugin = processor(stdio(tool, "processor"));
-    StepVerifier.create(plugin.process(Flux.just(input()), Map.of()))
+    StepVerifier.create(plugin.process(Flux.just(input()), NodeConfig.of(Map.of())))
         .expectErrorMessage(message)
         .verify(Duration.ofSeconds(10));
     source.close();

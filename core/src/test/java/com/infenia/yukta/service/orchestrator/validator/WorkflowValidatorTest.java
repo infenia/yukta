@@ -1692,6 +1692,24 @@ class WorkflowValidatorTest {
   }
 
   @Test
+  void testPerMessagePolicyOnStreamProcessorIsRejected() {
+    when(registry.get(PROCESSOR_ID)).thenReturn(processorPlugin);
+    when(processorPlugin.getCategory()).thenReturn(PluginCategory.PROCESSOR);
+    when(processorPlugin.streamMode()).thenReturn(com.infenia.yukta.plugin.type.StreamMode.STREAM);
+    final WorkflowDefinition def =
+        Fixtures.workflow(
+            WORKFLOW_NAME,
+            "d",
+            List.of(
+                Fixtures.node("n1", PROCESSOR_ID, Map.of("engine", Map.of("onError", "CONTINUE")))),
+            List.of());
+
+    StepVerifier.create(validator.validate(def))
+        .expectErrorMatches(e -> e.getMessage().contains("handles its whole input stream"))
+        .verify();
+  }
+
+  @Test
   void testConcurrencyGroupOnNonProcessorNodeIsRejected() {
     when(registry.get(TRIGGER_ID)).thenReturn(triggerPlugin);
     when(triggerPlugin.getCategory()).thenReturn(PluginCategory.TRIGGER);

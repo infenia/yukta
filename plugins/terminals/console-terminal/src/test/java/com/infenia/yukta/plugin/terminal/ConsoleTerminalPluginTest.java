@@ -10,6 +10,7 @@ import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.read.ListAppender;
 import com.infenia.yukta.message.DefaultMessage;
 import com.infenia.yukta.message.Message;
+import com.infenia.yukta.plugin.core.NodeConfig;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -28,7 +29,8 @@ class ConsoleTerminalPluginTest {
     final ConsoleTerminalPlugin plugin = new ConsoleTerminalPlugin();
     final Message<?> message = DefaultMessage.create(UUID.randomUUID(), Map.of("key", "value"));
 
-    StepVerifier.create(plugin.consume(Flux.just(message), Map.of())).verifyComplete();
+    StepVerifier.create(plugin.consume(Flux.just(message), NodeConfig.of(Map.of())))
+        .verifyComplete();
   }
 
   @Test
@@ -59,8 +61,8 @@ class ConsoleTerminalPluginTest {
   @Test
   void testLifecycle() {
     final ConsoleTerminalPlugin plugin = new ConsoleTerminalPlugin();
-    StepVerifier.create(plugin.validateConfig(Map.of())).verifyComplete();
-    StepVerifier.create(plugin.initialize(Map.of())).verifyComplete();
+    StepVerifier.create(plugin.validateConfig(NodeConfig.of(Map.of()))).verifyComplete();
+    StepVerifier.create(plugin.initialize(NodeConfig.of(Map.of()))).verifyComplete();
   }
 
   @Test
@@ -74,7 +76,8 @@ class ConsoleTerminalPluginTest {
     try {
       final Message<?> message =
           DefaultMessage.create(UUID.randomUUID(), Map.of("secret", "s3cr3t-value"));
-      StepVerifier.create(new ConsoleTerminalPlugin().consume(Flux.just(message), Map.of()))
+      StepVerifier.create(
+              new ConsoleTerminalPlugin().consume(Flux.just(message), NodeConfig.of(Map.of())))
           .verifyComplete();
       final List<ILoggingEvent> infos =
           appender.list.stream().filter(e -> e.getLevel() == Level.INFO).toList();
@@ -101,7 +104,8 @@ class ConsoleTerminalPluginTest {
     logger.setLevel(Level.DEBUG);
     try {
       final Message<?> message = DefaultMessage.create(UUID.randomUUID(), Map.of("k", "visible"));
-      StepVerifier.create(new ConsoleTerminalPlugin().consume(Flux.just(message), Map.of()))
+      StepVerifier.create(
+              new ConsoleTerminalPlugin().consume(Flux.just(message), NodeConfig.of(Map.of())))
           .verifyComplete();
       assertEquals(
           true,
