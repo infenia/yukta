@@ -102,15 +102,6 @@ public sealed interface Directive {
   }
 
   /**
-   * An audited message that changes nothing.
-   *
-   * @param message what to record
-   * @param cause why
-   * @param reason a short reason, required for a tick or an initiative
-   */
-  record Notify(String message, Cause cause, @Nullable String reason) implements Directive {}
-
-  /**
    * Explicitly no answer.
    *
    * @param answers the request it declines to answer

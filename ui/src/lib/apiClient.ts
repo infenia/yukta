@@ -3,6 +3,7 @@
 
 import { knownRole } from '@/lib/identity';
 import { apiKeyLockedOut, apiKeyRefused, authHeaders } from './apiKey';
+import { reportReachable, UNREACHABLE_MESSAGE } from './connection';
 
 const forbiddenMessage = () => {
   const role = knownRole();
@@ -29,12 +30,15 @@ export class ApiError extends Error {
     public status: number,
     public error?: string,
     public fieldErrors?: FieldError[],
-    public kind?: 'forbidden'
+    public kind?: 'forbidden' | 'unreachable'
   ) {
     super(error || `API error: ${status}`);
     this.name = 'ApiError';
   }
 }
+
+/** How long a read may wait for the server's answer. */
+export const READ_TIMEOUT_MS = 30_000;
 
 /** Tagged template that URL-encodes every interpolated value: api`/api/sessions/${id}`. */
 export function api(
@@ -70,19 +74,62 @@ export async function fetchApiPage<T>(
   path: string,
   options?: RequestInit
 ): Promise<Page<T>> {
-  const response = await fetch(path, {
-    ...options,
-    headers: {
-      'Content-Type': 'application/json',
-      ...authHeaders(),
-      ...options?.headers,
-    },
-  });
+  let response: Response;
+  // a read that gets no answer fails instead of spinning forever; writes may take their time
+  const read = !options?.method || options.method === 'GET';
+  const signal = read
+    ? AbortSignal.any(
+        [options?.signal, AbortSignal.timeout(READ_TIMEOUT_MS)].filter(
+          (s): s is AbortSignal => !!s
+        )
+      )
+    : options?.signal;
+  try {
+    response = await fetch(path, {
+      ...options,
+      signal,
+      headers: {
+        'Content-Type': 'application/json',
+        ...authHeaders(),
+        ...options?.headers,
+      },
+    });
+  } catch (error) {
+    // an abort is the caller's choice, not a sign of the server
+    // (matched by name: a DOMException from another realm, as in jsdom, fails instanceof)
+    const name = (error as { name?: unknown } | null)?.name;
+    if (name === 'AbortError') {
+      throw error;
+    }
+    // the server took the request but did not answer: slow, not gone
+    if (name === 'TimeoutError') {
+      throw new ApiError(0, 'The Yukta server did not answer in time.');
+    }
+    reportReachable(false);
+    throw new ApiError(0, UNREACHABLE_MESSAGE, undefined, 'unreachable');
+  }
 
   // Error bodies from proxies (502 pages) are not JSON; fall back to the status text.
   const json = (await response
     .json()
     .catch(() => null)) as ApiResponse<T> | null;
+
+  // A gateway that could not reach the server (502, 504), or a proxy's own error page (a 5xx
+  // without the server's JSON envelope, as the dev server answers while Yukta is stopped). A 503
+  // with the envelope is the server's own answer (a standby server) and is shown as it is.
+  if (
+    [502, 504].includes(response.status) ||
+    (response.status >= 500 && json === null)
+  ) {
+    reportReachable(false);
+    throw new ApiError(
+      response.status,
+      UNREACHABLE_MESSAGE,
+      undefined,
+      'unreachable'
+    );
+  }
+  reportReachable(true);
 
   // Only a missing or wrong key (401) asks for a key; a valid key that may not do this (403) is an error
   if (response.status === 401) {
@@ -138,3 +185,14 @@ export async function fetchAllPages<T>(
   }
   return items;
 }
+
+/** The line under a "could not load" title: what went wrong, in words a user can act on. */
+export function errorDetail(error: unknown): string | undefined {
+  if (error instanceof ApiError && error.status === 404) {
+    return 'It may have been deleted, or the link is out of date.';
+  }
+  return error instanceof Error ? error.message : undefined;
+}
+
+export const isNotFound = (error: unknown) =>
+  error instanceof ApiError && error.status === 404;

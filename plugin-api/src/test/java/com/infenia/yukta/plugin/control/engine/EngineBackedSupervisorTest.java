@@ -55,8 +55,7 @@ class EngineBackedSupervisorTest {
                         ? Flux.just(
                             new Directive.Command("k", STOP, Cause.initiative(), null, null),
                             new Directive.NoOpinion("nothing"),
-                            new Directive.ReviewVerdict("nothing", Directive.Verdict.ALLOW, null),
-                            new Directive.Notify("n", Cause.initiative(), null))
+                            new Directive.ReviewVerdict("nothing", Directive.Verdict.ALLOW, null))
                         : Flux.empty())),
             true);
     assertThat(sup.id()).isEqualTo("s1");
@@ -270,7 +269,6 @@ class EngineBackedSupervisorTest {
                 Flux.<Directive>just(
                     new Directive.ReviewVerdict("gone", Directive.Verdict.DENY, null),
                     new Directive.NoOpinion("gone"),
-                    new Directive.Notify("hello", Cause.tick(), "why"),
                     new Directive.Command("k", STOP, Cause.tick(), "why", null))),
             false);
     StepVerifier.create(sup.directives(Flux.never()).take(1))
@@ -368,6 +366,29 @@ class EngineBackedSupervisorTest {
     } finally {
       first.dispose();
       second.dispose();
+    }
+  }
+
+  @Test
+  void anOutcomeReachesTheEngineAsResult() {
+    final Sinks.Many<Signal> seen = Sinks.many().replay().all();
+    final var sup =
+        supervisor(
+            engine(
+                signals -> signals.doOnNext(seen::tryEmitNext).thenMany(Flux.<Directive>empty())),
+            true);
+    final var run = sup.directives(Flux.never()).subscribe();
+    try {
+      sup.outcome(new Signal.Result("k1", Outcome.REJECTED, "not-allowed: no", "x1"));
+      StepVerifier.create(seen.asFlux().ofType(Signal.Result.class).take(1))
+          .assertNext(result -> {
+            assertThat(result.key()).isEqualTo("k1");
+            assertThat(result.outcome()).isEqualTo(Outcome.REJECTED);
+          })
+          .expectComplete()
+          .verify(Duration.ofSeconds(5));
+    } finally {
+      run.dispose();
     }
   }
 

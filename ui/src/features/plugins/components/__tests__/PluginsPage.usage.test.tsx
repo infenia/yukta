@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Infenia Private Limited
 
 import { describe, it, expect, beforeAll, afterAll, afterEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { QueryClientProvider } from '@tanstack/react-query';
@@ -81,16 +81,22 @@ describe('PluginsPage Used in', () => {
     ).toBeInTheDocument();
   });
 
-  it('reports a failed lookup', async () => {
-    usage = () =>
-      HttpResponse.json(
+  it('reports a failed lookup, and asks again on Retry', async () => {
+    let asked = 0;
+    usage = () => {
+      asked += 1;
+      return HttpResponse.json(
         { message: 'down' },
         { status: 500 }
       ) as unknown as Response;
+    };
     await open();
     expect(
       await screen.findByText('Failed to load where it is used.')
     ).toBeInTheDocument();
+    const before = asked;
+    await userEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    await waitFor(() => expect(asked).toBeGreaterThan(before));
   });
 
   it('shows that it is still looking', async () => {

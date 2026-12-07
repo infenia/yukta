@@ -5,9 +5,15 @@
   "description": "Describes a community plugin: a processor or terminal that runs outside the Yukta server. The operator places the plugin's directory in the plugins directory and lists its type in the enable list. Unknown properties are refused, so a typo fails at startup.",
   "type": "object",
   "additionalProperties": false,
+  "patternProperties": { "^x-": {} },
   "required": ["apiVersion", "type", "category", "description", "run"],
   "properties": {
     "apiVersion": { "const": "yukta/plugin/v1" },
+    "requires": {
+      "description": "The lowest v1 release of this contract the plugin needs, such as 1.1. A server that supports less refuses the plugin with that reason, before it reads the rest of the manifest. Absent means 1.0.",
+      "type": "string",
+      "pattern": "^1\\.(0|[1-9][0-9]{0,3})$"
+    },
     "type": {
       "description": "Node type used in workflows. May not be the type of a built-in plugin.",
       "type": "string",

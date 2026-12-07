@@ -3,12 +3,12 @@
   "type": "rules",
   "dryRun": false,
   "settings": {
-    "operatorAccess": ["StartWorkflowCommand", "AnswerInputCommand", "StopWorkflowCommand"],
+    "operatorAccess": ["run.start", "input.answer", "run.stop"],
     "rules": [
       {
         "id": "no-kill-during-release",
         "deny": {
-          "command": "StopWorkflow",
+          "command": "run.stop",
           "if": "mode == 'KILL'",
           "reason": "use DRAIN or CANCEL on a release: KILL can leave production half deployed"
         }

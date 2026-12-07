@@ -37,7 +37,7 @@ class SupervisorCommonSettingsTest {
             .orElseThrow();
 
     assertThat(field.options()).isEqualTo(SupervisorCapabilities.commandNames());
-    assertThat(field.options()).contains("PauseWorkflowCommand", "AnswerInputCommand");
+    assertThat(field.options()).contains("run.pause", "input.answer");
   }
 
   @Test

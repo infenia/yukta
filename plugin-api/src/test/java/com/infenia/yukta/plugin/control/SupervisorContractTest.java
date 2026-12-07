@@ -34,21 +34,21 @@ class SupervisorContractTest {
             "logs",
             "scheduler");
     assertThat(SupervisorContract.ACT_OPERATIONS)
-        .containsExactly(
-            "run.start",
+        .containsExactlyInAnyOrder(
             "run.pause",
             "run.resume",
-            "run.resumeHeld",
             "run.stop",
             "run.restart",
             "run.restartFromNode",
             "run.priority",
+            "run.recover",
             "node.pause",
             "node.resume",
             "node.stop",
             "node.skip",
-            "node.retry",
-            "node.stepMode",
+            "node.stepMode.enable",
+            "node.stepMode.disable",
+            "node.step",
             "node.breakpoint",
             "input.answer",
             "input.escalate",
@@ -56,9 +56,7 @@ class SupervisorContractTest {
             "agent.interrupt",
             "agent.end",
             "server.setLimits",
-            "server.drain",
-            "notify",
-            "delegate");
+            "server.drain");
     assertThat(SupervisorContract.operations().keySet())
         .containsExactly("read", "act", "signals", "directives", "causes", "outcomes");
   }

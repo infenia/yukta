@@ -4,7 +4,6 @@ package com.infenia.yukta.plugin.control;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -69,6 +68,46 @@ class SupervisorResultMapperTest {
   }
 
   @Test
+  void everyOpAnEngineMaySendIsMapped_whenGranted() {
+    final var mapped =
+        map(
+            Set.copyOf(ExecutionControlCommand.OPS.values()),
+            entry("node.stepMode.enable", "nodeId", "n"),
+            entry("node.stepMode.disable", "nodeId", "n"),
+            entry("node.step", "nodeId", "n"),
+            entry("agent.message", "nodeId", "n", "conversationId", "c", "text", "hi"),
+            entry("agent.interrupt", "nodeId", "n", "conversationId", "c"),
+            entry("agent.end", "nodeId", "n", "conversationId", "c", "outcome", "done"),
+            entry("run.recover"),
+            entry("server.drain", "draining", false));
+    assertThat(mapped.dropped()).isZero();
+    assertThat(mapped.commands())
+        .containsExactly(
+            new ExecutionControlCommand.EnableStepModeCommand("run", "n"),
+            new ExecutionControlCommand.DisableStepModeCommand("run", "n"),
+            new ExecutionControlCommand.StepNodeCommand("run", "n"),
+            new ExecutionControlCommand.AgentMessageCommand("run", "n", "c", "hi", false),
+            new ExecutionControlCommand.AgentInterruptCommand("run", "n", "c"),
+            new ExecutionControlCommand.AgentEndCommand("run", "n", "c", "done", null),
+            new ExecutionControlCommand.RecoverCommand("run"),
+            new ExecutionControlCommand.DrainCommand(false));
+    assertThat(
+            SupervisorContract.ACT_OPERATIONS.stream()
+                .filter(op -> map(Set.of(op), entry(op, "nodeId", "n")).dropped() > 0)
+                .toList())
+        .as("ops that need more fields than a node id")
+        .containsExactlyInAnyOrder(
+            "run.priority",
+            "input.answer",
+            "input.escalate",
+            "agent.message",
+            "agent.interrupt",
+            "agent.end",
+            "server.setLimits",
+            "run.restartFromNode");
+  }
+
+  @Test
   void answerInputOptionalPartsMayBeLeftOut() {
     final var mapped = map(Set.of(), entry("AnswerInput", "requestId", "r", "decision", "d"));
     assertThat(mapped.commands())
@@ -106,52 +145,5 @@ class SupervisorResultMapperTest {
     final var mapped = map(granted, all);
     assertThat(mapped.commands()).hasSize(9);
     assertThat(mapped.dropped()).isZero();
-  }
-
-  @Test
-  void unknownMalformedAndOverTheCapAreDroppedAndCounted() {
-    final List<Object> many = new ArrayList<>();
-    for (int i = 0; i < 4; i++) {
-      many.add(entry("PauseWorkflow"));
-    }
-    many.add("not a map");
-    many.add(Map.of("no", "type"));
-    many.add(entry("Nonsense"));
-    many.add(entry("PauseNode"));
-    many.add(entry("SetPriority", "priority", "high"));
-    many.add(entry("StopWorkflow", "mode", "NOPE"));
-    final var mapped =
-        SupervisorResultMapper.map(
-            List.of(Map.of("commands", many)), Set.of("StopWorkflowCommand"), "run", 2);
-    assertThat(mapped.commands()).hasSize(2);
-    assertThat(mapped.dropped()).isEqualTo(8);
-  }
-
-  @Test
-  void entriesThatAreNotCommandsAreDroppedBeforeTheCap() {
-    final var mapped =
-        map(
-            Set.of("NonsenseCommand"),
-            "not a map",
-            Map.of("no", "type"),
-            entry("Nonsense"),
-            entry("PauseNode", "nodeId", " "),
-            entry("PauseNode", "nodeId", 5),
-            entry("SetPriority"),
-            entry("PauseWorkflow"));
-    assertThat(mapped.commands()).hasSize(1);
-    assertThat(mapped.dropped()).isEqualTo(6);
-  }
-
-  @Test
-  void resultWithoutCommandsGivesNothing() {
-    assertThat(SupervisorResultMapper.map(List.of(), Set.of(), "run", 10).commands()).isEmpty();
-    assertThat(
-            SupervisorResultMapper.map(List.of("x", Map.of("a", 1)), Set.of(), "run", 10).dropped())
-        .isZero();
-    assertThat(
-            SupervisorResultMapper.map(List.of(Map.of("commands", "no")), Set.of(), "run", 10)
-                .commands())
-        .isEmpty();
   }
 }

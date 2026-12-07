@@ -10,7 +10,7 @@ import {
   afterEach,
   vi,
 } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { QueryClientProvider } from '@tanstack/react-query';
@@ -45,14 +45,76 @@ const renderPage = (url = '/plugins') =>
   );
 
 describe('PluginsPage states', () => {
-  it('shows an error when the list fails to load', async () => {
+  it('shows a plugin the server has disabled as disabled, without asking for its details', async () => {
+    const details = vi.fn();
     server.use(
-      http.get('/api/plugins', () => HttpResponse.json({}, { status: 500 }))
+      http.get('*/api/plugins', () =>
+        HttpResponse.json(
+          envelope([
+            {
+              type: 'HTTP_REQUEST',
+              category: 'PROCESSOR',
+              enabled: false,
+              enableWith: 'YUKTA_PLUGINS_ENABLED=HTTP_REQUEST',
+            },
+          ])
+        )
+      ),
+      http.get('*/api/plugins/HTTP_REQUEST', () => {
+        details();
+        return new HttpResponse(null, { status: 404 });
+      })
+    );
+    renderPage();
+
+    expect(
+      await screen.findByText(/Disabled on this server/)
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText('YUKTA_PLUGINS_ENABLED=HTTP_REQUEST')
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Failed to load/)).not.toBeInTheDocument();
+    expect(details).not.toHaveBeenCalled();
+  });
+
+  it('shows the summary description of a disabled plugin that has one', async () => {
+    server.use(
+      http.get('*/api/plugins', () =>
+        HttpResponse.json(
+          envelope([
+            {
+              type: 'HTTP_REQUEST',
+              category: 'PROCESSOR',
+              enabled: false,
+              description: 'Calls an HTTP endpoint.',
+            },
+          ])
+        )
+      )
+    );
+    renderPage();
+
+    expect(
+      await screen.findByText(/Disabled on this server/)
+    ).toBeInTheDocument();
+    expect(screen.getByText('Calls an HTTP endpoint.')).toBeInTheDocument();
+  });
+
+  it('shows an error when the list fails to load, and asks again on Retry', async () => {
+    let asked = 0;
+    server.use(
+      http.get('/api/plugins', () => {
+        asked += 1;
+        return HttpResponse.json({}, { status: 500 });
+      })
     );
     renderPage();
     expect(
       await screen.findByText('Failed to load plugins.')
     ).toBeInTheDocument();
+    const before = asked;
+    await userEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    await waitFor(() => expect(asked).toBeGreaterThan(before));
   });
 
   it('shows an empty message when there are no plugins', async () => {
@@ -61,6 +123,22 @@ describe('PluginsPage states', () => {
     expect(
       await screen.findByText('No plugins available.')
     ).toBeInTheDocument();
+  });
+
+  it('shows the server error when the selected plugin cannot be read', async () => {
+    server.use(
+      http.get('/api/plugins', () =>
+        HttpResponse.json(envelope([{ type: 'Broken', category: 'PROCESSOR' }]))
+      ),
+      http.get('/api/plugins/:type', () =>
+        HttpResponse.json({ message: 'disk full' }, { status: 500 })
+      )
+    );
+    renderPage('/plugins?type=Broken');
+    expect(
+      await screen.findByText('Failed to load Broken.')
+    ).toBeInTheDocument();
+    expect(screen.getByText('disk full')).toBeInTheDocument();
   });
 
   it('shows an error when the selected plugin fails to load', async () => {
@@ -74,7 +152,11 @@ describe('PluginsPage states', () => {
     );
     renderPage('/plugins?type=Broken');
     expect(
-      await screen.findByText('Failed to load Broken.')
+      await screen.findByText('There is no plugin Broken')
+    ).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    expect(
+      await screen.findByText('There is no plugin Broken')
     ).toBeInTheDocument();
   });
 });
@@ -192,6 +274,31 @@ describe('PluginsPage details', () => {
     write.mockRejectedValueOnce(new Error('denied'));
     await user.click(screen.getByRole('button', { name: 'Copy node JSON' }));
     expect(await screen.findByText('Copy failed')).toBeInTheDocument();
+  });
+
+  it('marks a plugin that is not enabled on this server, in the list and the header', async () => {
+    server.use(
+      http.get('/api/plugins', () =>
+        HttpResponse.json(
+          envelope([
+            {
+              type: 'Sink',
+              category: 'TERMINAL',
+              enabled: false,
+              enableWith: 'Set SINK=on',
+            },
+            { type: 'Tap', category: 'TERMINAL', enabled: false },
+          ])
+        )
+      )
+    );
+    renderPage('/plugins?type=Sink');
+    expect(await screen.findByText(/Disabled on this server/)).toBeVisible();
+    // one in the list for each plugin, one in the header of the selected plugin
+    expect(screen.getAllByText('Disabled')).toHaveLength(3);
+    expect(screen.getByRole('button', { name: /Tap/ })).toHaveTextContent(
+      'Disabled'
+    );
   });
 
   it('omits the configuration section when the schema is empty', async () => {

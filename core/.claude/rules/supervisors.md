@@ -16,11 +16,11 @@ A supervisor implements `ExecutionSupervisor` (plugin-api) and is registered as 
   commands through `DirectiveDispatcher` with the supervisor id as actor (Reactor context key
   `ControlActor.CONTEXT_KEY`), and isolates it: failures resubscribe with backoff, commands are
   limited to `yukta.supervisor.max-commands-per-second` (default 20), `yukta.supervisor.dry-run=true`
-  only records them, and a supervisor never sees the outcome of its own commands.
+  only records them. A supervisor that implements `OutcomeAware` (`EngineBackedSupervisor`) hears each command's outcome as a `Signal.Result` (key, `Outcome`, reason `<host outcome>: <message>`, execution), sent from `SupervisorHost.decided`.
 - `review(ControlRequest)` can refuse any command, human or automated, before it runs
   (`ControlReviewer`; first refusal wins in the order asked; an erroring reviewer refuses). The caller gets
   `ControlRejectedException` (HTTP 403) and the log gets `CONTROL_REJECTED`.
-- Commands sent by a supervisor are logged as `PauseWorkflowCommand [by <id>]`.
+- Commands sent by a supervisor are logged as `<op> [by <id>]` (`run.pause [by rules]`); every surface names a command by its op (`ExecutionControlCommand.OPS`), and older Java names in stored settings and rules are read as ops.
 - `ExecutionEventFeed.events()` gives every subscriber its own buffer (10 000, overflow counted in
   `yukta.tracker.dropped{kind=feed}`) on `boundedElastic`, so none runs on the tracker's thread. On top of that each supervisor gets its events through a
   bounded buffer (256) on `boundedElastic`; a slow or blocking supervisor drops events (counted in

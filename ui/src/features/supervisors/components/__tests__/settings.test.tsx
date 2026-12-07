@@ -166,7 +166,7 @@ describe('the Settings tab of a rules supervisor', () => {
   it('reads the rules as sentences and shows the document', async () => {
     show(guard);
     expect(await screen.findByText('Rules 1 · version 7')).toBeInTheDocument();
-    expect(screen.getByText('someone sends StopWorkflow')).toBeInTheDocument();
+    expect(screen.getByText('someone sends run.stop')).toBeInTheDocument();
     expect(
       screen.getByText('refuse it · reason “a deploy is in progress”')
     ).toBeInTheDocument();

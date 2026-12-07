@@ -89,9 +89,9 @@ class EngineTypesTest {
     final var verdict = new Directive.ReviewVerdict("r1", Directive.Verdict.DENY, "closed");
     assertThat(verdict.verdict()).isEqualTo(Directive.Verdict.DENY);
     assertThat(verdict.reason()).isEqualTo("closed");
-    assertThat(new Directive.Notify("queue is long", Cause.tick(), "depth 40").message())
-        .isEqualTo("queue is long");
-    assertThat(Signal.Kind.values()).hasSize(6);
+    assertThat(new Signal.Result("k", Outcome.RATE_LIMITED, "rate-limited", "x1").kind())
+        .isEqualTo(Signal.Kind.RESULT);
+    assertThat(Signal.Kind.values()).hasSize(7);
     assertThat(Cause.Kind.values()).hasSize(4);
   }
 

@@ -38,7 +38,7 @@
           "config": {
             "mode": "PROJECTION",
             "mapping": {
-              "commands": "{ {type: 'AnswerInput', requestId: payload.request.id, decision: 'approve', rationale: 'low risk, approved by the supervisor workflow', confidence: 1.0} }"
+              "commands": "{ {type: 'input.answer', requestId: payload.request.id, decision: 'approve', rationale: 'low risk, approved by the supervisor workflow', confidence: 1.0} }"
             }
           }
         },

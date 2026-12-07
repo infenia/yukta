@@ -25,6 +25,9 @@ class SupervisorSettingsValidatorTest {
   private static final String MODE = "mode";
   private static final String TOKEN = "token";
   private static final String SETTINGS_URL = "settings.url";
+  private static final String TAGS = "tags";
+  private static final String WHEN = "when";
+  private static final String ALLOWED_COMMANDS = "allowedCommands";
 
   private static final List<ConfigField> SCHEMA =
       List.of(
@@ -32,9 +35,10 @@ class SupervisorSettingsValidatorTest {
           ConfigField.optional("retries", Type.NUMBER, 3, "how often"),
           ConfigField.optional(VERBOSE, Type.BOOLEAN, false, "chatty"),
           ConfigField.choice(MODE, false, "A", "how", "A", "B"),
-          ConfigField.optional("tags", Type.LIST, null, "tags"),
+          ConfigField.optional(TAGS, Type.LIST, null, "tags"),
           ConfigField.optional("headers", Type.MAP, null, "headers"),
-          ConfigField.optional(TOKEN, Type.SECRET, null, "credential"));
+          ConfigField.optional(TOKEN, Type.SECRET, null, "credential"),
+          ConfigField.optional(WHEN, Type.EXPRESSION, null, "condition"));
 
   private static List<Issue> issues(final Map<String, Object> settings) {
     try {
@@ -69,7 +73,7 @@ class SupervisorSettingsValidatorTest {
                       "MEDIUM",
                       "observeInternal",
                       false,
-                      "allowedCommands",
+                      ALLOWED_COMMANDS,
                       List.of("PauseWorkflowCommand")),
                   SCHEMA))
           .doesNotThrowAnyException();
@@ -116,6 +120,53 @@ class SupervisorSettingsValidatorTest {
   /* default */
   @Nested
   @NoArgsConstructor
+  class CommandNameTests {
+
+    @Test
+    void listOfChoicesAcceptsOlderJavaNamesOfOptions() {
+      assertThatCode(() ->
+              SupervisorSettingsValidator.check(
+                  Map.of(URL, "u", "allowedCommands", List.of("PauseWorkflowCommand", "run.pause")),
+                  SCHEMA))
+          .doesNotThrowAnyException();
+    }
+
+    @Test
+    void javaNameIsAcceptedOnlyWhenItsOpIsAnOption() {
+      final List<ConfigField> listed =
+          List.of(new ConfigField("cmds", Type.LIST, false, null, List.of("run.pause"), "x"));
+      assertThatCode(() ->
+              SupervisorSettingsValidator.check(
+                  Map.of("cmds", List.of("PauseWorkflowCommand")), listed))
+          .doesNotThrowAnyException();
+      assertThatThrownBy(() ->
+              SupervisorSettingsValidator.check(
+                  Map.of("cmds", List.of("StopWorkflowCommand")), listed))
+          .isInstanceOf(SettingsValidationException.class)
+          .hasMessageContaining("settings.cmds");
+    }
+
+    @Test
+    void listOfChoicesRefusesItemsThatAreNotNamedOptions() {
+      assertThat(issues(Map.of(URL, "u", ALLOWED_COMMANDS, List.of(5))))
+          .extracting(Issue::field)
+          .containsExactly("settings." + ALLOWED_COMMANDS);
+      assertThat(issues(Map.of(URL, "u", TAGS, List.of("a", 5)))).isEmpty();
+    }
+
+    @Test
+    void commandListAcceptsOpsAndOlderJavaNamesButNotUnknownNames() {
+      assertThat(issues(Map.of(URL, "u", ALLOWED_COMMANDS, List.of("run.stop", "PauseWorkflow"))))
+          .isEmpty();
+      assertThat(issues(Map.of(URL, "u", ALLOWED_COMMANDS, List.of("run.stop", "bogus"))))
+          .extracting(Issue::field)
+          .containsExactly("settings." + ALLOWED_COMMANDS);
+    }
+  }
+
+  /* default */
+  @Nested
+  @NoArgsConstructor
   class ValueTests {
 
     @Test
@@ -131,7 +182,7 @@ class SupervisorSettingsValidatorTest {
                   "maybe",
                   MODE,
                   "C",
-                  "tags",
+                  TAGS,
                   "a",
                   "headers",
                   List.of(),
@@ -139,7 +190,7 @@ class SupervisorSettingsValidatorTest {
                   true,
                   "maxRisk",
                   "EXTREME",
-                  "allowedCommands",
+                  ALLOWED_COMMANDS,
                   List.of("NoSuchCommand")));
 
       assertThat(found)
@@ -195,10 +246,18 @@ class SupervisorSettingsValidatorTest {
     }
 
     @Test
-    void listOfChoicesRefusesItemsThatAreNotNamedOptions() {
-      assertThat(issues(Map.of(URL, "u", "allowedCommands", List.of(5))))
-          .extracting(Issue::field)
-          .containsExactly("settings.allowedCommands");
+    void expressionsAcceptTextOrNumbersOnly() {
+      assertThat(issues(Map.of(URL, "u", WHEN, "x > 1"))).isEmpty();
+      assertThat(issues(Map.of(URL, "u", WHEN, 2))).isEmpty();
+      assertThat(issues(Map.of(URL, "u", WHEN, List.of("x"))))
+          .containsExactly(new Issue("settings.when", "must be text"));
+    }
+
+    @Test
+    void choiceMatchesIgnoringCaseAndSurroundingSpaces() {
+      assertThat(issues(Map.of(URL, "u", MODE, " b "))).isEmpty();
+      assertThat(issues(Map.of(URL, "u", MODE, "z")))
+          .containsExactly(new Issue("settings.mode", "must be one of [A, B]"));
     }
   }
 }

@@ -50,6 +50,7 @@ import {
 import { readDraft, writeDraft } from './workflowDraft';
 import { Tip } from '@/components/ui/tooltip';
 import { Tabs } from '@/components/ui/tabs';
+import { errorDetail, isNotFound } from '@/lib/apiClient';
 
 const BUTTON = buttonVariants({ variant: 'outline' });
 const NO_TASKS = {};
@@ -1032,7 +1033,17 @@ export function WorkflowEditorPage() {
   if (session.error) {
     return (
       <div className="px-4 py-6 sm:px-6">
-        <StateMessage tone="error" title="Failed to load session" />
+        <StateMessage
+          tone="error"
+          title={
+            isNotFound(session.error)
+              ? 'There is no such session'
+              : 'Failed to load session'
+          }
+          onRetry={() => void session.refetch()}
+        >
+          {errorDetail(session.error)}
+        </StateMessage>
       </div>
     );
   }

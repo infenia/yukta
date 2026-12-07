@@ -12,25 +12,30 @@ import lombok.experimental.UtilityClass;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Turns the terminal payload {@code {"commands": [{"type": ..., ...}]}} of a supervisor workflow
- * into commands. It reads a fixed list of types by hand, never generic polymorphic deserialisation,
- * so a workflow can only ask for what is listed here: some types always, the others only when the
+ * Turns the terminal payload {@code {"commands": [{"op": "run.pause", ...}]}} of a supervisor
+ * workflow, or one command of an engine, into commands. The op is the contract name ({@link
+ * ExecutionControlCommand#OPS}); {@code type} with an older Java name ({@code PauseWorkflow}) is
+ * still read. It reads a fixed list of types by hand, never generic polymorphic deserialisation, so
+ * a workflow can only ask for what is listed here: some types always, the others only when the
  * profile's {@code allowedCommands} names them. Everything else is dropped and counted.
  */
 @SuppressWarnings("PMD.UseConcurrentHashMap")
 @UtilityClass
 public class SupervisorResultMapper {
 
+  private static final String NODE_ID = "nodeId";
+  private static final String CONVERSATION_ID = "conversationId";
+
   /** Types any supervisor workflow may send. */
   private static final Set<String> ALWAYS =
       Set.of(
-          "AnswerInput",
-          "EscalateInput",
-          "PauseWorkflow",
-          "ResumeWorkflow",
-          "PauseNode",
-          "ResumeNode",
-          "SetPriority");
+          "input.answer",
+          "input.escalate",
+          "run.pause",
+          "run.resume",
+          "node.pause",
+          "node.resume",
+          "run.priority");
 
   /**
    * What was read from one run.
@@ -51,8 +56,8 @@ public class SupervisorResultMapper {
    * Maps the payloads a run ended with.
    *
    * @param results the terminal payloads; the first map with a {@code commands} list is used
-   * @param allowed the profile's {@code allowedCommands} (simple class names such as {@code
-   *     StopWorkflowCommand}), or {@code null} for no restriction
+   * @param allowed the profile's {@code allowedCommands} (ops such as {@code run.stop}, or older
+   *     Java names), or {@code null} for no restriction
    * @param executionId the run the event belongs to, used when an entry names none
    * @param max the most commands taken from one run
    * @return the commands and the number dropped
@@ -87,11 +92,12 @@ public class SupervisorResultMapper {
 
   private static @Nullable ExecutionControlCommand read(
       final Object entry, final @Nullable Set<String> allowed, final String executionId) {
-    if (!(entry instanceof Map<?, ?> raw) || !(raw.get("type") instanceof String type)) {
+    if (!(entry instanceof Map<?, ?> raw)) {
       return null;
     }
-    final String name = type.endsWith("Command") ? type.substring(0, type.length() - 7) : type;
-    if (!ALWAYS.contains(name) && (allowed == null || !allowed.contains(name + "Command"))) {
+    final Object given = raw.get("op") != null ? raw.get("op") : raw.get("type");
+    final String name = given instanceof String text ? ExecutionControlCommand.opOf(text) : null;
+    if (name == null || !granted(name, allowed)) {
       return null;
     }
     final Map<String, Object> m = new HashMap<>();
@@ -103,11 +109,16 @@ public class SupervisorResultMapper {
     }
   }
 
+  /** Whether a type is always allowed, or the profile grants it. */
+  private static boolean granted(final String name, final @Nullable Set<String> allowed) {
+    return ALWAYS.contains(name) || (allowed != null && opsOf(allowed).contains(name));
+  }
+
   @SuppressWarnings({"PMD.CyclomaticComplexity", "PMD.AvoidDuplicateLiterals"})
   private static @Nullable ExecutionControlCommand build(
       final String name, final Map<String, Object> m, final String run) {
     return switch (name) {
-      case "AnswerInput" ->
+      case "input.answer" ->
           new ExecutionControlCommand.AnswerInputCommand(
               run,
               text(m, "requestId"),
@@ -117,42 +128,76 @@ public class SupervisorResultMapper {
               m.get("data") instanceof Map<?, ?> d ? copy(d) : Map.of(),
               optional(m, "rationale"),
               m.get("confidence") instanceof Number c ? c.doubleValue() : null);
-      case "EscalateInput" ->
+      case "input.escalate" ->
           new ExecutionControlCommand.EscalateInputCommand(
               run, text(m, "requestId"), text(m, "reason"), optional(m, "advice"));
-      case "PauseWorkflow" -> new ExecutionControlCommand.PauseWorkflowCommand(run);
-      case "ResumeWorkflow" -> new ExecutionControlCommand.ResumeWorkflowCommand(run);
-      case "PauseNode" -> new ExecutionControlCommand.PauseNodeCommand(run, text(m, "nodeId"));
-      case "ResumeNode" -> new ExecutionControlCommand.ResumeNodeCommand(run, text(m, "nodeId"));
-      case "SetPriority" ->
+      case "run.pause" -> new ExecutionControlCommand.PauseWorkflowCommand(run);
+      case "run.resume" -> new ExecutionControlCommand.ResumeWorkflowCommand(run);
+      case "node.pause" -> new ExecutionControlCommand.PauseNodeCommand(run, text(m, NODE_ID));
+      case "node.resume" -> new ExecutionControlCommand.ResumeNodeCommand(run, text(m, NODE_ID));
+      case "run.priority" ->
           new ExecutionControlCommand.SetPriorityCommand(run, number(m, "priority"));
-      case "StopWorkflow" ->
+      case "run.stop" ->
           new ExecutionControlCommand.StopWorkflowCommand(
               run,
               optional(m, "reason"),
               m.get("mode") == null ? null : StopMode.valueOf(text(m, "mode")));
-      case "StopNode" ->
+      case "node.stop" ->
           new ExecutionControlCommand.StopNodeCommand(
               run,
-              text(m, "nodeId"),
+              text(m, NODE_ID),
               Boolean.TRUE.equals(m.get("immediate")),
               optional(m, "reason"));
-      case "SkipNode" ->
+      case "node.skip" ->
           new ExecutionControlCommand.SkipNodeCommand(
-              run, text(m, "nodeId"), !Boolean.FALSE.equals(m.get("skip")));
-      case "Restart" ->
+              run, text(m, NODE_ID), !Boolean.FALSE.equals(m.get("skip")));
+      case "run.restart" ->
           new ExecutionControlCommand.RestartCommand(run, UUID.randomUUID().toString());
-      case "RestartFromNode" ->
+      case "run.restartFromNode" ->
           new ExecutionControlCommand.RestartFromNodeCommand(
               run, text(m, "fromNodeId"), UUID.randomUUID().toString());
-      case "SetLimits" ->
+      case "server.setLimits" ->
           new ExecutionControlCommand.SetLimitsCommand(
               number(m, "maxConcurrent"), number(m, "maxPerWorkflow"));
-      case "SetBreakpoint" ->
+      case "node.stepMode.enable" ->
+          new ExecutionControlCommand.EnableStepModeCommand(run, text(m, NODE_ID));
+      case "node.stepMode.disable" ->
+          new ExecutionControlCommand.DisableStepModeCommand(run, text(m, NODE_ID));
+      case "node.step" -> new ExecutionControlCommand.StepNodeCommand(run, text(m, NODE_ID));
+      case "agent.message" ->
+          new ExecutionControlCommand.AgentMessageCommand(
+              run,
+              text(m, NODE_ID),
+              text(m, CONVERSATION_ID),
+              text(m, "text"),
+              Boolean.TRUE.equals(m.get("interrupt")));
+      case "agent.interrupt" ->
+          new ExecutionControlCommand.AgentInterruptCommand(
+              run, text(m, NODE_ID), text(m, CONVERSATION_ID));
+      case "agent.end" ->
+          new ExecutionControlCommand.AgentEndCommand(
+              run,
+              text(m, NODE_ID),
+              text(m, CONVERSATION_ID),
+              optional(m, "outcome"),
+              optional(m, "reason"));
+      case "run.recover" -> new ExecutionControlCommand.RecoverCommand(run);
+      case "server.drain" ->
+          new ExecutionControlCommand.DrainCommand(!Boolean.FALSE.equals(m.get("draining")));
+      case "node.breakpoint" ->
           new ExecutionControlCommand.SetBreakpointCommand(
-              run, text(m, "nodeId"), optional(m, "field"), optional(m, "equalsValue"));
+              run, text(m, NODE_ID), optional(m, "field"), optional(m, "equalsValue"));
       default -> null;
     };
+  }
+
+  private static Set<String> opsOf(final Set<String> names) {
+    final Set<String> ops = new java.util.HashSet<>();
+    for (final String name : names) {
+      final String op = ExecutionControlCommand.opOf(name);
+      ops.add(op == null ? name : op);
+    }
+    return ops;
   }
 
   private static String text(final Map<String, Object> m, final String key) {

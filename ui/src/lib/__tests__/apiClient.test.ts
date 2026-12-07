@@ -8,6 +8,8 @@ import {
   fetchApi,
   fetchApiPage,
   ApiError,
+  errorDetail,
+  isNotFound,
   type ApiResponse,
 } from '../apiClient';
 import {
@@ -17,6 +19,11 @@ import {
   setApiKey,
 } from '../apiKey';
 import { setMe, type Me } from '../identity';
+import {
+  isServerReachable,
+  reportReachable,
+  UNREACHABLE_MESSAGE,
+} from '../connection';
 
 const ME: Me = {
   authenticated: true,
@@ -119,13 +126,19 @@ describe('fetchApi', () => {
     expect(err.fieldErrors).toEqual(errors);
   });
 
-  it('falls back to the status text for non-JSON error bodies', async () => {
+  it('reads a gateway error as an unreachable server', async () => {
     mockFetch({ ok: false, status: 502, statusText: 'Bad Gateway' });
     const err = (await fetchApi('/api/test').catch(
       (e: unknown) => e
     )) as ApiError;
     expect(err.status).toBe(502);
-    expect(err.message).toBe('Bad Gateway');
+    expect(err.message).toBe(UNREACHABLE_MESSAGE);
+    reportReachable(true);
+  });
+
+  it('falls back to the status text for a non-JSON client error', async () => {
+    mockFetch({ ok: false, status: 418, statusText: 'I am a teapot' });
+    await expect(fetchApi('/api/test')).rejects.toThrow('I am a teapot');
   });
 
   it('throws on a non-JSON success body', async () => {
@@ -145,9 +158,62 @@ describe('fetchApi', () => {
     });
   });
 
-  it('propagates network errors', async () => {
-    global.fetch = vi.fn().mockRejectedValueOnce(new Error('Network failed'));
-    await expect(fetchApi('/api/test')).rejects.toThrow('Network failed');
+  it('turns no answer at all into one clear error and marks the server unreachable', async () => {
+    global.fetch = vi
+      .fn()
+      .mockRejectedValueOnce(new TypeError('Failed to fetch'));
+    const err = (await fetchApi('/api/test').catch(
+      (e: unknown) => e
+    )) as ApiError;
+    expect(err).toMatchObject({
+      status: 0,
+      kind: 'unreachable',
+      message: UNREACHABLE_MESSAGE,
+    });
+    expect(isServerReachable()).toBe(false);
+
+    mockFetch({ ok: true, status: 200, body: { data: 1 } });
+    await fetchApi('/api/test');
+    expect(isServerReachable()).toBe(true);
+  });
+
+  it('describes an error for the line under a "could not load" title', () => {
+    expect(errorDetail(new ApiError(404, 'gone'))).toBe(
+      'It may have been deleted, or the link is out of date.'
+    );
+    expect(errorDetail(new ApiError(500, 'disk full'))).toBe('disk full');
+    expect(errorDetail('odd')).toBeUndefined();
+    expect(isNotFound(new ApiError(404))).toBe(true);
+    expect(isNotFound(new Error('x'))).toBe(false);
+  });
+
+  it('passes an abort through, without blaming the server', async () => {
+    const abort = new DOMException('aborted', 'AbortError');
+    global.fetch = vi.fn().mockRejectedValueOnce(abort);
+    await expect(fetchApi('/api/test')).rejects.toBe(abort);
+    expect(isServerReachable()).toBe(true);
+  });
+
+  it('says so when a read gets no answer in time', async () => {
+    global.fetch = vi
+      .fn()
+      .mockRejectedValueOnce(new DOMException('timed out', 'TimeoutError'));
+    await expect(fetchApi('/api/test')).rejects.toThrow(
+      'The Yukta server did not answer in time.'
+    );
+    expect(isServerReachable()).toBe(true);
+  });
+
+  it("keeps a 503 that carries the server's own message", async () => {
+    mockFetch({
+      ok: false,
+      status: 503,
+      body: { message: 'This server is on standby' },
+    });
+    await expect(fetchApi('/api/test')).rejects.toThrow(
+      'This server is on standby'
+    );
+    expect(isServerReachable()).toBe(true);
   });
 
   it('asks for a key on 401 only; a 403 is an error that never opens the prompt', async () => {

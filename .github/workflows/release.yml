@@ -67,7 +67,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: 'cli/go.mod'
           cache: false   # release artifacts must not depend on shared caches
@@ -185,7 +185,7 @@ jobs:
 
       # Liberica NIK (same as the Docker builder image). On Windows the action also sets up the
       # MSVC toolchain native-image needs.
-      - uses: graalvm/setup-graalvm@d6eca2595046623d69d636041513c80abf745406 # v1.6.9
+      - uses: graalvm/setup-graalvm@60e76998d25690099182b796e99b8804da582d90 # v1.6.10
         if: runner.os != 'Linux'
         with:
           java-version: '25'
@@ -194,7 +194,7 @@ jobs:
 
       # In CI the Gradle build uses the system Node.js and pnpm (build-logic node-conventions). The
       # Linux job gets them from the Docker image build, which downloads its own.
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         if: runner.os != 'Linux'
         with:
           node-version: '24'
@@ -307,7 +307,7 @@ jobs:
           persist-credentials: false
           fetch-depth: 0   # release.sh checks that HEAD is exactly the tag (the main check is the guard job)
 
-      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: 'cli/go.mod'
           cache: false
@@ -427,7 +427,7 @@ jobs:
 
       - uses: sigstore/cosign-installer@756fe2d284c7292c4e9b62c8a28f1e5629c59532 # v4.1.3
 
-      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: 'cli/go.mod'
           cache: false

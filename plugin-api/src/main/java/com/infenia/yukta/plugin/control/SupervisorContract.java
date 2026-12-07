@@ -44,48 +44,30 @@ public class SupervisorContract {
           "logs",
           "scheduler");
 
-  /** What an engine may do; every one is checked against ownership, permissions and limits. */
+  /**
+   * What an engine may do: the ops of {@link ExecutionControlCommand#OPS} except {@code run.start},
+   * which the server refuses from a supervisor. Every one is checked against ownership, permissions
+   * and limits.
+   */
   public static final List<String> ACT_OPERATIONS =
-      List.of(
-          "run.start",
-          "run.pause",
-          "run.resume",
-          "run.resumeHeld",
-          "run.stop",
-          "run.restart",
-          "run.restartFromNode",
-          "run.priority",
-          "node.pause",
-          "node.resume",
-          "node.stop",
-          "node.skip",
-          "node.retry",
-          "node.stepMode",
-          "node.breakpoint",
-          "input.answer",
-          "input.escalate",
-          "agent.message",
-          "agent.interrupt",
-          "agent.end",
-          "server.setLimits",
-          "server.drain",
-          "notify",
-          "delegate");
+      ExecutionControlCommand.OPS.values().stream().filter(op -> !"run.start".equals(op)).toList();
 
   /** What an engine receives. */
   public static final List<String> SIGNAL_KINDS =
-      List.of("Event", "Tick", "Review", "Delegated", "Consulted", "Started");
+      List.of("Event", "Tick", "Review", "Delegated", "Consulted", "Started", "Result");
 
   /** What an engine returns. */
   public static final List<String> DIRECTIVE_KINDS =
-      List.of("Command", "ReviewVerdict", "DelegationAnswer", "Delegate", "Notify", "NoOpinion");
+      List.of("Command", "ReviewVerdict", "DelegationAnswer", "Delegate", "NoOpinion");
 
   /** Why a directive was sent; the first three take an id after the colon. */
   public static final List<String> CAUSES = List.of("event:", "answers:", "tick", "initiative");
 
   /** The result of one directive against one target. */
   public static final List<String> OUTCOMES =
-      List.of("APPLIED", "NOT_FOUND", "NOT_OWNED", "PRECONDITION_FAILED", "ALREADY_IN_STATE");
+      java.util.Arrays.stream(com.infenia.yukta.plugin.control.engine.Outcome.values())
+          .map(Enum::name)
+          .toList();
 
   /**
    * All operation names by group, in a stable order.

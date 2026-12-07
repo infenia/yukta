@@ -449,12 +449,7 @@ public class SupervisorService {
       final @Nullable String reason,
       final boolean allowed) {
     return new ReplayDecision(
-        command.getClass().getSimpleName(),
-        command.executionId(),
-        command.nodeId(),
-        cause,
-        reason,
-        allowed);
+        command.opName(), command.executionId(), command.nodeId(), cause, reason, allowed);
   }
 
   /**

@@ -48,6 +48,8 @@ dependencies {
         implementation("tools.jackson.core:jackson-core:3.3.0")
         implementation("tools.jackson.core:jackson-databind:3.3.0")
         implementation("org.codehaus.plexus:plexus-utils:4.2.0")
+        // GHSA-j288-q9x7-2f5v: commons-lang3 < 3.18.0 uncontrolled recursion
+        implementation("org.apache.commons:commons-lang3:3.18.0")
         // GHSA-xxph-c9ww-hj94: Guava <= 33.7.1 deserialization allocates without bound
         implementation("com.google.guava:guava:33.8.0-jre")
     }

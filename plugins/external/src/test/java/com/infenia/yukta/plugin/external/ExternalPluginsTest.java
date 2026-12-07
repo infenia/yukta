@@ -140,6 +140,103 @@ class ExternalPluginsTest {
   }
 
   @Test
+  void engineMetadata_isRefused_andExtensionsAreIgnored() throws IOException {
+    assertFails(
+        "echo '{\"payload\":1,\"metadata\":{\"yukta.node-metadata\":{}}}'\n",
+        "wrote an invalid output");
+    plugin(ECHO, "processor", "echo '{\"payload\":1,\"x-trace\":\"t\"}'\n", "");
+    final ProcessorPlugin echo = (ProcessorPlugin) only(load(List.of(ECHO)));
+    StepVerifier.create(echo.process(Flux.just(input("x")), Map.of()))
+        .assertNext(out -> assertThat(out.payload()).isEqualTo(1))
+        .verifyComplete();
+  }
+
+  @Test
+  void errorOutput_isFatalUnlessRetryable() throws IOException {
+    assertFailsWith(
+        "echo '{\"payload\":1}'; echo '{\"error\":{\"message\":\"bad input\",\"code\":\"E1\"}}'\n",
+        IllegalArgumentException.class,
+        "Plugin ECHO failed [E1]: bad input");
+    assertFailsWith(
+        "echo '{\"error\":{\"message\":\"busy\",\"retryable\":true}}'; exit 1\n",
+        IllegalStateException.class,
+        "Plugin ECHO failed: busy");
+  }
+
+  @Test
+  void errorLines_thatAreNotErrorObjects_areNotReported() throws IOException {
+    assertFailsWith(
+        "echo '\"error\" is not JSON'; exit 1\n",
+        IllegalStateException.class,
+        "exited with code 1");
+    assertFailsWith(
+        "echo '[\"error\"]'; exit 1\n", IllegalStateException.class, "exited with code 1");
+    assertFailsWith(
+        "echo '{\"error\":\"oops\"}'; exit 1\n", IllegalStateException.class, "exited with code 1");
+    assertFailsWith(
+        "echo '{\"error\":{\"message\":\"x\"},\"payload\":1}'; exit 1\n",
+        IllegalStateException.class,
+        "exited with code 1");
+  }
+
+  @Test
+  void exitCodes_sayWhetherToRetry() throws IOException {
+    assertFailsWith("exit 2\n", IllegalArgumentException.class, "exited with code 2");
+    assertFailsWith("exit 75\n", IllegalStateException.class, "exited with code 75");
+  }
+
+  @Test
+  void binaryPayloads_travelAsBase64() throws IOException {
+    plugin(ECHO, "processor", "echo '{\"payload\":{\"$binary\":\"aGk=\"}}'\n", "");
+    final ProcessorPlugin out = (ProcessorPlugin) only(load(List.of(ECHO)));
+    StepVerifier.create(out.process(Flux.just(input("x")), Map.of()))
+        .assertNext(
+            m -> assertThat((byte[]) m.payload()).isEqualTo("hi".getBytes(StandardCharsets.UTF_8)))
+        .verifyComplete();
+    assertFails("echo '{\"payload\":{\"$binary\":\"%%%\"}}'\n", "not base64");
+
+    plugin(ECHO, "processor", ECHO_SCRIPT, "");
+    final ProcessorPlugin echo = (ProcessorPlugin) only(load(List.of(ECHO)));
+    StepVerifier.create(
+            echo.process(Flux.just(input("hi".getBytes(StandardCharsets.UTF_8))), Map.of()))
+        .assertNext(m -> assertThat(m.payload().toString()).contains("payload={$binary=aGk=}"))
+        .verifyComplete();
+  }
+
+  @Test
+  void envelope_carriesTheRunContext() throws IOException {
+    plugin(ECHO, "processor", ECHO_SCRIPT, "");
+    final ProcessorPlugin echo = (ProcessorPlugin) only(load(List.of(ECHO)));
+
+    StepVerifier.create(
+            echo.process(Flux.just(input("x")), Map.of())
+                .contextWrite(ctx -> ctx.put("executionId", "e1").put("nodeId", "n1")))
+        .assertNext(out -> {
+          @SuppressWarnings("unchecked")
+          final Map<String, Object> context =
+              (Map<String, Object>) ((Map<String, Object>) out.payload()).get("context");
+          assertThat(context)
+              .containsEntry("executionId", "e1")
+              .containsEntry("nodeId", "n1")
+              .containsEntry("attempt", 0)
+              .containsKey("deadline")
+              .doesNotContainKey("sessionId");
+        })
+        .verifyComplete();
+  }
+
+  @Test
+  void requires_refusesPluginNewerThanWire() throws IOException {
+    plugin(ECHO, "processor", ECHO_SCRIPT, ",\"requires\":\"1.9\",\"later\":true");
+    assertThatThrownBy(() -> load(List.of(ECHO)))
+        .hasMessageContaining("needs plugin wire 1.9, this server supports up to 1.1");
+
+    plugin(ECHO, "processor", ECHO_SCRIPT, ",\"requires\":\"1.1\",\"x-vendor\":{\"a\":1}");
+    assertThat(load(List.of(ECHO))).hasSize(1);
+    assertThat(WireSchemas.requiresRefusal("2.0")).isNull();
+  }
+
+  @Test
   void tooManyOutputs_failTheMessage() throws IOException {
     plugin(ECHO, "processor", "echo '{\"payload\":1}'; echo '{\"payload\":2}'\n", "");
     final ProcessorPlugin echo =
@@ -445,6 +542,16 @@ class ExternalPluginsTest {
     final ProcessorPlugin echo = (ProcessorPlugin) only(load(List.of(ECHO)));
     StepVerifier.create(echo.process(Flux.just(input("x")), Map.of()))
         .expectErrorSatisfies(e -> assertThat(e).hasMessageContaining(message))
+        .verify();
+  }
+
+  private void assertFailsWith(
+      final String script, final Class<? extends Throwable> type, final String message)
+      throws IOException {
+    plugin(ECHO, "processor", script, "");
+    final ProcessorPlugin echo = (ProcessorPlugin) only(load(List.of(ECHO)));
+    StepVerifier.create(echo.process(Flux.just(input("x")), Map.of()))
+        .expectErrorSatisfies(e -> assertThat(e).isInstanceOf(type).hasMessageContaining(message))
         .verify();
   }
 

@@ -24,6 +24,10 @@ export interface NotificationsState {
   toasts: Toast[];
   /** False until the first answer of the server (or its failure) is in. */
   loaded: boolean;
+  /** Why the list could not be read the last time, or null once it was. */
+  loadError?: string | null;
+  /** Reads the list again now. */
+  reload?: () => void;
   dismissToast: (id: string) => void;
   markRead: (ids?: string[]) => void;
   dismiss: (id: string) => void;

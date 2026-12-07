@@ -1051,7 +1051,7 @@ class SupervisorServiceTest {
             assertThat(decisions)
                 .singleElement()
                 .satisfies(d -> {
-                  assertThat(d.command()).isEqualTo("PauseWorkflowCommand");
+                  assertThat(d.command()).isEqualTo("run.pause");
                   assertThat(d.executionId()).isEqualTo("run1");
                   assertThat(d.cause()).isEqualTo("tick");
                   assertThat(d.reason()).isEqualTo("failed");
@@ -1096,14 +1096,13 @@ class SupervisorServiceTest {
             replayedAllowed(
                 replaying(false),
                 Map.of(
-                    "allowedCommands", List.of("PauseWorkflowCommand"),
-                    "initiative", List.of("PauseWorkflowCommand"))))
+                    "allowedCommands", List.of("run.pause"),
+                    "initiative", List.of("run.pause"))))
         .isTrue();
     final SupervisorService reacting =
         replaying(false, com.infenia.yukta.plugin.control.engine.Cause.event("ev"));
     assertThat(replayedAllowed(reacting, null)).isTrue();
-    assertThat(replayedAllowed(reacting, Map.of("allowedCommands", List.of("StopWorkflowCommand"))))
-        .isFalse();
+    assertThat(replayedAllowed(reacting, Map.of("allowedCommands", List.of("run.stop")))).isFalse();
   }
 
   @Test

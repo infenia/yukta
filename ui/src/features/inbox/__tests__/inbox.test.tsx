@@ -311,4 +311,24 @@ describe('InboxPage', () => {
     );
     expect(markRead).not.toHaveBeenCalled();
   });
+
+  it('says the list could not be read instead of "all caught up", and reads it again on Retry', async () => {
+    const reload = vi.fn();
+    open(state([], { loadError: 'Cannot reach the Yukta server.', reload }));
+
+    expect(screen.getByText('Could not load the inbox')).toBeInTheDocument();
+    expect(screen.queryByText("You're all caught up")).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    expect(reload).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps showing what it has when a later read fails', () => {
+    const { approval } = fixtures();
+    open(state([approval], { loadError: 'Cannot reach the Yukta server.' }));
+
+    expect(screen.getByText('Deploy?')).toBeInTheDocument();
+    expect(
+      screen.queryByText('Could not load the inbox')
+    ).not.toBeInTheDocument();
+  });
 });

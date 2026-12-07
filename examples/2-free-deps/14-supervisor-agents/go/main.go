@@ -72,7 +72,7 @@ func decide(e envelope) (path string, body any, ok bool) {
 			"key":     fmt.Sprintf("pause-%s-%d", ev.ExecutionID, e.Cursor),
 			"cause":   "event:" + e.Signal.ID,
 			"reason":  "node " + ev.NodeID + " failed",
-			"command": map[string]string{"type": "PauseWorkflow", "executionId": ev.ExecutionID},
+			"command": map[string]string{"op": "run.pause", "executionId": ev.ExecutionID},
 		}, true
 	}
 	return "", nil, false

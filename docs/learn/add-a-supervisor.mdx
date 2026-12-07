@@ -104,7 +104,7 @@ A supervisor has two layers. The **shell** is what Yukta enforces: what the supe
           {
             "id": "no-kill-nightly",
             "deny": {
-              "command": "StopWorkflow",
+              "command": "run.stop",
               "if": "mode == 'KILL'",
               "reason": "KILL can leave the export half written: use DRAIN or CANCEL"
             }
@@ -114,7 +114,7 @@ A supervisor has two layers. The **shell** is what Yukta enforces: what the supe
     }
     ```
 
-    The rule reads: refuse a `StopWorkflow` command when its `mode` is `KILL`, and tell the caller why. Save it:
+    The rule reads: refuse a `run.stop` command when its `mode` is `KILL`, and tell the caller why. Save it:
 
     ```bash
     curl -X PUT http://localhost:9858/api/supervisors/no-kill \

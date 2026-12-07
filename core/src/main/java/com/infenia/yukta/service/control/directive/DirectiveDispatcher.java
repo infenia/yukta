@@ -207,7 +207,7 @@ public class DirectiveDispatcher {
           new AuditRecord(
               false,
               command.executionId(),
-              command.getClass().getSimpleName(),
+              command.opName(),
               actor,
               notFound.getMessage(),
               Instant.now(),
@@ -222,7 +222,7 @@ public class DirectiveDispatcher {
    */
   private Mono<Void> audited(
       final ExecutionControlCommand command, final String actor, final String channel) {
-    final String name = command.getClass().getSimpleName();
+    final String name = command.opName();
     return target(command)
         .flatMap(run ->
             Mono.deferContextual(context -> reviewed(command, actor, run, context))
@@ -306,7 +306,7 @@ public class DirectiveDispatcher {
   /** A command whose caller went away before it finished is neither applied nor lost. */
   private void cancelled(
       final ExecutionControlCommand command, final String actor, final String channel) {
-    final String name = command.getClass().getSimpleName();
+    final String name = command.opName();
     outcome(command, owner(command, command.nodeId()), name, actor, CANCELLED_REASON, channel);
     ControlAudit.record(
         executionLog,

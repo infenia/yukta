@@ -8,7 +8,7 @@
     "events": ["InputRequested"],
     "maxConcurrent": 2,
     "timeout": 30,
-    "allowedCommands": ["AnswerInputCommand", "EscalateInputCommand"],
+    "allowedCommands": ["input.answer", "input.escalate"],
     "canAnswer": true,
     "maxRisk": "LOW"
   }

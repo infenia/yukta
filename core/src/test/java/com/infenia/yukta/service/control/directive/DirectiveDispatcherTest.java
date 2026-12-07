@@ -167,19 +167,17 @@ class DirectiveDispatcherTest {
             ExecutionLogEvent::type, ExecutionLogEvent::executionId, ExecutionLogEvent::status)
         .containsExactly(
             org.assertj.core.api.Assertions.tuple(
-                ExecutionLogEvent.Type.CONTROL_APPLIED, "exec-audit", "PauseWorkflowCommand"),
+                ExecutionLogEvent.Type.CONTROL_APPLIED, "exec-audit", "run.pause"),
             org.assertj.core.api.Assertions.tuple(
-                ExecutionLogEvent.Type.CONTROL_REJECTED,
-                "exec-audit",
-                "ResumeWorkflowCommand: not paused"));
+                ExecutionLogEvent.Type.CONTROL_REJECTED, "exec-audit", "run.resume: not paused"));
     assertThat(sunk)
         .extracting(
             com.infenia.yukta.security.AuditRecord::applied,
             com.infenia.yukta.security.AuditRecord::command,
             com.infenia.yukta.security.AuditRecord::reason)
         .containsExactly(
-            org.assertj.core.api.Assertions.tuple(true, "PauseWorkflowCommand", null),
-            org.assertj.core.api.Assertions.tuple(false, "ResumeWorkflowCommand", "not paused"));
+            org.assertj.core.api.Assertions.tuple(true, "run.pause", null),
+            org.assertj.core.api.Assertions.tuple(false, "run.resume", "not paused"));
   }
 
   @Test
@@ -195,7 +193,7 @@ class DirectiveDispatcherTest {
         .extracting(ExecutionLogEvent::type, ExecutionLogEvent::status)
         .containsExactly(
             org.assertj.core.api.Assertions.tuple(
-                ExecutionLogEvent.Type.CONTROL_REJECTED, "PauseWorkflowCommand: cancelled"));
+                ExecutionLogEvent.Type.CONTROL_REJECTED, "run.pause: cancelled"));
   }
 
   @Test
@@ -223,7 +221,7 @@ class DirectiveDispatcherTest {
         .singleElement()
         .satisfies(entry -> {
           assertThat(entry.type()).isEqualTo(ExecutionLogEvent.Type.CONTROL_REJECTED);
-          assertThat(entry.status()).contains("PauseWorkflowCommand", "Execution not found");
+          assertThat(entry.status()).contains("run.pause", "Execution not found");
         });
   }
 
@@ -376,6 +374,6 @@ class DirectiveDispatcherTest {
 
     assertThat(log.readAll().collectList().block())
         .extracting(ExecutionLogEvent::status)
-        .containsExactly("PauseWorkflowCommand [by key:bob]: cancelled");
+        .containsExactly("run.pause [by key:bob]: cancelled");
   }
 }
