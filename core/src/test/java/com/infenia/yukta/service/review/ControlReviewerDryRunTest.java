@@ -5,6 +5,7 @@ package com.infenia.yukta.service.review;
 import static com.infenia.yukta.service.review.ControlReviewerTest.REQUEST;
 import static com.infenia.yukta.service.supervisor.SupervisorTestSupport.providerOf;
 
+import com.infenia.yukta.plugin.control.ControlRequest;
 import com.infenia.yukta.plugin.control.Decision;
 import com.infenia.yukta.plugin.control.SupervisorAttachment;
 import com.infenia.yukta.plugin.control.SupervisorScope;
@@ -23,6 +24,9 @@ import reactor.test.StepVerifier;
 class ControlReviewerDryRunTest {
 
   private static final String REFUSER = "refuser";
+
+  /** The same command, addressed to a run of the session an attached supervisor owns. */
+  private static final ControlRequest OWNED = new ControlRequest(REQUEST.command(), null, "s", "w");
 
   private static ObjectProvider<DryRunRecorder> hostProvider(final DryRunRecorder host) {
     final var factory = new org.springframework.beans.factory.support.StaticListableBeanFactory();
@@ -43,7 +47,7 @@ class ControlReviewerDryRunTest {
     attached.put(Fixtures.boundSupervisor(attachment, refuser, true));
     reviewer.setAttachedSupervisors(attached);
 
-    StepVerifier.create(reviewer.review(REQUEST)).verifyComplete();
+    StepVerifier.create(reviewer.review(OWNED)).verifyComplete();
   }
 
   @Test
@@ -85,5 +89,23 @@ class ControlReviewerDryRunTest {
         .verify(Duration.ofSeconds(5));
 
     Mockito.verify(host, Mockito.never()).wouldHaveRefused(REFUSER, REQUEST.command(), "no");
+  }
+
+  @Test
+  void review_attachedSupervisorThatIsNotDryRunIsEnforced() {
+    final Reviewer refuser =
+        new Reviewer(REFUSER, 0, _ -> Mono.just(Decision.deny("no")), new ArrayList<>());
+    final ControlReviewer reviewer = ControlReviewerFixture.create(providerOf());
+    final AttachedSupervisors attached = new AttachedSupervisors();
+    attached.put(
+        Fixtures.boundSupervisor(
+            new SupervisorAttachment(REFUSER, "p", new SupervisorScope.Session("s"), true),
+            refuser,
+            false));
+    reviewer.setAttachedSupervisors(attached);
+
+    StepVerifier.create(reviewer.review(OWNED))
+        .expectErrorMessage("refuser: no")
+        .verify(Duration.ofSeconds(5));
   }
 }

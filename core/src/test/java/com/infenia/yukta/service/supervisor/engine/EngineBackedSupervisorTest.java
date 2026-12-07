@@ -20,6 +20,7 @@ import com.infenia.yukta.plugin.control.engine.Outcome;
 import com.infenia.yukta.plugin.control.engine.Signal;
 import com.infenia.yukta.plugin.control.engine.SupervisorEngine;
 import com.infenia.yukta.plugin.control.engine.SupervisorEngineFactory;
+import com.infenia.yukta.service.review.ExecutionSupervisor;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
@@ -611,5 +612,89 @@ class EngineBackedSupervisorTest {
     supervisor(attached, false).bindTo("a1");
 
     org.mockito.Mockito.verify(attached).bindTo("a1");
+  }
+
+  @Test
+  void signalThatCannotBeHandedOverIsDropped() throws InterruptedException {
+    final var busy = new java.util.concurrent.CountDownLatch(1);
+    final var release = new java.util.concurrent.CountDownLatch(1);
+    final var seen = new java.util.concurrent.atomic.AtomicInteger();
+    final var sup =
+        supervisor(
+            engine(signals ->
+                signals
+                    .ofType(Signal.Result.class)
+                    .doOnNext(s -> {
+                      seen.incrementAndGet();
+                      busy.countDown();
+                      awaitQuietly(release);
+                    })
+                    .thenMany(Flux.empty())),
+            true);
+    sup.directives(Flux.never()).subscribe();
+    final Signal.Result result = new Signal.Result("k", Outcome.APPLIED, null, "x");
+    final Thread first = Thread.ofPlatform().start(() -> sup.outcome(result));
+    busy.await();
+    // the first still holds the sink: the second waits its second, then gives up
+    sup.outcome(result);
+    release.countDown();
+    first.join();
+    assertThat(seen).hasValue(1);
+  }
+
+  @Test
+  void supervisorOfPlainEngineTakesNoReadsAndHasNoOpinion() {
+    final var sup =
+        new EngineBackedSupervisor(
+            "s1", "t", engine(signals -> Flux.never()), Set.of(Signal.Kind.EVENT));
+    sup.readsFrom(EngineReads.NONE);
+    StepVerifier.create(sup.consulted("c", DelegationKind.CONSULT, Map.of(), Duration.ofMillis(10)))
+        .verifyComplete();
+  }
+
+  @Test
+  void parentWithTooManyOpenQuestionsGivesNoAnswer() {
+    final var parent = supervisor(engine(signals -> signals.thenMany(Flux.never())), true);
+    parent.directives(Flux.never()).subscribe();
+    for (int i = 0; i < EngineBackedSupervisor.MAX_OPEN_REVIEWS; i++) {
+      parent.consulted("c", DelegationKind.CONSULT, Map.of(), Duration.ofSeconds(30)).subscribe();
+    }
+    StepVerifier.create(
+            parent.consulted("c", DelegationKind.CONSULT, Map.of(), Duration.ofSeconds(30)))
+        .expectComplete()
+        .verify(Duration.ofSeconds(5));
+  }
+
+  @Test
+  void supervisorWithoutOptionalPartsAllowsAndIgnoresWhatItIsGiven() {
+    final ExecutionSupervisor plain =
+        new ExecutionSupervisor() {
+          @Override
+          @SuppressWarnings("PMD.ShortMethodName")
+          public String id() {
+            return "p";
+          }
+
+          @Override
+          public String engineType() {
+            return "t";
+          }
+
+          @Override
+          public Flux<Directive.Command> directives(final Flux<ExecutionEvent> events) {
+            return Flux.empty();
+          }
+        };
+    plain.readsFrom(EngineReads.NONE);
+    plain.close();
+    assertThat(plain.review(REQUEST).block()).isEqualTo(Decision.ALLOW);
+  }
+
+  private static void awaitQuietly(final java.util.concurrent.CountDownLatch latch) {
+    try {
+      latch.await();
+    } catch (final InterruptedException e) {
+      Thread.currentThread().interrupt();
+    }
   }
 }

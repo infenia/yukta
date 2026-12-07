@@ -20,6 +20,7 @@ import org.junit.jupiter.api.Test;
 @NoArgsConstructor
 class SupervisorSettingsValidatorTest {
 
+  private static final String COMMANDS = "cmds";
   private static final String URL = "url";
   private static final String VERBOSE = "verbose";
   private static final String MODE = "mode";
@@ -134,14 +135,14 @@ class SupervisorSettingsValidatorTest {
     @Test
     void javaNameIsAcceptedOnlyWhenItsOpIsAnOption() {
       final List<ConfigField> listed =
-          List.of(new ConfigField("cmds", Type.LIST, false, null, List.of("run.pause"), "x"));
+          List.of(new ConfigField(COMMANDS, Type.LIST, false, null, List.of("run.pause"), "x"));
       assertThatCode(() ->
               SupervisorSettingsValidator.check(
-                  Map.of("cmds", List.of("PauseWorkflowCommand")), listed))
+                  Map.of(COMMANDS, List.of("PauseWorkflowCommand")), listed))
           .doesNotThrowAnyException();
       assertThatThrownBy(() ->
               SupervisorSettingsValidator.check(
-                  Map.of("cmds", List.of("StopWorkflowCommand")), listed))
+                  Map.of(COMMANDS, List.of("StopWorkflowCommand")), listed))
           .isInstanceOf(SettingsValidationException.class)
           .hasMessageContaining("settings.cmds");
     }
@@ -152,6 +153,16 @@ class SupervisorSettingsValidatorTest {
           .extracting(Issue::field)
           .containsExactly("settings." + ALLOWED_COMMANDS);
       assertThat(issues(Map.of(URL, "u", TAGS, List.of("a", 5)))).isEmpty();
+    }
+
+    @Test
+    void starStandsForEveryCommandInCommandListOnly() {
+      assertThat(issues(Map.of(URL, "u", ALLOWED_COMMANDS, List.of("*")))).isEmpty();
+      final List<ConfigField> listed =
+          List.of(new ConfigField(COMMANDS, Type.LIST, false, null, List.of("run.pause"), "x"));
+      assertThatThrownBy(
+              () -> SupervisorSettingsValidator.check(Map.of(COMMANDS, List.of("*")), listed))
+          .isInstanceOf(SettingsValidationException.class);
     }
 
     @Test

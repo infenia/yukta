@@ -6500,7 +6500,7 @@
             "type" : "array"
           },
           "defaultAllowedCommands" : {
-            "description" : "Commands allowed by default; null means every command",
+            "description" : "Commands allowed by default; * means every command",
             "items" : {
               "type" : "string"
             },

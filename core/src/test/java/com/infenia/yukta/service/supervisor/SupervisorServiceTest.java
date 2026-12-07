@@ -1290,4 +1290,52 @@ class SupervisorServiceTest {
       given.add(reads);
     }
   }
+
+  @Test
+  void replayRunsTheEngineOfTheTypeAndClosesIt() {
+    final java.util.concurrent.atomic.AtomicBoolean closed =
+        new java.util.concurrent.atomic.AtomicBoolean();
+    final var engines =
+        mock(
+            com.infenia.yukta.plugin.control.engine.SupervisorEngineFactory.class,
+            org.mockito.Mockito.CALLS_REAL_METHODS);
+    doReturn("e").when(engines).type();
+    doReturn(List.of()).when(engines).getConfigSchema();
+    org.mockito.Mockito.doNothing().when(engines).validate(any());
+    doReturn(
+            new com.infenia.yukta.plugin.control.engine.EngineDescriptor("E", "d", Set.of(), false))
+        .when(engines)
+        .describe();
+    final com.infenia.yukta.plugin.control.engine.SupervisorEngine engine =
+        new com.infenia.yukta.plugin.control.engine.SupervisorEngine() {
+          @Override
+          public Flux<com.infenia.yukta.plugin.control.engine.Directive> run(
+              final Flux<com.infenia.yukta.plugin.control.engine.Signal> signals) {
+            return signals.map(s ->
+                new com.infenia.yukta.plugin.control.engine.Directive.Command(
+                    "k",
+                    new ExecutionControlCommand.PauseWorkflowCommand("run9"),
+                    com.infenia.yukta.plugin.control.engine.Cause.event("e"),
+                    null,
+                    null));
+          }
+
+          @Override
+          public void close() {
+            closed.set(true);
+          }
+        };
+    doReturn(engine).when(engines).create(any(), any());
+    final SupervisorService made = new SupervisorService(new InMemorySupervisorStore(), host, log);
+    made.setEngines(List.of(engines), YuktaSettings.bind(Map.of()));
+    StepVerifier.create(made.saveSupervisor(new Supervisor("r", "e", Map.of(), false)))
+        .expectNextCount(1)
+        .verifyComplete();
+    log.append(com.infenia.yukta.service.log.ExecutionLogEvent.started("run9", "s", "w", "v1"));
+
+    StepVerifier.create(made.replay("r", null, "run9").map(List::size))
+        .expectNext(1)
+        .verifyComplete();
+    assertThat(closed).isTrue();
+  }
 }

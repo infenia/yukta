@@ -1011,11 +1011,11 @@ public class SupervisorService {
    * The commands a supervisor of a type may send when its settings do not say.
    *
    * @param type the supervisor type
-   * @return the command names, or {@code null} for every command
+   * @return the command names, {@code *} for every command; none for an unknown type
    */
-  public @Nullable Set<String> defaultAllowedCommands(final String type) {
+  public Set<String> defaultAllowedCommands(final String type) {
     final SupervisorFactory factory = factories.get(type);
-    return factory == null ? null : factory.defaultAllowedCommands();
+    return factory == null ? Set.of() : factory.defaultAllowedCommands();
   }
 
   /**

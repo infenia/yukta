@@ -157,7 +157,7 @@ public class SupervisorProvider {
         d.category().name(),
         service.configSchema(type),
         SupervisorCommonSettings.SCHEMA,
-        allowed == null ? null : allowed.stream().sorted().toList(),
+        allowed.stream().sorted().toList(),
         d.exampleSettings(),
         service.signals(type),
         service.canInitiate(type));

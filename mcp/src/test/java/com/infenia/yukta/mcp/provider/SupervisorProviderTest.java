@@ -178,23 +178,6 @@ class SupervisorProviderTest {
   }
 
   @Test
-  void catalogEntryWithoutDefaultCommandRestrictionHasNone() {
-    final com.infenia.yukta.plugin.control.SupervisorDescriptor descriptor =
-        new com.infenia.yukta.plugin.control.SupervisorDescriptor(
-            "T",
-            "d",
-            "u",
-            com.infenia.yukta.plugin.control.SupervisorCategory.RULES,
-            java.util.Optional.empty(),
-            java.util.Map.of());
-    when(service.describe("t")).thenReturn(java.util.Optional.of(descriptor));
-    when(service.configSchema("t")).thenReturn(List.of());
-    when(service.defaultAllowedCommands("t")).thenReturn(null);
-
-    assertThat(provider.type("t").defaultAllowedCommands()).isNull();
-  }
-
-  @Test
   void saveGeneratesIdForBlankOneAndTakesNoDescription() {
     when(service.saveSupervisor(any())).thenAnswer(call -> Mono.just(call.getArgument(0)));
 

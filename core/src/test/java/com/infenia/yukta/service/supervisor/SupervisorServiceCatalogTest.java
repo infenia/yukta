@@ -71,7 +71,7 @@ class SupervisorServiceCatalogTest {
     assertThat(service.describe("nope")).isEmpty();
     assertThat(service.configSchema("nope")).isEmpty();
     assertThat(service.secretSettings("nope")).isEmpty();
-    assertThat(service.defaultAllowedCommands("nope")).isNull();
+    assertThat(service.defaultAllowedCommands("nope")).isEmpty();
     assertThat(service.signals("nope")).isEmpty();
     assertThat(service.canInitiate("nope")).isFalse();
   }

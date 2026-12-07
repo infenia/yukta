@@ -117,4 +117,17 @@ class RuleEngineFactoryTest {
           .accepts(hints);
     }
   }
+
+  @Test
+  void validateRefusesBadRulesAndTheEngineIgnoresOtherSignals() {
+    factory.validate(new EngineConfig(Map.of("rules", List.of())));
+    assertThatThrownBy(
+            () -> factory.validate(new EngineConfig(Map.of("rules", List.of(Map.of("id", "x"))))))
+        .isInstanceOf(IllegalArgumentException.class);
+    final var started =
+        new com.infenia.yukta.plugin.control.engine.Signal.Started(
+            "first", "e0", List.of(), List.of(), List.of());
+    assertThat(create(Map.of("rules", List.of())).run(Flux.just(started)).collectList().block())
+        .isEmpty();
+  }
 }

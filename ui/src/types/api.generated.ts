@@ -6602,7 +6602,7 @@ export interface components {
             category?: string;
             commonSchema?: components["schemas"]["ConfigField"][];
             configSchema?: components["schemas"]["ConfigField"][];
-            /** @description Commands allowed by default; null means every command */
+            /** @description Commands allowed by default; * means every command */
             defaultAllowedCommands?: string[];
             description?: string;
             displayName?: string;

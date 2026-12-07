@@ -156,6 +156,7 @@ public class AgentApiController {
    * @param approval what approval {@code REQUIRE_APPROVAL} asks for: {@code risk}, {@code route},
    *     {@code ttlSeconds}, {@code onTimeout}, {@code defaultDecision}; or {@code null}
    */
+  @SuppressFBWarnings(value = EXPOSE_REP, justification = COPIED)
   public record VerdictBody(
       String verdict, @Nullable String reason, @Nullable Map<String, Object> approval) {
 

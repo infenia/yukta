@@ -669,4 +669,12 @@ class AgentApiControllerTest {
         .expectError(NotFoundException.class)
         .verify();
   }
+
+  @Test
+  void verdictKeepsCopyOfTheApprovalItAsksFor() {
+    final Map<String, Object> approval = new java.util.HashMap<>(Map.of("risk", "LOW"));
+    final var body = new AgentApiController.VerdictBody("REQUIRE_APPROVAL", null, approval);
+    approval.clear();
+    assertThat(body.approval()).containsEntry("risk", "LOW");
+  }
 }
