@@ -7,6 +7,7 @@ import com.infenia.yukta.mcp.dto.PluginDetails;
 import com.infenia.yukta.mcp.dto.PluginSummary;
 import com.infenia.yukta.mcp.util.PluginTemplateBuilder;
 import com.infenia.yukta.plugin.ai.AiBackend;
+import com.infenia.yukta.plugin.core.NodeConfig;
 import com.infenia.yukta.plugin.core.Plugin;
 import com.infenia.yukta.service.plugin.PluginRegistry;
 import java.util.List;
@@ -105,7 +106,7 @@ public class PluginInfoProvider {
         plugin.describe().description(),
         plugin.describe().usagePattern(),
         plugin.describe().uiDesign().orElse(null),
-        config == null ? plugin.getOutputPorts() : plugin.getOutputPorts(config),
+        plugin.getOutputPorts(NodeConfig.of(config)),
         plugin.getTier(),
         plugin.isRestricted(),
         enabledPlugin != null,
@@ -122,7 +123,7 @@ public class PluginInfoProvider {
   public PluginCreationGuide getPluginCreationGuide(final String templateType) {
     final String architectureOverview =
         """
-        Yukta plugins are Spring beans that implement one of three interfaces from plugin-api: \
+        Yukta plugins are Spring beans that implement one of three interfaces from plugin-spi: \
         TriggerPlugin (start(config) returns a Flux of the messages that start a run), \
         ProcessorPlugin (process(input, config) turns a Flux of messages into a Flux) or \
         TerminalPlugin (consume(input, config) handles what reaches the end and returns a Mono). \

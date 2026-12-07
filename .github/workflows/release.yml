@@ -194,7 +194,7 @@ jobs:
 
       # In CI the Gradle build uses the system Node.js and pnpm (build-logic node-conventions). The
       # Linux job gets them from the Docker image build, which downloads its own.
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         if: runner.os != 'Linux'
         with:
           node-version: '24'

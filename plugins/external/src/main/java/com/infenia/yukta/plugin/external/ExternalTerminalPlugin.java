@@ -3,8 +3,8 @@
 package com.infenia.yukta.plugin.external;
 
 import com.infenia.yukta.message.Message;
+import com.infenia.yukta.plugin.core.NodeConfig;
 import com.infenia.yukta.plugin.type.TerminalPlugin;
-import java.util.Map;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
@@ -16,7 +16,7 @@ public final class ExternalTerminalPlugin extends ExternalPlugin implements Term
   }
 
   @Override
-  public Mono<Void> consume(final Flux<Message<?>> input, final Map<String, Object> config) {
+  public Mono<Void> consume(final Flux<Message<?>> input, final NodeConfig config) {
     return input.concatMap(message -> run.consume(message, config)).then();
   }
 }

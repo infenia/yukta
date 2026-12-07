@@ -11,6 +11,7 @@ import static org.mockito.Mockito.when;
 
 import com.infenia.yukta.message.DefaultMessage;
 import com.infenia.yukta.message.Message;
+import com.infenia.yukta.plugin.core.NodeConfig;
 import com.infenia.yukta.plugin.core.PluginMetricsReporter;
 import com.infenia.yukta.plugin.exception.WorkflowExecutionException;
 import com.infenia.yukta.plugin.util.VariableResolver;
@@ -67,7 +68,8 @@ class LlmCallPluginTest {
   }
 
   private Flux<Message<?>> run(final Map<String, Object> config) {
-    return plugin.process(Flux.just(DefaultMessage.create(UUID.randomUUID(), "in")), config);
+    return plugin.process(
+        Flux.just(DefaultMessage.create(UUID.randomUUID(), "in")), NodeConfig.of(config));
   }
 
   private static Map<String, Object> payload(final Message<?> message) {
@@ -95,7 +97,7 @@ class LlmCallPluginTest {
     StepVerifier.create(
             plugin.process(
                 Flux.range(0, count).map(i -> DefaultMessage.create(UUID.randomUUID(), "in")),
-                config))
+                NodeConfig.of(config)))
         .expectNextCount(count)
         .verifyComplete();
     return peak.get();
@@ -103,9 +105,11 @@ class LlmCallPluginTest {
 
   @Test
   void budgetedNodeStaysOnTheControlPlane() {
-    assertThat(plugin.requiresControlPlane(Map.<String, Object>of("budget", Map.of("maxCalls", 1))))
+    assertThat(
+            plugin.requiresControlPlane(
+                NodeConfig.of(Map.<String, Object>of("budget", Map.of("maxCalls", 1)))))
         .isTrue();
-    assertThat(plugin.requiresControlPlane(Map.of())).isFalse();
+    assertThat(plugin.requiresControlPlane(NodeConfig.of(Map.of()))).isFalse();
   }
 
   @Test
@@ -120,7 +124,7 @@ class LlmCallPluginTest {
 
   @Test
   void validateConfigRejectsNonPositiveConcurrency() {
-    StepVerifier.create(plugin.validateConfig(config("concurrency", 0)))
+    StepVerifier.create(plugin.validateConfig(NodeConfig.of(config("concurrency", 0))))
         .expectErrorMessage("concurrency must be a positive whole number, got: 0")
         .verify();
   }
@@ -144,7 +148,7 @@ class LlmCallPluginTest {
     when(gateway.call(any())).thenReturn(new LlmResponse("ok", 1, 1, "m"));
 
     StepVerifier.create(run(config()))
-        .assertNext(m -> assertThat(m.formatIndicator()).isEqualTo("text/plain"))
+        .assertNext(m -> assertThat(m.contentType()).isEqualTo("text/plain"))
         .verifyComplete();
   }
 
@@ -183,7 +187,8 @@ class LlmCallPluginTest {
   @Test
   void hardStopMustBeBoolean() {
     StepVerifier.create(
-            plugin.validateConfig(config("budget", Map.of("maxTokens", 10, "hardStop", "yes"))))
+            plugin.validateConfig(
+                NodeConfig.of(config("budget", Map.of("maxTokens", 10, "hardStop", "yes")))))
         .expectErrorMessage("budget.hardStop must be true or false")
         .verify();
   }
@@ -247,26 +252,32 @@ class LlmCallPluginTest {
 
   @Test
   void budgetIsValidated() {
-    StepVerifier.create(plugin.validateConfig(config("budget", Map.of("maxTokens", 0))))
+    StepVerifier.create(
+            plugin.validateConfig(NodeConfig.of(config("budget", Map.of("maxTokens", 0)))))
         .expectError(IllegalArgumentException.class)
         .verify();
-    StepVerifier.create(plugin.validateConfig(config("budget", Map.of("maxTokens", "lots"))))
+    StepVerifier.create(
+            plugin.validateConfig(NodeConfig.of(config("budget", Map.of("maxTokens", "lots")))))
         .expectError(IllegalArgumentException.class)
         .verify();
-    StepVerifier.create(plugin.validateConfig(config("budget", Map.of("maxCost", 2.0))))
+    StepVerifier.create(
+            plugin.validateConfig(NodeConfig.of(config("budget", Map.of("maxCost", 2.0)))))
         .expectErrorMessage("budget.maxCost needs prices to measure cost")
         .verify();
     StepVerifier.create(
             plugin.validateConfig(
-                config(
-                    "budget",
-                    Map.of("maxTokens", 10, "maxCost", 2.0),
-                    "prices",
-                    Map.of("input", 1.0))))
+                NodeConfig.of(
+                    config(
+                        "budget",
+                        Map.of("maxTokens", 10, "maxCost", 2.0),
+                        "prices",
+                        Map.of("input", 1.0)))))
         .verifyComplete();
-    StepVerifier.create(plugin.validateConfig(config("budget", Map.of()))).verifyComplete();
+    StepVerifier.create(plugin.validateConfig(NodeConfig.of(config("budget", Map.of()))))
+        .verifyComplete();
     StepVerifier.create(
-            plugin.validateConfig(config("budget", Map.of("maxTokens", 10, "hardStop", true))))
+            plugin.validateConfig(
+                NodeConfig.of(config("budget", Map.of("maxTokens", 10, "hardStop", true)))))
         .verifyComplete();
   }
 
@@ -305,10 +316,11 @@ class LlmCallPluginTest {
         .extracting(ToolSpec::name)
         .containsExactly("ask_for_input");
 
-    StepVerifier.create(plugin.validateConfig(config("allowAskInput", "yes")))
+    StepVerifier.create(plugin.validateConfig(NodeConfig.of(config("allowAskInput", "yes"))))
         .expectError(IllegalArgumentException.class)
         .verify();
-    StepVerifier.create(plugin.validateConfig(config("allowAskInput", true))).verifyComplete();
+    StepVerifier.create(plugin.validateConfig(NodeConfig.of(config("allowAskInput", true))))
+        .verifyComplete();
   }
 
   @Test
@@ -318,7 +330,8 @@ class LlmCallPluginTest {
         DefaultMessage.create(
             UUID.randomUUID(), Map.of("tools", List.of(Map.of("name", "from-payload"))));
 
-    StepVerifier.create(plugin.process(Flux.just(message), config("tools", "payload['tools']")))
+    StepVerifier.create(
+            plugin.process(Flux.just(message), NodeConfig.of(config("tools", "payload['tools']"))))
         .expectNextCount(1)
         .verifyComplete();
 
@@ -331,9 +344,10 @@ class LlmCallPluginTest {
 
   @Test
   void toolsAreValidated() {
-    StepVerifier.create(plugin.validateConfig(config("tools", List.of(Map.of("name", "ok")))))
+    StepVerifier.create(
+            plugin.validateConfig(NodeConfig.of(config("tools", List.of(Map.of("name", "ok"))))))
         .verifyComplete();
-    StepVerifier.create(plugin.validateConfig(config("tools", List.of(Map.of()))))
+    StepVerifier.create(plugin.validateConfig(NodeConfig.of(config("tools", List.of(Map.of())))))
         .expectError(IllegalArgumentException.class)
         .verify();
   }
@@ -348,8 +362,8 @@ class LlmCallPluginTest {
 
   @Test
   void outputPortsFollowRouteByStatus() {
-    assertThat(plugin.getOutputPorts(Map.of())).containsExactly("default");
-    assertThat(plugin.getOutputPorts(Map.of("routeByStatus", true)))
+    assertThat(plugin.getOutputPorts(NodeConfig.of(Map.of()))).containsExactly("default");
+    assertThat(plugin.getOutputPorts(NodeConfig.of(Map.of("routeByStatus", true))))
         .containsExactly("success", "failure");
   }
 
@@ -477,7 +491,7 @@ class LlmCallPluginTest {
     StepVerifier.create(
             plugin.process(
                 Flux.just(DefaultMessage.create(UUID.randomUUID(), payload)),
-                config("messages", "payload['history']")))
+                NodeConfig.of(config("messages", "payload['history']"))))
         .expectNextCount(1)
         .verifyComplete();
 
@@ -494,7 +508,7 @@ class LlmCallPluginTest {
     StepVerifier.create(
             plugin.process(
                 Flux.just(DefaultMessage.create(UUID.randomUUID(), Map.of())),
-                config("messages", "payload['history']")))
+                NodeConfig.of(config("messages", "payload['history']"))))
         .expectNextCount(1)
         .verifyComplete();
 
@@ -587,18 +601,21 @@ class LlmCallPluginTest {
 
   @Test
   void validateConfigAcceptsValid() {
-    StepVerifier.create(plugin.validateConfig(config("timeout", 5))).verifyComplete();
-    StepVerifier.create(plugin.validateConfig(config("provider", "${payload.provider}")))
+    StepVerifier.create(plugin.validateConfig(NodeConfig.of(config("timeout", 5))))
+        .verifyComplete();
+    StepVerifier.create(
+            plugin.validateConfig(NodeConfig.of(config("provider", "${payload.provider}"))))
         .verifyComplete();
     StepVerifier.create(
             plugin.validateConfig(
-                config(
-                    "messages",
-                    "payload['history']",
-                    "failureMode",
-                    "CONTINUE",
-                    "routeByStatus",
-                    true)))
+                NodeConfig.of(
+                    config(
+                        "messages",
+                        "payload['history']",
+                        "failureMode",
+                        "CONTINUE",
+                        "routeByStatus",
+                        true))))
         .verifyComplete();
   }
 
@@ -620,7 +637,7 @@ class LlmCallPluginTest {
             config("retries", -1),
             config("routeByStatus", true),
             config("failureMode", "nope"))) {
-      StepVerifier.create(plugin.validateConfig(bad))
+      StepVerifier.create(plugin.validateConfig(NodeConfig.of(bad)))
           .expectError(IllegalArgumentException.class)
           .verify();
     }
@@ -629,20 +646,22 @@ class LlmCallPluginTest {
   @Test
   void defaultTimeout_coversEveryAttemptAndTheBackoff() {
     // one attempt: (120 + 1) s + 5 s margin + 0.5 s backoff allowance
-    assertThat(plugin.getDefaultTimeout(Map.of())).isEqualTo(Duration.ofMillis(126_500));
+    assertThat(plugin.getDefaultTimeout(NodeConfig.of(Map.of())))
+        .isEqualTo(Duration.ofMillis(126_500));
     // three attempts of 10 s: 3 * 11 + 5 s margin + 0.5 s * 4
-    assertThat(plugin.getDefaultTimeout(Map.of("timeout", 10, "retries", 2)))
+    assertThat(plugin.getDefaultTimeout(NodeConfig.of(Map.of("timeout", 10, "retries", 2))))
         .isEqualTo(Duration.ofSeconds(40));
   }
 
   @Test
   void defaultTimeout_ignoresUnusableValuesAndBoundsTheRetries() {
-    assertThat(plugin.getDefaultTimeout(Map.of("timeout", -5, "retries", -1)))
+    assertThat(plugin.getDefaultTimeout(NodeConfig.of(Map.of("timeout", -5, "retries", -1))))
         .isEqualTo(Duration.ofMillis(126_500));
-    assertThat(plugin.getDefaultTimeout(Map.of("timeout", "#{x}", "retries", "#{y}")))
+    assertThat(
+            plugin.getDefaultTimeout(NodeConfig.of(Map.of("timeout", "#{x}", "retries", "#{y}"))))
         .isEqualTo(Duration.ofMillis(126_500));
     // retries above 10 count as 10: 11 * 121 + 5 s + 0.5 s * 1024
-    assertThat(plugin.getDefaultTimeout(Map.of("retries", 500)))
+    assertThat(plugin.getDefaultTimeout(NodeConfig.of(Map.of("retries", 500))))
         .isEqualTo(Duration.ofSeconds(11 * 121 + 5 + 512));
   }
 

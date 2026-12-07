@@ -9,7 +9,7 @@ plugins {
 // Added to the application with -Pyukta.edition=plus. Nothing outside boot may depend on it.
 dependencies {
     implementation(project(":core"))
-    implementation(project(":plugin-api"))
+    implementation(project(":plugin-spi"))
     implementation(libs.spring.boot.starter.actuator)
     implementation(libs.spring.boot.starter.webflux)
     implementation(libs.spring.boot.starter.validation)

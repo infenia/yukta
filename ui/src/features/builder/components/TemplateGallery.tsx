@@ -58,6 +58,7 @@ export function TemplateGallery({
   );
   const [error, setError] = useState<string | null>(null);
   const [preview, setPreview] = useState<TemplateDetail | null>(null);
+  const [expanded, setExpanded] = useState(false);
 
   // A template is fetched whole (README and workflows) when picked or previewed
   const open = async (id: string, then: (template: TemplateDetail) => void) => {
@@ -112,7 +113,15 @@ export function TemplateGallery({
         {(templates.data ?? []).map(card)}
       </ul>
       {preview && (
-        <Modal wide title={preview.title} onClose={() => setPreview(null)}>
+        <Modal
+          wide
+          full={expanded}
+          title={preview.title}
+          onClose={() => {
+            setPreview(null);
+            setExpanded(false);
+          }}
+        >
           <p className="text-body-sm text-on-surface-variant mb-4">
             {preview.summary}
           </p>
@@ -124,6 +133,8 @@ export function TemplateGallery({
             template={preview}
             categories={categories}
             off={off}
+            expanded={expanded}
+            onToggleExpanded={() => setExpanded((e) => !e)}
           />
           <div className="flex justify-end gap-2">
             <Button variant="ghost" onClick={() => setPreview(null)}>
@@ -149,11 +160,19 @@ function TemplateCanvas({
   template,
   categories,
   off,
+  expanded,
+  onToggleExpanded,
 }: {
   template: TemplateDetail;
   categories: Record<string, string>;
   off: ReadonlySet<string>;
+  expanded: boolean;
+  onToggleExpanded: () => void;
 }) {
+  // 1 = fit the frame; above it the frame scrolls
+  const [zoom, setZoom] = useState(1);
+  const zoomBy = (f: number) =>
+    setZoom((z) => Math.min(4, Math.max(0.5, z * f)));
   const workflows = Object.values(template.session.workflows);
   const [chosen, setChosen] = useState(workflows[0]?.workflowId ?? '');
   const workflow = workflows.find((w) => w.workflowId === chosen);
@@ -182,42 +201,109 @@ function TemplateCanvas({
     width: flow.waves * 170 + 80,
     height: Math.max(288, rows * 84 + 80),
   };
-  const scale = Math.min(
-    1,
+  // expanded: use the room the screen gives (the dialog's title, summary and buttons take ~260px)
+  const maxHeight = expanded
+    ? Math.max(MAX_HEIGHT, window.innerHeight - 260)
+    : MAX_HEIGHT;
+  const fit = Math.min(
+    expanded ? 2 : 1,
     avail ? avail / natural.width : 1,
-    MAX_HEIGHT / natural.height
+    maxHeight / natural.height
   );
+  const scale = fit * zoom;
+  const iconBtn =
+    'text-on-surface-variant hover:bg-muted hover:text-on-surface flex size-8 items-center justify-center rounded-lg';
   return (
     <div className="mb-4 flex flex-col gap-2">
-      {workflows.length > 1 && (
-        <Tabs
-          items={workflows.map((w) => ({
-            id: w.workflowId,
-            label: w.workflowId,
-          }))}
-          value={chosen}
-          onChange={setChosen}
-          ariaLabel="Workflows"
-          variant="soft"
-        />
-      )}
+      <div className="flex items-center justify-between gap-2">
+        {workflows.length > 1 ? (
+          <Tabs
+            items={workflows.map((w) => ({
+              id: w.workflowId,
+              label: w.workflowId,
+            }))}
+            value={chosen}
+            onChange={setChosen}
+            ariaLabel="Workflows"
+            variant="soft"
+          />
+        ) : (
+          <span />
+        )}
+        <div className="flex items-center gap-1">
+          <button
+            type="button"
+            aria-label="Zoom out"
+            className={iconBtn}
+            onClick={() => zoomBy(1 / 1.25)}
+          >
+            <span
+              aria-hidden="true"
+              className="material-symbols-outlined text-xl"
+            >
+              zoom_out
+            </span>
+          </button>
+          <button
+            type="button"
+            aria-label="Reset zoom"
+            className={`${iconBtn} text-label-sm w-12`}
+            onClick={() => setZoom(1)}
+          >
+            {Math.round(zoom * 100)}%
+          </button>
+          <button
+            type="button"
+            aria-label="Zoom in"
+            className={iconBtn}
+            onClick={() => zoomBy(1.25)}
+          >
+            <span
+              aria-hidden="true"
+              className="material-symbols-outlined text-xl"
+            >
+              zoom_in
+            </span>
+          </button>
+          <button
+            type="button"
+            aria-label={expanded ? 'Shrink preview' : 'Expand preview'}
+            className={iconBtn}
+            onClick={onToggleExpanded}
+          >
+            <span
+              aria-hidden="true"
+              className="material-symbols-outlined text-xl"
+            >
+              {expanded ? 'close_fullscreen' : 'open_in_full'}
+            </span>
+          </button>
+        </div>
+      </div>
       <div
         data-testid="template-canvas"
         ref={frame}
-        className="border-border bg-muted/40 overflow-hidden rounded-xl border"
-        style={{ height: natural.height * scale }}
+        className="border-border bg-muted/40 overflow-auto rounded-xl border"
+        style={{ height: Math.min(natural.height * scale, maxHeight) }}
       >
         <div
-          className="origin-top-left px-10 pt-8 pb-12"
-          style={{ ...natural, transform: `scale(${scale})` }}
+          style={{
+            width: natural.width * scale,
+            height: natural.height * scale,
+          }}
         >
-          <TemplateFlow
-            flow={flow}
-            categories={categories}
-            off={off}
-            playing
-            labels
-          />
+          <div
+            className="origin-top-left px-10 pt-8 pb-12"
+            style={{ ...natural, transform: `scale(${scale})` }}
+          >
+            <TemplateFlow
+              flow={flow}
+              categories={categories}
+              off={off}
+              playing
+              labels
+            />
+          </div>
         </div>
       </div>
     </div>

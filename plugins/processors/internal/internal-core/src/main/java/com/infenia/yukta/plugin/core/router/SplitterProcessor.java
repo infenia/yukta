@@ -5,6 +5,7 @@ package com.infenia.yukta.plugin.core.router;
 import com.infenia.yukta.message.DefaultMessage;
 import com.infenia.yukta.message.Message;
 import com.infenia.yukta.plugin.core.ConfigField;
+import com.infenia.yukta.plugin.core.NodeConfig;
 import com.infenia.yukta.plugin.core.PluginDescriptor;
 import com.infenia.yukta.plugin.core.PluginGuard;
 import com.infenia.yukta.plugin.core.PluginMetricsReporter;
@@ -115,7 +116,7 @@ public final class SplitterProcessor implements ProcessorPlugin {
   }
 
   @Override
-  public List<String> getOutputPorts(final Map<String, Object> config) {
+  public List<String> getOutputPorts(final NodeConfig config) {
     final List<String> ports = new ArrayList<>(List.of("default"));
     final String errorPort = (String) config.get(CFG_ERROR_PORT);
     if (errorPort != null && !errorPort.isBlank()) {
@@ -125,7 +126,7 @@ public final class SplitterProcessor implements ProcessorPlugin {
   }
 
   @Override
-  public Mono<Void> validateConfig(final Map<String, Object> config) {
+  public Mono<Void> validateConfig(final NodeConfig config) {
     if (config.get(CFG_ITEMS) == null) {
       return Mono.error(new IllegalArgumentException("itemsPath mandatory"));
     }
@@ -133,7 +134,7 @@ public final class SplitterProcessor implements ProcessorPlugin {
   }
 
   @Override
-  public Mono<Void> prepare(final Map<String, Object> config) {
+  public Mono<Void> prepare(final NodeConfig config) {
     SpelUtils.preParse((String) config.get(CFG_ITEMS));
     final Object mapping = config.get(CFG_MAPPING);
     if (mapping instanceof Map<?, ?> map) {
@@ -146,7 +147,7 @@ public final class SplitterProcessor implements ProcessorPlugin {
   }
 
   @Override
-  public Flux<Message<?>> process(final Flux<Message<?>> input, final Map<String, Object> config) {
+  public Flux<Message<?>> process(final Flux<Message<?>> input, final NodeConfig config) {
     return PluginGuard.counted(doProcess(input, config), reporter, "splitter");
   }
 
@@ -244,7 +245,7 @@ public final class SplitterProcessor implements ProcessorPlugin {
             .replyTo(parent.replyTo())
             .timestamp(parent.timestamp())
             .expiration(Math.max(0L, parent.expiration()))
-            .formatIndicator(parent.formatIndicator())
+            .contentType(parent.contentType())
             .build();
     child = child.withHeader(PARENT_ID, parent.id());
     @SuppressWarnings("unchecked")

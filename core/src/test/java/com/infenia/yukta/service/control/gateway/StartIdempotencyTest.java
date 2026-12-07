@@ -272,6 +272,9 @@ class StartIdempotencyTest {
     go.countDown();
     done.join();
 
-    assertThat(scheduler.acquire("s", "w", 0, null).refused()).isFalse();
+    // The hold is released in doFinally, which may run just after the reload completes.
+    org.awaitility.Awaitility.await()
+        .atMost(Duration.ofSeconds(5))
+        .untilAsserted(() -> assertThat(scheduler.acquire("s", "w", 0, null).refused()).isFalse());
   }
 }

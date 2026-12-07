@@ -14,7 +14,7 @@ One `NotificationChannel` replaces the `InputResponder` SPI and one outbox repla
 | Before | Now |
 |---|---|
 | `yukta.input.responders.<name>.*` | `yukta.notifications.channels.webhook.<name>.*` |
-| Plugin SPI `InputResponder` | `NotificationChannel` (`plugin-api`, package `plugin.notify`) |
+| Plugin SPI `InputResponder` | `NotificationChannel` (`plugin-spi`, package `plugin.notify`) |
 | Metric `yukta.input.delivery{responder,outcome}` | `yukta.notifications.delivery{channel,outcome}` |
 
 The old property prefix is **refused at start-up**, with a message that names the new one. Rename it; the settings (`url`, `headers`, `timeout`, `signing-secret`, `answer-url`) keep their names. The route syntax `external:webhook:<name>` does not change.

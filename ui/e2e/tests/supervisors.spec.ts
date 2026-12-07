@@ -318,10 +318,11 @@ test.describe('Supervision on a workflow', () => {
     ).toBeVisible();
     await page.keyboard.press('Control+k');
     await page.getByRole('combobox', { name: /Search pages/ }).fill('who owns');
-    // The palette filters a deferred query, so Enter must wait for the filtered list
+    // The palette filters a deferred query and Enter takes the highlighted option, so wait until
+    // the filtered list has highlighted this one (visible alone is true of the unfiltered list)
     await expect(
       page.getByRole('option', { name: /Who owns this workflow/ })
-    ).toBeVisible();
+    ).toHaveAttribute('data-highlighted', '');
     await page.keyboard.press('Enter');
     await expect(page).toHaveURL(/supervision=1/);
     await expect(

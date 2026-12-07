@@ -94,6 +94,12 @@ The schema is in alpha and may change.
 
 ## Workflow
 
+### `schemaVersion`
+- **Type:** `integer`
+- **Default:** `1`
+- **Required:** no
+- **Description:** Version of the workflow definition format. A definition without it (any export made before the field existed) reads as `1`. The server writes the version it uses on every definition it returns or exports. A version later than the server reads is refused with `400` and the error code `UNSUPPORTED_SCHEMA_VERSION`: upgrade the server, or export the definition again from it. See [ADR 0014](https://github.com/infenia/yukta/blob/main/design/decisions/0014-interface-compatibility.md).
+
 ### `workflowId`
 - **Type:** `string`
 - **Required:** yes

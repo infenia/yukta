@@ -4,6 +4,7 @@ package com.infenia.yukta.model.workflow;
 
 import com.fasterxml.jackson.annotation.JsonAlias;
 import com.fasterxml.jackson.annotation.JsonProperty;
+import com.fasterxml.jackson.annotation.JsonPropertyOrder;
 import com.infenia.yukta.model.supervisor.SupervisorRef;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.Valid;
@@ -26,8 +27,11 @@ import org.jspecify.annotations.Nullable;
  * @param groupColors the palette color of a group (by group name), for display only
  * @param admission how runs are admitted on top of the server's limits, or null for nothing more
  * @param durable whether an interrupted run may be resumed; null means yes
+ * @param schemaVersion the version of this document's format; absent counts as {@value
+ *     #SCHEMA_VERSION}, a later one is refused
  */
 @Schema(description = "Definition of a reactive workflow DAG")
+@JsonPropertyOrder("schemaVersion")
 public record WorkflowDefinition(
     @Schema(description = "Unique workflow identifier")
         @NotBlank(message = "Workflow ID is mandatory")
@@ -71,10 +75,26 @@ public record WorkflowDefinition(
                 "Whether an interrupted run of this workflow may be resumed after a restart"
                     + " (default true); false for a workflow that must not run twice",
             nullable = true)
-        @Nullable Boolean durable) {
+        @Nullable Boolean durable,
+    @Schema(
+            description =
+                "Version of the definition format; absent counts as 1, a later one is refused",
+            example = "1")
+        @Nullable Integer schemaVersion) {
+
+  /** The definition format this server reads and writes. */
+  public static final int SCHEMA_VERSION = 1;
+
+  private static final String KIND = "workflow definition";
 
   /** Compact constructor to ensure immutability. */
   public WorkflowDefinition {
+    // ponytail: no format change yet, so nothing to upgrade; the first v2 adds a JSON-tree step
+    // before binding (ADR 0014 D3) and widens this check.
+    if (schemaVersion != null && schemaVersion != SCHEMA_VERSION) {
+      throw new UnsupportedSchemaVersionException(KIND, schemaVersion, SCHEMA_VERSION);
+    }
+    schemaVersion = SCHEMA_VERSION;
     nodes = nodes != null ? List.copyOf(nodes) : List.of();
     edges = edges != null ? List.copyOf(edges) : List.of();
     supervisors = supervisors != null ? List.copyOf(supervisors) : List.of();
@@ -100,7 +120,7 @@ public record WorkflowDefinition(
       final List<SupervisorRef> supervisors,
       final Map<String, String> groupColors,
       @Nullable final WorkflowAdmission admission) {
-    this(workflowId, description, nodes, edges, supervisors, groupColors, admission, null);
+    this(workflowId, description, nodes, edges, supervisors, groupColors, admission, null, null);
   }
 
   /**
@@ -120,7 +140,7 @@ public record WorkflowDefinition(
       final List<Edge> edges,
       final List<SupervisorRef> supervisors,
       final Map<String, String> groupColors) {
-    this(workflowId, description, nodes, edges, supervisors, groupColors, null, null);
+    this(workflowId, description, nodes, edges, supervisors, groupColors, null, null, null);
   }
 
   /** The display colors a node or a group may take: named, so no workflow meaning is implied. */

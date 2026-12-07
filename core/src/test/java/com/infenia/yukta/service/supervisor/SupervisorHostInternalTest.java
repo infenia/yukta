@@ -20,6 +20,7 @@ import com.infenia.yukta.service.review.BoundSupervisor;
 import com.infenia.yukta.service.review.ExecutionEventFeed;
 import com.infenia.yukta.service.sessionstore.InternalSessions;
 import com.infenia.yukta.service.sessionstore.SessionConfigStore;
+import com.infenia.yukta.testsupport.ExpectedErrorLog;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.time.Instant;
 import java.util.List;
@@ -33,6 +34,8 @@ import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
 /** Events of internal sessions reach a supervisor only when it asks and names the session. */
+// tearDown disposes the host while an event is still in flight to its scheduler
+@ExpectedErrorLog(sometimes = "dropped error: .*Scheduler unavailable")
 @SuppressWarnings({"PMD.AvoidDuplicateLiterals", "PMD.ShortMethodName"})
 class SupervisorHostInternalTest {
 

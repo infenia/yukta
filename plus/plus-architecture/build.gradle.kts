@@ -11,7 +11,7 @@ plugins {
 // The plugin modules are checked against Plus by the license-compliance CI job.
 dependencies {
     testImplementation(project(":messaging"))
-    testImplementation(project(":plugin-api"))
+    testImplementation(project(":plugin-spi"))
     testImplementation(project(":core"))
     testImplementation(project(":web"))
     testImplementation(project(":mcp"))

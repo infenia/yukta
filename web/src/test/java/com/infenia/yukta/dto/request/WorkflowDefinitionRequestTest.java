@@ -345,7 +345,15 @@ class WorkflowDefinitionRequestTest {
             WORKFLOW_ID_WF1, DESCRIPTION, validNodes, validEdges, List.of(), null, null);
     final WorkflowDefinitionRequest notDurable =
         new WorkflowDefinitionRequest(
-            WORKFLOW_ID_WF1, DESCRIPTION, validNodes, validEdges, List.of(), null, null, false);
+            WORKFLOW_ID_WF1,
+            DESCRIPTION,
+            validNodes,
+            validEdges,
+            List.of(),
+            null,
+            null,
+            false,
+            null);
 
     assertThat(withoutAdmission.durable()).isNull();
     assertThat(notDurable.durable()).isFalse();

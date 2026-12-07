@@ -9,7 +9,7 @@ import com.tngtech.archunit.junit.ArchTest;
 import com.tngtech.archunit.lang.ArchRule;
 
 /**
- * How the Plus modules relate to the rest: they extend core through plugin-api, nothing in the
+ * How the Plus modules relate to the rest: they extend core through plugin-spi, nothing in the
  * Apache modules knows them (LICENSING.md), and they stay off the REST layer. These rules look at
  * classes of several modules, so they run over all of them.
  */
@@ -30,7 +30,7 @@ public final class PlusRules {
       noClasses()
           .that(
               Modules.inModule("/core/")
-                  .or(Modules.inModule("/plugin-api/"))
+                  .or(Modules.inModule("/plugin-spi/"))
                   .or(Modules.inModule("/messaging/"))
                   .or(Modules.inModule("/web/"))
                   .or(Modules.inModule("/mcp/")))

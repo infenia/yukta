@@ -7,7 +7,7 @@ plugins {
 
 dependencies {
     api(project(":messaging"))
-    implementation(project(":plugin-api"))
+    implementation(project(":plugin-spi"))
     implementation(libs.spring.boot.starter.webflux)
     implementation(libs.jackson.databind)
 }

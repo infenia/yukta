@@ -32,7 +32,7 @@ Then run only what covers your change while you work, and the full gate once bef
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/diagrams/module-map.dark.svg">
-  <img alt="Module map: clients (REST, web UI, MCP, CLI) reach the edge modules web, mcp and ui, which call core (the engine and control plane). core uses plugin-api and plugins, messaging, persistence-postgres and workers. boot wires them together into one Spring Boot app." src="docs/images/diagrams/module-map.light.svg">
+  <img alt="Module map: clients (REST, web UI, MCP, CLI) reach the edge modules web, mcp and ui, which call core (the engine and control plane). core uses plugin-spi and plugins, messaging, persistence-postgres and workers. boot wires them together into one Spring Boot app." src="docs/images/diagrams/module-map.light.svg">
 </picture>
 
 The module table is in the [README](README.md#develop). Each module has a `CLAUDE.md` with its build commands and architecture notes; they are written for AI assistants and read just as well by people.
