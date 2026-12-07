@@ -578,7 +578,7 @@ def scheduling():
 
 def module_map():
     d = Diagram("module-map", 1080, 480,
-                "Clients reach the web, mcp and ui modules, which call core. Core uses plugin-api "
+                "Clients reach the web, mcp and ui modules, which call core. Core uses plugin-spi "
                 "and plugins, messaging, persistence-postgres and workers. The boot module wires "
                 "everything into one Spring Boot app.", step_s=0.8)
     d.node("boot", 300, 30, 250, 72, "terminal", "boot", ["one Spring Boot app"], "box",
@@ -589,7 +589,7 @@ def module_map():
            mono=True, step=1)
     d.node("co", 546, 196, 216, 76, "processor", "core", ["engine, control plane"], "graph",
            mono=True, step=2)
-    d.node("pl", 806, 30, 250, 70, "terminal", "plugin-api", ["and plugins"], "puzzle",
+    d.node("pl", 806, 30, 250, 70, "terminal", "plugin-spi", ["and plugins"], "puzzle",
            mono=True, step=3)
     d.node("ms", 806, 136, 250, 70, "terminal", "messaging", ["shared abstractions"], "send",
            mono=True, step=3)

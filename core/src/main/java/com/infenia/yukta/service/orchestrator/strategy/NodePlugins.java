@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Infenia Private Limited
 package com.infenia.yukta.service.orchestrator.strategy;
 
+import com.infenia.yukta.plugin.core.NodeConfig;
 import com.infenia.yukta.plugin.core.Plugin;
 import java.util.Map;
 
@@ -21,7 +22,7 @@ final class NodePlugins {
    */
   /* default */ static <T extends Plugin> T forNode(
       final T shared, final Class<T> kind, final Map<String, Object> config) {
-    final Plugin perNode = shared.forNode(config);
+    final Plugin perNode = shared.forNode(NodeConfig.of(config));
     return kind.isInstance(perNode) ? kind.cast(perNode) : shared;
   }
 }

@@ -4,6 +4,7 @@ package com.infenia.yukta.plugin.core.router;
 
 import com.infenia.yukta.message.Message;
 import com.infenia.yukta.plugin.core.ConfigField;
+import com.infenia.yukta.plugin.core.NodeConfig;
 import com.infenia.yukta.plugin.core.PluginDescriptor;
 import com.infenia.yukta.plugin.core.PluginGuard;
 import com.infenia.yukta.plugin.core.PluginMetricsReporter;
@@ -143,7 +144,7 @@ public final class RecipientListProcessor implements ProcessorPlugin {
 
   @Override
   @SuppressWarnings("unchecked")
-  public List<String> getOutputPorts(final Map<String, Object> config) {
+  public List<String> getOutputPorts(final NodeConfig config) {
     final String mode = (String) config.getOrDefault(CONFIG_MODE, MODE_DYNAMIC);
     if (MODE_STATIC.equals(mode)) {
       final List<String> recipients = (List<String>) config.get(CONFIG_RECIPIENTS);
@@ -161,7 +162,7 @@ public final class RecipientListProcessor implements ProcessorPlugin {
   }
 
   @Override
-  public Mono<Void> validateConfig(final Map<String, Object> config) {
+  public Mono<Void> validateConfig(final NodeConfig config) {
     final String mode = (String) config.getOrDefault(CONFIG_MODE, MODE_DYNAMIC);
     if (MODE_STATIC.equals(mode)) {
       if (config.get(CONFIG_RECIPIENTS) == null) {
@@ -184,7 +185,7 @@ public final class RecipientListProcessor implements ProcessorPlugin {
   }
 
   @Override
-  public Mono<Void> prepare(final Map<String, Object> config) {
+  public Mono<Void> prepare(final NodeConfig config) {
     final String mode = (String) config.getOrDefault(CONFIG_MODE, MODE_DYNAMIC);
     if (MODE_DYNAMIC.equals(mode)) {
       SpelUtils.preParse((String) config.get(CONFIG_EXPRESSION));
@@ -195,7 +196,7 @@ public final class RecipientListProcessor implements ProcessorPlugin {
   }
 
   @Override
-  public Flux<Message<?>> process(final Flux<Message<?>> input, final Map<String, Object> config) {
+  public Flux<Message<?>> process(final Flux<Message<?>> input, final NodeConfig config) {
     return PluginGuard.counted(doProcess(input, config), reporter, "recipient_list");
   }
 

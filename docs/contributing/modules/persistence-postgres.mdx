@@ -9,11 +9,11 @@ keywords: ["PostgreSQL", "persistence", "Flyway"]
   This module is part of the **Plus** edition (AGPL-3.0-only). See [Licensing and editions](/reference/licensing).
 </Note>
 
-By default Yukta keeps its definitions, sessions, run history and node outputs in memory or in files on one server. **persistence-postgres** is the optional module that moves them into PostgreSQL and adds a leader lease so two servers can share the database. It has no engine logic: it implements storage interfaces that core and plugin-api define. This page is for thinking about it: open a component, play a scenario, then challenge the weak spots.
+By default Yukta keeps its definitions, sessions, run history and node outputs in memory or in files on one server. **persistence-postgres** is the optional module that moves them into PostgreSQL and adds a leader lease so two servers can share the database. It has no engine logic: it implements storage interfaces that core and plugin-spi define. This page is for thinking about it: open a component, play a scenario, then challenge the weak spots.
 
 | Property | What it means |
 |---|---|
-| Same interfaces, other backend | Every store implements an interface from core or plugin-api, so the engine does not know whether it talks to memory, files or PostgreSQL. |
+| Same interfaces, other backend | Every store implements an interface from core or plugin-spi, so the engine does not know whether it talks to memory, files or PostgreSQL. |
 | Documents in JSONB | Definitions, log events, messages and chat turns are stored as JSONB with a few key columns. A change to a Java record rarely needs a migration. Renaming a field does change what old rows mean, so `FixtureReadTest` reads rows saved by past builds (`src/test/resources/fixtures/*/rows.sql`) through the current stores on every build; add a directory per release and never edit one. A migration that fails halfway rolls itself back, because PostgreSQL runs each in one transaction (`MigrationUpgradeTest`). |
 | Selected by properties | Each store has its own switch. A deployment can be half durable, for example PostgreSQL definitions with in-memory checkpoints. |
 | Not a transaction layer | Most operations are one statement, but multi-step ones (apply a session, remove a workflow, rewrite the log) are not wrapped in a transaction. |
@@ -36,11 +36,11 @@ A Yukta server forgets everything when it restarts unless it writes state somewh
 |---|---|
 | Clients | REST, web UI, MCP agents, the CLI |
 | core | Engine, scheduler, startup recovery and the store interfaces |
-| plugin-api | The NodeCheckpointStore interface |
+| plugin-spi | The NodeCheckpointStore interface |
 | persistence-postgres | Implements them on PostgreSQL. This page. (this module) |
 | PostgreSQL | R2DBC at run time, Flyway over JDBC for the schema |
 
-The module depends on core and plugin-api. Nothing depends on it except the application (boot), which includes it only when built with -Pyukta.persistence=postgres.
+The module depends on core and plugin-spi. Nothing depends on it except the application (boot), which includes it only when built with -Pyukta.persistence=postgres.
 
 ### The vocabulary in eight cards
 
@@ -619,7 +619,7 @@ Short rules that follow from the guarantees.
 
 | Term | Meaning | Note |
 |---|---|---|
-| Store | A class that keeps one kind of data behind an interface from core or plugin-api. | The engine does not know which backend it is using. |
+| Store | A class that keeps one kind of data behind an interface from core or plugin-spi. | The engine does not know which backend it is using. |
 | R2DBC | Reactive Relational Database Connectivity: a non-blocking database API. | Statements return Mono and Flux instead of blocking. |
 | Flyway | A migration tool that runs numbered SQL scripts once each. | Builds the tables and records which scripts ran. |
 | Migration | One numbered SQL script such as V1__yukta_core.sql. | Forward-only here. |

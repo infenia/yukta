@@ -168,7 +168,7 @@ Follow `GET /api/events/stream?type=...` (SSE) and send commands through REST or
 
 The modules under `plugins/supervisors/` are the templates. `process-engine` is the smallest complete engine (one factory, one configuration class and its tests); `rules` shows presets, which fill in a rule document and need no new engine.
 
-**1. Write the supervisor.** Implement `ExecutionSupervisor` (`plugin-api`). `supervise` is the only method without a default. Keep it reactive and never block: a slow consumer only loses events, but it still wastes a thread. A supervisor that needs a clock (like `StallWatchdog`) uses `Flux.interval` and fails safe on `EventsMissed`.
+**1. Write the supervisor.** Implement `ExecutionSupervisor` (`plugin-spi`). `supervise` is the only method without a default. Keep it reactive and never block: a slow consumer only loses events, but it still wastes a thread. A supervisor that needs a clock (like `StallWatchdog`) uses `Flux.interval` and fails safe on `EventsMissed`.
 
 **2. Write the factory.** Implement `SupervisorFactory` as a Spring `@Component`. Core finds every such bean and lists it in the catalog.
 
@@ -221,7 +221,7 @@ Rules that bite:
 
 - `settings.gradle.kts`: `include("plugins:supervisors:my-guard")`
 - `boot/build.gradle.kts`: `implementation(project(":plugins:supervisors:my-guard"))`
-- `plugins/supervisors/my-guard/build.gradle.kts`: `id("com.infenia.yukta.library-conventions")`, `api(project(":plugin-api"))`
+- `plugins/supervisors/my-guard/build.gradle.kts`: `id("com.infenia.yukta.library-conventions")`, `api(project(":plugin-spi"))`
 
 **4. Test it.** Follow `RulePresetsTest`: build a `Supervisor`, call `factory.create`, feed `Flux.just(events)` to `supervise` and assert the commands (`StepVerifier` for time). Add the type to the catalog test in `boot` (`SupervisorCatalogTest`) and an attach-through-the-API test like `SupervisorApiE2eTest` (in `e2e`).
 
@@ -288,7 +288,7 @@ Open the issues against the `Supervisors` epic (#1996). Each UI change needs Vit
 
 | Area | Files |
 |---|---|
-| Contract | `plugin-api/.../plugin/control/` (`ExecutionSupervisor`, `SupervisorFactory`, `SupervisorScope`, `SupervisorCapabilities`, `SupervisorCommonSettings`, `SupervisorDescriptor`) |
+| Contract | `plugin-spi/.../plugin/control/` (`ExecutionSupervisor`, `SupervisorFactory`, `SupervisorScope`, `SupervisorCapabilities`, `SupervisorCommonSettings`, `SupervisorDescriptor`) |
 | Host and service | `core/.../service/supervisor/` (`SupervisorHost`, `SupervisorService`, `BoundSupervisor`, `TurnAroundGuard`, `ControlReviewer`, `DefinitionSupervisors`, `SupervisorSettingsValidator`) |
 | Ownership, hierarchy, engines, agent API | `core/.../service/supervisor/ownership/`, `.../hierarchy/`, `.../engine/`, `.../agent/`, `.../workflow/` |
 | Engines | `plugins/supervisors/rules`, `process-engine`; `http` and `workflow` in core |

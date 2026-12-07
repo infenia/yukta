@@ -86,7 +86,8 @@ public class WorkflowTestRunner {
         def.supervisors(),
         def.groupColors(),
         def.admission(),
-        def.durable());
+        def.durable(),
+        def.schemaVersion());
   }
 
   /** The node as the test runs it: a stub, or the node itself when it may run for real. */

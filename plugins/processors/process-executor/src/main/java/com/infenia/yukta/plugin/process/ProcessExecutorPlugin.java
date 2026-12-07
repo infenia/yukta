@@ -6,12 +6,12 @@ import com.infenia.yukta.message.DefaultMessage;
 import com.infenia.yukta.message.Message;
 import com.infenia.yukta.plugin.core.ConfigField;
 import com.infenia.yukta.plugin.core.FailureMode;
+import com.infenia.yukta.plugin.core.NodeConfig;
+import com.infenia.yukta.plugin.core.NodeContext;
 import com.infenia.yukta.plugin.core.PluginDescriptor;
 import com.infenia.yukta.plugin.core.PluginGuard;
-import com.infenia.yukta.plugin.core.PluginLogSink;
 import com.infenia.yukta.plugin.core.PluginMetricsReporter;
 import com.infenia.yukta.plugin.core.PluginTier;
-import com.infenia.yukta.plugin.core.WorkflowContext;
 import com.infenia.yukta.plugin.exception.WorkflowExecutionException;
 import com.infenia.yukta.plugin.type.ProcessorPlugin;
 import com.infenia.yukta.plugin.util.ConfigValidation;
@@ -305,7 +305,7 @@ public final class ProcessExecutorPlugin implements ProcessorPlugin {
    * @return the configured (or default) process timeout plus a margin
    */
   @Override
-  public Duration getDefaultTimeout(final Map<String, Object> config) {
+  public Duration getDefaultTimeout(final NodeConfig config) {
     final long seconds =
         config.get(TIMEOUT) instanceof final Number number && number.longValue() > 0
             ? number.longValue()
@@ -314,15 +314,15 @@ public final class ProcessExecutorPlugin implements ProcessorPlugin {
   }
 
   @Override
-  public List<String> getOutputPorts(final Map<String, Object> config) {
+  public List<String> getOutputPorts(final NodeConfig config) {
     if (MapUtils.convert(config.getOrDefault(ROUTE_BY_EXIT_CODE, false), Boolean.class)) {
       return List.of(PORT_SUCCESS, PORT_FAILURE);
     }
-    return getOutputPorts();
+    return List.of("default");
   }
 
   @Override
-  public Flux<Message<?>> process(final Flux<Message<?>> input, final Map<String, Object> config) {
+  public Flux<Message<?>> process(final Flux<Message<?>> input, final NodeConfig config) {
     log.atDebug().log("Process executor starting: processing input stream");
     return PluginGuard.counted(
         input.flatMapSequential(
@@ -362,9 +362,7 @@ public final class ProcessExecutorPlugin implements ProcessorPlugin {
                       .maxOutputLines(config.maxOutputLines())
                       .maxOutputBytes(config.maxOutputBytes())
                       .build();
-              return ctx.<PluginLogSink>getOrEmpty(WorkflowContext.LOG_SINK_KEY)
-                  .map(sink -> gateway.executeForResult(spec, sink))
-                  .orElseGet(() -> gateway.executeForResult(spec));
+              return gateway.executeForResult(spec, NodeContext.from(ctx).log());
             })
         .onErrorResume(
             IOException.class,
@@ -397,9 +395,7 @@ public final class ProcessExecutorPlugin implements ProcessorPlugin {
     return Flux.deferContextual(ctx -> {
       final Object payload = buildPayload(message, config, result);
       // report failures also go to the log, where the failure digest and searches find them
-      ReportLines.write(
-          payload,
-          ctx.<PluginLogSink>getOrEmpty(WorkflowContext.LOG_SINK_KEY).orElse(PluginLogSink.NOOP));
+      ReportLines.write(payload, NodeContext.from(ctx).log());
       return Flux.just(outputMessage(message, config, result, payload));
     });
   }
@@ -480,8 +476,10 @@ public final class ProcessExecutorPlugin implements ProcessorPlugin {
   private static Map<String, String> withRunIds(
       final Map<String, String> env, final ContextView ctx) {
     final Map<String, String> all = new HashMap<>();
-    ctx.<String>getOrEmpty("executionId").ifPresent(id -> all.put("YUKTA_EXECUTION_ID", id));
-    ctx.<String>getOrEmpty("sessionId").ifPresent(id -> all.put("YUKTA_SESSION_ID", id));
+    Optional.ofNullable(NodeContext.from(ctx).executionId())
+        .ifPresent(id -> all.put("YUKTA_EXECUTION_ID", id));
+    Optional.ofNullable(NodeContext.from(ctx).sessionId())
+        .ifPresent(id -> all.put("YUKTA_SESSION_ID", id));
     all.putAll(env);
     return all;
   }
@@ -544,10 +542,10 @@ public final class ProcessExecutorPlugin implements ProcessorPlugin {
     final Message<?> output =
         DefaultMessage.from(original, payload)
             .withMetadata(newMetadata)
-            .withFormatIndicator(
+            .withContentType(
                 switch (config.outputFormat()) {
                   case JSON -> "application/json";
-                  case PASSTHROUGH -> original.formatIndicator();
+                  case PASSTHROUGH -> original.contentType();
                   case RAW, STRUCTURED -> "text/plain";
                 });
     if (config.routeByExitCode()) {
@@ -787,7 +785,7 @@ public final class ProcessExecutorPlugin implements ProcessorPlugin {
   }
 
   @Override
-  public Mono<Void> validateConfig(final Map<String, Object> config) {
+  public Mono<Void> validateConfig(final NodeConfig config) {
     if (config.get(COMMAND) == null) {
       log.atWarn().log("Process executor configuration validation failed: command is mandatory");
       return Mono.error(new IllegalArgumentException("command is mandatory"));

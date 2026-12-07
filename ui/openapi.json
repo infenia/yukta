@@ -4025,6 +4025,20 @@
           "description" : {
             "type" : "string"
           },
+          "group" : {
+            "type" : "string"
+          },
+          "label" : {
+            "type" : "string"
+          },
+          "max" : {
+            "format" : "double",
+            "type" : "number"
+          },
+          "min" : {
+            "format" : "double",
+            "type" : "number"
+          },
           "name" : {
             "type" : "string"
           },
@@ -4034,11 +4048,17 @@
             },
             "type" : "array"
           },
+          "pattern" : {
+            "type" : "string"
+          },
+          "placeholder" : {
+            "type" : "string"
+          },
           "required" : {
             "type" : "boolean"
           },
           "type" : {
-            "enum" : [ "STRING", "NUMBER", "BOOLEAN", "ENUM", "LIST", "MAP", "EXPRESSION", "SECRET" ],
+            "enum" : [ "STRING", "NUMBER", "BOOLEAN", "ENUM", "LIST", "MAP", "EXPRESSION", "SECRET", "JSON", "DURATION", "CODE", "FILE" ],
             "type" : "string"
           }
         },
@@ -7134,6 +7154,12 @@
             "minItems" : 1,
             "type" : "array"
           },
+          "schemaVersion" : {
+            "description" : "Version of the definition format; absent counts as 1, a later one is refused",
+            "example" : 1,
+            "format" : "int32",
+            "type" : "integer"
+          },
           "workflowId" : {
             "description" : "Unique workflow identifier",
             "minLength" : 1,
@@ -7192,6 +7218,12 @@
             },
             "minItems" : 1,
             "type" : "array"
+          },
+          "schemaVersion" : {
+            "description" : "Version of the definition format; absent counts as 1, a later one is refused",
+            "example" : 1,
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
           },
           "workflowId" : {
             "description" : "Unique workflow identifier",

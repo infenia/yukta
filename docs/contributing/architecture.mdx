@@ -13,9 +13,9 @@ keywords: ["contributing", "architecture", "archunit", "modules"]
 
 ```mermaid
 graph LR
-  messaging --> plugin-api
-  plugin-api --> core
-  plugin-api --> plugins
+  messaging --> plugin-spi
+  plugin-spi --> core
+  plugin-spi --> plugins
   core --> web
   core --> mcp
   web --> boot
@@ -28,8 +28,8 @@ graph LR
 An arrow means "may be used by". Rules of thumb:
 
 - `core` is the base. `web`, `mcp` and the Plus modules use it; `cli` and `ui` talk to the server over REST (not Java, so not checked here).
-- `messaging` and `plugin-api` define the interfaces. They stay free of the web, data and security stacks.
-- Plugins implement `plugin-api` and know nothing of `core`, `web` or `mcp`. A plugin may use another plugin only through the edges listed in `ModuleRules` (today nine).
+- `messaging` and `plugin-spi` define the interfaces. They stay free of the web, data and security stacks.
+- Plugins implement `plugin-spi` and know nothing of `core`, `web` or `mcp`. A plugin may use another plugin only through the edges listed in `ModuleRules` (today nine).
 - Only `boot` wires everything together, and only `boot` and `plus/**` may depend on `:plus`.
 
 ## Where the rules live
@@ -52,7 +52,7 @@ Run them with `yk gradle :architecture:test :plus:plus-architecture:test`. CI ru
 | `ModuleRules.REST_ONLY_IN_WEB_AND_MCP` | `@RestController` only in web and mcp | HTTP is the REST layer's job |
 | `ModuleRules.NO_BLOCKING_CALLS`, `noDeprecatedApi` | No `Mono/Flux.block*`, `toIterable`, `toStream`, `Thread.sleep`; no deprecated API (a short exemption list with reasons) | A parked event-loop thread stalls every run |
 | `CoreRules.PACKAGES_FOLLOW_THE_DIAGRAM` | Core's top-level packages follow `architecture/src/test/resources/core-packages.puml` | The diagram is the documented target |
-| `StructureRules.NO_PACKAGE_CYCLES` | No cycles between top-level packages of core, web, mcp, plugin-api, plus | Cycles cannot be tested or moved apart |
+| `StructureRules.NO_PACKAGE_CYCLES` | No cycles between top-level packages of core, web, mcp, plugin-spi, plus | Cycles cannot be tested or moved apart |
 | `WebRules` | DTOs do not use controllers; `*Controller` is a `@RestController` | Plain data, routed controllers |
 | `HygieneRules` | No generic exceptions, Jackson 2, `java.util.logging`, standard streams, field injection or hand-written loggers; utility classes cannot be instantiated | Conventions from `coding-standards.md` |
 | `PlusRules` | Plus does not use web or mcp; no Apache module uses Plus | `LICENSING.md` |

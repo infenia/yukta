@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.infenia.yukta.message.DefaultMessage;
 import com.infenia.yukta.message.Message;
+import com.infenia.yukta.plugin.core.NodeConfig;
 import com.infenia.yukta.plugin.core.PluginMetricsReporter;
 import com.infenia.yukta.plugin.util.EgressPolicy;
 import com.infenia.yukta.plugin.util.HostAllowList;
@@ -84,10 +85,13 @@ class NotifyTerminalTest {
 
   @Test
   void consume_sendsPayloadTextFixedTextOrWholePayload() {
-    StepVerifier.create(terminal.consume(messages(Map.of("text", "hi")), Map.of(URL_KEY, url)))
+    StepVerifier.create(
+            terminal.consume(messages(Map.of("text", "hi")), NodeConfig.of(Map.of(URL_KEY, url))))
         .verifyComplete();
-    StepVerifier.create(terminal.consume(messages("raw"), Map.of(URL_KEY, url))).verifyComplete();
-    StepVerifier.create(terminal.consume(messages("x"), Map.of(URL_KEY, url, "text", "fixed")))
+    StepVerifier.create(terminal.consume(messages("raw"), NodeConfig.of(Map.of(URL_KEY, url))))
+        .verifyComplete();
+    StepVerifier.create(
+            terminal.consume(messages("x"), NodeConfig.of(Map.of(URL_KEY, url, "text", "fixed"))))
         .verifyComplete();
     assertThat(bodies)
         .containsExactly("{\"text\":\"hi\"}", "{\"text\":\"raw\"}", "{\"text\":\"fixed\"}");
@@ -103,7 +107,7 @@ class NotifyTerminalTest {
 
     StepVerifier.create(
             terminal
-                .consume(messages("x"), Map.of(URL_KEY, url))
+                .consume(messages("x"), NodeConfig.of(Map.of(URL_KEY, url)))
                 .contextWrite(Context.of("workflowId", "wf")))
         .expectErrorSatisfies(
             e -> assertThat(e).hasMessageContaining("yukta.egress.by-workflow.wf"))
@@ -114,7 +118,7 @@ class NotifyTerminalTest {
   @Test
   void consume_nonSuccessFailsTheNode() {
     status = 500;
-    StepVerifier.create(terminal.consume(messages("x"), Map.of(URL_KEY, url)))
+    StepVerifier.create(terminal.consume(messages("x"), NodeConfig.of(Map.of(URL_KEY, url))))
         .expectError()
         .verify();
   }
@@ -125,7 +129,7 @@ class NotifyTerminalTest {
     StepVerifier.create(
             terminal.consume(
                 Flux.concat(messages("x"), messages("y")),
-                Map.of(URL_KEY, url, "failureMode", "CONTINUE")))
+                NodeConfig.of(Map.of(URL_KEY, url, "failureMode", "CONTINUE"))))
         .verifyComplete();
     assertThat(bodies).hasSize(2);
   }
@@ -133,7 +137,7 @@ class NotifyTerminalTest {
   @Test
   void consume_redirectFailsTheNode() {
     status = 302;
-    StepVerifier.create(terminal.consume(messages("x"), Map.of(URL_KEY, url)))
+    StepVerifier.create(terminal.consume(messages("x"), NodeConfig.of(Map.of(URL_KEY, url))))
         .expectError()
         .verify();
   }
@@ -142,25 +146,30 @@ class NotifyTerminalTest {
   void consume_insecureUrlIsRejectedBeforeSending() {
     org.junit.jupiter.api.Assertions.assertThrows(
         IllegalArgumentException.class,
-        () -> terminal.consume(messages("x"), Map.of(URL_KEY, "http://hooks.example/x")));
+        () ->
+            terminal.consume(
+                messages("x"), NodeConfig.of(Map.of(URL_KEY, "http://hooks.example/x"))));
   }
 
   @Test
   void metadataAndValidation() {
     assertThat(terminal.getType()).isEqualTo("NOTIFY_TERMINAL");
     assertThat(terminal.describe().usagePattern()).contains(URL_KEY);
-    StepVerifier.create(terminal.validateConfig(Map.of(URL_KEY, url))).verifyComplete();
-    StepVerifier.create(terminal.validateConfig(Map.of(URL_KEY, "https://hooks.example/x")))
+    StepVerifier.create(terminal.validateConfig(NodeConfig.of(Map.of(URL_KEY, url))))
+        .verifyComplete();
+    StepVerifier.create(
+            terminal.validateConfig(NodeConfig.of(Map.of(URL_KEY, "https://hooks.example/x"))))
         .verifyComplete();
     for (final String local :
         List.of("http://[::1]:9/x", "http://127.0.0.1:9/x", "http://LOCALHOST/x")) {
-      StepVerifier.create(terminal.validateConfig(Map.of(URL_KEY, local))).verifyComplete();
+      StepVerifier.create(terminal.validateConfig(NodeConfig.of(Map.of(URL_KEY, local))))
+          .verifyComplete();
     }
-    StepVerifier.create(terminal.validateConfig(Map.of(URL_KEY, "mailto:a@b.c")))
+    StepVerifier.create(terminal.validateConfig(NodeConfig.of(Map.of(URL_KEY, "mailto:a@b.c"))))
         .expectError(IllegalArgumentException.class)
         .verify();
     for (final String bad : List.of("ftp://x", "http://hooks.example/x", "not a url")) {
-      StepVerifier.create(terminal.validateConfig(Map.of(URL_KEY, bad)))
+      StepVerifier.create(terminal.validateConfig(NodeConfig.of(Map.of(URL_KEY, bad))))
           .expectError(IllegalArgumentException.class)
           .verify();
     }
@@ -168,7 +177,8 @@ class NotifyTerminalTest {
 
   @Test
   void timeoutIsConfigurable() {
-    StepVerifier.create(terminal.consume(messages("x"), Map.of(URL_KEY, url, "timeoutMs", 5000)))
+    StepVerifier.create(
+            terminal.consume(messages("x"), NodeConfig.of(Map.of(URL_KEY, url, "timeoutMs", 5000))))
         .verifyComplete();
   }
 
@@ -194,7 +204,8 @@ class NotifyTerminalTest {
     final NotifyTerminal reporting =
         new NotifyTerminal(
             WebClient.builder(), provider((node, metric, tag) -> counts.add(metric + ":" + tag)));
-    StepVerifier.create(reporting.consume(messages("x"), Map.of(URL_KEY, url))).verifyComplete();
+    StepVerifier.create(reporting.consume(messages("x"), NodeConfig.of(Map.of(URL_KEY, url))))
+        .verifyComplete();
     assertThat(counts).containsExactly("notify:OK");
     final var empty = new StaticListableBeanFactory().getBeanProvider(PluginMetricsReporter.class);
     assertThat(new NotifyTerminal(WebClient.builder(), empty).getType())

@@ -14,6 +14,7 @@ import com.infenia.yukta.plugin.agent.AgentConversationGateway;
 import com.infenia.yukta.plugin.agent.AgentConversationHandle;
 import com.infenia.yukta.plugin.agent.AgentConversationSpec;
 import com.infenia.yukta.plugin.agent.AgentProtocol;
+import com.infenia.yukta.plugin.core.NodeConfig;
 import com.infenia.yukta.plugin.input.InputGateway;
 import com.infenia.yukta.plugin.process.ProcessExecutionResult;
 import com.infenia.yukta.plugin.process.ProcessExecutionSpec;
@@ -84,7 +85,7 @@ class AcpPluginTest {
 
   private static Message<?> run(final AgentSessionPlugin plugin, final Map<String, Object> config) {
     return plugin
-        .process(Flux.just(DefaultMessage.create(UUID.randomUUID(), "in")), config)
+        .process(Flux.just(DefaultMessage.create(UUID.randomUUID(), "in")), NodeConfig.of(config))
         .contextWrite(
             Context.of("sessionId", "s", "workflowId", "w", "executionId", "e", "nodeId", "n"))
         .blockFirst(Duration.ofSeconds(10));

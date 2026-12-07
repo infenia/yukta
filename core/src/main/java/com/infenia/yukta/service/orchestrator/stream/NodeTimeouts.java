@@ -4,6 +4,7 @@ package com.infenia.yukta.service.orchestrator.stream;
 
 import com.infenia.yukta.message.Message;
 import com.infenia.yukta.model.workflow.WorkflowNode;
+import com.infenia.yukta.plugin.core.NodeConfig;
 import com.infenia.yukta.plugin.core.Plugin;
 import com.infenia.yukta.plugin.util.VariableResolver;
 import java.time.Duration;
@@ -92,7 +93,7 @@ public class NodeTimeouts {
   private Duration timeout(final Map<String, Object> resolved, final Plugin plugin) {
     final long seconds = seconds(resolved.get(TIMEOUT_SECONDS));
     if (seconds <= 0) {
-      return plugin.getDefaultTimeout(resolved);
+      return plugin.getDefaultTimeout(NodeConfig.of(resolved));
     }
     return atLeastMinimum(Duration.ofSeconds(seconds), plugin, resolved);
   }
@@ -108,7 +109,7 @@ public class NodeTimeouts {
    */
   public Duration atLeastMinimum(
       final Duration configured, final @Nullable Plugin plugin, final Map<String, Object> config) {
-    final Duration floor = plugin == null ? null : plugin.getMinimumTimeout(config);
+    final Duration floor = plugin == null ? null : plugin.getMinimumTimeout(NodeConfig.of(config));
     return floor != null && configured.compareTo(floor) < 0 ? floor : configured;
   }
 

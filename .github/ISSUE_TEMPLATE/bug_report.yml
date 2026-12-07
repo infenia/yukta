@@ -37,7 +37,7 @@ body:
         - core
         - mcp
         - messaging
-        - plugin-api
+        - plugin-spi
         - plugins
         - plus
         - persistence-postgres

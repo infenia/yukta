@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Infenia Private Limited
 package com.infenia.yukta.service.orchestrator.stream;
 
+import com.infenia.yukta.message.DefaultMessage;
 import com.infenia.yukta.message.Message;
 import com.infenia.yukta.model.workflow.NodePolicy;
 import java.util.LinkedHashMap;
@@ -43,6 +44,27 @@ final class EngineOwned {
         headers.remove(key);
       }
     }
-    return msg.withRetryCount(0).withMetadata(headers);
+    return withRetryCount(msg, 0).withMetadata(headers);
+  }
+
+  /** The engine-owned fields are on the one message type, which plugins only see as Message. */
+  private static DefaultMessage<?> owned(final Message<?> msg) {
+    return (DefaultMessage<?>) msg;
+  }
+
+  /* default */ static Message<?> withRetryCount(final Message<?> msg, final int count) {
+    return owned(msg).withRetryCount(count);
+  }
+
+  /* default */ static Message<?> withSourceNodeId(final Message<?> msg, final String nodeId) {
+    return owned(msg).withSourceNodeId(nodeId);
+  }
+
+  /* default */ static Message<?> withWorkflowId(final Message<?> msg, final String workflowId) {
+    return owned(msg).withWorkflowId(workflowId);
+  }
+
+  /* default */ static Message<?> withAddedHistory(final Message<?> msg, final String nodeId) {
+    return owned(msg).withAddedHistory(nodeId);
   }
 }

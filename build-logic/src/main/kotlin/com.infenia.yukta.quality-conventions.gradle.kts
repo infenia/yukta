@@ -225,7 +225,27 @@ tasks.withType<Checkstyle>().configureEach {
 // Disable quality tasks for AOT generated code
 // Registered per task type so no task is created just to be inspected (configuration avoidance).
 tasks.withType<Checkstyle>().configureEach { if (name.contains("Aot")) enabled = false }
-tasks.withType<Pmd>().configureEach { if (name.contains("Aot")) enabled = false }
+// Test sources get the same rules without CloseResource: a Plugin is AutoCloseable, and a test that
+// builds a plugin to call one method has nothing to close. PMD matches a variable's exact type, so
+// the concrete plugin classes cannot be listed. Built from the main ruleset, so the two cannot drift.
+val testRuleSet: TextResource by lazy {
+    val main = rootProject.file("config/pmd/ruleset.xml").readText()
+    val configured = Regex("""\s*<!-- A Plugin is AutoCloseable.*?</rule>""", RegexOption.DOT_MATCHES_ALL)
+    val category = """<rule ref="category/java/errorprone.xml">"""
+    check(configured.containsMatchIn(main) && main.split(category).size == 2) {
+        "config/pmd/ruleset.xml no longer has the CloseResource block or the errorprone category the test ruleset is built from"
+    }
+    resources.text.fromString(
+        configured.replaceFirst(main, "").replace(category, "$category\n        <exclude name=\"CloseResource\"/>")
+    )
+}
+tasks.withType<Pmd>().configureEach {
+    if (name.contains("Aot")) enabled = false
+    if (name == "pmdTest" || name == "pmdTestFixtures") {
+        ruleSets = emptyList()
+        ruleSetConfig = testRuleSet
+    }
+}
 tasks.withType<SpotBugsTask>().configureEach { if (name.contains("Aot")) enabled = false }
 
 // Quality tasks that a module may switch off, each with the reason. Anything else fails the build,

@@ -33,7 +33,7 @@ only; do not record backlog items there.
 | Status | single select | Triage, Backlog, Ready, In progress, In review, Done |
 | Priority | single select | P0 (fix now), P1, P2, P3 (clean-up) |
 | Severity | single select | Critical, High, Medium, Low (defects) |
-| Module | single select | boot, build, cli, core, mcp, messaging, plugin-api, plugins, plus, persistence-postgres, workers, ui, web, documentation |
+| Module | single select | boot, build, cli, core, mcp, messaging, plugin-spi, plugins, plus, persistence-postgres, workers, ui, web, documentation |
 | Kind | single select | Defect, Risk, Improvement, Hardening, Dogfood, CI failure, Flaky test, Perf |
 | Category | single select | Security, Correctness, Reliability, Availability, Performance, Scalability, Evolvability, Operability, Governance |
 | Impact, Effort | number | 1 to 5 (risks; also useful for ranking anything) |

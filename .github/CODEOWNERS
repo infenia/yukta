@@ -17,7 +17,7 @@
 
 # Platform and contracts
 /messaging/           @arun-infenia @engineering-infenia
-/plugin-api/          @arun-infenia @engineering-infenia
+/plugin-spi/          @arun-infenia @engineering-infenia
 /core/                @arun-infenia @engineering-infenia
 /web/                 @arun-infenia @engineering-infenia
 /mcp/                 @arun-infenia @engineering-infenia

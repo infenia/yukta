@@ -17,7 +17,7 @@ import json
 import re
 import sys
 
-MODULES = {"boot", "build", "cli", "core", "mcp", "messaging", "plugin-api", "plugins", "plus",
+MODULES = {"boot", "build", "cli", "core", "mcp", "messaging", "plugin-spi", "plugins", "plus",
            "persistence-postgres", "workers", "ui", "web", "documentation"}
 SEVERITIES = {"Critical", "High", "Medium", "Low"}
 PRIORITIES = {"P0", "P1", "P2", "P3"}

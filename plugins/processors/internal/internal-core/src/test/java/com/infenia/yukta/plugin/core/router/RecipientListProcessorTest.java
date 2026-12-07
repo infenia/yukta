@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.infenia.yukta.message.DefaultMessage;
 import com.infenia.yukta.message.Message;
+import com.infenia.yukta.plugin.core.NodeConfig;
 import com.infenia.yukta.plugin.core.UiDesign;
 import com.infenia.yukta.testsupport.ExpectedErrorLog;
 import java.util.List;
@@ -66,7 +67,7 @@ class RecipientListProcessorTest {
 
     StepVerifier.create(
             processor
-                .process(Flux.just(msg), config)
+                .process(Flux.just(msg), NodeConfig.of(config))
                 .contextWrite(Context.of("nodeId", "test-node")))
         .expectNextMatches(m -> "port1".equals(m.sourcePort()) && m.messageHistory().isEmpty())
         .expectNextMatches(m -> "port2".equals(m.sourcePort()) && m.messageHistory().isEmpty())
@@ -80,7 +81,7 @@ class RecipientListProcessorTest {
     final Message msg =
         DefaultMessage.create(UUID.randomUUID(), Map.of("destinations", List.of("p1", "p2")));
 
-    StepVerifier.create(processor.process(Flux.just(msg), config))
+    StepVerifier.create(processor.process(Flux.just(msg), NodeConfig.of(config)))
         .expectNextMatches(m -> "p1".equals(m.sourcePort()))
         .expectNextMatches(m -> "p2".equals(m.sourcePort()))
         .verifyComplete();
@@ -92,7 +93,7 @@ class RecipientListProcessorTest {
 
     final Message msg = DefaultMessage.create(UUID.randomUUID(), Map.of("target", "p1"));
 
-    StepVerifier.create(processor.process(Flux.just(msg), config))
+    StepVerifier.create(processor.process(Flux.just(msg), NodeConfig.of(config)))
         .expectNextMatches(m -> "p1".equals(m.sourcePort()))
         .verifyComplete();
   }
@@ -105,7 +106,7 @@ class RecipientListProcessorTest {
     final Message msg =
         DefaultMessage.create(UUID.randomUUID(), Map.of("user", Map.of("groups", List.of("g1"))));
 
-    StepVerifier.create(processor.process(Flux.just(msg), config))
+    StepVerifier.create(processor.process(Flux.just(msg), NodeConfig.of(config)))
         .expectNextMatches(m -> "g1".equals(m.sourcePort()))
         .verifyComplete();
   }
@@ -119,7 +120,7 @@ class RecipientListProcessorTest {
         DefaultMessage.create(UUID.randomUUID(), DATA)
             .withMetadata(Map.of(RECIPIENTS, List.of("m1")));
 
-    StepVerifier.create(processor.process(Flux.just(msg), config))
+    StepVerifier.create(processor.process(Flux.just(msg), NodeConfig.of(config)))
         .expectNextMatches(m -> "m1".equals(m.sourcePort()))
         .verifyComplete();
   }
@@ -130,7 +131,7 @@ class RecipientListProcessorTest {
 
     final Message msg = DefaultMessage.create(UUID.randomUUID(), DATA);
 
-    StepVerifier.create(processor.process(Flux.just(msg), config)).verifyComplete();
+    StepVerifier.create(processor.process(Flux.just(msg), NodeConfig.of(config))).verifyComplete();
   }
 
   @Test
@@ -139,7 +140,7 @@ class RecipientListProcessorTest {
 
     final Message msg = DefaultMessage.create(UUID.randomUUID(), Map.of("destinations", List.of()));
 
-    StepVerifier.create(processor.process(Flux.just(msg), config)).verifyComplete();
+    StepVerifier.create(processor.process(Flux.just(msg), NodeConfig.of(config))).verifyComplete();
   }
 
   @Test
@@ -149,7 +150,7 @@ class RecipientListProcessorTest {
 
     final Message msg = DefaultMessage.create(UUID.randomUUID(), DATA);
 
-    StepVerifier.create(processor.process(Flux.just(msg), config))
+    StepVerifier.create(processor.process(Flux.just(msg), NodeConfig.of(config)))
         .expectNextMatches(m -> "p1".equals(m.sourcePort()))
         .expectNextMatches(m -> "p2".equals(m.sourcePort()))
         .verifyComplete();
@@ -168,7 +169,7 @@ class RecipientListProcessorTest {
 
     final Message msg = DefaultMessage.create(UUID.randomUUID(), DATA);
 
-    StepVerifier.create(processor.process(Flux.just(msg), config))
+    StepVerifier.create(processor.process(Flux.just(msg), NodeConfig.of(config)))
         .expectNextMatches(m ->
             "error_port".equals(m.sourcePort())
                 && m.failureReason().contains("Recipient computation failed"))
@@ -182,7 +183,9 @@ class RecipientListProcessorTest {
 
     final Message msg = DefaultMessage.create(UUID.randomUUID(), DATA);
 
-    StepVerifier.create(processor.process(Flux.just(msg), config)).expectError().verify();
+    StepVerifier.create(processor.process(Flux.just(msg), NodeConfig.of(config)))
+        .expectError()
+        .verify();
   }
 
   @Test
@@ -190,31 +193,40 @@ class RecipientListProcessorTest {
     // Static mode
     final Map<String, Object> staticConfig =
         Map.of(MODE, STATIC_2, RECIPIENTS, List.of("p1", "p2"), "errorPort", "err");
-    final List<String> staticPorts = processor.getOutputPorts(staticConfig);
+    final List<String> staticPorts = processor.getOutputPorts(NodeConfig.of(staticConfig));
     assertEquals(3, staticPorts.size(), "Test get output ports");
     assertTrue(staticPorts.containsAll(List.of("p1", "p2", "err")), "Test get output ports (2)");
 
     // Dynamic mode
     final Map<String, Object> dynamicConfig = Map.of(MODE, DYNAMIC_2);
     assertEquals(
-        List.of("*"), processor.getOutputPorts(dynamicConfig), "Test get output ports (3)");
+        List.of("*"),
+        processor.getOutputPorts(NodeConfig.of(dynamicConfig)),
+        "Test get output ports (3)");
   }
 
   @Test
   void testValidateConfig() {
     // Valid Static
-    StepVerifier.create(processor.validateConfig(Map.of(MODE, STATIC_2, RECIPIENTS, List.of("p1"))))
+    StepVerifier.create(
+            processor.validateConfig(
+                NodeConfig.of(Map.of(MODE, STATIC_2, RECIPIENTS, List.of("p1")))))
         .verifyComplete();
 
     // Invalid Static
-    StepVerifier.create(processor.validateConfig(Map.of(MODE, STATIC_2))).expectError().verify();
+    StepVerifier.create(processor.validateConfig(NodeConfig.of(Map.of(MODE, STATIC_2))))
+        .expectError()
+        .verify();
 
     // Valid Dynamic
-    StepVerifier.create(processor.validateConfig(Map.of(MODE, DYNAMIC_2, EXPRESSION, "exp")))
+    StepVerifier.create(
+            processor.validateConfig(NodeConfig.of(Map.of(MODE, DYNAMIC_2, EXPRESSION, "exp"))))
         .verifyComplete();
 
     // Invalid Dynamic
-    StepVerifier.create(processor.validateConfig(Map.of(MODE, DYNAMIC_2))).expectError().verify();
+    StepVerifier.create(processor.validateConfig(NodeConfig.of(Map.of(MODE, DYNAMIC_2))))
+        .expectError()
+        .verify();
   }
 
   @Test
@@ -227,7 +239,7 @@ class RecipientListProcessorTest {
   private List<Object> run(final Map<String, Object> config, final Object payload) {
     final Message<?> msg = DefaultMessage.create(UUID.randomUUID(), payload);
     return processor
-        .process(Flux.just(msg), config)
+        .process(Flux.just(msg), NodeConfig.of(config))
         .map(m -> (Object) m.sourcePort())
         .collectList()
         .block();
@@ -240,30 +252,41 @@ class RecipientListProcessorTest {
 
   @Test
   void testOutputPortsStaticVariants() {
-    assertEquals(List.of("default"), processor.getOutputPorts(Map.of("mode", "STATIC")));
     assertEquals(
-        List.of("default"), processor.getOutputPorts(Map.of("mode", "STATIC", "errorPort", "  ")));
+        List.of("default"), processor.getOutputPorts(NodeConfig.of(Map.of("mode", "STATIC"))));
+    assertEquals(
+        List.of("default"),
+        processor.getOutputPorts(NodeConfig.of(Map.of("mode", "STATIC", "errorPort", "  "))));
   }
 
   @Test
   void testValidateConfigExternalAndInvalid() {
-    StepVerifier.create(processor.validateConfig(Map.of("mode", "EXTERNAL", "sourceField", "x")))
+    StepVerifier.create(
+            processor.validateConfig(NodeConfig.of(Map.of("mode", "EXTERNAL", "sourceField", "x"))))
         .verifyComplete();
-    StepVerifier.create(processor.validateConfig(Map.of("mode", "EXTERNAL")))
+    StepVerifier.create(processor.validateConfig(NodeConfig.of(Map.of("mode", "EXTERNAL"))))
         .expectError()
         .verify();
-    StepVerifier.create(processor.validateConfig(Map.of("mode", "BOGUS"))).expectError().verify();
-    StepVerifier.create(processor.validateConfig(Map.of("mode", "STATIC", "recipients", List.of())))
+    StepVerifier.create(processor.validateConfig(NodeConfig.of(Map.of("mode", "BOGUS"))))
+        .expectError()
+        .verify();
+    StepVerifier.create(
+            processor.validateConfig(
+                NodeConfig.of(Map.of("mode", "STATIC", "recipients", List.of()))))
         .verifyComplete();
   }
 
   @Test
   void testPrepareAllModes() {
-    StepVerifier.create(processor.prepare(Map.of("mode", "DYNAMIC", "expression", "payload.a")))
+    StepVerifier.create(
+            processor.prepare(NodeConfig.of(Map.of("mode", "DYNAMIC", "expression", "payload.a"))))
         .verifyComplete();
-    StepVerifier.create(processor.prepare(Map.of("mode", "EXTERNAL", "sourceField", "payload.a")))
+    StepVerifier.create(
+            processor.prepare(
+                NodeConfig.of(Map.of("mode", "EXTERNAL", "sourceField", "payload.a"))))
         .verifyComplete();
-    StepVerifier.create(processor.prepare(Map.of("mode", "STATIC"))).verifyComplete();
+    StepVerifier.create(processor.prepare(NodeConfig.of(Map.of("mode", "STATIC"))))
+        .verifyComplete();
   }
 
   @Test

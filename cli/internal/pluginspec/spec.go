@@ -3,7 +3,7 @@
 
 // Package pluginspec checks a community plugin against the plugin wire contract v1: its
 // yukta-plugin.json manifest, its directory digest, and one run with a sample message. The schemas
-// are copies of plugin-api's (make sync-schemas); a test fails when they drift.
+// are copies of plugin-spi's (make sync-schemas); a test fails when they drift.
 package pluginspec
 
 import (

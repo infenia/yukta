@@ -25,7 +25,7 @@ import org.springframework.stereotype.Service;
 @SuppressFBWarnings(
     value = "CT_CONSTRUCTOR_THROW",
     justification = "Fails fast at startup on duplicate or incompatible plugin types")
-public class PluginRegistry implements PluginLookup {
+public class PluginRegistry implements PluginLookup, AutoCloseable {
   // Types with this prefix are found by get() but not listed: the workflow test stubs.
   private static final String INTERNAL_PREFIX = "TEST_STUB_";
 
@@ -223,5 +223,22 @@ public class PluginRegistry implements PluginLookup {
     return plugins.values().stream()
         .filter(plugin -> !plugin.getType().startsWith(INTERNAL_PREFIX))
         .toList();
+  }
+
+  /**
+   * Closes every plugin when the server stops, also those that are not Spring beans (a {@code
+   * PluginSource}'s). A plugin that fails to close is logged and the others still close.
+   */
+  @Override
+  // a plugin may fail to close in any way; the others must still close
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
+  public void close() {
+    for (final Plugin plugin : plugins.values()) {
+      try {
+        plugin.close();
+      } catch (final RuntimeException e) {
+        log.atWarn().setCause(e).addKeyValue("type", plugin.getType()).log("Plugin did not close");
+      }
+    }
   }
 }

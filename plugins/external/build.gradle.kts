@@ -8,13 +8,14 @@ plugins {
 // yukta-plugin.json manifest in yukta.plugins.dir (design/decisions/0008-community-plugins.md).
 dependencies {
     api(project(":messaging"))
-    implementation(project(":plugin-api"))
+    implementation(project(":plugin-spi"))
+    implementation(project(":plugin-support"))
     // runs the plugin commands (ModuleRules.ALLOWED: external>process-executor)
     implementation(project(":plugins:processors:process-executor"))
     // reaches run.mcp plugins over HTTP (ModuleRules.ALLOWED: external>mcp-tool-call)
     implementation(project(":plugins:processors:mcp-tool-call"))
     implementation(libs.jackson.databind)
-    // validates manifests and plugin output against the plugin-api schemas
+    // validates manifests and plugin output against the plugin-spi schemas
     implementation(libs.mcp.json.jackson3)
     implementation("org.springframework.boot:spring-boot-autoconfigure")
 }

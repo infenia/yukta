@@ -10,11 +10,11 @@ import com.tngtech.archunit.junit.ArchTest;
 import com.tngtech.archunit.lang.ArchRule;
 
 /**
- * Module layering: messaging and plugin-api define the interfaces, core builds on them, plugins
- * implement plugin-api only, and web, mcp and plus use core. Only boot may depend on the top layers
+ * Module layering: messaging and plugin-spi define the interfaces, core builds on them, plugins
+ * implement plugin-spi only, and web, mcp and plus use core. Only boot may depend on the top layers
  * (not checked: Gradle already keeps anything else off boot).
  *
- * <p>Modules share packages (plugin-api and the plugins are both under {@code ..plugin..}), so a
+ * <p>Modules share packages (plugin-spi and the plugins are both under {@code ..plugin..}), so a
  * layer is the Gradle module a class was loaded from, not a package.
  */
 @AnalyzeClasses(
@@ -32,7 +32,7 @@ class ModuleLayeringRules {
           .layer("Messaging")
           .definedBy(Modules.inModule("/messaging/"))
           .layer("PluginApi")
-          .definedBy(Modules.inModule("/plugin-api/"))
+          .definedBy(Modules.inModule("/plugin-spi/"))
           .layer("Core")
           .definedBy(Modules.inModule("/core/"))
           .layer("Plugins")

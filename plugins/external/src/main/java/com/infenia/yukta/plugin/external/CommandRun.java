@@ -4,9 +4,8 @@ package com.infenia.yukta.plugin.external;
 
 import com.infenia.yukta.message.DefaultMessage;
 import com.infenia.yukta.message.Message;
+import com.infenia.yukta.plugin.core.NodeContext;
 import com.infenia.yukta.plugin.core.PluginLogSink;
-import com.infenia.yukta.plugin.core.WorkflowContext;
-import com.infenia.yukta.plugin.input.InputIdentity;
 import com.infenia.yukta.plugin.process.ProcessExecutionResult;
 import com.infenia.yukta.plugin.process.ProcessExecutionSpec;
 import com.infenia.yukta.plugin.process.ProcessExecutorGateway;
@@ -21,7 +20,6 @@ import java.util.Map;
 import org.jspecify.annotations.Nullable;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
-import reactor.util.context.ContextView;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -118,12 +116,11 @@ import tools.jackson.databind.json.JsonMapper;
         manifest
             .resolve(resolver, message, config)
             .flatMap(resolved ->
-                Mono.deferContextual(ctx ->
-                    gateway.executeInstalled(
-                        spec(message, resolved, container, ctx),
-                        stderrOnly(
-                            ctx.<PluginLogSink>getOrEmpty(WorkflowContext.LOG_SINK_KEY)
-                                .orElse(PluginLogSink.NOOP)))));
+                Mono.deferContextual(ctx -> {
+                  final NodeContext node = NodeContext.from(ctx);
+                  return gateway.executeInstalled(
+                      spec(message, resolved, container, node), stderrOnly(node.log()));
+                }));
     return (container == null ? result : removedWhenStopped(result, container))
         .flatMap(this::requireSuccess);
   }
@@ -144,7 +141,7 @@ import tools.jackson.databind.json.JsonMapper;
       final Message<?> message,
       final Map<String, Object> config,
       final @Nullable String container,
-      final ContextView ctx) {
+      final NodeContext node) {
     final Map<String, Object> msg = new LinkedHashMap<>();
     msg.put("id", message.id());
     if (message.traceId() != null) {
@@ -159,7 +156,7 @@ import tools.jackson.databind.json.JsonMapper;
     final Map<String, Object> envelope = new LinkedHashMap<>();
     envelope.put("apiVersion", "yukta/message/v1");
     envelope.put("config", config);
-    envelope.put("context", context(message, ctx));
+    envelope.put("context", context(message, node));
     envelope.put("message", msg);
     return ProcessExecutionSpec.builder()
         .command(container == null ? manifest.command() : containers.run(manifest, container))
@@ -175,19 +172,22 @@ import tools.jackson.databind.json.JsonMapper;
   /**
    * Where the message runs; a key the context does not hold (a test, a direct call) is left out.
    */
-  private Map<String, Object> context(final Message<?> message, final ContextView ctx) {
+  private Map<String, Object> context(final Message<?> message, final NodeContext node) {
     final Map<String, Object> context = new LinkedHashMap<>();
-    for (final String key :
-        List.of(
-            InputIdentity.EXECUTION_ID_KEY,
-            InputIdentity.SESSION_ID_KEY,
-            InputIdentity.WORKFLOW_ID_KEY,
-            InputIdentity.NODE_ID_KEY)) {
-      ctx.getOrEmpty(key).ifPresent(value -> context.put(key, value.toString()));
-    }
+    putIfSet(context, "executionId", node.executionId());
+    putIfSet(context, "sessionId", node.sessionId());
+    putIfSet(context, "workflowId", node.workflowId());
+    putIfSet(context, "nodeId", node.nodeId());
     context.put("attempt", message.retryCount());
     context.put("deadline", Instant.now().plus(manifest.timeout()).toString());
     return context;
+  }
+
+  private static void putIfSet(
+      final Map<String, Object> context, final String key, final @Nullable String value) {
+    if (value != null) {
+      context.put(key, value);
+    }
   }
 
   /** The node's log gets the plugin's stderr; stdout is output, which may hold anything. */
