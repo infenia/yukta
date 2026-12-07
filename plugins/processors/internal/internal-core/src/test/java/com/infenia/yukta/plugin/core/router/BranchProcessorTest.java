@@ -571,7 +571,7 @@ class BranchProcessorTest {
 
   @Test
   void testValidateInContextWithExplicitNullCases() {
-    final java.util.HashMap<String, Object> config = new java.util.HashMap<>();
+    final java.util.Map<String, Object> config = new java.util.HashMap<>();
     config.put("cases", null);
     final com.infenia.yukta.plugin.core.WorkflowContext ctx =
         new com.infenia.yukta.plugin.core.WorkflowContext("n", List.of(), List.of());

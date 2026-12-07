@@ -136,7 +136,6 @@ class PluginInterfaceTest {
   }
 
   @Test
-  @SuppressWarnings("PMD.CloseResource") // closed by the test, or owned by the registry
   void testDefaultWorkflowPluginMethods() {
     Plugin plugin = new MockPlugin();
 

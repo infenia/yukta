@@ -150,6 +150,7 @@ class TimedRulesTest {
   }
 
   @Test
+  @SuppressWarnings("PMD.LooseCoupling") // ReadCounts is a map on purpose
   void theReadCountsAnswerZeroForStatusNobodyHas() {
     final ReadCounts counts = new ReadCounts(List.of());
     assertThat(counts.get("FAILURE")).isEqualTo(0L);

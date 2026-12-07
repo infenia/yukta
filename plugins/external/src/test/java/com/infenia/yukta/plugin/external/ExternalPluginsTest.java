@@ -239,7 +239,6 @@ class ExternalPluginsTest {
   }
 
   @Test
-  @SuppressWarnings("PMD.CloseResource") // closed by the test, or owned by the registry
   void tooManyOutputs_failTheMessage() throws IOException {
     plugin(ECHO, "processor", "echo '{\"payload\":1}'; echo '{\"payload\":2}'\n", "");
     final ProcessorPlugin echo =
@@ -363,7 +362,6 @@ class ExternalPluginsTest {
   }
 
   @Test
-  @SuppressWarnings("PMD.CloseResource") // closed by the test, or owned by the registry
   void timeoutAndOversizedOutput_failTheMessage() throws IOException {
     plugin(ECHO, "processor", "sleep 5\n", "");
     final Path manifest = root.resolve(ECHO).resolve(ExternalPlugins.MANIFEST);
