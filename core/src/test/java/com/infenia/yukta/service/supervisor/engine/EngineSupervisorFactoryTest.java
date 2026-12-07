@@ -50,7 +50,8 @@ class EngineSupervisorFactoryTest {
           public SupervisorEngine create(final EngineConfig config, final EngineContext context) {
             return signals -> Flux.empty();
           }
-        });
+        },
+        java.time.Duration.ofSeconds(5));
   }
 
   @Test

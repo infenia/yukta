@@ -71,8 +71,22 @@ public sealed interface Signal {
    * @param id the review id
    * @param request the command and who sent it
    * @param timeout how long the engine has
+   * @param deadline when the answer is due; a later one is ignored
    */
-  record Review(String id, ControlRequest request, Duration timeout) implements Signal {
+  record Review(String id, ControlRequest request, Duration timeout, Instant deadline)
+      implements Signal {
+
+    /**
+     * A review that starts now.
+     *
+     * @param id the review id
+     * @param request the command
+     * @param timeout how long the engine has
+     */
+    public Review(final String id, final ControlRequest request, final Duration timeout) {
+      this(id, request, timeout, Instant.now().plus(timeout));
+    }
+
     @Override
     public Kind kind() {
       return Kind.REVIEW;

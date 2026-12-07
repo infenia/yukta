@@ -22,7 +22,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.concurrent.locks.LockSupport;
 import java.util.function.Consumer;
+import lombok.extern.slf4j.Slf4j;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 import reactor.core.publisher.Sinks;
@@ -33,11 +35,17 @@ import reactor.core.publisher.Sinks;
  * a {@link Directive.Command} is emitted as the supervisor's command. The host then applies the
  * usual scope, capability, rate and dry-run checks to it.
  */
+@Slf4j
 @SuppressWarnings({"PMD.TooManyMethods", "PMD.CouplingBetweenObjects"})
 public final class EngineBackedSupervisor
     implements DirectiveSupervisor, ReadsAware, ConsultAware, OutcomeAware, AutoCloseable {
 
-  private static final Duration REVIEW_TIMEOUT = Duration.ofSeconds(10);
+  private static final Duration REVIEW_TIMEOUT = Duration.ofSeconds(5);
+
+  /** How long a signal may wait for another thread that is handing one over. */
+  private static final Duration HANDOVER = Duration.ofSeconds(1);
+
+  private static final long RETRY_NANOS = 10_000;
 
   /** Most reviews waiting for the engine at once; more are treated as unanswered. */
   public static final int MAX_OPEN_REVIEWS = 100;
@@ -149,6 +157,28 @@ public final class EngineBackedSupervisor
     });
   }
 
+  /**
+   * Hands a signal to the engine. Reviews, delegations and outcomes come from many threads at once,
+   * and the sink refuses a concurrent emission, so one waits for the other instead of being lost.
+   */
+  private void ask(final Signal signal) {
+    // not emitNext: on an overflow that ends the sink, and with it every later review
+    final long giveUp = System.nanoTime() + HANDOVER.toNanos();
+    Sinks.EmitResult result = asked.tryEmitNext(signal);
+    while (result == Sinks.EmitResult.FAIL_NON_SERIALIZED && System.nanoTime() < giveUp) {
+      LockSupport.parkNanos(RETRY_NANOS);
+      result = asked.tryEmitNext(signal);
+    }
+    if (result.isFailure()) {
+      // closed, or the engine is too far behind: a request then counts as unanswered
+      log.atWarn()
+          .addKeyValue("supervisor", supervisorId)
+          .addKeyValue("signal", signal.kind())
+          .addKeyValue("result", result)
+          .log("A signal did not reach the engine");
+    }
+  }
+
   private Signal event(final ExecutionEvent event) {
     final String n = "e" + SEQ.incrementAndGet();
     return new Signal.Event(n, n, event);
@@ -162,7 +192,9 @@ public final class EngineBackedSupervisor
             case ALLOW -> Decision.ALLOW;
             case DENY -> Decision.deny(reason(verdict.reason()));
             case REQUIRE_APPROVAL ->
-                Decision.requireApproval(reason(verdict.reason()), ApprovalNeed.DEFAULT);
+                Decision.requireApproval(
+                    reason(verdict.reason()),
+                    verdict.approval() == null ? ApprovalNeed.DEFAULT : verdict.approval());
           });
     }
     return Mono.empty();
@@ -197,7 +229,7 @@ public final class EngineBackedSupervisor
     final String id = question.key() == null ? "c" + SEQ.incrementAndGet() : question.key();
     return ask.consult(question.kind(), question.payload())
         .onErrorReturn(Map.of())
-        .doOnNext(answers -> asked.tryEmitNext(new Signal.Consulted(id, question.kind(), answers)))
+        .doOnNext(answers -> ask(new Signal.Consulted(id, question.kind(), answers)))
         .then(Mono.empty());
   }
 
@@ -223,7 +255,7 @@ public final class EngineBackedSupervisor
     final String id = "d" + SEQ.incrementAndGet();
     final Sinks.One<Map<String, Object>> sink = Sinks.one();
     delegations.put(id, sink);
-    asked.tryEmitNext(new Signal.Delegated(id, kind, from, payload));
+    ask(new Signal.Delegated(id, kind, from, payload));
     return sink.asMono()
         .filter(answer -> !answer.isEmpty())
         .timeout(timeout, Mono.empty())
@@ -232,7 +264,7 @@ public final class EngineBackedSupervisor
 
   @Override
   public void outcome(final Signal.Result result) {
-    asked.tryEmitNext(result);
+    ask(result);
   }
 
   @Override
@@ -256,7 +288,7 @@ public final class EngineBackedSupervisor
     final String reviewId = "r" + SEQ.incrementAndGet();
     final Sinks.One<Decision> sink = Sinks.one();
     pending.put(reviewId, sink);
-    asked.tryEmitNext(new Signal.Review(reviewId, request, reviewTimeout));
+    ask(new Signal.Review(reviewId, request, reviewTimeout));
     return sink.asMono().timeout(reviewTimeout).doFinally(done -> pending.remove(reviewId));
   }
 

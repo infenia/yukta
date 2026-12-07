@@ -33,6 +33,16 @@ public interface EngineContext {
   Map<String, Object> state();
 
   /**
+   * How long the server waits for the answer to a {@link Signal.Review} ({@code
+   * yukta.supervisor.review-timeout}).
+   *
+   * @return the limit
+   */
+  default Duration reviewTimeout() {
+    return Duration.ofSeconds(5);
+  }
+
+  /**
    * What the engine may read: the executions and open input requests of what its supervisor owns.
    *
    * @return the reads; empty until the supervisor is attached

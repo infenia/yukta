@@ -196,7 +196,7 @@ class EngineBackedSupervisorTest {
             };
           }
         };
-    final var factory = new EngineSupervisorFactory(engines);
+    final var factory = new EngineSupervisorFactory(engines, Duration.ofSeconds(5));
     assertThat(factory.type()).isEqualTo("t");
     assertThat(factory.getConfigSchema()).isEmpty();
     assertThat(factory.describe().displayName()).isEqualTo("T");
@@ -266,6 +266,50 @@ class EngineBackedSupervisorTest {
     // the host resubscribes after a failure; the review signals must still arrive
     sup.directives(Flux.never()).subscribe();
     assertThat(sup.review(REQUEST).block(Duration.ofSeconds(5))).isEqualTo(Decision.deny("no"));
+  }
+
+  @Test
+  void reviewsAskedAtTheSameTimeAllReachTheEngine() {
+    final var sup =
+        supervisor(
+            engine(signals ->
+                signals
+                    .ofType(Signal.Review.class)
+                    .map(r ->
+                        (Directive)
+                            new Directive.ReviewVerdict(r.id(), Directive.Verdict.DENY, "no"))),
+            true);
+    sup.directives(Flux.never()).subscribe();
+    StepVerifier.create(
+            Flux.range(0, 400)
+                .flatMap(
+                    n ->
+                        reactor.core.publisher.Mono.defer(() -> sup.review(REQUEST))
+                            .subscribeOn(reactor.core.scheduler.Schedulers.parallel()),
+                    50))
+        .expectNextCount(400)
+        .expectComplete()
+        .verify(Duration.ofSeconds(20));
+  }
+
+  @Test
+  void verdictThatNeedsApprovalKeepsItsSettings() {
+    final var need =
+        new com.infenia.yukta.plugin.control.ApprovalNeed(
+            com.infenia.yukta.plugin.input.InputRisk.LOW, "ops", Duration.ofMinutes(3));
+    final var sup =
+        supervisor(
+            engine(signals ->
+                signals
+                    .ofType(Signal.Review.class)
+                    .map(r ->
+                        (Directive)
+                            new Directive.ReviewVerdict(
+                                r.id(), Directive.Verdict.REQUIRE_APPROVAL, "look", need))),
+            true);
+    sup.directives(Flux.never()).subscribe();
+    assertThat(sup.review(REQUEST).block(Duration.ofSeconds(5)))
+        .isEqualTo(Decision.requireApproval("look", need));
   }
 
   @Test

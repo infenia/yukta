@@ -2,10 +2,9 @@
 // SPDX-FileCopyrightText: 2026 Infenia Private Limited
 package com.infenia.yukta.service.supervisor.agent;
 
-import com.infenia.yukta.plugin.control.SupervisorFactory;
+import com.infenia.yukta.plugin.control.engine.SupervisorEngineFactory;
 import com.infenia.yukta.plugin.util.EgressPolicy;
 import com.infenia.yukta.plugin.util.HostAllowList;
-import com.infenia.yukta.service.supervisor.engine.EngineSupervisorFactory;
 import java.util.List;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
@@ -25,10 +24,10 @@ public class AgentEngineConfiguration {
    * @param hosts {@code yukta.http.allowed-hosts}, which may name hosts inside the network
    * @param client builds the client that posts the signals
    * @param json writes the posted signals as the agent API does
-   * @return the factory
+   * @return the engine factory; the server runs it as a supervisor of type {@code http}
    */
   @Bean
-  public SupervisorFactory httpSupervisorFactory(
+  public SupervisorEngineFactory httpSupervisorFactory(
       final AgentHub hub,
       final EgressPolicy policy,
       @Value("${yukta.http.allowed-hosts:}") final List<String> hosts,
@@ -37,6 +36,6 @@ public class AgentEngineConfiguration {
     final Outbound outbound =
         new Outbound(
             new Egress(policy, HostAllowList.from(hosts)), client.build(), json, System::getenv);
-    return new EngineSupervisorFactory(new HttpEngineFactory(hub, outbound));
+    return new HttpEngineFactory(hub, outbound);
   }
 }

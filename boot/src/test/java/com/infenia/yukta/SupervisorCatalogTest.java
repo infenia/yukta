@@ -43,10 +43,11 @@ class SupervisorCatalogTest {
                         EgressPolicy.OPEN, HostAllowList.from(null)),
                     org.springframework.web.reactive.function.client.WebClient.create(),
                     JSON,
-                    name -> null))),
+                    name -> null)),
+            java.time.Duration.ofSeconds(5)),
         new com.infenia.yukta.service.supervisor.engine.EngineSupervisorFactory(
-            new com.infenia.yukta.supervisor.process.ProcessEngineFactory(
-                java.util.Set.of(), true)),
+            new com.infenia.yukta.supervisor.process.ProcessEngineFactory(java.util.Set.of(), true),
+            java.time.Duration.ofSeconds(5)),
         new WorkflowSupervisorFactory(null, null, null));
   }
 

@@ -17,7 +17,6 @@ import com.infenia.yukta.plugin.input.InputOption;
 import com.infenia.yukta.plugin.input.InputRequest;
 import com.infenia.yukta.plugin.input.InputRequestSpec;
 import com.infenia.yukta.plugin.input.InputResponse;
-import com.infenia.yukta.plugin.input.TimeoutAction;
 import com.infenia.yukta.security.AuditRecord;
 import com.infenia.yukta.security.AuditSink;
 import com.infenia.yukta.security.CallerIdentity;
@@ -76,10 +75,10 @@ import reactor.util.context.ContextView;
 public class ParkedCommands implements CommandProposals {
 
   /** The option that lets the command run. */
-  public static final String APPROVE = "approve";
+  public static final String APPROVE = InputOption.APPROVE;
 
   /** The option that drops the command. */
-  public static final String REJECT = "reject";
+  public static final String REJECT = InputOption.REJECT;
 
   /** The node of the request of a command that acts on the whole run. */
   public static final String WORKFLOW_NODE = "control:workflow";
@@ -398,8 +397,8 @@ public class ParkedCommands implements CommandProposals {
         needs.need().risk(),
         Audience.CURRENT_TIER,
         wanted.compareTo(maxTtl) > 0 ? maxTtl : wanted,
-        TimeoutAction.FAIL,
-        null,
+        needs.need().onTimeout(),
+        needs.need().defaultDecision(),
         needs.need().routeName(),
         "control:" + name);
   }

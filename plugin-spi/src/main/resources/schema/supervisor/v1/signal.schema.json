@@ -79,7 +79,8 @@
         "required": [
           "id",
           "request",
-          "timeout"
+          "timeout",
+          "deadline"
         ],
         "properties": {
           "id": {
@@ -122,6 +123,9 @@
           },
           "timeout": {
             "description": "How long the engine has, as an ISO-8601 duration such as PT5S."
+          },
+          "deadline": {
+            "description": "When the answer is due, as an ISO-8601 instant; a later answer is ignored."
           }
         }
       }

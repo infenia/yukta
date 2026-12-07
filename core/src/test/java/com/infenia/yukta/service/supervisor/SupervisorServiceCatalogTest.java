@@ -163,7 +163,8 @@ class SupervisorServiceCatalogTest {
     org.mockito.Mockito.when(shadowed.type()).thenReturn("t");
     final SupervisorService service = service(factory("t", () -> mock(ExecutionSupervisor.class)));
 
-    service.setEngines(List.of(engine, shadowed));
+    service.setEngines(
+        List.of(engine, shadowed), com.infenia.yukta.testsupport.YuktaSettings.bind(Map.of()));
 
     assertThat(service.presets("engine")).isPresent();
     assertThat(service.defaultAllowedCommands("t")).containsExactly("PauseWorkflowCommand");

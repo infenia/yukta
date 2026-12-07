@@ -32,13 +32,18 @@ public final class EngineSupervisorFactory implements SupervisorFactory {
 
   private final SupervisorEngineFactory engines;
 
+  private final Duration reviewTimeout;
+
   /**
    * Wraps an engine factory.
    *
    * @param engines the engine factory
+   * @param reviewTimeout how long an engine has to answer a review
    */
-  public EngineSupervisorFactory(final SupervisorEngineFactory engines) {
+  public EngineSupervisorFactory(
+      final SupervisorEngineFactory engines, final Duration reviewTimeout) {
     this.engines = engines;
+    this.reviewTimeout = reviewTimeout;
   }
 
   @Override
@@ -93,6 +98,11 @@ public final class EngineSupervisorFactory implements SupervisorFactory {
           }
 
           @Override
+          public Duration reviewTimeout() {
+            return reviewTimeout;
+          }
+
+          @Override
           public EngineReads reads() {
             return delegating;
           }
@@ -102,7 +112,7 @@ public final class EngineSupervisorFactory implements SupervisorFactory {
         new SupervisorScope.Global(),
         engines.create(new EngineConfig(profile.settings()), context),
         engines.describe().drivers().contains(Signal.Kind.REVIEW),
-        Duration.ofSeconds(10),
+        reviewTimeout,
         reads::set);
   }
 

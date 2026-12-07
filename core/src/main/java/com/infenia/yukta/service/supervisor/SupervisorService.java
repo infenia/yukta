@@ -190,11 +190,14 @@ public class SupervisorService {
    * the same type wins.
    *
    * @param engines the engine factories
+   * @param properties names the time an engine has to answer a review
    */
   @Autowired(required = false)
-  public void setEngines(final List<SupervisorEngineFactory> engines) {
+  public void setEngines(
+      final List<SupervisorEngineFactory> engines, final YuktaProperties properties) {
+    final Duration reviewTimeout = properties.supervisor().reviewTimeout();
     engines.stream()
-        .map(EngineSupervisorFactory::new)
+        .map(engine -> new EngineSupervisorFactory(engine, reviewTimeout))
         .forEach(factory -> factories.putIfAbsent(factory.type(), factory));
   }
 
