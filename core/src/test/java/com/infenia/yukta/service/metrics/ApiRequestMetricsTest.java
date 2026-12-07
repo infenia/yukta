@@ -72,4 +72,19 @@ class ApiRequestMetricsTest {
     assertThat(registry.get(ApiRequestMetrics.METER).tag("op", "run").timer().count()).isEqualTo(1);
     assertThat(registry.find(ApiRequestMetrics.METER).tag("op", "change").timer()).isNull();
   }
+
+  @Test
+  void deprecatedCall_isCountedPerRoute() {
+    final SimpleMeterRegistry registry = new SimpleMeterRegistry();
+    final ApiRequestMetrics metrics = new ApiRequestMetrics(registry);
+
+    metrics.deprecatedCall("/api/things/{id}");
+    metrics.deprecatedCall("/api/things/{id}");
+
+    assertThat(
+            registry
+                .counter(ApiRequestMetrics.DEPRECATED_METER, "route", "/api/things/{id}")
+                .count())
+        .isEqualTo(2.0);
+  }
 }

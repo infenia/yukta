@@ -44,6 +44,7 @@ func (c *Client) streamRequestFrom(ctx context.Context, path, lastEventID string
 	if err != nil {
 		return nil, fmt.Errorf("request failed: %w", err)
 	}
+	c.warnDeprecated(resp)
 
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
 		defer resp.Body.Close()
