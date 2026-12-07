@@ -2,12 +2,14 @@
 // SPDX-FileCopyrightText: 2026 Infenia Private Limited
 package com.infenia.yukta.service.supervisor.workflow;
 
-import com.infenia.yukta.plugin.control.ExecutionSupervisor;
 import com.infenia.yukta.plugin.control.Supervisor;
 import com.infenia.yukta.plugin.control.SupervisorCapabilities;
 import com.infenia.yukta.plugin.control.SupervisorCategory;
-import com.infenia.yukta.plugin.control.SupervisorDescriptor;
-import com.infenia.yukta.plugin.control.SupervisorFactory;
+import com.infenia.yukta.plugin.control.engine.EngineConfig;
+import com.infenia.yukta.plugin.control.engine.EngineContext;
+import com.infenia.yukta.plugin.control.engine.EngineDescriptor;
+import com.infenia.yukta.plugin.control.engine.Signal;
+import com.infenia.yukta.plugin.control.engine.SupervisorEngineFactory;
 import com.infenia.yukta.plugin.core.ConfigField;
 import com.infenia.yukta.plugin.core.ConfigField.Type;
 import com.infenia.yukta.plugin.core.UiDesign;
@@ -21,8 +23,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 /**
- * Makes supervisors that are workflows of an internal session. Settings: {@code sessionId} (must be
- * an internal session), {@code workflowId} (must exist), {@code events} (event type names such as
+ * Makes engines that are workflows of an internal session. Settings: {@code sessionId} (must be an
+ * internal session), {@code workflowId} (must exist), {@code events} (event type names such as
  * {@code InputRequested}), {@code maxConcurrent} (default 2, at most the reserved slots), {@code
  * timeout} in seconds (default 60), next to {@code allowedCommands}, {@code canAnswer} and {@code
  * maxRisk}. A workflow supervisor may send no command until its supervisor names some.
@@ -32,9 +34,9 @@ import org.springframework.stereotype.Component;
  */
 @Component
 @RequiredArgsConstructor
-public class WorkflowSupervisorFactory implements SupervisorFactory {
+public class WorkflowEngineFactory implements SupervisorEngineFactory {
 
-  /** The supervisor type in a supervisor. */
+  /** The engine type. */
   public static final String TYPE_NAME = "workflow";
 
   private final SupervisorWorkflowRunner runner;
@@ -49,12 +51,21 @@ public class WorkflowSupervisorFactory implements SupervisorFactory {
   }
 
   @Override
-  public ExecutionSupervisor create(final Supervisor supervisor) {
-    final WorkflowSettings settings = WorkflowSettings.read(supervisor, runner.reservedSlots());
-    final SupervisorCapabilities capabilities =
-        SupervisorCapabilities.from(supervisor, defaultAllowedCommands());
-    return new WorkflowSupervisor(
-        supervisor.id(), settings, runner, internal, redactor, capabilities.allowedCommands());
+  public void validate(final EngineConfig config) {
+    create(config, EngineContext.detached(TYPE_NAME));
+  }
+
+  @Override
+  public WorkflowEngine create(final EngineConfig config, final EngineContext context) {
+    final Supervisor supervisor =
+        new Supervisor(context.self(), TYPE_NAME, config.settings(), false);
+    return new WorkflowEngine(
+        supervisor.id(),
+        WorkflowSettings.read(supervisor, runner.reservedSlots()),
+        runner,
+        internal,
+        redactor,
+        SupervisorCapabilities.from(supervisor, defaultAllowedCommands()).allowedCommands());
   }
 
   @Override
@@ -63,28 +74,15 @@ public class WorkflowSupervisorFactory implements SupervisorFactory {
   }
 
   @Override
-  public Set<com.infenia.yukta.plugin.control.engine.Signal.Kind> signals() {
-    return Set.of(
-        com.infenia.yukta.plugin.control.engine.Signal.Kind.EVENT,
-        com.infenia.yukta.plugin.control.engine.Signal.Kind.TICK,
-        com.infenia.yukta.plugin.control.engine.Signal.Kind.REVIEW,
-        com.infenia.yukta.plugin.control.engine.Signal.Kind.DELEGATED,
-        com.infenia.yukta.plugin.control.engine.Signal.Kind.STARTED);
-  }
-
-  @Override
-  public boolean canInitiate() {
-    return true;
-  }
-
-  @Override
-  public SupervisorDescriptor describe() {
-    return new SupervisorDescriptor(
+  public EngineDescriptor describe() {
+    return new EngineDescriptor(
         "Workflow",
         "A workflow in an internal session decides: it is started for each matching event, and"
             + " what its last node returns is the decision.",
-        "Use it when the decision needs steps: calling a service, asking a model, or waiting.",
+        Set.of(Signal.Kind.EVENT),
+        false,
         SupervisorCategory.ON_THIS_SERVER,
+        "Use it when the decision needs steps: calling a service, asking a model, or waiting.",
         Optional.of(new UiDesign("teal", "schema", "Workflow", 140, 80)),
         Map.of(
             "sessionId",

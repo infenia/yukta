@@ -42,9 +42,7 @@ const server = setupServer(
   http.post('/api/sessions/validate/project-path', () =>
     ok({ exists: true, directory: true })
   ),
-  http.get('/api/supervisors', () =>
-    ok([{ id: 'guard', type: 't', system: false }])
-  ),
+  http.get('/api/supervisors', () => ok([{ id: 'guard', type: 't' }])),
   http.get('/api/sessions/:sid/config', () => ok(stored())),
   http.post('/api/sessions', async ({ request }) => {
     if (refuse) {

@@ -66,7 +66,7 @@ const details = (type: string) => ({
         ]
       : [],
   commonSchema: [],
-  defaultAllowedCommands: null,
+  defaultAllowedCommands: ['*'],
   exampleSettings: { url: 'https://x' },
   signals: type === 'http' ? ['EVENT', 'REVIEW', 'ODD'] : undefined,
   canInitiate: type === 'http',
@@ -77,7 +77,6 @@ const sup = (id: string, extra: object = {}) => ({
   description: null,
   settings: { url: 'https://a', headers: { A: 'b' } },
   dryRun: false,
-  system: false,
   attachments: 0,
   applied: 0,
   rejected: 0,

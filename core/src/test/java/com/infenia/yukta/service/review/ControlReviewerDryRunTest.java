@@ -35,7 +35,7 @@ class ControlReviewerDryRunTest {
   @Test
   void review_dryRunSupervisor_isRecordedNotEnforced() {
     final var attachment =
-        new SupervisorAttachment("try-it", "p", new SupervisorScope.Global(), true);
+        new SupervisorAttachment("try-it", "p", new SupervisorScope.Session("s"), true);
     final Reviewer refuser =
         new Reviewer("try-it", 0, _ -> Mono.just(Decision.deny("no")), new ArrayList<>());
     final ControlReviewer reviewer = ControlReviewerFixture.create(providerOf());

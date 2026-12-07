@@ -9,12 +9,12 @@ import static org.mockito.Mockito.mock;
 
 import com.infenia.yukta.plugin.control.ExecutionControlCommand;
 import com.infenia.yukta.plugin.control.ExecutionEvent;
-import com.infenia.yukta.plugin.control.ExecutionSupervisor;
 import com.infenia.yukta.plugin.control.SupervisorScope;
 import com.infenia.yukta.plugin.core.LogLevel;
 import com.infenia.yukta.service.control.directive.DirectiveDispatcher;
 import com.infenia.yukta.service.log.InMemoryExecutionLogStore;
 import com.infenia.yukta.service.review.ExecutionEventFeed;
+import com.infenia.yukta.service.review.TestSupervisor;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.time.Instant;
 import java.util.List;
@@ -41,7 +41,7 @@ class SupervisorHostSectionTest {
   private SupervisorHost host;
 
   @RequiredArgsConstructor
-  private static final class Watcher implements ExecutionSupervisor {
+  private static final class Watcher implements TestSupervisor {
     private final String id;
     private final SupervisorScope scope;
     private final List<String> seen = new CopyOnWriteArrayList<>();

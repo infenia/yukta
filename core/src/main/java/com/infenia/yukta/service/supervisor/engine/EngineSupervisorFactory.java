@@ -2,11 +2,10 @@
 // SPDX-FileCopyrightText: 2026 Infenia Private Limited
 package com.infenia.yukta.service.supervisor.engine;
 
-import com.infenia.yukta.plugin.control.ExecutionSupervisor;
 import com.infenia.yukta.plugin.control.Supervisor;
+import com.infenia.yukta.plugin.control.SupervisorContract;
 import com.infenia.yukta.plugin.control.SupervisorDescriptor;
-import com.infenia.yukta.plugin.control.SupervisorFactory;
-import com.infenia.yukta.plugin.control.SupervisorScope;
+import com.infenia.yukta.plugin.control.SupervisorPreset;
 import com.infenia.yukta.plugin.control.engine.EngineConfig;
 import com.infenia.yukta.plugin.control.engine.EngineContext;
 import com.infenia.yukta.plugin.control.engine.EngineDescriptor;
@@ -20,6 +19,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicReference;
 import reactor.core.publisher.Flux;
@@ -42,6 +42,15 @@ public final class EngineSupervisorFactory implements SupervisorFactory {
    */
   public EngineSupervisorFactory(
       final SupervisorEngineFactory engines, final Duration reviewTimeout) {
+    if (engines.contractVersion() > SupervisorContract.VERSION) {
+      throw new IllegalStateException(
+          "Engine "
+              + engines.type()
+              + " needs supervisor contract "
+              + engines.contractVersion()
+              + "; this server supports "
+              + SupervisorContract.VERSION);
+    }
     this.engines = engines;
     this.reviewTimeout = reviewTimeout;
   }
@@ -57,7 +66,7 @@ public final class EngineSupervisorFactory implements SupervisorFactory {
   }
 
   @Override
-  public ExecutionSupervisor create(final Supervisor profile) {
+  public EngineBackedSupervisor create(final Supervisor profile) {
     final Map<String, Object> state = new ConcurrentHashMap<>();
     final AtomicReference<EngineReads> reads = new AtomicReference<>(EngineReads.NONE);
     final EngineReads delegating =
@@ -109,15 +118,25 @@ public final class EngineSupervisorFactory implements SupervisorFactory {
         };
     return new EngineBackedSupervisor(
         profile.id(),
-        new SupervisorScope.Global(),
+        engines.type(),
         engines.create(new EngineConfig(profile.settings()), context),
-        engines.describe().drivers().contains(Signal.Kind.REVIEW),
+        engines.describe().drivers(),
         reviewTimeout,
         reads::set);
   }
 
   @Override
-  public java.util.Set<Signal.Kind> signals() {
+  public Set<String> defaultAllowedCommands() {
+    return engines.defaultAllowedCommands();
+  }
+
+  @Override
+  public List<SupervisorPreset> presets() {
+    return engines.presets();
+  }
+
+  @Override
+  public Set<Signal.Kind> signals() {
     return engines.describe().drivers();
   }
 

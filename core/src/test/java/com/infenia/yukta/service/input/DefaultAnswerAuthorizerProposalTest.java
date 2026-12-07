@@ -34,7 +34,7 @@ import reactor.test.StepVerifier;
 class DefaultAnswerAuthorizerProposalTest {
 
   private static final SupervisorCapabilities CAN_ANSWER =
-      new SupervisorCapabilities(null, true, InputRisk.MEDIUM);
+      new SupervisorCapabilities(SupervisorCapabilities.ALL_COMMANDS, true, InputRisk.MEDIUM);
 
   private static final SupervisorScope WORKFLOW =
       SupervisorScope.parse("workflow:session/workflow");

@@ -11,7 +11,6 @@ const supervisor = (id: string, extra: Record<string, unknown> = {}) => ({
   description: null,
   settings: {},
   dryRun: false,
-  system: false,
   attachments: 1,
   applied: 0,
   rejected: 0,
@@ -35,10 +34,6 @@ const LIST = [
     description: 'Only records what it would do.',
     dryRun: true,
     attachments: 0,
-  }),
-  supervisor('built-in', {
-    system: true,
-    description: 'Configured by the server.',
   }),
 ];
 
@@ -120,7 +115,7 @@ async function mockSupervisors(
     r.fulfill(
       envelope('/engine', {
         ...ENGINES[1],
-        defaultAllowedCommands: null,
+        defaultAllowedCommands: ['*'],
         configSchema: [],
         commonSchema: [],
       })
@@ -248,12 +243,11 @@ test.describe('Supervisors - the list', () => {
     await page.goto('/supervisors');
 
     const buttons = nav(page).getByRole('button');
-    await expect(buttons).toHaveCount(4);
+    await expect(buttons).toHaveCount(3);
     await expect(buttons.nth(0)).toContainText('audit-bot');
-    await expect(buttons.nth(1)).toContainText('built-in');
-    await expect(buttons.nth(2)).toContainText('release-lead');
-    await expect(buttons.nth(3)).toContainText('Direct control');
-    await expect(buttons.nth(3)).toContainText('For workflows nobody owns');
+    await expect(buttons.nth(1)).toContainText('release-lead');
+    await expect(buttons.nth(2)).toContainText('Direct control');
+    await expect(buttons.nth(2)).toContainText('For workflows nobody owns');
     await expect(item(page, /release-lead/)).toContainText('http');
     await item(page, /release-lead/)
       .getByText('4', { exact: true })
@@ -385,17 +379,6 @@ test.describe('Supervisors - one supervisor', () => {
     await expect(
       detail(page).getByText('Dry run: recorded, not applied')
     ).toBeVisible();
-  });
-
-  test('a built-in supervisor is read only and has no Edit link', async ({
-    page,
-  }) => {
-    await page.goto('/supervisors?supervisor=built-in');
-
-    await expect(detail(page).getByText('Built in (read only)')).toBeVisible();
-    await expect(
-      page.getByRole('link', { name: 'Edit supervisor' })
-    ).toHaveCount(0);
   });
 
   test('a normal supervisor links to its editor', async ({ page }) => {

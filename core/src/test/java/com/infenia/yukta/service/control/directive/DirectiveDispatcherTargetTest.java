@@ -12,8 +12,6 @@ import com.infenia.yukta.plugin.control.ControlRequest;
 import com.infenia.yukta.plugin.control.Decision;
 import com.infenia.yukta.plugin.control.ExecutionControlCommand;
 import com.infenia.yukta.plugin.control.ExecutionEvent;
-import com.infenia.yukta.plugin.control.ExecutionSupervisor;
-import com.infenia.yukta.plugin.control.SupervisorScope;
 import com.infenia.yukta.plugin.input.Audience;
 import com.infenia.yukta.plugin.input.InputKind;
 import com.infenia.yukta.plugin.input.InputRequest;
@@ -26,6 +24,7 @@ import com.infenia.yukta.service.input.InputTestSupport;
 import com.infenia.yukta.service.log.InMemoryExecutionLogStore;
 import com.infenia.yukta.service.review.ControlReviewerFixture;
 import com.infenia.yukta.service.review.ExecutionEventFeed;
+import com.infenia.yukta.service.review.TestSupervisor;
 import com.infenia.yukta.service.runtime.ExecutionControl;
 import com.infenia.yukta.service.runtime.store.ExecutionControlStore;
 import com.infenia.yukta.service.runtime.store.InMemoryExecutionControlStore;
@@ -81,8 +80,8 @@ class DirectiveDispatcherTargetTest {
             new AtomicBoolean()));
     final CommandHandler handler = mock(CommandHandler.class);
     when(handler.handle(any())).thenReturn(Mono.empty());
-    final ExecutionSupervisor supervisor = mock(ExecutionSupervisor.class);
-    when(supervisor.scope()).thenReturn(new SupervisorScope.Global());
+    final TestSupervisor supervisor = mock(TestSupervisor.class);
+    when(supervisor.scope()).thenReturn(TestSupervisor.UNSCOPED);
     when(supervisor.id()).thenReturn("guard");
     when(supervisor.review(any()))
         .thenAnswer(call -> {

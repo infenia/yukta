@@ -7,19 +7,16 @@ import com.infenia.yukta.plugin.control.ControlRequest;
 import com.infenia.yukta.plugin.control.Decision;
 import com.infenia.yukta.plugin.control.DelegationKind;
 import com.infenia.yukta.plugin.control.ExecutionEvent;
-import com.infenia.yukta.plugin.control.SupervisorScope;
-import com.infenia.yukta.plugin.control.engine.ConsultAware;
-import com.infenia.yukta.plugin.control.engine.Consultant;
 import com.infenia.yukta.plugin.control.engine.Directive;
-import com.infenia.yukta.plugin.control.engine.DirectiveSupervisor;
 import com.infenia.yukta.plugin.control.engine.EngineReads;
-import com.infenia.yukta.plugin.control.engine.OutcomeAware;
-import com.infenia.yukta.plugin.control.engine.ReadsAware;
 import com.infenia.yukta.plugin.control.engine.Signal;
 import com.infenia.yukta.plugin.control.engine.SupervisorEngine;
+import com.infenia.yukta.service.review.Consultant;
+import com.infenia.yukta.service.review.ExecutionSupervisor;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.locks.LockSupport;
@@ -37,8 +34,7 @@ import reactor.core.publisher.Sinks;
  */
 @Slf4j
 @SuppressWarnings({"PMD.TooManyMethods", "PMD.CouplingBetweenObjects"})
-public final class EngineBackedSupervisor
-    implements DirectiveSupervisor, ReadsAware, ConsultAware, OutcomeAware, AutoCloseable {
+public final class EngineBackedSupervisor implements ExecutionSupervisor {
 
   private static final Duration REVIEW_TIMEOUT = Duration.ofSeconds(5);
 
@@ -54,9 +50,9 @@ public final class EngineBackedSupervisor
   public static final int SNAPSHOT_ROWS = 200;
 
   private final String supervisorId;
-  private final SupervisorScope owned;
+  private final String type;
   private final SupervisorEngine engine;
-  private final boolean reviews;
+  private final Set<Signal.Kind> drivers;
   private final Duration reviewTimeout;
   private final Map<String, Sinks.One<Decision>> pending = new ConcurrentHashMap<>();
   private final Sinks.Many<Signal> asked =
@@ -77,30 +73,31 @@ public final class EngineBackedSupervisor
    * Creates the supervisor.
    *
    * @param id the supervisor id
-   * @param scope what it supervises
+   * @param type the engine type
    * @param engine its decision maker
-   * @param reviews whether the engine answers {@link Signal.Review}s; if not, every command is
-   *     allowed without asking
+   * @param drivers the signals the engine takes: without {@code REVIEW} every command is allowed
+   *     without asking, without {@code DELEGATED} it has no opinion, and without {@code STARTED} it
+   *     gets no snapshot
    */
   public EngineBackedSupervisor(
       final String id,
-      final SupervisorScope scope,
+      final String type,
       final SupervisorEngine engine,
-      final boolean reviews) {
-    this(id, scope, engine, reviews, REVIEW_TIMEOUT, reads -> {});
+      final Set<Signal.Kind> drivers) {
+    this(id, type, engine, drivers, REVIEW_TIMEOUT, reads -> {});
   }
 
   /* default */ EngineBackedSupervisor(
       final String id,
-      final SupervisorScope scope,
+      final String type,
       final SupervisorEngine engine,
-      final boolean reviews,
+      final Set<Signal.Kind> drivers,
       final Duration reviewTimeout,
       final Consumer<EngineReads> readsSink) {
     this.supervisorId = id;
-    this.owned = scope;
+    this.type = type;
     this.engine = engine;
-    this.reviews = reviews;
+    this.drivers = Set.copyOf(drivers);
     this.reviewTimeout = reviewTimeout;
     this.readsSink = readsSink;
   }
@@ -112,15 +109,17 @@ public final class EngineBackedSupervisor
   }
 
   @Override
-  public SupervisorScope scope() {
-    return owned;
+  public String engineType() {
+    return type;
   }
 
   @Override
   public Flux<Directive.Command> directives(final Flux<ExecutionEvent> events) {
     final Flux<Signal> signals =
-        // the snapshot comes first; what happens while it is read is in it or comes after it
-        Flux.concat(started(), Flux.merge(events.map(this::event), asked.asFlux()));
+        drivers.contains(Signal.Kind.STARTED)
+            // the snapshot comes first; what happens while it is read is in it or comes after it
+            ? Flux.concat(started(), live(events))
+            : live(events);
     return engine
         .run(signals)
         .flatMap(directive ->
@@ -131,6 +130,21 @@ public final class EngineBackedSupervisor
               case Directive.DelegationAnswer reply -> answer(reply);
               case Directive.Delegate question -> pass(question);
             });
+  }
+
+  private Flux<Signal> live(final Flux<ExecutionEvent> events) {
+    return Flux.merge(events.map(this::event), asked.asFlux());
+  }
+
+  /**
+   * What the engine would do about past events. Nothing is asked or told, so it ends with them
+   * unless the engine runs a timer.
+   *
+   * @param events the events
+   * @return the commands
+   */
+  public Flux<Directive.Command> replay(final Flux<ExecutionEvent> events) {
+    return engine.run(events.map(this::event)).ofType(Directive.Command.class);
   }
 
   /**
@@ -249,7 +263,7 @@ public final class EngineBackedSupervisor
       final DelegationKind kind,
       final Map<String, Object> payload,
       final Duration timeout) {
-    if (delegations.size() >= MAX_OPEN_REVIEWS) {
+    if (!drivers.contains(Signal.Kind.DELEGATED) || delegations.size() >= MAX_OPEN_REVIEWS) {
       return Mono.empty();
     }
     final String id = "d" + SEQ.incrementAndGet();
@@ -263,8 +277,17 @@ public final class EngineBackedSupervisor
   }
 
   @Override
+  public void bindTo(final String attachmentId) {
+    if (engine instanceof AttachedEngine attached) {
+      attached.bindTo(attachmentId);
+    }
+  }
+
+  @Override
   public void outcome(final Signal.Result result) {
-    ask(result);
+    if (drivers.contains(Signal.Kind.RESULT)) {
+      ask(result);
+    }
   }
 
   @Override
@@ -278,7 +301,7 @@ public final class EngineBackedSupervisor
 
   @Override
   public Mono<Decision> review(final ControlRequest request) {
-    if (!reviews) {
+    if (!drivers.contains(Signal.Kind.REVIEW)) {
       return Mono.just(Decision.ALLOW);
     }
     if (pending.size() >= MAX_OPEN_REVIEWS) {

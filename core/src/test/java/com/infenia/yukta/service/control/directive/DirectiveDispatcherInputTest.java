@@ -11,8 +11,6 @@ import static org.mockito.Mockito.when;
 import com.infenia.yukta.plugin.control.ControlRequest;
 import com.infenia.yukta.plugin.control.Decision;
 import com.infenia.yukta.plugin.control.ExecutionControlCommand.AnswerInputCommand;
-import com.infenia.yukta.plugin.control.ExecutionSupervisor;
-import com.infenia.yukta.plugin.control.SupervisorScope;
 import com.infenia.yukta.plugin.input.Audience;
 import com.infenia.yukta.plugin.input.InputForbiddenException;
 import com.infenia.yukta.plugin.input.InputKind;
@@ -41,6 +39,7 @@ import com.infenia.yukta.service.log.ExecutionLogEvent;
 import com.infenia.yukta.service.review.ControlRejectedException;
 import com.infenia.yukta.service.review.ControlReviewerFixture;
 import com.infenia.yukta.service.review.ExecutionEventFeed;
+import com.infenia.yukta.service.review.TestSupervisor;
 import com.infenia.yukta.service.runtime.ExecutionControl;
 import com.infenia.yukta.service.runtime.store.InMemoryExecutionControlStore;
 import java.util.List;
@@ -64,7 +63,7 @@ class DirectiveDispatcherInputTest {
 
   private final InputFlow flow = new InputFlow();
 
-  private final ExecutionSupervisor reviewer = mock(ExecutionSupervisor.class);
+  private final TestSupervisor reviewer = mock(TestSupervisor.class);
 
   private final InMemoryExecutionControlStore registry = new InMemoryExecutionControlStore();
 
@@ -90,7 +89,7 @@ class DirectiveDispatcherInputTest {
             Map.of(),
             Map.of(),
             new AtomicBoolean()));
-    when(reviewer.scope()).thenReturn(new SupervisorScope.Global());
+    when(reviewer.scope()).thenReturn(TestSupervisor.UNSCOPED);
     when(reviewer.id()).thenReturn("vetoer");
     when(reviewer.review(any())).thenReturn(Mono.just(Decision.ALLOW));
     return new DirectiveDispatcher(

@@ -9,10 +9,6 @@ import { categoryColor, decisionMaker } from '../decisionMakers';
 
 describe('parseScope and targetLabel', () => {
   it('reads every scope form', () => {
-    expect(parseScope('global').kind).toBe('global');
-    expect(targetLabel(parseScope('global'))).toBe(
-      'Everything (observes only)'
-    );
     expect(targetLabel(parseScope('server'))).toBe('The server');
     expect(parseScope('session:s1')).toEqual({
       kind: 'session',
@@ -97,8 +93,8 @@ describe('operationRows', () => {
     });
   });
 
-  it('falls back to the engine default, where null is every command', () => {
-    expect(operationRows({}, null).every((r) => r.send === 'all')).toBe(true);
+  it('falls back to the engine default, where * is every command', () => {
+    expect(operationRows({}, ['*']).every((r) => r.send === 'all')).toBe(true);
     expect(operationRows({}, []).every((r) => r.send === 'none')).toBe(true);
     expect(
       operationRows({ allowedCommands: 'bad' }, []).every(

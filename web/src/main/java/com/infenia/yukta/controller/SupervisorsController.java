@@ -9,7 +9,6 @@ import com.infenia.yukta.model.api.ApiResponse;
 import com.infenia.yukta.plugin.control.Supervisor;
 import com.infenia.yukta.plugin.control.SupervisorAttachment;
 import com.infenia.yukta.plugin.control.SupervisorScope;
-import com.infenia.yukta.plugin.control.SupervisorSource;
 import com.infenia.yukta.service.ConflictException;
 import com.infenia.yukta.service.NotFoundException;
 import com.infenia.yukta.service.supervisor.SupervisorAssignments;
@@ -31,7 +30,6 @@ import java.util.Objects;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
-import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
 import org.springframework.aot.hint.annotation.RegisterReflectionForBinding;
@@ -81,10 +79,6 @@ public class SupervisorsController {
 
   /** Most decisions one request may ask for. */
   private static final int MAX_DECISIONS = 500;
-
-  /** The reason a read-only attachment or supervisor is refused. */
-  private static final String SYSTEM_MESSAGE =
-      "A system supervisor is configured by the server and cannot be changed here";
 
   /** Creates, changes and removes supervisors and their attachments. */
   private final SupervisorService service;
@@ -156,10 +150,7 @@ public class SupervisorsController {
         .map(tuple -> {
           final Map<String, SupervisorInfo> running = running();
           final List<SupervisorView> views =
-              Stream.concat(
-                      tuple.getT1().stream().map(s -> view(s, tuple.getT2(), running)),
-                      systemInfos().map(this::systemView))
-                  .toList();
+              tuple.getT1().stream().map(s -> view(s, tuple.getT2(), running)).toList();
           return ApiResponse.success(200, "Supervisors retrieved", views);
         });
   }
@@ -173,19 +164,10 @@ public class SupervisorsController {
   @GetMapping("/{id}")
   @Operation(summary = "Get a supervisor")
   public Mono<ApiResponse<SupervisorView>> get(@PathVariable final String id) {
-    return Mono.zip(
-            find(id).map(java.util.Optional::of).defaultIfEmpty(java.util.Optional.empty()),
-            service.attachments().collectList())
-        .map(tuple -> {
-          if (tuple.getT1().isPresent()) {
-            return view(tuple.getT1().get(), tuple.getT2(), running());
-          }
-          return systemInfos()
-              .filter(info -> info.id().equals(id))
-              .findFirst()
-              .map(this::systemView)
-              .orElseThrow(() -> new NotFoundException("Supervisor not found: " + id));
-        })
+    return find(id)
+        .switchIfEmpty(Mono.error(() -> new NotFoundException("Supervisor not found: " + id)))
+        .zipWith(service.attachments().collectList())
+        .map(tuple -> view(tuple.getT1(), tuple.getT2(), running()))
         .map(view -> ApiResponse.success(200, "Supervisor retrieved", view));
   }
 
@@ -204,7 +186,7 @@ public class SupervisorsController {
             find(draft.id())
                 .hasElement()
                 .flatMap(exists ->
-                    exists || host.isBuiltIn(draft.id())
+                    exists
                         ? Mono.error(new ConflictException("Supervisor exists: " + draft.id()))
                         : service.saveSupervisor(draft)))
         .map(saved -> ApiResponse.success(201, "Supervisor created", shown(saved)));
@@ -215,7 +197,7 @@ public class SupervisorsController {
    *
    * @param id the supervisor id
    * @param body the new supervisor; its id is ignored
-   * @return the supervisor; 409 for a system supervisor
+   * @return the supervisor
    */
   @PutMapping("/{id}")
   @Operation(summary = "Replace a supervisor")
@@ -224,10 +206,7 @@ public class SupervisorsController {
     return find(id)
         .map(existing -> SupervisorSettingsMask.keepHidden(body.settings(), existing.settings()))
         .defaultIfEmpty(body.settings())
-        .flatMap(settings ->
-            host.isBuiltIn(id)
-                ? Mono.error(new ConflictException(SYSTEM_MESSAGE))
-                : service.saveSupervisor(draft(id, body, settings)))
+        .flatMap(settings -> service.saveSupervisor(draft(id, body, settings)))
         .map(saved -> ApiResponse.success(200, "Supervisor saved", shown(saved)));
   }
 
@@ -249,8 +228,7 @@ public class SupervisorsController {
    *
    * @param id the supervisor id
    * @param rules the new rules document, without the common settings
-   * @return the saved rules and their newest version; 404 if unknown, 409 if built in or when it
-   *     uses another engine
+   * @return the saved rules and their newest version; 404 if unknown, 409 if it uses another engine
    */
   @PutMapping("/{id}/engine/rules")
   @Operation(
@@ -261,10 +239,8 @@ public class SupervisorsController {
               + " change through PUT /api/supervisors/{id}")
   public Mono<ApiResponse<RulesView>> saveRules(
       @PathVariable final String id, @RequestBody final Map<String, Object> rules) {
-    return host.isBuiltIn(id)
-        ? Mono.error(new ConflictException(SYSTEM_MESSAGE))
-        : SupervisorRules.save(service, id, rules)
-            .map(doc -> ApiResponse.success(200, "Rules saved", view(doc)));
+    return SupervisorRules.save(service, id, rules)
+        .map(doc -> ApiResponse.success(200, "Rules saved", view(doc)));
   }
 
   /**
@@ -329,11 +305,9 @@ public class SupervisorsController {
   @Operation(summary = "Roll a supervisor back to a saved version")
   public Mono<ApiResponse<SupervisorView>> rollback(
       @PathVariable final String id, @RequestParam final int version) {
-    return host.isBuiltIn(id)
-        ? Mono.error(new ConflictException(SYSTEM_MESSAGE))
-        : service
-            .rollback(id, version)
-            .map(saved -> ApiResponse.success(200, "Supervisor rolled back", shown(saved)));
+    return service
+        .rollback(id, version)
+        .map(saved -> ApiResponse.success(200, "Supervisor rolled back", shown(saved)));
   }
 
   /**
@@ -384,14 +358,11 @@ public class SupervisorsController {
    * Delete a supervisor that no attachment uses and no definition declares.
    *
    * @param id the supervisor id
-   * @return nothing; 404 if unknown, 409 if attached or a system supervisor
+   * @return nothing; 404 if unknown, 409 if attached
    */
   @DeleteMapping("/{id}")
   @Operation(summary = "Delete a supervisor")
   public Mono<ApiResponse<Void>> delete(@PathVariable final String id) {
-    if (host.isBuiltIn(id)) {
-      return Mono.error(new ConflictException(SYSTEM_MESSAGE));
-    }
     return service
         .deleteSupervisor(id)
         .then(Mono.fromSupplier(() -> ApiResponse.success(200, "Supervisor deleted", null)));
@@ -470,9 +441,6 @@ public class SupervisorsController {
       @PathVariable final String id,
       @RequestParam(defaultValue = "false") final boolean unlock,
       @RequestBody final List<AssignmentBody> body) {
-    if (host.isBuiltIn(id)) {
-      return Mono.error(new ConflictException(SYSTEM_MESSAGE));
-    }
     return Mono.fromSupplier(() -> wanted(body))
         .flatMap(wanted -> assignments.set(id, wanted, unlock))
         .map(saved ->
@@ -509,7 +477,7 @@ public class SupervisorsController {
    *
    * @param session only assignments that apply to this session
    * @param workflow only assignments that apply to this workflow
-   * @param source only this source: {@code MANUAL}, {@code DEFINITION} or {@code SYSTEM}
+   * @param source only this source: {@code MANUAL} or {@code DEFINITION}
    * @return the assignments
    */
   @GetMapping("/assignments")
@@ -619,24 +587,12 @@ public class SupervisorsController {
   }
 
   private Mono<List<AssignmentView>> assignmentViews() {
-    return service
-        .attachments()
-        .map(SupervisorsController::assignmentView)
-        .collectList()
-        .map(stored ->
-            Stream.concat(
-                    stored.stream(), systemInfos().map(SupervisorsController::systemAttachment))
-                .toList());
+    return service.attachments().map(SupervisorsController::assignmentView).collectList();
   }
 
   private Map<String, SupervisorInfo> running() {
     return host.status().stream()
         .collect(Collectors.toMap(SupervisorInfo::id, Function.identity(), (a, b) -> a));
-  }
-
-  /** The supervisors configured as beans: running, with an id no stored attachment owns. */
-  private Stream<SupervisorInfo> systemInfos() {
-    return host.status().stream().filter(info -> host.isBuiltIn(info.id()));
   }
 
   private SupervisorView view(
@@ -656,7 +612,6 @@ public class SupervisorsController {
         SupervisorSettingsMask.hide(
             supervisor.settings(), service.secretSettings(supervisor.type())),
         supervisor.dryRun(),
-        false,
         (int) all.stream().filter(a -> a.supervisorId().equals(supervisor.id())).count(),
         infos.stream().mapToLong(SupervisorInfo::applied).sum(),
         infos.stream().mapToLong(SupervisorInfo::rejected).sum(),
@@ -722,23 +677,6 @@ public class SupervisorsController {
     return out;
   }
 
-  private SupervisorView systemView(final SupervisorInfo info) {
-    return new SupervisorView(
-        info.id(),
-        info.type(),
-        null,
-        Map.of(),
-        info.dryRun(),
-        true,
-        1,
-        info.applied(),
-        info.rejected(),
-        info.recorded(),
-        info.rateLimited(),
-        List.of(),
-        Map.of());
-  }
-
   /** The supervisor as saved, shown without its secrets and without counts. */
   private SupervisorView shown(final Supervisor saved) {
     return view(saved, List.of(), Map.of());
@@ -756,20 +694,6 @@ public class SupervisorsController {
         a.locked());
   }
 
-  private static AssignmentView systemAttachment(final SupervisorInfo info) {
-    final String scope =
-        switch (info.scope()) {
-          case "SESSION" -> "session:" + info.scopeSessionId();
-          case "WORKFLOW", "SECTION" ->
-              "workflow:"
-                  + (info.scopeSessionId() == null ? "" : info.scopeSessionId() + "/")
-                  + info.scopeWorkflowId();
-          default -> "global";
-        };
-    return new AssignmentView(
-        info.id(), info.id(), scope, true, SupervisorSource.SYSTEM.name(), null, null, false);
-  }
-
   /** Whether runs of the session and workflow fall in the scope; no filter means everything. */
   private static boolean applies(
       final SupervisorScope scope,
@@ -780,7 +704,6 @@ public class SupervisorsController {
     }
     final String scopeSession = scope.sessionId();
     return switch (scope.kind()) {
-      case GLOBAL -> true;
       case SESSION -> session != null && session.equals(scopeSession);
       case SERVER -> false;
       case WORKFLOW, RUN, SECTION ->

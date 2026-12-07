@@ -1,7 +1,7 @@
 # Plugin API Module CLAUDE.md
 
 ## Overview
-The frozen plugin SPI (ADR 0014): what plugin and engine authors compile against. Within a major version it changes only by addition. It depends on `messaging`, Reactor and Jackson (internally) only: no Spring, Micrometer or core (ArchUnit `SPI_HAS_NO_FRAMEWORK`). Helpers that may change live in `plugin-support` (`plugin.util`); engine internals (`EngineBackedSupervisor`, `EngineSupervisorFactory`, `ControlPlanePlugin`, `ResultCollector`) live in core. An engine plugin declares a `SupervisorEngineFactory` bean; `SupervisorService` runs it as a supervisor type.
+The frozen plugin SPI (ADR 0014): what plugin and engine authors compile against. Within a major version it changes only by addition. It depends on `messaging`, Reactor and Jackson (internally) only: no Spring, Micrometer or core (ArchUnit `SPI_HAS_NO_FRAMEWORK`). Helpers that may change live in `plugin-support` (`plugin.util`); engine internals (`EngineBackedSupervisor`, `EngineSupervisorFactory`, `ExecutionSupervisor`, `ResultCollector`) live in core. An engine plugin declares a `SupervisorEngineFactory` bean; `SupervisorService` runs it as a supervisor type.
 
 ## Build & Development Commands
 ```bash

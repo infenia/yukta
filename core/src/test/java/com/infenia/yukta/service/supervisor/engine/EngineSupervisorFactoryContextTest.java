@@ -9,7 +9,6 @@ import com.infenia.yukta.plugin.control.engine.EngineConfig;
 import com.infenia.yukta.plugin.control.engine.EngineContext;
 import com.infenia.yukta.plugin.control.engine.EngineDescriptor;
 import com.infenia.yukta.plugin.control.engine.EngineReads;
-import com.infenia.yukta.plugin.control.engine.ReadsAware;
 import com.infenia.yukta.plugin.control.engine.Signal;
 import com.infenia.yukta.plugin.control.engine.SupervisorEngine;
 import com.infenia.yukta.plugin.control.engine.SupervisorEngineFactory;
@@ -75,19 +74,18 @@ class EngineSupervisorFactoryContextTest {
         .verifyComplete();
 
     final EngineReads.RunView run = new EngineReads.RunView("s", "e1", "w", "RUNNING", null);
-    ((ReadsAware) made)
-        .readsFrom(
-            new EngineReads() {
-              @Override
-              public Flux<RunView> executions(final String status, final int limit) {
-                return Flux.just(run);
-              }
+    made.readsFrom(
+        new EngineReads() {
+          @Override
+          public Flux<RunView> executions(final String status, final int limit) {
+            return Flux.just(run);
+          }
 
-              @Override
-              public Flux<InputRequest> openInputs(final int limit) {
-                return Flux.empty();
-              }
-            });
+          @Override
+          public Flux<InputRequest> openInputs(final int limit) {
+            return Flux.empty();
+          }
+        });
     StepVerifier.create(context.reads().executions(null, 1)).expectNext(run).verifyComplete();
     StepVerifier.create(context.reads().openInputs(1)).verifyComplete();
     StepVerifier.create(context.reads().held()).verifyComplete();

@@ -15,10 +15,10 @@ The catalog is at `GET /api/supervisor-engines` (`GET /api/supervisor-engines/{t
 
 | `type` | Catalog name | Category | Signals it takes | Can initiate | Default `allowedCommands` |
 |---|---|---|---|---|---|
-| `rules` | Rules | `RULES` | `Event`, `Tick`, `Review`, `Delegated` | yes | every command |
-| `http` | External system | `EXTERNAL_SYSTEM` | `Event`, `Review`, `Started`, `Delegated`, `Consulted` | yes | every command |
-| `workflow` | Workflow | `ON_THIS_SERVER` | `Event`, `Tick`, `Review`, `Delegated`, `Started` | yes | none |
-| `process` | Local program | `ON_THIS_SERVER` | `Event`, `Started`, `Delegated`, `Consulted` | yes | every command |
+| `rules` | Rules | `RULES` | `Event`, `Tick`, `Review` | yes | every command |
+| `http` | External system | `EXTERNAL_SYSTEM` | `Event`, `Review`, `Started`, `Delegated`, `Consulted`, `Result` | yes | every command |
+| `workflow` | Workflow | `ON_THIS_SERVER` | `Event` | no | none |
+| `process` | Local program | `ON_THIS_SERVER` | `Event`, `Started`, `Delegated`, `Consulted`, `Result` | yes | every command |
 
 ## `rules`
 

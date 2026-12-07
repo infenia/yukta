@@ -20,8 +20,6 @@ import com.infenia.yukta.plugin.control.ControlActor;
 import com.infenia.yukta.plugin.control.Decision;
 import com.infenia.yukta.plugin.control.ExecutionControlCommand;
 import com.infenia.yukta.plugin.control.ExecutionEvent;
-import com.infenia.yukta.plugin.control.ExecutionSupervisor;
-import com.infenia.yukta.plugin.control.SupervisorScope;
 import com.infenia.yukta.plugin.input.Asked;
 import com.infenia.yukta.plugin.input.InputKind;
 import com.infenia.yukta.plugin.input.InputRequest;
@@ -48,6 +46,7 @@ import com.infenia.yukta.service.review.ControlRejectedException;
 import com.infenia.yukta.service.review.ControlReviewerFixture;
 import com.infenia.yukta.service.review.ExecutionEventFeed;
 import com.infenia.yukta.service.review.ReviewVerdict;
+import com.infenia.yukta.service.review.TestSupervisor;
 import com.infenia.yukta.service.runtime.ExecutionControl;
 import com.infenia.yukta.service.runtime.store.InMemoryExecutionControlStore;
 import com.infenia.yukta.testsupport.YuktaSettings;
@@ -107,9 +106,9 @@ class ParkedCommandsTest {
           Decision.requireApproval(
               "production stop", new ApprovalNeed(InputRisk.HIGH, null, null)));
 
-  private final ExecutionSupervisor guard = mock(ExecutionSupervisor.class);
+  private final TestSupervisor guard = mock(TestSupervisor.class);
 
-  private final ExecutionSupervisor other = mock(ExecutionSupervisor.class);
+  private final TestSupervisor other = mock(TestSupervisor.class);
 
   private final CommandHandler handler = mock(CommandHandler.class);
 
@@ -159,10 +158,10 @@ class ParkedCommandsTest {
             new AtomicBoolean()));
     when(handler.handle(any())).thenReturn(Mono.empty());
     when(guard.id()).thenReturn("guard");
-    when(guard.scope()).thenReturn(new SupervisorScope.Global());
+    when(guard.scope()).thenReturn(TestSupervisor.UNSCOPED);
     when(guard.review(any())).thenAnswer(_ -> Mono.just(asker.get()));
     when(other.id()).thenReturn("other");
-    when(other.scope()).thenReturn(new SupervisorScope.Global());
+    when(other.scope()).thenReturn(TestSupervisor.UNSCOPED);
     when(other.review(any()))
         .thenReturn(
             Mono.deferContextual(context -> {

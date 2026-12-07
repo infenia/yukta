@@ -89,7 +89,7 @@ The vocabulary used throughout. Terms appear in `code` style where they match a 
 | **Plugin** | Code that gives a node its behaviour. The engine only knows the contract. | `PluginRegistry` |
 | **Engine policy** | The reserved `engine` object in a node's config (retry, onError, timeouts, placement). The engine reads it; plugins never see it. | `NodePolicy` |
 | **Command** | An instruction to a live run (pause, stop, skip, signal ...), applied in order and audited. | `ExecutionControlCommand` |
-| **Supervisor / reviewer** | A supervisor watches the event feed and returns commands. A reviewer can veto any command before it runs. | `ExecutionSupervisor`, `ControlReviewer` |
+| **Supervisor / reviewer** | A supervisor watches the event feed and returns commands. A reviewer can veto any command before it runs. | `SupervisorEngine`, `ControlReviewer` |
 | **Checkpoint** | A node's recorded output, kept so a restart or resume can replay it instead of recomputing. | `NodeCheckpointStore` |
 
 ### A workflow, concretely
@@ -635,21 +635,21 @@ Programs that watch every run and steer it: a rule engine, an AI agent or your o
 
 **Behaviour**
 
-- A bean implements `ExecutionSupervisor`: `supervise(Flux<ExecutionEvent>)` receives the global event feed and returns `ExecutionControlCommand`s. `SupervisorHost` subscribes each supervisor once and applies commands with the supervisor id as actor (logged as `PauseWorkflowCommand [by <id>]`).
+- An engine implements `SupervisorEngine`: `run(Flux<Signal>)` receives the events of what its supervisor owns and returns `Directive`s. `SupervisorHost` subscribes each attached supervisor once and applies commands with the supervisor id as actor (logged as `PauseWorkflowCommand [by <id>]`).
 - **Isolation:** failures resubscribe with backoff; commands are limited to `yukta.supervisor.max-commands-per-second` (20); `yukta.supervisor.dry-run=true` records without applying; a supervisor never sees the outcome of its own commands; events arrive through a bounded buffer (`yukta.supervisor.buffer-size`, 10,000) on `boundedElastic`, and a slow supervisor drops events (`yukta.tracker.dropped{kind=supervisor}`) instead of holding the tracker.
 - **No JVM code needed:** the feed is also an SSE stream, `GET /api/events/stream` (filters `executionId`, `type`); external agents steer through REST or MCP.
-- `GET /api/supervisors` reports kind (`CONTROL_PLANE` \| `SUPERVISOR`), order, dry-run flag, command counts and scope (`scope`, `scopeSessionId`, `scopeWorkflowId`, `scopeNodes`).
-- **Scopes** (`SupervisorScope`: `Global`, `Session`, `Workflow`, `Section`): a scope filters the events a supervisor sees (`matches(session, workflow, event.nodeId())`), the commands it reviews (`ControlRequest.nodeId`) and the commands it may send. A `Section` (`workflow:[<s>/]<w>//<selector>,...`; a selector is a node id or `<prefix>.*`, 1 to 50) matches only items that name one of its nodes, never a workflow-wide event or command. `covers` and `strictlyCovers` order scopes (global, session, workflow, section); strict cover has no cycles.
-- **Scope enforcement:** `SupervisorHost` resolves a command's target with `DirectiveDispatcher.target` (session and workflow of the live or archived run; the command's node, or the node of the input request for an answer or escalation) and sends it only when the supervisor's scope matches; otherwise `outcome=out-of-scope`, before the rate limit and also in dry-run. A command that belongs to no run is in scope for `Global` only.
-- **Catalog and assignments:** a `SupervisorFactory` describes its engine type (`SupervisorDescriptor`: name, description, category) and its settings (`getConfigSchema()`), which `SupervisorSettingsValidator` checks when a supervisor is saved. A configured `Supervisor` owns what its assignments name; an assignment is stored as a `SupervisorAttachment` with a `SupervisorSource`: `MANUAL`, `DEFINITION` or `SYSTEM`, and `SupervisorAssignments` sets them as a whole after the one-owner check. REST: `/api/supervisor-engines`, `/api/supervisors`, `/api/supervisors/{id}/assignments`, `/api/supervisors/decisions`; MCP: `SupervisorProvider`.
+- `GET /api/supervisors` reports the engine type, order, dry-run flag, command counts and scope (`scope`, `scopeSessionId`, `scopeWorkflowId`, `scopeNodes`).
+- **Scopes** (`SupervisorScope`: `Server`, `Session`, `Workflow`, `Section`): a scope filters the events a supervisor sees (`matches(session, workflow, event.nodeId())`), the commands it reviews (`ControlRequest.nodeId`) and the commands it may send. A `Section` (`workflow:[<s>/]<w>//<selector>,...`; a selector is a node id or `<prefix>.*`, 1 to 50) matches only items that name one of its nodes, never a workflow-wide event or command. `covers` and `strictlyCovers` order scopes (session, workflow, section); strict cover has no cycles.
+- **Scope enforcement:** `SupervisorHost` resolves a command's target with `DirectiveDispatcher.target` (session and workflow of the live or archived run; the command's node, or the node of the input request for an answer or escalation) and `DirectiveGate` lets it through only when the supervisor owns the target; otherwise `outcome=not-owned`, also in dry-run. A server-level command (limits, drain, recover) belongs to the `Server` scope only.
+- **Catalog and assignments:** a `SupervisorEngineFactory` describes its engine type (`EngineDescriptor`: name, description, category) and its settings (`getConfigSchema()`), which `SupervisorSettingsValidator` checks when a supervisor is saved. A configured `Supervisor` owns what its assignments name; an assignment is stored as a `SupervisorAttachment` with a `SupervisorSource`: `MANUAL` or `DEFINITION`, and `SupervisorAssignments` sets them as a whole after the one-owner check. REST: `/api/supervisor-engines`, `/api/supervisors`, `/api/supervisors/{id}/assignments`, `/api/supervisors/decisions`; MCP: `SupervisorProvider`.
 - **Declared in definitions:** a session or workflow lists `assignments`; `DefinitionSupervisors` attaches them on save (source `DEFINITION`), detaches those no longer declared and leaves `MANUAL` attachments alone. A supervisor a definition uses cannot be deleted.
 - Engines and presets: `rules` (presets `failure-guard`, `stall-watchdog`, `approval-gate`), `process` (`plugins/supervisors/rules`, `.../process-engine`); `http` (with `url`, posts each signal through `Outbound` and `Egress`) and `workflow` are in core.
 - Reference implementation: `plugins/supervisors/rules` (JSON rules + SpEL).
 - **Names the supervisor code uses:** the Reactor context key `yukta.control.via` (an `AtomicReference<String>` a caller may put in to learn which supervisor carried a person's command); the run payload keys `yukta.supervisor.depth` and `yukta.supervisor.id` of a workflow supervisor's run; the meters `yukta.supervisor.restored{result=started|failed}` (what start-up restored), `yukta.supervisor.declarations.failed{operation}` (a definition's assignment that could not be applied), `yukta.supervisor.workflow{outcome}` and the gauge `yukta.supervisor.workflow.slots.used`. The reserved start payload key `yukta.initiator` says who or what started a run, the Reactor context key `yukta.principal` carries the key the filter resolved, and the session tag `yukta.internal` marks internal sessions. Others: `yukta.input.taken-over` counts input requests taken over by another server, `yukta.input.store-type` selects the input store (PostgreSQL is a Plus feature), `yukta.workflow.cache.size` gauges the prepared-workflow cache, and `yukta.egress.allowed-hosts`, `yukta.egress.by-workflow.<id>` and `yukta.egress.by-session.<id>` are the outbound host lists.
 
-**Configure:** `yukta.supervisor.max-commands-per-second` · `yukta.supervisor.dry-run` · `yukta.supervisor.rules.file` · `yukta.supervisor.reserved-slots` · `yukta.supervisor.max-depth` · `yukta.supervisor.max-attachments`
+**Configure:** `yukta.supervisor.max-commands-per-second` · `yukta.supervisor.dry-run` · `yukta.supervisor.reserved-slots` · `yukta.supervisor.max-depth` · `yukta.supervisor.max-attachments`
 
-**Source:** `SupervisorHost` `ExecutionEventFeed` `SupervisorInfo` `ExecutionSupervisor` `SupervisorScope` `CommandTarget` `SupervisorService` `DefinitionSupervisors` `SupervisorFactory`
+**Source:** `SupervisorHost` `ExecutionEventFeed` `SupervisorInfo` `SupervisorEngine` `SupervisorScope` `CommandTarget` `SupervisorService` `DefinitionSupervisors` `SupervisorEngineFactory`
 
 **Limits:** Event delivery is best effort. Commands are rate limited but a supervisor can still react to the state changes it causes.
 
@@ -1111,7 +1111,6 @@ Lookup tables. Each row names the feature that owns it, so a change to a feature
 | `yukta.control.approval.ttl` | 10m | [CTL-07](#ctl-07-supervisors) | Lifetime of a command waiting for approval |
 | `yukta.supervisor.max-depth` | 2 | [CTL-07](#ctl-07-supervisors) | Deepest nesting of supervisor workflows |
 | `yukta.supervisor.dry-run` | false | [CTL-07](#ctl-07-supervisors) | Record supervisor commands without applying |
-| `yukta.supervisor.rules.file` | unset | [CTL-07](#ctl-07-supervisors) | Enable the rule supervisor (module: rule-supervisor) |
 | `yukta.input.default-ttl` | 1h | [CTL-09](#ctl-09-input-requests) | Lifetime of a request that does not say |
 | `yukta.input.max-ttl` | 24h | [CTL-09](#ctl-09-input-requests) | Longest lifetime a request may ask for |
 | `yukta.input.max-open-per-execution` | 5 | [CTL-09](#ctl-09-input-requests) | Open input requests of one run |
@@ -1205,7 +1204,7 @@ All meters are Micrometer. Tags in braces.
 | `yukta.checkpoint.errors` | counter | [DUR-02](#dur-02-checkpoints-and-durable-end-markers) | End markers that failed to write |
 | `yukta.checkpoint.io.pending` | gauge | [DUR-02](#dur-02-checkpoints-and-durable-end-markers) | Checkpoint file operations queued or running |
 | `yukta.plugin.events` `{plugin, outcome}` | counter | [EXT-01](#ext-01-plugin-contract-and-registry) | Counters a plugin reports through the metrics reporter |
-| `yukta.supervisor.commands` `{id, outcome}` | counter | [CTL-07](#ctl-07-supervisors) | Commands issued by supervisors (outcomes include `forbidden`: not in the supervisor's `allowedCommands`; `out-of-scope`: the target is outside the supervisor's scope) |
+| `yukta.supervisor.commands` `{id, outcome}` | counter | [CTL-07](#ctl-07-supervisors) | Commands issued by supervisors (outcomes include `not-allowed`: not in the supervisor's `allowedCommands`; `not-owned`: the supervisor does not own the target) |
 | `yukta.input.requests` `{kind, risk, outcome}` | counter | [CTL-09](#ctl-09-input-requests) | Input requests: asked, answered, defaulted, escalated, expired, cancelled |
 | `yukta.input.wait` `{tier}` | timer | [CTL-09](#ctl-09-input-requests) | Time from ask to the end of a request |
 | `yukta.input.open` | gauge | [CTL-09](#ctl-09-input-requests) | Input requests open or escalated now |

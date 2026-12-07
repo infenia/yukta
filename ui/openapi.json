@@ -6399,9 +6399,6 @@
           "id" : {
             "type" : "string"
           },
-          "kind" : {
-            "type" : "string"
-          },
           "maxCommandsPerSecond" : {
             "format" : "int32",
             "type" : "integer"
@@ -6619,10 +6616,6 @@
           "settings" : {
             "additionalProperties" : { },
             "type" : "object"
-          },
-          "system" : {
-            "description" : "True for a bean or property supervisor, which is read-only",
-            "type" : "boolean"
           },
           "type" : {
             "type" : "string"
@@ -6895,6 +6888,10 @@
       },
       "VerdictBody" : {
         "properties" : {
+          "approval" : {
+            "additionalProperties" : { },
+            "type" : "object"
+          },
           "reason" : {
             "type" : "string"
           },

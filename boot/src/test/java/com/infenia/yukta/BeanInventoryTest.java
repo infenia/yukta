@@ -31,9 +31,7 @@ import org.springframework.util.ClassUtils;
 @DisabledIfSystemProperty(named = "yukta.build.workers", matches = ".+")
 @DisabledIfSystemProperty(named = "yukta.plugins", matches = ".+")
 @DisabledInAotMode
-@SpringBootTest(
-    webEnvironment = SpringBootTest.WebEnvironment.MOCK,
-    properties = "yukta.supervisor.rules.file=false")
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.MOCK)
 @NoArgsConstructor
 class BeanInventoryTest {
 

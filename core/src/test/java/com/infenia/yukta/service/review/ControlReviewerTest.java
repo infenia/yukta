@@ -9,7 +9,6 @@ import com.infenia.yukta.plugin.control.ControlRequest;
 import com.infenia.yukta.plugin.control.Decision;
 import com.infenia.yukta.plugin.control.ExecutionControlCommand;
 import com.infenia.yukta.plugin.control.ExecutionEvent;
-import com.infenia.yukta.plugin.control.ExecutionSupervisor;
 import com.infenia.yukta.plugin.control.SupervisorScope;
 import com.infenia.yukta.testsupport.YuktaSettings;
 import java.time.Duration;
@@ -35,7 +34,7 @@ class ControlReviewerTest {
       new ControlRequest(new ExecutionControlCommand.PauseWorkflowCommand("e1"), null, null, null);
 
   @RequiredArgsConstructor
-  /* default */ static final class Reviewer implements ExecutionSupervisor {
+  /* default */ static final class Reviewer implements TestSupervisor {
     private final String id;
 
     // Documents the position the test gives the supervisor; the provider list order decides.
@@ -63,7 +62,7 @@ class ControlReviewerTest {
   }
 
   @RequiredArgsConstructor
-  /* default */ static final class Scoped implements ExecutionSupervisor {
+  /* default */ static final class Scoped implements TestSupervisor {
     private final String id;
     private final SupervisorScope scope;
     private final List<String> asked;
@@ -139,13 +138,13 @@ class ControlReviewerTest {
   }
 
   @Test
-  void review_limitsCommandIsReviewedByGlobalSupervisorsOnly() {
+  void review_limitsCommandIsReviewedByServerSupervisorsOnly() {
     final List<String> asked = new ArrayList<>();
     final ControlReviewer reviewer =
         ControlReviewerFixture.create(
             providerOf(
                 new Scoped(SESSION_A, new SupervisorScope.Session("A"), asked),
-                new Scoped("global", new SupervisorScope.Global(), asked)));
+                new Scoped("server", new SupervisorScope.Server(), asked)));
 
     StepVerifier.create(
             reviewer.review(
@@ -154,7 +153,7 @@ class ControlReviewerTest {
         .expectError(ControlRejectedException.class)
         .verify();
 
-    assertThat(asked).containsExactly("global");
+    assertThat(asked).containsExactly("server");
   }
 
   @Test

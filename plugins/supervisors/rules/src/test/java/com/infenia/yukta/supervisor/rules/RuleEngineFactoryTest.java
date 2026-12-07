@@ -5,10 +5,12 @@ package com.infenia.yukta.supervisor.rules;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.infenia.yukta.plugin.control.ExecutionSupervisor;
-import com.infenia.yukta.plugin.control.Supervisor;
+import com.infenia.yukta.plugin.control.ExecutionEvent;
 import com.infenia.yukta.plugin.control.SupervisorCategory;
-import com.infenia.yukta.plugin.control.SupervisorDescriptor;
+import com.infenia.yukta.plugin.control.engine.EngineConfig;
+import com.infenia.yukta.plugin.control.engine.EngineContext;
+import com.infenia.yukta.plugin.control.engine.EngineDescriptor;
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import lombok.NoArgsConstructor;
@@ -18,13 +20,22 @@ import org.springframework.aot.hint.MemberCategory;
 import org.springframework.aot.hint.RuntimeHints;
 import org.springframework.aot.hint.annotation.RegisterReflectionForBinding;
 import org.springframework.aot.hint.predicate.RuntimeHintsPredicates;
+import reactor.core.publisher.Flux;
 
-/** Tests for the behaviour described by {@link RuleSupervisorFactory}. */
+/** Tests for the behaviour described by {@link RuleEngineFactory}. */
 @NoArgsConstructor
 @SuppressWarnings("PMD.AvoidDuplicateLiterals")
-class RuleSupervisorFactoryTest {
+class RuleEngineFactoryTest {
 
-  private final RuleSupervisorFactory factory = new RuleSupervisorFactory();
+  private final RuleEngineFactory factory = new RuleEngineFactory();
+
+  private static final ExecutionEvent FAILURE =
+      new ExecutionEvent.NodeStatusChanged(
+          "e", "s", "w", "n", "echo", "FAILURE", null, Instant.EPOCH);
+
+  private RuleEngine create(final Map<String, Object> settings) {
+    return factory.create(new EngineConfig(settings), EngineContext.detached("p"));
+  }
 
   @Test
   void makesRuleSupervisorFromTheRulesInTheSettings() {
@@ -37,11 +48,11 @@ class RuleSupervisorFactoryTest {
                     "when", Map.of("event", "NodeStatusChanged", "status", "FAILURE"),
                     "then", Map.of("command", "PauseWorkflow"))));
 
-    final ExecutionSupervisor supervisor =
-        factory.create(new Supervisor("p", RuleSupervisorFactory.PROFILE_TYPE, settings, false));
+    final RuleEngine engine = create(settings);
 
     assertThat(factory.type()).isEqualTo("rules");
-    assertThat(supervisor).isInstanceOf(RuleSupervisor.class);
+    assertThat(RuleHarness.directives(engine, Flux.just(FAILURE)).collectList().block()).hasSize(1);
+    assertThat(factory.presets()).isNotEmpty();
   }
 
   @Test
@@ -53,22 +64,10 @@ class RuleSupervisorFactoryTest {
                 "when", Map.of("event", "InputRequested"),
                 "then", Map.of("answer", Map.of("decision", "approve"))));
 
-    final RuleSupervisor allowed =
-        (RuleSupervisor)
-            factory.create(
-                new Supervisor(
-                    "p",
-                    RuleSupervisorFactory.PROFILE_TYPE,
-                    Map.of("rules", rules, "canAnswer", true, "maxRisk", "MEDIUM"),
-                    false));
-    final RuleSupervisor notAllowed =
-        (RuleSupervisor)
-            factory.create(
-                new Supervisor(
-                    "p",
-                    RuleSupervisorFactory.PROFILE_TYPE,
-                    Map.of("rules", rules, "allowedCommands", List.of("EscalateInputCommand")),
-                    false));
+    final RuleEngine allowed =
+        create(Map.of("rules", rules, "canAnswer", true, "maxRisk", "MEDIUM"));
+    final RuleEngine notAllowed =
+        create(Map.of("rules", rules, "allowedCommands", List.of("EscalateInputCommand")));
 
     assertThat(allowed.warning()).isEmpty();
     assertThat(notAllowed.warning()).isPresent();
@@ -76,40 +75,35 @@ class RuleSupervisorFactoryTest {
 
   @Test
   void describesItselfAndDeclaresTheRuleSettings() {
-    final SupervisorDescriptor described = factory.describe();
+    final EngineDescriptor described = factory.describe();
 
-    assertThat(described.displayName()).isEqualTo("Rules");
+    assertThat(described.name()).isEqualTo("Rules");
     assertThat(described.category()).isEqualTo(SupervisorCategory.RULES);
-    assertThat(factory.canInitiate()).isTrue();
-    assertThat(factory.signals())
+    assertThat(described.canInitiate()).isTrue();
+    assertThat(described.drivers())
         .contains(
             com.infenia.yukta.plugin.control.engine.Signal.Kind.TICK,
             com.infenia.yukta.plugin.control.engine.Signal.Kind.REVIEW);
     assertThat(described.uiDesign()).isPresent();
     assertThat(described.exampleSettings()).containsKey("rules");
-    assertThat(factory.getConfigSchema()).isEqualTo(RuleSupervisor.SCHEMA);
+    assertThat(factory.getConfigSchema()).isEqualTo(RuleEngine.SCHEMA);
   }
 
   @Test
   void invalidRuleOrMisspelledFieldIsRefused() {
-    final Supervisor misspelled =
-        new Supervisor("p", RuleSupervisorFactory.PROFILE_TYPE, Map.of("rulez", List.of()), false);
-    final Supervisor noId =
-        new Supervisor(
-            "p",
-            RuleSupervisorFactory.PROFILE_TYPE,
-            Map.of("rules", List.of(Map.of("when", Map.of("status", "FAILURE")))),
-            false);
+    final EngineConfig misspelled = new EngineConfig(Map.of("rulez", List.of()));
+    final EngineConfig noId =
+        new EngineConfig(Map.of("rules", List.of(Map.of("when", Map.of("status", "FAILURE")))));
 
-    assertThatThrownBy(() -> factory.create(misspelled))
+    assertThatThrownBy(() -> factory.validate(misspelled))
         .isInstanceOf(IllegalArgumentException.class);
-    assertThatThrownBy(() -> factory.create(noId)).isInstanceOf(IllegalArgumentException.class);
+    assertThatThrownBy(() -> factory.validate(noId)).isInstanceOf(IllegalArgumentException.class);
   }
 
   @Test
   void ruleRecordsAreBindableInNativeImage() {
     final RegisterReflectionForBinding hint =
-        RuleSupervisorFactory.class.getAnnotation(RegisterReflectionForBinding.class);
+        RuleEngineFactory.class.getAnnotation(RegisterReflectionForBinding.class);
     final RuntimeHints hints = new RuntimeHints();
 
     new BindingReflectionHintsRegistrar().registerReflectionHints(hints.reflection(), hint.value());

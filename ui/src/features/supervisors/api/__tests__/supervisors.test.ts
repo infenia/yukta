@@ -8,7 +8,7 @@ import { getRunningSupervisors } from '../supervisors';
 
 const running = [
   { id: 'guard', kind: 'SUPERVISOR' },
-  { id: 'bus', kind: 'CONTROL_PLANE' },
+  { id: 'bus', type: 'rules' },
 ];
 
 const server = setupServer(

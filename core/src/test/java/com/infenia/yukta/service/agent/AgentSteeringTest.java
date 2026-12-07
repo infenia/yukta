@@ -107,8 +107,8 @@ class AgentSteeringTest {
   private static ActorInfo supervisor(final String id) {
     return ActorInfo.supervisor(
         id,
-        new SupervisorCapabilities(null, false, InputRisk.LOW),
-        SupervisorScope.parse("global"));
+        new SupervisorCapabilities(SupervisorCapabilities.ALL_COMMANDS, false, InputRisk.LOW),
+        SupervisorScope.parse("session:s"));
   }
 
   private void refused(final Mono<Void> call, final Reason reason) {

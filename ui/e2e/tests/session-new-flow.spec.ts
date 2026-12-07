@@ -499,7 +499,6 @@ test.describe('New session - supervisors', () => {
     description: null,
     settings: {},
     dryRun: false,
-    system: false,
     attachments: 0,
     applied: 0,
     rejected: 0,

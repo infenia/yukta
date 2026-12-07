@@ -8,7 +8,6 @@ import static org.mockito.Mockito.when;
 
 import com.infenia.yukta.plugin.control.ExecutionControlCommand.AnswerInputCommand;
 import com.infenia.yukta.plugin.control.ExecutionEvent;
-import com.infenia.yukta.plugin.control.ExecutionSupervisor;
 import com.infenia.yukta.plugin.control.SupervisorAttachment;
 import com.infenia.yukta.plugin.control.SupervisorCapabilities;
 import com.infenia.yukta.plugin.control.SupervisorScope;
@@ -31,6 +30,7 @@ import com.infenia.yukta.service.log.ExecutionLogEvent;
 import com.infenia.yukta.service.log.InMemoryExecutionLogStore;
 import com.infenia.yukta.service.redact.InputRedactor;
 import com.infenia.yukta.service.review.ExecutionEventFeed;
+import com.infenia.yukta.service.review.TestSupervisor;
 import com.infenia.yukta.testing.Fixtures;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.time.Duration;
@@ -83,9 +83,10 @@ class InputRequestThreatsTest {
             Optional.of(
                 Fixtures.boundSupervisor(
                     new SupervisorAttachment(id, "p", scope, true),
-                    mock(ExecutionSupervisor.class),
+                    mock(TestSupervisor.class),
                     false,
-                    new SupervisorCapabilities(null, canAnswer, max))));
+                    new SupervisorCapabilities(
+                        SupervisorCapabilities.ALL_COMMANDS, canAnswer, max))));
   }
 
   @Test
@@ -99,7 +100,7 @@ class InputRequestThreatsTest {
 
   @Test
   void supervisorAnswersAboveItsRiskCeiling() {
-    attach("guard", new SupervisorScope.Global(), true, InputRisk.LOW);
+    attach("guard", new SupervisorScope.Session("session"), true, InputRisk.LOW);
     final InputRequest request = ask(InputRisk.MEDIUM);
 
     StepVerifier.create(
@@ -115,7 +116,7 @@ class InputRequestThreatsTest {
 
   @Test
   void supervisorAnswersWithoutTheRightToAnswer() {
-    attach("guard", new SupervisorScope.Global(), false, InputRisk.HIGH);
+    attach("guard", new SupervisorScope.Session("session"), false, InputRisk.HIGH);
     final InputRequest request = ask(InputRisk.LOW);
 
     StepVerifier.create(

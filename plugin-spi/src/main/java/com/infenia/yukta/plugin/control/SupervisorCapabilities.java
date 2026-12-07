@@ -17,8 +17,8 @@ import org.jspecify.annotations.Nullable;
  * settings. The engine enforces it; a supervisor does not decide it.
  *
  * @param allowedCommands the commands it may send, by op (for example {@code run.pause}; the older
- *     Java names such as {@code PauseWorkflowCommand} are read as their op); {@code null} means
- *     every command, which is how supervisors have always worked
+ *     Java names such as {@code PauseWorkflowCommand} are read as their op), or {@link
+ *     #ALL_COMMANDS}
  * @param canAnswer whether it may answer input requests at all
  * @param maxRisk the highest risk of a request it may answer
  * @param operatorAccess the command types that people may send through it (it reviews them); empty
@@ -29,12 +29,18 @@ import org.jspecify.annotations.Nullable;
  * @since 0.1.0-alpha.4
  */
 public record SupervisorCapabilities(
-    @Nullable Set<String> allowedCommands,
+    Set<String> allowedCommands,
     boolean canAnswer,
     InputRisk maxRisk,
     Set<String> operatorAccess,
     Set<String> initiative,
     int maxInitiativePerMinute) {
+
+  /** Stands for every command in a list of command names. */
+  public static final String ALL = "*";
+
+  /** Every command, now and later. */
+  public static final Set<String> ALL_COMMANDS = Set.of(ALL);
 
   /** Setting: command types the supervisor may send with no triggering signal. */
   public static final String INITIATIVE = "initiative";
@@ -84,13 +90,12 @@ public record SupervisorCapabilities(
   /**
    * Keeps an immutable copy of the command names.
    *
-   * @param allowedCommands the command names, or {@code null} for every command
+   * @param allowedCommands the command names, or {@link #ALL_COMMANDS}
    * @param canAnswer whether it may answer input requests
    * @param maxRisk the highest risk it may answer
    */
-  @SuppressWarnings("PMD.NullAssignment") // null is the documented value for "every command"
   public SupervisorCapabilities {
-    allowedCommands = allowedCommands == null ? null : ops(allowedCommands);
+    allowedCommands = ops(Objects.requireNonNull(allowedCommands, "allowedCommands"));
     Objects.requireNonNull(maxRisk, "maxRisk");
     operatorAccess = operatorAccess == null ? Set.of() : ops(operatorAccess);
     initiative = initiative == null ? Set.of() : ops(initiative);
@@ -102,13 +107,13 @@ public record SupervisorCapabilities(
   /**
    * Capabilities with the people-access list and no initiative.
    *
-   * @param allowedCommands the command names, or {@code null} for every command
+   * @param allowedCommands the command names, or {@link #ALL_COMMANDS}
    * @param canAnswer whether it may answer input requests
    * @param maxRisk the highest risk it may answer
    * @param operatorAccess the command types people may send through it
    */
   public SupervisorCapabilities(
-      final @Nullable Set<String> allowedCommands,
+      final Set<String> allowedCommands,
       final boolean canAnswer,
       final InputRisk maxRisk,
       final @Nullable Set<String> operatorAccess) {
@@ -124,25 +129,23 @@ public record SupervisorCapabilities(
   /**
    * Capabilities that let no person send a command through the supervisor.
    *
-   * @param allowedCommands the command names, or {@code null} for every command
+   * @param allowedCommands the command names, or {@link #ALL_COMMANDS}
    * @param canAnswer whether it may answer input requests
    * @param maxRisk the highest risk it may answer
    */
   public SupervisorCapabilities(
-      final @Nullable Set<String> allowedCommands,
-      final boolean canAnswer,
-      final InputRisk maxRisk) {
+      final Set<String> allowedCommands, final boolean canAnswer, final InputRisk maxRisk) {
     this(allowedCommands, canAnswer, maxRisk, Set.of());
   }
 
   /**
    * The commands it may send, as a copy.
    *
-   * @return the op names, or {@code null} for every command
+   * @return the op names, or {@link #ALL_COMMANDS}
    */
   @Override
-  public @Nullable Set<String> allowedCommands() {
-    return allowedCommands == null ? null : Set.copyOf(allowedCommands);
+  public Set<String> allowedCommands() {
+    return Set.copyOf(allowedCommands);
   }
 
   /**
@@ -172,7 +175,7 @@ public record SupervisorCapabilities(
    * @return true if its type is in {@code initiative}
    */
   public boolean mayInitiate(final ExecutionControlCommand command) {
-    return initiative.contains(command.opName());
+    return lists(initiative, command);
   }
 
   /**
@@ -182,7 +185,7 @@ public record SupervisorCapabilities(
    * @return true if its type is listed in {@code operatorAccess}
    */
   public boolean allowsOperator(final ExecutionControlCommand command) {
-    return operatorAccess.contains(command.opName());
+    return lists(operatorAccess, command);
   }
 
   /**
@@ -194,21 +197,21 @@ public record SupervisorCapabilities(
    *     an unknown risk
    */
   public static SupervisorCapabilities from(final Supervisor profile) {
-    return from(profile, null);
+    return from(profile, ALL_COMMANDS);
   }
 
   /**
    * Reads the capabilities from a profile, with the factory's default for the commands.
    *
    * @param profile the profile
-   * @param defaultAllowed the commands to allow when the profile does not say, or {@code null} for
-   *     every command; see {@link SupervisorFactory#defaultAllowedCommands()}
+   * @param defaultAllowed the commands to allow when the profile does not say, such as {@link
+   *     #ALL_COMMANDS}
    * @return the capabilities
    * @throws IllegalArgumentException if a setting has the wrong type, names an unknown command or
    *     an unknown risk
    */
   public static SupervisorCapabilities from(
-      final Supervisor profile, final @Nullable Set<String> defaultAllowed) {
+      final Supervisor profile, final Set<String> defaultAllowed) {
     final Map<String, Object> settings = profile.settings();
     return new SupervisorCapabilities(
         commands(settings.get(ALLOWED_COMMANDS), defaultAllowed),
@@ -252,7 +255,7 @@ public record SupervisorCapabilities(
   }
 
   private static Set<String> operators(final @Nullable Object value) {
-    return Objects.requireNonNullElse(commands(value, Set.of()), Set.of());
+    return commands(value, Set.of());
   }
 
   /**
@@ -262,7 +265,7 @@ public record SupervisorCapabilities(
    * @return true if every command is allowed or the command's type is listed
    */
   public boolean allows(final ExecutionControlCommand command) {
-    return allowedCommands == null || allowedCommands.contains(command.opName());
+    return lists(allowedCommands, command);
   }
 
   /**
@@ -275,8 +278,12 @@ public record SupervisorCapabilities(
     return canAnswer && maxRisk.atLeast(risk);
   }
 
-  private static @Nullable Set<String> commands(
-      final @Nullable Object value, final @Nullable Set<String> defaultAllowed) {
+  private static boolean lists(final Set<String> names, final ExecutionControlCommand command) {
+    return names.contains(ALL) || names.contains(command.opName());
+  }
+
+  private static Set<String> commands(
+      final @Nullable Object value, final Set<String> defaultAllowed) {
     if (value == null) {
       return defaultAllowed;
     }
@@ -286,7 +293,9 @@ public record SupervisorCapabilities(
     final Set<String> allowed = new LinkedHashSet<>();
     for (final Object name : names) {
       final String op =
-          name instanceof final String text ? ExecutionControlCommand.opOf(text) : null;
+          ALL.equals(name)
+              ? ALL
+              : name instanceof final String text ? ExecutionControlCommand.opOf(text) : null;
       if (op == null) {
         throw new IllegalArgumentException(
             "Unknown command in "

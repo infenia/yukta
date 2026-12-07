@@ -22,7 +22,6 @@ const supervisor = (id: string, extra: Record<string, unknown> = {}) => ({
   description: null,
   settings: {},
   dryRun: false,
-  system: false,
   attachments: 1,
   applied: 0,
   rejected: 0,
@@ -121,7 +120,7 @@ async function mockSupervisors(page: Page) {
     r.fulfill(
       envelope('/engine', {
         ...ENGINES[1],
-        defaultAllowedCommands: null,
+        defaultAllowedCommands: ['*'],
         configSchema: [
           {
             name: 'url',

@@ -22,8 +22,8 @@ export interface SupervisorTypeDetails {
   category: SupervisorCategory;
   configSchema: ConfigField[];
   commonSchema: ConfigField[];
-  /** null means every command. */
-  defaultAllowedCommands: string[] | null;
+  /** `["*"]` means every command. */
+  defaultAllowedCommands: string[];
   exampleSettings: Record<string, unknown>;
   /** The signals a supervisor of this type is told: EVENT, TICK, REVIEW, DELEGATED, CONSULTED, STARTED. */
   signals?: string[];
@@ -45,8 +45,6 @@ export interface SupervisorView {
   description: string | null;
   settings: Record<string, unknown>;
   dryRun: boolean;
-  /** True for a supervisor the server configures itself: read-only. */
-  system: boolean;
   attachments: number;
   applied: number;
   rejected: number;
@@ -67,13 +65,13 @@ export interface Ownership {
   nodes: Record<string, string>;
 }
 
-export type AttachmentSource = 'MANUAL' | 'DEFINITION' | 'SYSTEM';
+export type AttachmentSource = 'MANUAL' | 'DEFINITION';
 
 /** An attachment of a supervisor to a scope. */
 export interface AttachmentView {
   id: string;
   supervisorId: string;
-  /** `global`, `session:<id>`, `workflow:<s>/<w>` or a section `workflow:<s>/<w>//<selector>,...`. */
+  /** `server`, `session:<id>`, `workflow:<s>/<w>` or a section `workflow:<s>/<w>//<selector>,...`. */
   scope: string;
   enabled: boolean;
   source: AttachmentSource;
@@ -111,8 +109,8 @@ export interface Decision {
     | 'rejected'
     | 'dry-run'
     | 'rate-limited'
-    | 'forbidden'
-    | 'out-of-scope'
+    | 'not-allowed'
+    | 'not-owned'
     | 'arbitrated'
     | 'coalesced'
     | 'flapping-blocked'

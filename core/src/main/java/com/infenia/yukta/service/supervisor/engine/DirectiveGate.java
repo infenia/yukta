@@ -133,11 +133,8 @@ public final class DirectiveGate {
     if (!capabilities.allows(directive.command())) {
       return Rejection.NOT_ALLOWED;
     }
-    // an attached Global scope is refused by the host before this; a bean supervisor's Global
-    // scope keeps its legacy reach
-    if (!(scope instanceof SupervisorScope.Global)
-        && !scope.owns(
-            directive.command(), target.sessionId(), target.workflowId(), target.nodeId())) {
+    if (!scope.owns(
+        directive.command(), target.sessionId(), target.workflowId(), target.nodeId())) {
       return Rejection.NOT_OWNED;
     }
     return null;

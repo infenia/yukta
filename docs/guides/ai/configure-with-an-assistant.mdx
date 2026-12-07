@@ -162,12 +162,12 @@ See [Write a rules supervisor](/guides/supervise/write-a-rules-supervisor) and [
 ```text
 I want release-guard to report to a second supervisor "policy", so a held
 restart is judged by policy before a person is asked. Create "policy" as a
-rules supervisor with a rule that denies Restart on workflow gate, let it
-watch with a global assignment, and show me the command to make it
+rules supervisor with a rule that denies Restart on workflow gate, assign
+it to the server, and show me the command to make it
 release-guard's parent.
 ```
 
-**Tools, in order:** `get_supervisor_engine`, `save_supervisor` for `policy`, `check_assignment` and `set_assignments` (target `global`), `get_supervisor` for `release-guard` to read its parents.
+**Tools, in order:** `get_supervisor_engine`, `save_supervisor` for `policy`, `check_assignment` and `set_assignments` (target `server`), `get_supervisor` for `release-guard` to read its parents.
 
 **The catch:** the MCP `save_supervisor` tool has no `parents` or `delegation` argument, and it creates the supervisor without parents. The assistant cannot set a parent over MCP. It runs the CLI command for you, or hands it to you:
 

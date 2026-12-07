@@ -4,12 +4,11 @@ package com.infenia.yukta.service.review;
 
 import com.infenia.yukta.plugin.control.ControlActor;
 import com.infenia.yukta.plugin.control.ControlRequest;
-import com.infenia.yukta.plugin.control.ExecutionSupervisor;
+import com.infenia.yukta.plugin.control.SupervisorScope;
 import java.time.Duration;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Stream;
-import org.springframework.beans.factory.ObjectProvider;
 import reactor.core.publisher.Mono;
 
 /**
@@ -19,7 +18,7 @@ import reactor.core.publisher.Mono;
  */
 public final class PipelineReviewer extends ControlReviewer {
 
-  private final ObjectProvider<ExecutionSupervisor> beans;
+  private final List<TestSupervisor> beans;
 
   /**
    * Creates the reviewer.
@@ -27,7 +26,7 @@ public final class PipelineReviewer extends ControlReviewer {
    * @param beans the supervisors to ask
    * @param timeout longest a supervisor may take to answer
    */
-  public PipelineReviewer(final ObjectProvider<ExecutionSupervisor> beans, final Duration timeout) {
+  public PipelineReviewer(final List<TestSupervisor> beans, final Duration timeout) {
     super(timeout);
     this.beans = beans;
   }
@@ -38,13 +37,18 @@ public final class PipelineReviewer extends ControlReviewer {
       final boolean byPerson =
           context.getOrDefault(ControlActor.KIND_KEY, null) != ControlActor.Kind.SUPERVISOR;
       final List<ExecutionSupervisor> asked =
-          Stream.concat(beans.stream(), attachedSupervisors())
-              .filter(supervisor ->
-                  supervisor
-                      .scope()
-                      .matches(request.sessionId(), request.workflowId(), request.nodeId()))
+          Stream.concat(
+                  beans.stream()
+                      .filter(one ->
+                          one.scope() == TestSupervisor.UNSCOPED || matches(one.scope(), request)),
+                  attachedSupervisors().filter(one -> matches(one.scope(), request)))
+              .map(ExecutionSupervisor.class::cast)
               .toList();
       return ask(asked, request, satisfied, byPerson);
     });
+  }
+
+  private static boolean matches(final SupervisorScope scope, final ControlRequest request) {
+    return scope.matches(request.sessionId(), request.workflowId(), request.nodeId());
   }
 }

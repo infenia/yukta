@@ -9,7 +9,6 @@ import static org.mockito.Mockito.when;
 import com.infenia.yukta.plugin.control.ControlActor;
 import com.infenia.yukta.plugin.control.ExecutionControlCommand;
 import com.infenia.yukta.plugin.control.ExecutionEvent;
-import com.infenia.yukta.plugin.control.ExecutionSupervisor;
 import com.infenia.yukta.security.AuditRecord;
 import com.infenia.yukta.service.archive.ExecutionArchiveFixture;
 import com.infenia.yukta.service.control.ControlBusService;
@@ -26,7 +25,6 @@ import java.util.Objects;
 import java.util.concurrent.atomic.AtomicBoolean;
 import lombok.NoArgsConstructor;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.support.StaticListableBeanFactory;
 import reactor.core.publisher.Mono;
 import reactor.core.publisher.Sinks;
 import reactor.test.StepVerifier;
@@ -67,8 +65,7 @@ class DirectiveDispatcherChannelTest {
             mock(ControlBusService.class),
             ExecutionArchiveFixture.create(),
             log,
-            ControlReviewerFixture.create(
-                new StaticListableBeanFactory().getBeanProvider(ExecutionSupervisor.class)),
+            ControlReviewerFixture.create(java.util.List.of()),
             feed);
     dispatcher.setAuditSink(sunk::add);
     return dispatcher;

@@ -20,8 +20,6 @@ import org.junit.jupiter.params.provider.ValueSource;
 @NoArgsConstructor
 class SupervisorSectionScopeTest {
 
-  private static final SupervisorScope GLOBAL = new SupervisorScope.Global();
-
   private static final SupervisorScope SESSION_A = new SupervisorScope.Session("A");
 
   private static final SupervisorScope SESSION_B = new SupervisorScope.Session("B");
@@ -138,7 +136,6 @@ class SupervisorSectionScopeTest {
 
   @Test
   void otherScopesIgnoreTheNode() {
-    assertThat(GLOBAL.matches(null, null, null)).isTrue();
     assertThat(SESSION_A.matches("A", "w", "n")).isTrue();
     assertThat(WORKFLOW_A.matches("A", "w", "n")).isTrue();
     assertThat(WORKFLOW_A.matches("A", "x", "n")).isFalse();
@@ -149,16 +146,12 @@ class SupervisorSectionScopeTest {
     final SupervisorScope sectionA = section("A", "build.*");
     final SupervisorScope sectionAny = section(null, "build.*");
 
-    assertThat(GLOBAL.covers(GLOBAL)).isTrue();
-    assertThat(GLOBAL.covers(sectionA)).isTrue();
-    assertThat(SESSION_A.covers(GLOBAL)).isFalse();
     assertThat(SESSION_A.covers(SESSION_A)).isTrue();
     assertThat(SESSION_A.covers(SESSION_B)).isFalse();
     assertThat(SESSION_A.covers(WORKFLOW_A)).isTrue();
     assertThat(SESSION_A.covers(WORKFLOW_ANY)).isFalse();
     assertThat(SESSION_A.covers(sectionA)).isTrue();
     assertThat(SESSION_A.covers(sectionAny)).isFalse();
-    assertThat(WORKFLOW_A.covers(GLOBAL)).isFalse();
     assertThat(WORKFLOW_A.covers(SESSION_A)).isFalse();
     assertThat(WORKFLOW_A.covers(WORKFLOW_A)).isTrue();
     assertThat(WORKFLOW_A.covers(WORKFLOW_B)).isFalse();
@@ -168,7 +161,6 @@ class SupervisorSectionScopeTest {
     assertThat(WORKFLOW_A.covers(sectionAny)).isFalse();
     assertThat(WORKFLOW_ANY.covers(WORKFLOW_A)).isTrue();
     assertThat(WORKFLOW_ANY.covers(sectionA)).isTrue();
-    assertThat(sectionA.covers(GLOBAL)).isFalse();
     assertThat(sectionA.covers(SESSION_A)).isFalse();
     assertThat(sectionA.covers(WORKFLOW_A)).isFalse();
     assertThat(sectionA.covers(sectionA)).isTrue();
@@ -200,7 +192,6 @@ class SupervisorSectionScopeTest {
   void strictCoverIsIrreflexiveAndHasNoCycle() {
     final List<SupervisorScope> scopes =
         List.of(
-            GLOBAL,
             SESSION_A,
             SESSION_B,
             WORKFLOW_ANY,
@@ -232,7 +223,6 @@ class SupervisorSectionScopeTest {
     // equal in what they take, though written differently: neither is above the other
     assertThat(section("A", "build.*").strictlyCovers(section("A", "build.*", "build.x")))
         .isFalse();
-    assertThat(GLOBAL.strictlyCovers(SESSION_A)).isTrue();
     assertThat(SESSION_A.strictlyCovers(WORKFLOW_A)).isTrue();
     assertThat(WORKFLOW_A.strictlyCovers(section("A", "build.*"))).isTrue();
     assertThat(section("A", "build.*").strictlyCovers(section("A", "build.x"))).isTrue();

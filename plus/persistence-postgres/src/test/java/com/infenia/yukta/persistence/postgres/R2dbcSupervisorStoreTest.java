@@ -68,7 +68,7 @@ class R2dbcSupervisorStoreTest extends PostgresTestSupport {
     StepVerifier.create(store.attachments()).expectNext(session, workflow).verifyComplete();
 
     final SupervisorAttachment global =
-        new SupervisorAttachment("b1", "p", new SupervisorScope.Global(), false);
+        new SupervisorAttachment("b1", "p", new SupervisorScope.Session("s"), false);
     StepVerifier.create(store.saveAttachment(global)).verifyComplete();
     StepVerifier.create(store.attachments().filter(b -> "b1".equals(b.id())))
         .expectNext(global)
@@ -150,7 +150,7 @@ class R2dbcSupervisorStoreTest extends PostgresTestSupport {
   void bindingNeedsItsProfile() {
     StepVerifier.create(
             store.saveAttachment(
-                new SupervisorAttachment("b", "ghost", new SupervisorScope.Global(), true)))
+                new SupervisorAttachment("b", "ghost", new SupervisorScope.Session("s"), true)))
         .expectError()
         .verify();
   }

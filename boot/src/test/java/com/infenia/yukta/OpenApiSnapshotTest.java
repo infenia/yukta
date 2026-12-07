@@ -34,7 +34,7 @@ import tools.jackson.databind.json.JsonMapper;
 @DisabledInAotMode
 @SpringBootTest(
     webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
-    properties = {"yukta.supervisor.rules.file=false", "springdoc.api-docs.enabled=true"})
+    properties = "springdoc.api-docs.enabled=true")
 @NoArgsConstructor
 class OpenApiSnapshotTest {
 

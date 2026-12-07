@@ -6,36 +6,33 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 
 import com.infenia.yukta.plugin.control.SupervisorCategory;
-import com.infenia.yukta.plugin.control.SupervisorDescriptor;
+import com.infenia.yukta.plugin.control.engine.EngineDescriptor;
 import com.infenia.yukta.plugin.core.ConfigField;
 import com.infenia.yukta.service.redact.InputRedactor;
 import com.infenia.yukta.service.sessionstore.InternalSessions;
 import lombok.NoArgsConstructor;
 import org.junit.jupiter.api.Test;
 
-/** Tests for the catalog entry and the settings declared by {@link WorkflowSupervisorFactory}. */
+/** Tests for the catalog entry and the settings declared by {@link WorkflowEngineFactory}. */
 @NoArgsConstructor
-class WorkflowSupervisorFactoryTest {
+class WorkflowEngineFactoryTest {
 
-  private final WorkflowSupervisorFactory factory =
-      new WorkflowSupervisorFactory(
+  private final WorkflowEngineFactory factory =
+      new WorkflowEngineFactory(
           mock(SupervisorWorkflowRunner.class),
           mock(InternalSessions.class),
           mock(InputRedactor.class));
 
   @Test
   void describesItselfAndDeclaresItsSettings() {
-    final SupervisorDescriptor described = factory.describe();
+    final EngineDescriptor described = factory.describe();
 
     assertThat(factory.type()).isEqualTo("workflow");
-    assertThat(described.displayName()).isEqualTo("Workflow");
+    assertThat(described.name()).isEqualTo("Workflow");
     assertThat(described.category()).isEqualTo(SupervisorCategory.ON_THIS_SERVER);
-    assertThat(factory.canInitiate()).isTrue();
-    assertThat(factory.signals())
-        .contains(
-            com.infenia.yukta.plugin.control.engine.Signal.Kind.TICK,
-            com.infenia.yukta.plugin.control.engine.Signal.Kind.REVIEW,
-            com.infenia.yukta.plugin.control.engine.Signal.Kind.STARTED);
+    assertThat(described.canInitiate()).isFalse();
+    assertThat(described.drivers())
+        .containsExactly(com.infenia.yukta.plugin.control.engine.Signal.Kind.EVENT);
     assertThat(described.uiDesign()).isPresent();
     assertThat(described.exampleSettings())
         .containsEntry("sessionId", "supervisors")

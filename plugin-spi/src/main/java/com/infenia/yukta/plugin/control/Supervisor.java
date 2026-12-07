@@ -15,7 +15,8 @@ import org.jspecify.annotations.Nullable;
  * only recorded. A {@link SupervisorAttachment} attaches it to a scope.
  *
  * @param id the supervisor id, unique
- * @param type the supervisor kind, matching a {@link SupervisorFactory#type()}
+ * @param type the supervisor kind, matching a {@link
+ *     com.infenia.yukta.plugin.control.engine.SupervisorEngineFactory#type()}
  * @param settings the settings the factory reads; may hold secrets, which APIs must not echo
  * @param dryRun whether the commands of the supervisor are only recorded
  * @param description what it is for, or {@code null}

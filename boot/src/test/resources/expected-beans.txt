@@ -271,13 +271,13 @@ com.infenia.yukta.service.supervisor.SupervisorService
 com.infenia.yukta.service.supervisor.agent.AgentCredentials
 com.infenia.yukta.service.supervisor.agent.AgentEngineConfiguration
 com.infenia.yukta.service.supervisor.agent.AgentHub
-com.infenia.yukta.service.supervisor.engine.EngineSupervisorFactory
+com.infenia.yukta.service.supervisor.agent.HttpEngineFactory
 com.infenia.yukta.service.supervisor.engine.SupervisorQueries
 com.infenia.yukta.service.supervisor.hierarchy.SupervisorResolver
 com.infenia.yukta.service.supervisor.ownership.NodeGroupIndex
 com.infenia.yukta.service.supervisor.workflow.SupervisorWorkflowRunner
+com.infenia.yukta.service.supervisor.workflow.WorkflowEngineFactory
 com.infenia.yukta.service.supervisor.workflow.WorkflowSupervisorChecks
-com.infenia.yukta.service.supervisor.workflow.WorkflowSupervisorFactory
 com.infenia.yukta.service.testing.StubPlugins
 com.infenia.yukta.service.testing.StubPlugins$1
 com.infenia.yukta.service.testing.StubPlugins$2
@@ -300,4 +300,4 @@ com.infenia.yukta.startup.InMemoryStateNotice
 com.infenia.yukta.startup.StoreSummary
 com.infenia.yukta.supervisor.process.ProcessEngineConfiguration
 com.infenia.yukta.supervisor.process.ProcessEngineFactory
-com.infenia.yukta.supervisor.rules.RuleSupervisorFactory
+com.infenia.yukta.supervisor.rules.RuleEngineFactory

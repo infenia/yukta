@@ -60,7 +60,10 @@ class DefaultAnswerAuthorizerTest {
 
   private static ActorInfo supervisor(
       final boolean canAnswer, final InputRisk max, final SupervisorScope scope) {
-    return ActorInfo.supervisor("sup", new SupervisorCapabilities(null, canAnswer, max), scope);
+    return ActorInfo.supervisor(
+        "sup",
+        new SupervisorCapabilities(SupervisorCapabilities.ALL_COMMANDS, canAnswer, max),
+        scope);
   }
 
   private static InputRequest request(final InputRisk risk) {
@@ -75,7 +78,7 @@ class DefaultAnswerAuthorizerTest {
 
   /** Each case: the actor, the risk, and the rule that fails (null when the actor may answer). */
   /* default */ static Stream<Arguments> matrix() {
-    final SupervisorScope global = new SupervisorScope.Global();
+    final SupervisorScope global = new SupervisorScope.Session("session");
     return Stream.of(
         Arguments.of("operator on LOW", human(ApiRole.OPERATOR), InputRisk.LOW, null),
         Arguments.of("operator on MEDIUM", human(ApiRole.OPERATOR), InputRisk.MEDIUM, null),
@@ -186,7 +189,7 @@ class DefaultAnswerAuthorizerTest {
             authorizer.authorize(
                 new AnswerContext(
                     request,
-                    supervisor(true, InputRisk.MEDIUM, new SupervisorScope.Global()),
+                    supervisor(true, InputRisk.MEDIUM, new SupervisorScope.Session("session")),
                     false)))
         .verifyComplete();
   }
@@ -200,7 +203,7 @@ class DefaultAnswerAuthorizerTest {
             authorizer.authorize(
                 new AnswerContext(
                     forOther,
-                    supervisor(true, InputRisk.MEDIUM, new SupervisorScope.Global()),
+                    supervisor(true, InputRisk.MEDIUM, new SupervisorScope.Session("session")),
                     false)))
         .expectErrorSatisfies(
             error -> assertThat(((InputForbiddenException) error).rule()).isEqualTo("audience"))
@@ -338,7 +341,8 @@ class DefaultAnswerAuthorizerTest {
 
   @Test
   void escalatingNeedsNoRightToAnswerButStillTheAudienceTierAndScope() {
-    final ActorInfo cannotAnswer = supervisor(false, InputRisk.LOW, new SupervisorScope.Global());
+    final ActorInfo cannotAnswer =
+        supervisor(false, InputRisk.LOW, new SupervisorScope.Session("session"));
     final ActorInfo wrongScope =
         supervisor(true, InputRisk.HIGH, new SupervisorScope.Session("other"));
 
@@ -367,7 +371,8 @@ class DefaultAnswerAuthorizerTest {
     final ExecutionControl control = mock(ExecutionControl.class);
     when(control.payload()).thenReturn(Map.of(DefaultAnswerAuthorizer.STARTER_KEY, "sup"));
     when(runs.findByExecutionId("exec")).thenReturn(Optional.of(control));
-    final ActorInfo starter = supervisor(true, InputRisk.MEDIUM, new SupervisorScope.Global());
+    final ActorInfo starter =
+        supervisor(true, InputRisk.MEDIUM, new SupervisorScope.Session("session"));
 
     StepVerifier.create(
             authorizer.authorize(new AnswerContext(request(InputRisk.LOW), starter, false)))
@@ -381,7 +386,8 @@ class DefaultAnswerAuthorizerTest {
     final ExecutionControl control = mock(ExecutionControl.class);
     when(control.payload()).thenReturn(Map.of(DefaultAnswerAuthorizer.STARTER_KEY, "someone-else"));
     when(runs.findByExecutionId("exec")).thenReturn(Optional.of(control));
-    final ActorInfo answerer = supervisor(true, InputRisk.MEDIUM, new SupervisorScope.Global());
+    final ActorInfo answerer =
+        supervisor(true, InputRisk.MEDIUM, new SupervisorScope.Session("session"));
 
     StepVerifier.create(
             authorizer.authorize(new AnswerContext(request(InputRisk.LOW), answerer, false)))
@@ -392,7 +398,12 @@ class DefaultAnswerAuthorizerTest {
   void supervisorWithoutCapabilitiesCannotAnswer() {
     final ActorInfo bare =
         new ActorInfo(
-            ActorInfo.Type.SUPERVISOR, "sup", null, null, null, new SupervisorScope.Global());
+            ActorInfo.Type.SUPERVISOR,
+            "sup",
+            null,
+            null,
+            null,
+            new SupervisorScope.Session("session"));
 
     StepVerifier.create(
             authorizer.authorize(new AnswerContext(request(InputRisk.LOW), bare, false)))
@@ -409,7 +420,7 @@ class DefaultAnswerAuthorizerTest {
             "sup",
             null,
             null,
-            new SupervisorCapabilities(null, true, InputRisk.MEDIUM),
+            new SupervisorCapabilities(SupervisorCapabilities.ALL_COMMANDS, true, InputRisk.MEDIUM),
             null);
 
     StepVerifier.create(

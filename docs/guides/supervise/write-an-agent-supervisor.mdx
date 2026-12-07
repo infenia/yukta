@@ -110,7 +110,7 @@ curl -s "localhost:9858/api/supervisors/decisions?supervisor=cpu-guard"
 curl -s localhost:9858/api/supervisors/status
 ```
 
-When the program sends a directive, a decision appears with an outcome. `applied` means the command ran. A command outside `allowedCommands` is `forbidden`, one for a run the supervisor does not own is `not-owned`, an initiative without a reason or beyond the per-minute limit is `initiative-not-allowed` or `rate-limited`, and a failed `ifStatus` is `precondition-failed`. Lower `LIMIT` (for example `LIMIT=0.01`) to force a pause, and watch the run's status. Check the credential with `yukta-cli supervisors credential show cpu-guard`: it shows when it was issued and last used, never the secret.
+When the program sends a directive, a decision appears with an outcome. `applied` means the command ran. A command outside `allowedCommands` is `not-allowed`, one for a run the supervisor does not own is `not-owned`, an initiative without a reason or beyond the per-minute limit is `initiative-not-allowed` or `rate-limited`, and a failed `ifStatus` is `precondition-failed`. Lower `LIMIT` (for example `LIMIT=0.01`) to force a pause, and watch the run's status. Check the credential with `yukta-cli supervisors credential show cpu-guard`: it shows when it was issued and last used, never the secret.
 
 ## Variations
 

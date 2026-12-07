@@ -46,8 +46,8 @@ public record SupervisorListing(
    * One running supervisor.
    *
    * @param id the id in the audit log; the binding id for an attached one
-   * @param kind {@code SUPERVISOR} or {@code CONTROL_PLANE}
-   * @param scope {@code GLOBAL}, {@code SESSION}, {@code WORKFLOW} or {@code SECTION}
+   * @param type the engine type, such as {@code rules}
+   * @param scope {@code SERVER}, {@code SESSION}, {@code WORKFLOW} or {@code SECTION}
    * @param scopeSessionId the session it is limited to, or null
    * @param scopeWorkflowId the workflow it is limited to, or null
    * @param scopeNodes the node selectors of a {@code SECTION} scope, or null
@@ -61,7 +61,7 @@ public record SupervisorListing(
   @JsonInclude(JsonInclude.Include.NON_NULL)
   public record RunningSupervisor(
       String id,
-      String kind,
+      String type,
       String scope,
       @Nullable String scopeSessionId,
       @Nullable String scopeWorkflowId,

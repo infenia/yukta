@@ -19,9 +19,23 @@ class SupervisorCapabilitiesTest {
   }
 
   @Test
+  void starGrantsEveryCommandInEachList() {
+    final List<String> all = List.of("*");
+    final SupervisorCapabilities caps =
+        SupervisorCapabilities.from(
+            profile(Map.of("allowedCommands", all, "initiative", all, "operatorAccess", all)),
+            Set.of());
+    final ExecutionControlCommand pause = new ExecutionControlCommand.PauseWorkflowCommand("e");
+
+    assertThat(caps.allows(pause)).isTrue();
+    assertThat(caps.mayInitiate(pause)).isTrue();
+    assertThat(caps.allowsOperator(pause)).isTrue();
+  }
+
+  @Test
   void withNoSettingsEverythingOldIsAllowedAndNothingNewIs() {
     final SupervisorCapabilities caps = SupervisorCapabilities.from(profile(Map.of()));
-    assertThat(caps.allowedCommands()).isNull();
+    assertThat(caps.allowedCommands()).containsExactly("*");
     assertThat(caps.canAnswer()).isFalse();
     assertThat(caps.maxRisk()).isEqualTo(InputRisk.LOW);
     assertThat(caps.allows(new ExecutionControlCommand.StopWorkflowCommand("e", "r"))).isTrue();
@@ -144,8 +158,14 @@ class SupervisorCapabilitiesTest {
     assertThat(none.allowsOperator(pause)).isFalse();
     assertThat(listed.allowsOperator(pause)).isTrue();
     assertThat(listed.allowsOperator(resume)).isFalse();
-    assertThat(new SupervisorCapabilities(null, false, InputRisk.LOW).operatorAccess()).isEmpty();
-    assertThat(new SupervisorCapabilities(null, false, InputRisk.LOW, null).operatorAccess())
+    assertThat(
+            new SupervisorCapabilities(SupervisorCapabilities.ALL_COMMANDS, false, InputRisk.LOW)
+                .operatorAccess())
+        .isEmpty();
+    assertThat(
+            new SupervisorCapabilities(
+                    SupervisorCapabilities.ALL_COMMANDS, false, InputRisk.LOW, null)
+                .operatorAccess())
         .isEmpty();
   }
 
@@ -171,9 +191,14 @@ class SupervisorCapabilitiesTest {
     assertThatThrownBy(
             () -> SupervisorCapabilities.from(profile(Map.of("maxInitiativePerMinute", "ten"))))
         .isInstanceOf(IllegalArgumentException.class);
-    assertThatThrownBy(() -> new SupervisorCapabilities(null, false, InputRisk.LOW, null, null, 0))
+    assertThatThrownBy(() ->
+            new SupervisorCapabilities(
+                SupervisorCapabilities.ALL_COMMANDS, false, InputRisk.LOW, null, null, 0))
         .isInstanceOf(IllegalArgumentException.class);
-    assertThat(new SupervisorCapabilities(null, false, InputRisk.LOW, null, null, 1).initiative())
+    assertThat(
+            new SupervisorCapabilities(
+                    SupervisorCapabilities.ALL_COMMANDS, false, InputRisk.LOW, null, null, 1)
+                .initiative())
         .isEmpty();
   }
 

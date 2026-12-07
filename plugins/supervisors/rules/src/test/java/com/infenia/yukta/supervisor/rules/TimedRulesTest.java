@@ -52,13 +52,13 @@ class TimedRulesTest {
     };
   }
 
-  private static RuleSupervisor supervisor(final String json) {
-    return new RuleSupervisor(RuleSupervisor.read(json), Clock.systemUTC());
+  private static RuleHarness supervisor(final String json) {
+    return new RuleHarness(RuleEngine.read(json), Clock.systemUTC());
   }
 
   @Test
   void timedRuleActsOnEveryRunItMatchesWhenTheReadConditionHolds() {
-    final RuleSupervisor supervisor = supervisor(TIMED);
+    final RuleHarness supervisor = supervisor(TIMED);
     supervisor.readsFrom(runs("RUNNING", "RUNNING", "SUCCESS"));
 
     final List<Directive.Command> commands =
@@ -78,7 +78,7 @@ class TimedRulesTest {
 
   @Test
   void timedRuleStaysQuietWhenTheConditionDoesNotHold() {
-    final RuleSupervisor supervisor = supervisor(TIMED);
+    final RuleHarness supervisor = supervisor(TIMED);
     supervisor.readsFrom(runs("RUNNING", "SUCCESS"));
 
     assertThat(
@@ -92,7 +92,7 @@ class TimedRulesTest {
 
   @Test
   void reactionCarriesTheEventItAnswers() {
-    final RuleSupervisor supervisor =
+    final RuleHarness supervisor =
         supervisor(
             """
             {"rules": [{"id": "p", "when": {"event": "WorkflowStatusChanged", "status": "FAILURE"},
@@ -144,9 +144,9 @@ class TimedRulesTest {
 
   @Test
   void periodsAreReadInSecondsMinutesAndHours() {
-    assertThat(RuleSupervisor.period("r", "30s")).isEqualTo(Duration.ofSeconds(30));
-    assertThat(RuleSupervisor.period("r", "5m")).isEqualTo(Duration.ofMinutes(5));
-    assertThat(RuleSupervisor.period("r", " 2h ")).isEqualTo(Duration.ofHours(2));
+    assertThat(RuleEngine.period("r", "30s")).isEqualTo(Duration.ofSeconds(30));
+    assertThat(RuleEngine.period("r", "5m")).isEqualTo(Duration.ofMinutes(5));
+    assertThat(RuleEngine.period("r", " 2h ")).isEqualTo(Duration.ofHours(2));
   }
 
   @Test
@@ -159,7 +159,7 @@ class TimedRulesTest {
 
   @Test
   void idleSecondsCountsFromTheNewestEventOfTheRunOrItsStart() {
-    final RuleSupervisor supervisor =
+    final RuleHarness supervisor =
         supervisor(
             """
             {"schemaVersion": 1, "rules": [
@@ -202,7 +202,7 @@ class TimedRulesTest {
 
   @Test
   void runWithNoStartTimeAndNoEventIsIdleForNoTime() {
-    final RuleSupervisor supervisor =
+    final RuleHarness supervisor =
         supervisor(
             """
             {"schemaVersion": 1, "rules": [
@@ -233,7 +233,7 @@ class TimedRulesTest {
 
   @Test
   void onlyTheNewestRunsAreRememberedAndEventsWithoutRunAreIgnored() {
-    final RuleSupervisor supervisor = supervisor(TIMED);
+    final RuleHarness supervisor = supervisor(TIMED);
     final Flux<ExecutionEvent> events =
         Flux.range(0, 10_005)
             .<ExecutionEvent>map(n ->

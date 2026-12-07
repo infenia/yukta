@@ -200,8 +200,7 @@ describe('AssignmentCard', () => {
 
   it('shows the nodes with their owners, twelve first and the rest on request', async () => {
     const user = userEvent.setup();
-    show(assignment({ source: 'SYSTEM' }));
-    expect(await screen.findByText('Set by the server')).toBeInTheDocument();
+    show(assignment({}));
     expect(await screen.findByText('Run level: guard')).toBeInTheDocument();
     expect(screen.getByText('a')).toBeInTheDocument();
     expect(screen.queryByText('n')).toBeNull();

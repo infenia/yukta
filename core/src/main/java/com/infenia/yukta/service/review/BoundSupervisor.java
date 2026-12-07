@@ -4,12 +4,11 @@ package com.infenia.yukta.service.review;
 
 import com.infenia.yukta.plugin.control.ControlRequest;
 import com.infenia.yukta.plugin.control.Decision;
-import com.infenia.yukta.plugin.control.ExecutionControlCommand;
 import com.infenia.yukta.plugin.control.ExecutionEvent;
-import com.infenia.yukta.plugin.control.ExecutionSupervisor;
 import com.infenia.yukta.plugin.control.SupervisorAttachment;
 import com.infenia.yukta.plugin.control.SupervisorCapabilities;
 import com.infenia.yukta.plugin.control.SupervisorScope;
+import com.infenia.yukta.plugin.control.engine.Directive;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
@@ -82,8 +81,13 @@ public record BoundSupervisor(
   }
 
   @Override
-  public Flux<ExecutionControlCommand> supervise(final Flux<ExecutionEvent> events) {
-    return delegate.supervise(events);
+  public String engineType() {
+    return delegate.engineType();
+  }
+
+  @Override
+  public Flux<Directive.Command> directives(final Flux<ExecutionEvent> events) {
+    return delegate.directives(events);
   }
 
   @Override

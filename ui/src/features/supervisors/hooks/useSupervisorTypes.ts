@@ -32,12 +32,11 @@ const ROOT = ['supervisors'] as const;
 export const useSupervisorTypes = () =>
   useQuery({ queryKey: [...ROOT, 'types'], queryFn: getSupervisorTypes });
 
-/** `enabled` is false for a built-in, which has no engine entry to read. */
-export const useSupervisorType = (type: string | null, enabled = true) =>
+export const useSupervisorType = (type: string | null) =>
   useQuery({
     queryKey: [...ROOT, 'types', type],
     queryFn: () => getSupervisorType(type as string),
-    enabled: Boolean(type) && enabled,
+    enabled: Boolean(type),
   });
 
 /** The supervisors wired to a decision maker. */
@@ -54,12 +53,11 @@ export const useSupervisorTypePresets = (type: string) =>
     queryFn: () => getSupervisorTypePresets(type),
   });
 
-/** The kept versions of a supervisor, newest first; not read for a built-in (`enabled` false). */
-export const useSupervisorVersions = (id: string, enabled = true) =>
+/** The kept versions of a supervisor, newest first. */
+export const useSupervisorVersions = (id: string) =>
   useQuery({
     queryKey: [...ROOT, 'versions', id],
     queryFn: () => getSupervisorVersions(id),
-    enabled,
   });
 
 export const useSupervisors = () =>

@@ -6,16 +6,11 @@ import com.infenia.yukta.config.YuktaProperties;
 import com.infenia.yukta.plugin.control.ControlActor;
 import com.infenia.yukta.plugin.control.ExecutionControlCommand;
 import com.infenia.yukta.plugin.control.ExecutionEvent;
-import com.infenia.yukta.plugin.control.ExecutionSupervisor;
-import com.infenia.yukta.plugin.control.Supervisor;
 import com.infenia.yukta.plugin.control.SupervisorCapabilities;
-import com.infenia.yukta.plugin.control.SupervisorIds;
 import com.infenia.yukta.plugin.control.SupervisorScope;
 import com.infenia.yukta.plugin.control.engine.Cause;
 import com.infenia.yukta.plugin.control.engine.Directive;
-import com.infenia.yukta.plugin.control.engine.DirectiveSupervisor;
 import com.infenia.yukta.plugin.control.engine.Outcome;
-import com.infenia.yukta.plugin.control.engine.OutcomeAware;
 import com.infenia.yukta.plugin.control.engine.Signal;
 import com.infenia.yukta.security.AuditRecord;
 import com.infenia.yukta.security.AuditSink;
@@ -69,14 +64,14 @@ import reactor.util.context.Context;
 import reactor.util.retry.Retry;
 
 /**
- * Runs the {@link ExecutionSupervisor}s: feeds each the execution events and applies the commands
- * it emits, tagged with its id.
+ * Runs the attached supervisors: feeds each the execution events and applies the commands it emits,
+ * tagged with its id.
  *
  * <p>A supervisor cannot harm the executions: its failures are logged and retried with a backoff,
  * its commands are rate limited, and with {@code yukta.supervisor.dry-run=true} they are only
  * recorded. It acts only within its scope: a command for another run, for a node outside its
- * section, for a whole run from a section supervisor, or for no run from a supervisor that is not
- * global is not sent ({@code outcome=out-of-scope}).
+ * section, for a whole run from a section supervisor, or for no run from a supervisor that does not
+ * own the server is not sent ({@code outcome=not-owned}).
  */
 @Slf4j
 @Component
@@ -109,7 +104,6 @@ public class SupervisorHost implements DryRunRecorder {
   private static final String AWAITING_APPROVAL = "awaiting-approval";
 
   /** Outcome recorded for a command whose target is outside the supervisor's scope. */
-  private static final String OUT_OF_SCOPE = "out-of-scope";
 
   /** The contract outcome of each host outcome; the host's own code stays in the reason. */
   private static final Map<String, Outcome> OUTCOMES =
@@ -126,8 +120,6 @@ public class SupervisorHost implements DryRunRecorder {
           Outcome.RATE_LIMITED,
           "not-owned",
           Outcome.NOT_OWNED,
-          OUT_OF_SCOPE,
-          Outcome.NOT_OWNED,
           "precondition-failed",
           Outcome.PRECONDITION_FAILED,
           AWAITING_APPROVAL,
@@ -141,9 +133,6 @@ public class SupervisorHost implements DryRunRecorder {
 
   private static final String STOP_WORKFLOW =
       ExecutionControlCommand.OPS.get(ExecutionControlCommand.StopWorkflowCommand.class);
-
-  /** The supervisors to run. */
-  private final ObjectProvider<ExecutionSupervisor> supervisors;
 
   /** The execution events. */
   private final ExecutionEventFeed feed;
@@ -215,7 +204,6 @@ public class SupervisorHost implements DryRunRecorder {
   /**
    * Creates the host.
    *
-   * @param supervisors the supervisors to run
    * @param feed the execution events
    * @param dispatcher finds the target of a command
    * @param control applies the commands
@@ -225,7 +213,6 @@ public class SupervisorHost implements DryRunRecorder {
    */
   @Autowired
   public SupervisorHost(
-      final ObjectProvider<ExecutionSupervisor> supervisors,
       final ExecutionEventFeed feed,
       final DirectiveDispatcher dispatcher,
       final SupervisedControl control,
@@ -233,7 +220,6 @@ public class SupervisorHost implements DryRunRecorder {
       final MeterRegistry meters,
       final YuktaProperties properties) {
     this(
-        supervisors,
         feed,
         dispatcher,
         control,
@@ -248,7 +234,6 @@ public class SupervisorHost implements DryRunRecorder {
   /**
    * Creates the host with a guard against a supervisor flapping against itself.
    *
-   * @param supervisors the supervisors to host
    * @param feed the event feed
    * @param dispatcher finds the target of a command
    * @param control sends their commands
@@ -261,7 +246,6 @@ public class SupervisorHost implements DryRunRecorder {
    */
   @SuppressWarnings("PMD.ExcessiveParameterList")
   public SupervisorHost(
-      final ObjectProvider<ExecutionSupervisor> supervisors,
       final ExecutionEventFeed feed,
       final DirectiveDispatcher dispatcher,
       final SupervisedControl control,
@@ -273,7 +257,6 @@ public class SupervisorHost implements DryRunRecorder {
       final TurnAroundGuard guard) {
     this.guard = guard;
     this.bufferSize = bufferSize;
-    this.supervisors = supervisors;
     this.feed = feed;
     this.dispatcher = dispatcher;
     this.control = control;
@@ -283,15 +266,10 @@ public class SupervisorHost implements DryRunRecorder {
     this.maxCommandsPerSecond = maxCommandsPerSecond;
   }
 
-  /** Starts every supervisor. */
+  /** Starts following the runs. The supervisors start when they are attached. */
   @PostConstruct
   public void start() {
     subscriptions.add(releaseHoldsWhenRunsMove());
-    supervisors.stream()
-        .forEach(supervisor -> {
-          checkBeanId(supervisor);
-          subscriptions.add(launch(supervisor, dryRun));
-        });
   }
 
   /**
@@ -316,20 +294,6 @@ public class SupervisorHost implements DryRunRecorder {
           com.infenia.yukta.model.execution.TaskStatus.isTerminalName(status.status());
       default -> false;
     };
-  }
-
-  /** Fails start-up for a bean supervisor whose id breaks the naming rule. */
-  private static void checkBeanId(final ExecutionSupervisor supervisor) {
-    try {
-      SupervisorIds.validate(supervisor.id(), "id");
-    } catch (IllegalArgumentException e) {
-      throw new IllegalStateException(
-          "The supervisor bean "
-              + supervisor.getClass().getName()
-              + " has an invalid id: "
-              + e.getMessage(),
-          e);
-    }
   }
 
   /**
@@ -430,17 +394,14 @@ public class SupervisorHost implements DryRunRecorder {
   }
 
   /** Releases what an engine holds when its supervisor is detached. */
-  @SuppressWarnings("PMD.CloseResource") // the engine is closed here, once, when it is detached
   private static void close(final BoundSupervisor removed) {
-    if (removed.delegate() instanceof AutoCloseable closeable) {
-      try {
-        closeable.close();
-      } catch (Exception e) { // NOPMD - AutoCloseable.close throws Exception; a detach goes on
-        log.atWarn()
-            .setCause(e)
-            .addKeyValue(SUPERVISOR_KEY, removed.id())
-            .log("A supervisor did not close cleanly");
-      }
+    try {
+      removed.delegate().close();
+    } catch (RuntimeException e) { // NOPMD - whatever an engine throws, the detach goes on
+      log.atWarn()
+          .setCause(e)
+          .addKeyValue(SUPERVISOR_KEY, removed.id())
+          .log("A supervisor did not close cleanly");
     }
   }
 
@@ -452,16 +413,6 @@ public class SupervisorHost implements DryRunRecorder {
     } finally {
       lock.unlock();
     }
-  }
-
-  /**
-   * Whether a supervisor configured as a bean has this id.
-   *
-   * @param id the id
-   * @return true if one has
-   */
-  public boolean isBuiltIn(final String id) {
-    return supervisors.stream().anyMatch(supervisor -> id.equals(supervisor.id()));
   }
 
   /**
@@ -508,35 +459,26 @@ public class SupervisorHost implements DryRunRecorder {
    * @return one entry per supervisor, by id
    */
   public List<SupervisorInfo> status() {
-    return Stream.concat(
-            supervisors.orderedStream().sorted(Comparator.comparing(ExecutionSupervisor::id)),
-            attachedSupervisors.stream().sorted(Comparator.comparing(BoundSupervisor::id)))
-        .map(supervisor -> {
-          final ExecutionSupervisor real =
-              supervisor instanceof BoundSupervisor bound ? bound.delegate() : supervisor;
-          return new SupervisorInfo(
-              supervisor.id(),
-              kind(real),
-              real.engineType(),
-              dryRun || supervisor instanceof BoundSupervisor bound && bound.dryRun(),
-              maxCommandsPerSecond,
-              commands(supervisor.id(), APPLIED),
-              commands(supervisor.id(), "rejected"),
-              commands(supervisor.id(), DRY_RUN),
-              commands(supervisor.id(), "rate-limited"),
-              supervisor.scope().kind().name(),
-              supervisor.scope().sessionId(),
-              supervisor.scope().workflowId(),
-              supervisor.scope() instanceof SupervisorScope.Section section
-                  ? List.copyOf(section.nodes())
-                  : null,
-              commands(supervisor.id(), "flapping-blocked"));
-        })
+    return attachedSupervisors.stream()
+        .sorted(Comparator.comparing(BoundSupervisor::id))
+        .map(supervisor ->
+            new SupervisorInfo(
+                supervisor.id(),
+                supervisor.delegate().engineType(),
+                dryRun || supervisor.dryRun(),
+                maxCommandsPerSecond,
+                commands(supervisor.id(), APPLIED),
+                commands(supervisor.id(), "rejected"),
+                commands(supervisor.id(), DRY_RUN),
+                commands(supervisor.id(), "rate-limited"),
+                supervisor.scope().kind().name(),
+                supervisor.scope().sessionId(),
+                supervisor.scope().workflowId(),
+                supervisor.scope() instanceof SupervisorScope.Section section
+                    ? List.copyOf(section.nodes())
+                    : null,
+                commands(supervisor.id(), "flapping-blocked")))
         .toList();
-  }
-
-  private static String kind(final ExecutionSupervisor real) {
-    return real instanceof ControlPlanePlugin ? "CONTROL_PLANE" : "SUPERVISOR";
   }
 
   private long commands(final String supervisorId, final String outcome) {
@@ -545,11 +487,9 @@ public class SupervisorHost implements DryRunRecorder {
     return counter == null ? 0 : (long) counter.count();
   }
 
-  private Disposable launch(final ExecutionSupervisor supervisor, final boolean recordOnly) {
+  private Disposable launch(final BoundSupervisor supervisor, final boolean recordOnly) {
     final String supervisorId = supervisor.id();
     final RateLimit limit = new RateLimit(maxCommandsPerSecond);
-    final SupervisorCapabilities allowed =
-        supervisor instanceof BoundSupervisor bound ? bound.capabilities() : null;
     log.atInfo()
         .addKeyValue(SUPERVISOR_KEY, supervisorId)
         .addKeyValue("dryRun", recordOnly)
@@ -563,8 +503,7 @@ public class SupervisorHost implements DryRunRecorder {
         .retryWhen(
             Retry.backoff(Long.MAX_VALUE, Duration.ofSeconds(1)).maxBackoff(Duration.ofMinutes(1)))
         .concatMap(command ->
-            Mono.defer(() ->
-                    apply(supervisorId, supervisor.scope(), command, limit, recordOnly, allowed))
+            Mono.defer(() -> guarded(supervisorId, command, limit, recordOnly))
                 // One command that cannot be handled (a log or audit sink that throws) must
                 // not end the supervisor: the retry above covers only its own errors.
                 .onErrorResume(error -> {
@@ -579,28 +518,20 @@ public class SupervisorHost implements DryRunRecorder {
   }
 
   /**
-   * The commands of a supervisor. Those of a {@link DirectiveSupervisor} first pass the {@link
-   * DirectiveGate}: a reason and an {@code initiative} entry for a command nobody prompted, the
-   * initiative rate, and at most one application per idempotency key.
+   * The commands of a supervisor that pass the {@link DirectiveGate}: a reason and an {@code
+   * initiative} entry for a command nobody prompted, the initiative rate, and at most one
+   * application per idempotency key.
    */
   private Flux<ExecutionControlCommand> commandsOf(
-      final ExecutionSupervisor supervisor, final boolean recordOnly) {
+      final BoundSupervisor supervisor, final boolean recordOnly) {
     final Flux<ExecutionEvent> events = withoutOwnOutcomes(supervisor);
-    final ExecutionSupervisor real =
-        supervisor instanceof BoundSupervisor bound ? bound.delegate() : supervisor;
-    if (!(real instanceof DirectiveSupervisor directives)) {
-      return supervisor.supervise(events);
-    }
-    final SupervisorCapabilities capabilities =
-        supervisor instanceof BoundSupervisor bound
-            ? bound.capabilities()
-            : SupervisorCapabilities.from(new Supervisor(supervisor.id(), "bean", Map.of(), false));
+    final SupervisorCapabilities capabilities = supervisor.capabilities();
     final Set<String> seen = Collections.newSetFromMap(new BoundedKeys<>());
     // the request an answer is for, and the base key of the directive that answered it: the runs
     // of one selector share that key (<key>#<execution>) and together are one answer
     // read and written only by this supervisor's one subscription
     final Map<String, String> answered = new BoundedKeys<>(); // NOPMD - UseConcurrentHashMap
-    return directives
+    return supervisor
         .directives(events)
         .concatMap(directive -> {
           if (!seen.add(directive.key())) {
@@ -623,20 +554,10 @@ public class SupervisorHost implements DryRunRecorder {
   }
 
   private Mono<ExecutionControlCommand> gated(
-      final ExecutionSupervisor supervisor,
+      final BoundSupervisor supervisor,
       final Directive.Command directive,
       final SupervisorCapabilities capabilities,
       final boolean recordOnly) {
-    if (supervisor instanceof BoundSupervisor
-        && supervisor.scope() instanceof SupervisorScope.Global) {
-      // an attached Global scope owns nothing (it only observes), so it commands nothing
-      return notApplied(
-              supervisor.id(),
-              "not-owned",
-              directive.command(),
-              "refused: NOT_OWNED (" + directive.cause().text() + ")")
-          .then(Mono.empty());
-    }
     return dispatcher
         .target(directive.command())
         .map(t -> new DirectiveGate.Target(t.sessionId(), t.workflowId(), t.nodeId()))
@@ -668,7 +589,9 @@ public class SupervisorHost implements DryRunRecorder {
                   supervisor.id(),
                   rejection.name().toLowerCase(Locale.ROOT).replace('_', '-'),
                   directive.command(),
-                  "refused: " + rejection + " (" + directive.cause().text() + ")")
+                  rejection == DirectiveGate.Rejection.NOT_ALLOWED
+                      ? directive.command().opName() + " is not in allowedCommands"
+                      : "refused: " + rejection + " (" + directive.cause().text() + ")")
               .then(Mono.<ExecutionControlCommand>empty());
         });
   }
@@ -727,12 +650,11 @@ public class SupervisorHost implements DryRunRecorder {
   }
 
   /** A supervisor does not see the outcome of its own commands, so it cannot answer itself. */
-  private Flux<ExecutionEvent> withoutOwnOutcomes(final ExecutionSupervisor supervisor) {
+  private Flux<ExecutionEvent> withoutOwnOutcomes(final BoundSupervisor supervisor) {
     final String supervisorId = supervisor.id();
     final SupervisorScope scope = supervisor.scope();
     final AtomicLong missed = new AtomicLong();
-    final boolean observeInternal =
-        supervisor instanceof BoundSupervisor bound && bound.observeInternal();
+    final boolean observeInternal = supervisor.observeInternal();
     return feed.events()
         .filter(event -> scope.matches(event.sessionId(), event.workflowId(), event.nodeId()))
         .filterWhen(event -> visible(event, scope, observeInternal))
@@ -768,55 +690,6 @@ public class SupervisorHost implements DryRunRecorder {
   private static List<ExecutionEvent> missedNotice(final AtomicLong missed) {
     final long count = missed.getAndSet(0);
     return count > 0 ? List.of(new ExecutionEvent.EventsMissed(count, Instant.now())) : List.of();
-  }
-
-  private Mono<Void> apply(
-      final String supervisorId,
-      final SupervisorScope scope,
-      final ExecutionControlCommand command,
-      final RateLimit limit,
-      final boolean recordOnly,
-      final @Nullable SupervisorCapabilities allowed) {
-    final Mono<Void> result;
-    if (allowed != null && !allowed.allows(command)) {
-      // dropped before the rate limit: a command the supervisor may not send costs it nothing
-      result =
-          notApplied(
-              supervisorId,
-              "forbidden",
-              command,
-              command.opName() + " is not in allowedCommands of this supervisor");
-    } else {
-      // out of scope is dropped before the rate limit too, and in dry-run, so the record is the
-      // same either way
-      result =
-          inScope(scope, command, allowed != null)
-              .flatMap(inside ->
-                  inside
-                      ? guarded(supervisorId, command, limit, recordOnly)
-                      : notApplied(
-                          supervisorId,
-                          OUT_OF_SCOPE,
-                          command,
-                          "target outside scope " + scope.key()));
-    }
-    return result;
-  }
-
-  /**
-   * Whether a command acts within a scope: on a run, and for a section on a node, that the scope
-   * matches. A command that belongs to no run is within a global scope only, and one on a whole run
-   * is never within a section. A target that cannot be read counts as outside.
-   */
-  private Mono<Boolean> inScope(
-      final SupervisorScope scope, final ExecutionControlCommand command, final boolean attached) {
-    // an attached Global scope owns nothing (it only observes); a bean supervisor keeps it all
-    return scope instanceof SupervisorScope.Global
-        ? Mono.just(!attached)
-        : dispatcher
-            .target(command)
-            .map(t -> scope.owns(command, t.sessionId(), t.workflowId(), t.nodeId()))
-            .onErrorReturn(false);
   }
 
   /** Blocks a supervisor that keeps turning a target around, else applies the command. */
@@ -948,8 +821,6 @@ public class SupervisorHost implements DryRunRecorder {
       final String executionId) {
     attached(supervisorId)
         .map(BoundSupervisor::delegate)
-        .filter(OutcomeAware.class::isInstance)
-        .map(OutcomeAware.class::cast)
         .ifPresent(engine ->
             engine.outcome(
                 new Signal.Result(

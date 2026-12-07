@@ -7,8 +7,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.infenia.yukta.plugin.control.ExecutionControlCommand;
 import com.infenia.yukta.plugin.control.ExecutionControlCommand.AnswerInputCommand;
 import com.infenia.yukta.plugin.control.ExecutionControlCommand.EscalateInputCommand;
-import com.infenia.yukta.plugin.control.ExecutionSupervisor;
 import com.infenia.yukta.plugin.control.Supervisor;
+import com.infenia.yukta.plugin.control.engine.Directive;
+import com.infenia.yukta.plugin.control.engine.EngineConfig;
+import com.infenia.yukta.plugin.control.engine.EngineContext;
 import com.infenia.yukta.plugin.input.InputRisk;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -41,20 +43,23 @@ class InputRulesExampleTest {
   @Test
   void exampleProfileApprovesLowRiskStagingAndEscalatesTheRest() throws IOException {
     final Supervisor profile = example();
-    final ExecutionSupervisor supervisor = new RuleSupervisorFactory().create(profile);
+    final RuleEngine engine =
+        new RuleEngineFactory()
+            .create(new EngineConfig(profile.settings()), EngineContext.detached("p"));
 
     final List<ExecutionControlCommand> commands =
-        supervisor
-            .supervise(
+        RuleHarness.directives(
+                engine,
                 Flux.just(
                     InputEvents.requested(InputRisk.LOW, Map.of("environment", "staging")),
                     InputEvents.requested(InputRisk.LOW, Map.of("environment", "production")),
                     InputEvents.requested(InputRisk.HIGH, Map.of("environment", "staging"))))
+            .map(Directive.Command::command)
             .collectList()
             .block();
 
-    assertThat(profile.type()).isEqualTo(RuleSupervisorFactory.PROFILE_TYPE);
-    assertThat(((RuleSupervisor) supervisor).warning()).isEmpty();
+    assertThat(profile.type()).isEqualTo(RuleEngineFactory.TYPE);
+    assertThat(engine.warning()).isEmpty();
     assertThat(commands).hasSize(3);
     assertThat(commands.getFirst())
         .isInstanceOfSatisfying(

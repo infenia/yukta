@@ -16,7 +16,7 @@ class SupervisorAttachmentTest {
 
   @Test
   void scopeKeysRoundTrip() {
-    for (final String key : new String[] {"global", "session:a", "workflow:w", "workflow:a/w"}) {
+    for (final String key : new String[] {"server", "session:a", "workflow:w", "workflow:a/w"}) {
       assertThat(SupervisorScope.parse(key).key()).isEqualTo(key);
     }
     assertThat(SupervisorScope.parse(" session:a ")).isEqualTo(new SupervisorScope.Session("a"));
@@ -65,10 +65,10 @@ class SupervisorAttachmentTest {
 
     assertThat(binding.enabled()).isTrue();
     assertThatThrownBy(
-            () -> new SupervisorAttachment(null, "p", new SupervisorScope.Global(), true))
+            () -> new SupervisorAttachment(null, "p", new SupervisorScope.Session("s"), true))
         .isInstanceOf(NullPointerException.class);
     assertThatThrownBy(
-            () -> new SupervisorAttachment("b", null, new SupervisorScope.Global(), true))
+            () -> new SupervisorAttachment("b", null, new SupervisorScope.Session("s"), true))
         .isInstanceOf(NullPointerException.class);
     assertThatThrownBy(() -> new SupervisorAttachment("b", "p", null, true))
         .isInstanceOf(NullPointerException.class);

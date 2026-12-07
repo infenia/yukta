@@ -106,7 +106,7 @@ public class SupervisorProvider {
                     .map(s ->
                         new SupervisorListing.RunningSupervisor(
                             s.id(),
-                            s.kind(),
+                            s.type(),
                             s.scope(),
                             s.scopeSessionId(),
                             s.scopeWorkflowId(),

@@ -40,8 +40,10 @@ class WorkflowServiceTest {
         new SupervisorService(
             new InMemorySupervisorStore(),
             List.of(
-                new WorkflowSupervisorFactory(
-                    runner, mock(InternalSessions.class), new InputRedactor(List.of()))),
+                new com.infenia.yukta.service.supervisor.engine.EngineSupervisorFactory(
+                    new WorkflowEngineFactory(
+                        runner, mock(InternalSessions.class), new InputRedactor(List.of())),
+                    java.time.Duration.ofSeconds(5))),
             host,
             new InMemoryExecutionLogStore());
     service.setWorkflowChecks(checks);
@@ -72,12 +74,12 @@ class WorkflowServiceTest {
     service.saveSupervisor(supervisor()).block();
 
     service
-        .attach(new SupervisorAttachment("bind-1", "wfp", new SupervisorScope.Global(), true))
+        .attach(new SupervisorAttachment("bind-1", "wfp", new SupervisorScope.Session("s"), true))
         .block();
 
     final ArgumentCaptor<BoundSupervisor> bound = ArgumentCaptor.forClass(BoundSupervisor.class);
     verify(host).attach(bound.capture());
-    assertThat(bound.getValue().delegate()).isInstanceOf(WorkflowSupervisor.class);
+    assertThat(bound.getValue().engineType()).isEqualTo("workflow");
     assertThat(bound.getValue().id()).isEqualTo("bind-1");
   }
 }

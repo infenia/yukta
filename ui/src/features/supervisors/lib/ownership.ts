@@ -3,7 +3,7 @@
 
 /** What an assignment targets, read from its scope text. */
 export interface Target {
-  kind: 'global' | 'server' | 'session' | 'run' | 'workflow';
+  kind: 'server' | 'session' | 'run' | 'workflow';
   sessionId: string | null;
   workflowId: string | null;
   /** Node selectors (`build.*`, `deploy.test`, `group:ci`); empty for the whole workflow. */
@@ -19,11 +19,11 @@ const ids = (text: string) => {
 };
 
 /**
- * Reads a scope as the server writes it: `global`, `server`, `session:<s>`, `run:[<s>/]<w>`,
+ * Reads a scope as the server writes it: `server`, `session:<s>`, `run:[<s>/]<w>`,
  * `workflow:[<s>/]<w>` and `workflow:[<s>/]<w>//<selector>,<selector>`.
  */
 export function parseScope(scope: string): Target {
-  if (scope === 'global' || scope === 'server') {
+  if (scope === 'server') {
     return { kind: scope, sessionId: null, workflowId: null, selectors: [] };
   }
   const colon = scope.indexOf(':');
@@ -50,7 +50,6 @@ export function parseScope(scope: string): Target {
 
 /** A target as a person reads it: "release / release-flow · deploy.*". */
 export function targetLabel(target: Target): string {
-  if (target.kind === 'global') return 'Everything (observes only)';
   if (target.kind === 'server') return 'The server';
   if (target.kind === 'session') return `Session ${target.sessionId}`;
   const workflow = [target.sessionId, target.workflowId]

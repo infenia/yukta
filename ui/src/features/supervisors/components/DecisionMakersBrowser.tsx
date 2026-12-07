@@ -328,7 +328,7 @@ export function DecisionMakersBrowser() {
     types.data?.find((t) => t.type === params.get('type'))?.type ??
     types.data?.[0]?.type ??
     null;
-  const entry = useSupervisorType(wanted, wanted !== null);
+  const entry = useSupervisorType(wanted);
   const phone = useListDisclosure(
     params.get('type'),
     detailRef,

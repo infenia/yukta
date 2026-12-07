@@ -15,17 +15,17 @@ import org.junit.jupiter.api.Test;
 
 /** The {@code requireApproval} rule action. */
 @SuppressWarnings("PMD.AvoidDuplicateLiterals")
-class RuleSupervisorApprovalTest {
+class RuleEngineApprovalTest {
 
   private static final ExecutionControlCommand STOP =
       new ExecutionControlCommand.StopWorkflowCommand("e1", "r", StopMode.DRAIN);
 
-  private static RuleSupervisor supervisor(final String rulesJson) {
-    return new RuleSupervisor(RuleSupervisor.read(rulesJson), Clock.systemUTC());
+  private static RuleHarness supervisor(final String rulesJson) {
+    return new RuleHarness(RuleEngine.read(rulesJson), Clock.systemUTC());
   }
 
   private static Decision review(
-      final RuleSupervisor supervisor,
+      final RuleHarness supervisor,
       final ExecutionControlCommand command,
       final String workflowId) {
     return supervisor.review(new ControlRequest(command, "ai", "s", workflowId)).block();
@@ -33,7 +33,7 @@ class RuleSupervisorApprovalTest {
 
   @Test
   void stopOfTheProductionWorkflowNeedsApproval() {
-    final RuleSupervisor rules =
+    final RuleHarness rules =
         supervisor(
             """
             {"rules":[{"id":"prod-stop","requireApproval":{"command":"StopWorkflow",
@@ -67,7 +67,7 @@ class RuleSupervisorApprovalTest {
 
   @Test
   void denialWinsOverNeedForApproval() {
-    final RuleSupervisor rules =
+    final RuleHarness rules =
         supervisor(
             """
             {"rules":[

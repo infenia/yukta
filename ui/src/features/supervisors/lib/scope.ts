@@ -20,12 +20,11 @@ export function parseSelectors(text: string): string[] {
  * least one node selector.
  */
 export function buildScope(
-  kind: 'global' | 'session' | 'workflow' | 'section',
+  kind: 'session' | 'workflow' | 'section',
   sessionId: string,
   workflowId: string,
   nodes = ''
 ): string | null {
-  if (kind === 'global') return 'global';
   if (kind === 'session') return sessionId ? `session:${sessionId}` : null;
   if (!workflowId) return null;
   const workflow = sessionId

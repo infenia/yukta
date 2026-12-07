@@ -23,9 +23,9 @@ const ok = (data: unknown, status = 200) =>
 const server = setupServer(
   http.get('/api/supervisors', () =>
     ok([
-      { id: 'guard', type: 't', system: false },
-      { id: 'watch', type: 't', system: false },
-      { id: 'rules', type: 't', system: true },
+      { id: 'guard', type: 't' },
+      { id: 'watch', type: 't' },
+      { id: 'rules', type: 't' },
     ])
   ),
   http.get('/api/supervisor-engines', () =>
@@ -47,7 +47,7 @@ const server = setupServer(
       category: 'RULES',
       configSchema: [],
       commonSchema: [],
-      defaultAllowedCommands: null,
+      defaultAllowedCommands: ['*'],
       exampleSettings: {},
     })
   ),

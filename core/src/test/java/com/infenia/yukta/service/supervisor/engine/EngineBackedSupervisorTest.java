@@ -10,7 +10,6 @@ import com.infenia.yukta.plugin.control.DelegationKind;
 import com.infenia.yukta.plugin.control.ExecutionControlCommand;
 import com.infenia.yukta.plugin.control.ExecutionEvent;
 import com.infenia.yukta.plugin.control.Supervisor;
-import com.infenia.yukta.plugin.control.SupervisorScope;
 import com.infenia.yukta.plugin.control.engine.Cause;
 import com.infenia.yukta.plugin.control.engine.Directive;
 import com.infenia.yukta.plugin.control.engine.EngineConfig;
@@ -18,13 +17,13 @@ import com.infenia.yukta.plugin.control.engine.EngineContext;
 import com.infenia.yukta.plugin.control.engine.EngineDescriptor;
 import com.infenia.yukta.plugin.control.engine.EngineReads;
 import com.infenia.yukta.plugin.control.engine.Outcome;
-import com.infenia.yukta.plugin.control.engine.ReadsAware;
 import com.infenia.yukta.plugin.control.engine.Signal;
 import com.infenia.yukta.plugin.control.engine.SupervisorEngine;
 import com.infenia.yukta.plugin.control.engine.SupervisorEngineFactory;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.TimeoutException;
 import java.util.function.Function;
 import org.junit.jupiter.api.Test;
@@ -44,6 +43,8 @@ class EngineBackedSupervisorTest {
       new ExecutionControlCommand.StopWorkflowCommand("x", "why");
   private static final ControlRequest REQUEST = new ControlRequest(STOP, "a", "s", "w");
 
+  private static final Set<Signal.Kind> ALL = Set.of(Signal.Kind.values());
+
   private static SupervisorEngine engine(final Function<Flux<Signal>, Flux<Directive>> body) {
     return body::apply;
   }
@@ -51,7 +52,12 @@ class EngineBackedSupervisorTest {
   private static EngineBackedSupervisor supervisor(
       final SupervisorEngine engine, final boolean reviews) {
     return new EngineBackedSupervisor(
-        "s1", new SupervisorScope.Global(), engine, reviews, Duration.ofMillis(200), reads -> {});
+        "s1",
+        "t",
+        engine,
+        reviews ? ALL : Set.of(Signal.Kind.EVENT),
+        Duration.ofMillis(200),
+        reads -> {});
   }
 
   @Test
@@ -68,10 +74,12 @@ class EngineBackedSupervisorTest {
                         : Flux.empty())),
             true);
     assertThat(sup.id()).isEqualTo("s1");
-    assertThat(sup.scope()).isInstanceOf(SupervisorScope.Global.class);
+    assertThat(sup.engineType()).isEqualTo("t");
     final ExecutionEvent event =
         new ExecutionEvent.WorkflowStatusChanged("x", "s", "w", "RUNNING", java.time.Instant.EPOCH);
-    StepVerifier.create(sup.supervise(Flux.just(event)).take(1)).expectNext(STOP).verifyComplete();
+    StepVerifier.create(sup.directives(Flux.just(event)).map(Directive.Command::command).take(1))
+        .expectNext(STOP)
+        .verifyComplete();
   }
 
   @Test
@@ -85,7 +93,7 @@ class EngineBackedSupervisorTest {
                       .ofType(Signal.Review.class)
                       .map(r -> (Directive) new Directive.ReviewVerdict(r.id(), verdict, null))),
               true);
-      sup.supervise(Flux.never()).subscribe();
+      sup.directives(Flux.never()).subscribe();
       final Decision decision = sup.review(REQUEST).block(Duration.ofSeconds(5));
       assertThat(decision.allowed()).isEqualTo(verdict == Directive.Verdict.ALLOW);
       assertThat(decision.approval() != null)
@@ -103,11 +111,11 @@ class EngineBackedSupervisorTest {
                     .ofType(Signal.Review.class)
                     .map(r -> (Directive) new Directive.NoOpinion(r.id()))),
             true);
-    asked.supervise(Flux.never()).subscribe();
+    asked.directives(Flux.never()).subscribe();
     assertThat(asked.review(REQUEST).block(Duration.ofSeconds(5))).isEqualTo(Decision.ALLOW);
     final var silent =
         supervisor(engine(signals -> signals.thenMany(Flux.<Directive>never())), true);
-    silent.supervise(Flux.never()).subscribe();
+    silent.directives(Flux.never()).subscribe();
     // the reviewer turns the timeout into a refusal (a stop is still let through)
     StepVerifier.create(silent.review(REQUEST)).expectError(TimeoutException.class).verify();
   }
@@ -123,8 +131,8 @@ class EngineBackedSupervisorTest {
                 .thenMany(Flux.<Directive>never()));
     final var first = supervisor(recording, true);
     final var second = supervisor(recording, true);
-    first.supervise(Flux.never()).subscribe();
-    second.supervise(Flux.never()).subscribe();
+    first.directives(Flux.never()).subscribe();
+    second.directives(Flux.never()).subscribe();
     first.review(REQUEST).subscribe(d -> {}, e -> {});
     second.review(REQUEST).subscribe(d -> {}, e -> {});
     final List<String> minted = ids.asFlux().take(2).collectList().block(Duration.ofSeconds(5));
@@ -143,9 +151,9 @@ class EngineBackedSupervisorTest {
     final var sup =
         new EngineBackedSupervisor(
             "s1",
-            new SupervisorScope.Global(),
+            "t",
             engine(signals -> Flux.never()),
-            false,
+            Set.of(),
             Duration.ofMillis(10),
             reads -> given[0] = reads);
     sup.readsFrom(EngineReads.NONE);
@@ -202,10 +210,10 @@ class EngineBackedSupervisorTest {
     assertThat(factory.describe().displayName()).isEqualTo("T");
     factory.validate(new Supervisor("a", "t", Map.of(), false));
     final var sup = factory.create(new Supervisor("a", "t", Map.of(), false));
-    StepVerifier.create(sup.supervise(Flux.never()).take(1)).expectNext(STOP).verifyComplete();
-    assertThat(factory.create(new Supervisor("b", "t", Map.of(), false)))
-        .isInstanceOf(ReadsAware.class);
-    ((EngineBackedSupervisor) sup).close();
+    StepVerifier.create(sup.directives(Flux.never()).map(Directive.Command::command).take(1))
+        .expectNext(STOP)
+        .verifyComplete();
+    sup.close();
     assertThat(closed[0]).isTrue();
     final Sinks.Many<String> unused = Sinks.many().unicast().onBackpressureBuffer();
     assertThat(unused).isNotNull();
@@ -216,12 +224,12 @@ class EngineBackedSupervisorTest {
     final var sup =
         new EngineBackedSupervisor(
             "s1",
-            new SupervisorScope.Global(),
+            "t",
             engine(signals -> signals.thenMany(Flux.<Directive>never())),
-            true,
+            ALL,
             Duration.ofSeconds(30),
             reads -> {});
-    sup.supervise(Flux.never()).subscribe();
+    sup.directives(Flux.never()).subscribe();
     for (int i = 0; i < EngineBackedSupervisor.MAX_OPEN_REVIEWS; i++) {
       sup.review(REQUEST).subscribe();
     }
@@ -241,7 +249,7 @@ class EngineBackedSupervisorTest {
                     .take(1)
                     .flatMap(r -> Flux.<Directive>error(new IllegalStateException("gone")))),
             true);
-    sup.supervise(Flux.never()).subscribe(d -> {}, e -> {});
+    sup.directives(Flux.never()).subscribe(d -> {}, e -> {});
     // the engine failed after it saw the review; nobody answers, and the review times out
     StepVerifier.create(sup.review(REQUEST))
         .expectError(TimeoutException.class)
@@ -317,13 +325,13 @@ class EngineBackedSupervisorTest {
     final var sup =
         new EngineBackedSupervisor(
             "s1",
-            new SupervisorScope.Global(),
+            "t",
             engine(signals ->
                 Flux.<Directive>just(
                     new Directive.ReviewVerdict("gone", Directive.Verdict.DENY, null),
                     new Directive.NoOpinion("gone"),
                     new Directive.Command("k", STOP, Cause.tick(), "why", null))),
-            false);
+            Set.of());
     StepVerifier.create(sup.directives(Flux.never()).take(1))
         .assertNext(command -> assertThat(command.command()).isEqualTo(STOP))
         .verifyComplete();
@@ -340,7 +348,7 @@ class EngineBackedSupervisorTest {
                     .ofType(Signal.Started.class)
                     .doOnNext(starts::add)
                     .thenMany(Flux.<Directive>never())),
-            false);
+            true);
     sup.readsFrom(
         new EngineReads() {
           @Override
@@ -539,5 +547,44 @@ class EngineBackedSupervisorTest {
     } finally {
       run.dispose();
     }
+  }
+
+  @Test
+  void anEngineGetsOnlyTheSignalsItDeclares() {
+    final List<Signal> seen = new java.util.concurrent.CopyOnWriteArrayList<>();
+    final var sup =
+        supervisor(engine(signals -> signals.doOnNext(seen::add).thenMany(Flux.empty())), false);
+    final ExecutionEvent event =
+        new ExecutionEvent.WorkflowStatusChanged("x", "s", "w", "RUNNING", java.time.Instant.EPOCH);
+    sup.directives(Flux.just(event).concatWith(Flux.never())).subscribe();
+
+    sup.outcome(
+        new Signal.Result("k", com.infenia.yukta.plugin.control.engine.Outcome.APPLIED, null, "x"));
+    sup.bindTo("a1");
+
+    assertThat(seen).singleElement().isInstanceOf(Signal.Event.class);
+  }
+
+  @Test
+  void replayEndsWithTheEventsAndTellsTheEngineNothingElse() {
+    final var sup =
+        supervisor(
+            engine(signals ->
+                signals.map(
+                    s -> new Directive.Command(s.kind().name(), STOP, Cause.tick(), null, null))),
+            true);
+    final ExecutionEvent event =
+        new ExecutionEvent.WorkflowStatusChanged("x", "s", "w", "RUNNING", java.time.Instant.EPOCH);
+
+    StepVerifier.create(sup.replay(Flux.just(event))).expectNextCount(1).verifyComplete();
+  }
+
+  @Test
+  void anEngineOfTheServerLearnsItsAttachment() {
+    final AttachedEngine attached = org.mockito.Mockito.mock(AttachedEngine.class);
+
+    supervisor(attached, false).bindTo("a1");
+
+    org.mockito.Mockito.verify(attached).bindTo("a1");
   }
 }

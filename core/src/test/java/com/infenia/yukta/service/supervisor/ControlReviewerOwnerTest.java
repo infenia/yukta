@@ -10,7 +10,6 @@ import com.infenia.yukta.plugin.control.ControlActor;
 import com.infenia.yukta.plugin.control.ControlRequest;
 import com.infenia.yukta.plugin.control.Decision;
 import com.infenia.yukta.plugin.control.ExecutionControlCommand;
-import com.infenia.yukta.plugin.control.ExecutionSupervisor;
 import com.infenia.yukta.plugin.control.SupervisorAttachment;
 import com.infenia.yukta.plugin.control.SupervisorCapabilities;
 import com.infenia.yukta.plugin.control.SupervisorScope;
@@ -21,6 +20,7 @@ import com.infenia.yukta.service.review.ControlReviewer;
 import com.infenia.yukta.service.review.ControlledBySupervisorException;
 import com.infenia.yukta.service.review.DryRunRecorder;
 import com.infenia.yukta.service.review.ReviewVerdict;
+import com.infenia.yukta.service.review.TestSupervisor;
 import com.infenia.yukta.testsupport.YuktaSettings;
 import java.util.List;
 import java.util.Map;
@@ -63,26 +63,27 @@ class ControlReviewerOwnerTest {
     return reviewer;
   }
 
-  private ExecutionSupervisor answering(final Decision decision) {
-    final ExecutionSupervisor delegate = Mockito.mock(ExecutionSupervisor.class);
+  private TestSupervisor answering(final Decision decision) {
+    final TestSupervisor delegate = Mockito.mock(TestSupervisor.class);
     Mockito.when(delegate.review(org.mockito.ArgumentMatchers.any()))
         .thenReturn(Mono.just(decision));
     return delegate;
   }
 
-  private ExecutionSupervisor own(
+  private TestSupervisor own(
       final String id,
       final SupervisorScope scope,
-      final ExecutionSupervisor delegate,
+      final TestSupervisor delegate,
       final String... operatorAccess) {
-    final ExecutionSupervisor bound =
+    final BoundSupervisor bound =
         new BoundSupervisor(
             new SupervisorAttachment(id, id + "-sup", scope, true),
             delegate,
             false,
-            new SupervisorCapabilities(null, false, InputRisk.LOW, Set.of(operatorAccess)),
+            new SupervisorCapabilities(
+                SupervisorCapabilities.ALL_COMMANDS, false, InputRisk.LOW, Set.of(operatorAccess)),
             false);
-    attached.put((BoundSupervisor) bound);
+    attached.put(bound);
     return delegate;
   }
 
@@ -146,7 +147,7 @@ class ControlReviewerOwnerTest {
 
   @Test
   void anOwnerThatListsTheCommandReviewsItAndItsAnswerApplies() {
-    final ExecutionSupervisor refuser = answering(Decision.deny("closed"));
+    final TestSupervisor refuser = answering(Decision.deny("closed"));
     own("a", new SupervisorScope.Workflow("w", "s"), refuser, PAUSE);
 
     StepVerifier.create(verdict(reviewer(true), RUN_COMMAND, ControlActor.Channel.OPERATOR))
@@ -166,7 +167,7 @@ class ControlReviewerOwnerTest {
 
   @Test
   void anEnginesAndTheSystemsCommandsAreNotReviewed() {
-    final ExecutionSupervisor owner = answering(Decision.deny("closed"));
+    final TestSupervisor owner = answering(Decision.deny("closed"));
     own("a", new SupervisorScope.Workflow("w", "s"), owner);
     final ControlReviewer reviewer = reviewer(false);
 
@@ -183,20 +184,9 @@ class ControlReviewerOwnerTest {
   }
 
   @Test
-  void globalScopeOwnsNothing() {
-    own("g", new SupervisorScope.Global(), answering(Decision.deny("no")), PAUSE);
-    final ControlReviewer reviewer = new ControlReviewer(java.time.Duration.ofSeconds(2));
-    reviewer.setAttachedSupervisors(attached);
-
-    StepVerifier.create(verdict(reviewer, RUN_COMMAND, ControlActor.Channel.OPERATOR))
-        .expectNext(ReviewVerdict.ALLOWED)
-        .verifyComplete();
-  }
-
-  @Test
   void runLevelAndNodeCommandsGoToTheirOwnOwnersWhenWorkflowIsSplit() {
-    final ExecutionSupervisor runOwner = answering(Decision.deny("run owner"));
-    final ExecutionSupervisor nodeOwner = answering(Decision.deny("node owner"));
+    final TestSupervisor runOwner = answering(Decision.deny("run owner"));
+    final TestSupervisor nodeOwner = answering(Decision.deny("node owner"));
     own("r", new SupervisorScope.Run("w", "s"), runOwner, PAUSE);
     own("n", new SupervisorScope.Section("w", "s", Set.of("build.*")), nodeOwner, NODE_PAUSE);
     final ControlReviewer reviewer = reviewer(true);
@@ -237,8 +227,8 @@ class ControlReviewerOwnerTest {
 
   @Test
   void twoOwnersFromLegacyDataLetTheLowestIdAnswer() {
-    final ExecutionSupervisor first = answering(Decision.deny("first"));
-    final ExecutionSupervisor second = answering(Decision.deny("second"));
+    final TestSupervisor first = answering(Decision.deny("first"));
+    final TestSupervisor second = answering(Decision.deny("second"));
     own("b", new SupervisorScope.Workflow("w", "s"), second, PAUSE);
     own("a", new SupervisorScope.Workflow("w", "s"), first, PAUSE);
 
@@ -292,7 +282,7 @@ class ControlReviewerOwnerTest {
 
   @Test
   void ownerThatAnswersNothingRefusesLikeTimeout() {
-    final ExecutionSupervisor silent = Mockito.mock(ExecutionSupervisor.class);
+    final TestSupervisor silent = Mockito.mock(TestSupervisor.class);
     Mockito.when(silent.review(org.mockito.ArgumentMatchers.any())).thenReturn(Mono.empty());
     own("a", new SupervisorScope.Workflow("w", "s"), silent, PAUSE);
 
@@ -317,7 +307,7 @@ class ControlReviewerOwnerTest {
   }
 
   private ReviewVerdict verdictOfHungOwner(final boolean allowOnReviewTimeout) {
-    final ExecutionSupervisor hung = Mockito.mock(ExecutionSupervisor.class);
+    final TestSupervisor hung = Mockito.mock(TestSupervisor.class);
     Mockito.when(hung.review(org.mockito.ArgumentMatchers.any())).thenReturn(Mono.never());
     final SupervisorScope scope = new SupervisorScope.Workflow("w", "s");
     attached.put(
@@ -325,7 +315,8 @@ class ControlReviewerOwnerTest {
             new SupervisorAttachment("a", "a-sup", scope, true),
             hung,
             false,
-            new SupervisorCapabilities(null, false, InputRisk.LOW, Set.of(PAUSE)),
+            new SupervisorCapabilities(
+                SupervisorCapabilities.ALL_COMMANDS, false, InputRisk.LOW, Set.of(PAUSE)),
             false,
             scope,
             allowOnReviewTimeout));
@@ -385,7 +376,6 @@ class ControlReviewerOwnerTest {
   void theSummaryCountsOwnersInReachAndSaysWhetherTheDefaultIsOn() {
     own("a", new SupervisorScope.Workflow("w", "s"), answering(Decision.ALLOW));
     own("b", new SupervisorScope.Workflow("w", "other"), answering(Decision.ALLOW));
-    own("g", new SupervisorScope.Global(), answering(Decision.ALLOW));
 
     assertThat(reviewer(true).summary(null)).isEqualTo(new ControlReviewer.Summary(true, 2));
     assertThat(reviewer(false).summary(List.of("s")))

@@ -19,15 +19,14 @@ import com.infenia.yukta.plugin.control.SupervisorCapabilities;
 import com.infenia.yukta.plugin.control.SupervisorScope;
 import com.infenia.yukta.plugin.control.engine.Cause;
 import com.infenia.yukta.plugin.control.engine.Directive;
-import com.infenia.yukta.plugin.control.engine.DirectiveSupervisor;
 import com.infenia.yukta.plugin.control.engine.Outcome;
-import com.infenia.yukta.plugin.control.engine.OutcomeAware;
 import com.infenia.yukta.plugin.control.engine.Signal;
 import com.infenia.yukta.plugin.input.InputRisk;
 import com.infenia.yukta.service.control.directive.CommandTarget;
 import com.infenia.yukta.service.control.directive.DirectiveDispatcher;
 import com.infenia.yukta.service.log.InMemoryExecutionLogStore;
 import com.infenia.yukta.service.review.ExecutionEventFeed;
+import com.infenia.yukta.service.review.TestSupervisor;
 import com.infenia.yukta.service.supervisor.engine.SupervisorQueries;
 import com.infenia.yukta.testing.Fixtures;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
@@ -72,8 +71,8 @@ class SupervisorHostDirectivesTest {
       final Directive.Command... all) {
     when(dispatcher.dispatchOrdered(any())).thenReturn(Mono.empty());
     when(dispatcher.target(any())).thenReturn(Mono.just(new CommandTarget("s", "w", null)));
-    final DirectiveSupervisor supervisor =
-        new DirectiveSupervisor() {
+    final TestSupervisor supervisor =
+        new TestSupervisor() {
           @Override
           @SuppressWarnings("PMD.ShortMethodName")
           public String id() {
@@ -103,7 +102,12 @@ class SupervisorHostDirectivesTest {
 
   private static SupervisorCapabilities pausing(final int perMinute) {
     return new SupervisorCapabilities(
-        null, false, InputRisk.LOW, Set.of(), Set.of("run.pause"), perMinute);
+        SupervisorCapabilities.ALL_COMMANDS,
+        false,
+        InputRisk.LOW,
+        Set.of(),
+        Set.of("run.pause"),
+        perMinute);
   }
 
   @Test
@@ -154,7 +158,7 @@ class SupervisorHostDirectivesTest {
   }
 
   /** A directive supervisor that also hears what became of its commands. */
-  private interface Listening extends DirectiveSupervisor, OutcomeAware {}
+  private interface Listening extends TestSupervisor {}
 
   @Test
   void theEngineHearsTheOutcomeOfEachCommand() {
@@ -246,7 +250,7 @@ class SupervisorHostDirectivesTest {
   @Test
   void anInitiativeNeedsAnEntryInTheInitiativeList() {
     attach(
-        new SupervisorCapabilities(null, false, InputRisk.LOW),
+        new SupervisorCapabilities(SupervisorCapabilities.ALL_COMMANDS, false, InputRisk.LOW),
         command("k", Cause.tick(), "level check"));
     await().atMost(3, TimeUnit.SECONDS).until(() -> count("initiative-not-allowed") == 1);
   }
@@ -265,8 +269,8 @@ class SupervisorHostDirectivesTest {
   void beanSupervisorOfDirectivesIsGatedToo() {
     when(dispatcher.dispatchOrdered(any())).thenReturn(Mono.empty());
     when(dispatcher.target(any())).thenReturn(Mono.just(new CommandTarget("s", "w", null)));
-    final DirectiveSupervisor bean =
-        new DirectiveSupervisor() {
+    final TestSupervisor bean =
+        new TestSupervisor() {
           @Override
           @SuppressWarnings("PMD.ShortMethodName")
           public String id() {
@@ -370,8 +374,8 @@ class SupervisorHostDirectivesTest {
     final SupervisorQueries queries = statusIs("PAUSED");
     when(dispatcher.dispatchOrdered(any())).thenReturn(Mono.empty());
     when(dispatcher.target(any())).thenReturn(Mono.just(new CommandTarget(null, "w", null)));
-    final DirectiveSupervisor supervisor =
-        new DirectiveSupervisor() {
+    final TestSupervisor supervisor =
+        new TestSupervisor() {
           @Override
           @SuppressWarnings("PMD.ShortMethodName")
           public String id() {
@@ -397,27 +401,20 @@ class SupervisorHostDirectivesTest {
   }
 
   @Test
-  void attachedGlobalEngineOwnsNothing() {
-    attach(new SupervisorScope.Global(), pausing(10), command("k", Cause.event("e1"), null));
-    await().atMost(3, TimeUnit.SECONDS).until(() -> count("not-owned") == 1);
-    verify(dispatcher, org.mockito.Mockito.never()).dispatchOrdered(any());
-  }
-
-  @Test
   void keyIsForgottenAfterThousandNewerOnes() {
     final Directive.Command[] all = new Directive.Command[1002];
     for (int i = 0; i <= 1000; i++) {
       all[i] = command("k" + i, Cause.event("e1"), null);
     }
     all[1001] = command("k0", Cause.event("e1"), null);
-    attach(new SupervisorScope.Global(), pausing(10), all);
+    attach(new SupervisorScope.Session("elsewhere"), pausing(10), all);
     await().atMost(10, TimeUnit.SECONDS).until(() -> count("not-owned") == 1002);
   }
 
   @Test
   void detachingClosesAnEngine() {
     final boolean[] closed = {false};
-    final class Closing implements DirectiveSupervisor, AutoCloseable {
+    final class Closing implements TestSupervisor {
       @Override
       @SuppressWarnings("PMD.ShortMethodName")
       public String id() {
@@ -447,7 +444,7 @@ class SupervisorHostDirectivesTest {
 
   @Test
   void anEngineThatFailsToCloseStillDetaches() {
-    final class Failing implements DirectiveSupervisor, AutoCloseable {
+    final class Failing implements TestSupervisor {
       @Override
       @SuppressWarnings("PMD.ShortMethodName")
       public String id() {
@@ -460,8 +457,8 @@ class SupervisorHostDirectivesTest {
       }
 
       @Override
-      public void close() throws Exception {
-        throw new java.io.IOException("stuck");
+      public void close() {
+        throw new IllegalStateException("stuck");
       }
     }
 

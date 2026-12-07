@@ -9,11 +9,11 @@ import com.infenia.yukta.model.execution.WorkflowProgress;
 import com.infenia.yukta.model.supervisor.SupervisorRef;
 import com.infenia.yukta.model.workflow.NodePolicy;
 import com.infenia.yukta.model.workflow.WorkflowDefinition;
-import com.infenia.yukta.plugin.control.ExecutionSupervisor;
 import com.infenia.yukta.plugin.control.SupervisorAttachment;
 import com.infenia.yukta.plugin.control.SupervisorCapabilities;
 import com.infenia.yukta.plugin.input.InputRisk;
 import com.infenia.yukta.service.review.BoundSupervisor;
+import com.infenia.yukta.service.review.TestSupervisor;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
@@ -174,7 +174,7 @@ public final class Fixtures {
   /** A supervisor that does not watch internal sessions. */
   public static BoundSupervisor boundSupervisor(
       final SupervisorAttachment binding,
-      final ExecutionSupervisor delegate,
+      final TestSupervisor delegate,
       final boolean dryRun,
       final SupervisorCapabilities capabilities) {
     return new BoundSupervisor(binding, delegate, dryRun, capabilities, false);
@@ -182,11 +182,12 @@ public final class Fixtures {
 
   /** A supervisor that may send every command and may not answer input requests. */
   public static BoundSupervisor boundSupervisor(
-      final SupervisorAttachment binding,
-      final ExecutionSupervisor delegate,
-      final boolean dryRun) {
+      final SupervisorAttachment binding, final TestSupervisor delegate, final boolean dryRun) {
     return boundSupervisor(
-        binding, delegate, dryRun, new SupervisorCapabilities(null, false, InputRisk.LOW));
+        binding,
+        delegate,
+        dryRun,
+        new SupervisorCapabilities(SupervisorCapabilities.ALL_COMMANDS, false, InputRisk.LOW));
   }
 
   /** A workflow that declares no supervisors and no group colors. */

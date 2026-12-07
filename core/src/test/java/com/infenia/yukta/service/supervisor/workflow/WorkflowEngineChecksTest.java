@@ -16,7 +16,7 @@ import reactor.core.publisher.Mono;
 import reactor.test.StepVerifier;
 
 @SuppressWarnings("PMD.AvoidDuplicateLiterals")
-class WorkflowSupervisorChecksTest {
+class WorkflowEngineChecksTest {
 
   private final InternalSessions internal = mock(InternalSessions.class);
 

@@ -120,13 +120,13 @@ class AttachedSupervisorsDirectoryTest {
                     DefaultAnswerAuthorizer.STARTER_KEY,
                     "gone")));
 
-    assertThat(directory.mayReceive(candidate("wf", "global"), REQUEST)).isFalse();
+    assertThat(directory.mayReceive(candidate("wf", "session:s"), REQUEST)).isFalse();
   }
 
   @Test
   void anOrdinaryRunOrNoRunStoreLeavesEveryoneEligible() {
     final AttachedSupervisors attached = mock(AttachedSupervisors.class);
-    final var candidate = candidate("wf", "global");
+    final var candidate = candidate("wf", "session:s");
 
     assertThat(new AttachedSupervisorsDirectory(attached).mayReceive(candidate, REQUEST)).isTrue();
     assertThat(

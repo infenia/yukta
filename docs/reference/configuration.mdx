@@ -151,7 +151,6 @@ State is durable only in PostgreSQL (`yukta.session.store-type=postgres`), which
 | `yukta.supervisor.turn-around.period` | duration | `60s` | Window in which turn-arounds (pause then resume, skip then unskip, priority back and forth) are counted; positive. |
 | `yukta.supervisor.turn-around.limit` | int | `4` | More turn-arounds of one target than this within the period block that supervisor's turn-arounds of it. |
 | `yukta.supervisor.turn-around.cooldown` | duration | `5m` | How long a flapping target stays blocked; positive. |
-| `yukta.supervisor.rules.file` | path | unset | JSON rules file; starts a rule supervisor that owns nothing (not re-checked). |
 | `yukta.control.approval.ttl` | duration | `10m` | How long a parked command waits for approval when the review sets none; positive. |
 
 ## Input requests

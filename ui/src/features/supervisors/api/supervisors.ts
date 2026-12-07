@@ -104,10 +104,11 @@ export const getSupervisorDecisions = (supervisor?: string, limit = 50) => {
   return fetchApi<Decision[]>(`/api/supervisors/decisions?${query}`);
 };
 
-/** What the control bus reports about each running supervisor (and control-plane plugin). */
+/** What the control bus reports about each running supervisor. */
 export interface RunningSupervisor {
   id: string;
-  kind: 'CONTROL_PLANE' | 'SUPERVISOR';
+  /** The engine type, such as `rules`. */
+  type: string;
 }
 
 export const getRunningSupervisors = () =>

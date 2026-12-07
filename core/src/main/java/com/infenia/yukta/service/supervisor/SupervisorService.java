@@ -8,19 +8,14 @@ import com.infenia.yukta.plugin.control.Delegation;
 import com.infenia.yukta.plugin.control.DelegationKind;
 import com.infenia.yukta.plugin.control.ExecutionControlCommand;
 import com.infenia.yukta.plugin.control.ExecutionEvent;
-import com.infenia.yukta.plugin.control.ExecutionSupervisor;
 import com.infenia.yukta.plugin.control.Supervisor;
 import com.infenia.yukta.plugin.control.SupervisorAttachment;
 import com.infenia.yukta.plugin.control.SupervisorCapabilities;
 import com.infenia.yukta.plugin.control.SupervisorDescriptor;
-import com.infenia.yukta.plugin.control.SupervisorFactory;
 import com.infenia.yukta.plugin.control.SupervisorIds;
 import com.infenia.yukta.plugin.control.SupervisorPreset;
 import com.infenia.yukta.plugin.control.SupervisorScope;
 import com.infenia.yukta.plugin.control.SupervisorSource;
-import com.infenia.yukta.plugin.control.engine.ConsultAware;
-import com.infenia.yukta.plugin.control.engine.DirectiveSupervisor;
-import com.infenia.yukta.plugin.control.engine.ReadsAware;
 import com.infenia.yukta.plugin.control.engine.SupervisorEngineFactory;
 import com.infenia.yukta.plugin.core.ConfigField;
 import com.infenia.yukta.security.AuditRecord;
@@ -31,10 +26,12 @@ import com.infenia.yukta.service.leader.LeaderElection;
 import com.infenia.yukta.service.leader.NotLeaderException;
 import com.infenia.yukta.service.log.ExecutionLogStore;
 import com.infenia.yukta.service.review.BoundSupervisor;
+import com.infenia.yukta.service.review.ExecutionSupervisor;
 import com.infenia.yukta.service.runtime.ControlAudit;
 import com.infenia.yukta.service.supervisor.agent.AgentCredentials;
 import com.infenia.yukta.service.supervisor.engine.EngineBackedSupervisor;
 import com.infenia.yukta.service.supervisor.engine.EngineSupervisorFactory;
+import com.infenia.yukta.service.supervisor.engine.SupervisorFactory;
 import com.infenia.yukta.service.supervisor.engine.SupervisorQueries;
 import com.infenia.yukta.service.supervisor.hierarchy.ParentConsulting;
 import com.infenia.yukta.service.supervisor.hierarchy.SupervisorHierarchy;
@@ -43,7 +40,6 @@ import com.infenia.yukta.service.supervisor.ownership.NodeGroupIndex;
 import com.infenia.yukta.service.supervisor.ownership.OwnershipConflictException;
 import com.infenia.yukta.service.supervisor.ownership.OwnershipValidator;
 import com.infenia.yukta.service.supervisor.ownership.WorkflowShape;
-import com.infenia.yukta.service.supervisor.workflow.WorkflowSupervisor;
 import com.infenia.yukta.service.supervisor.workflow.WorkflowSupervisorChecks;
 import com.infenia.yukta.service.workflow.store.WorkflowDefinitionStore;
 import io.micrometer.core.instrument.Gauge;
@@ -162,7 +158,22 @@ public class SupervisorService {
   @Nullable private AuditSink auditSink;
 
   /**
-   * Creates the service.
+   * Creates the service; its supervisor types come from {@link #setEngines}.
+   *
+   * @param store where supervisors and attachments are kept
+   * @param host runs the attached supervisors
+   * @param executionLog records attach and detach
+   */
+  @Autowired
+  public SupervisorService(
+      final SupervisorStore store,
+      final SupervisorHost host,
+      final ExecutionLogStore executionLog) {
+    this(store, List.of(), host, executionLog);
+  }
+
+  /**
+   * Creates the service with supervisor types of its own.
    *
    * @param store where supervisors and attachments are kept
    * @param factories the supervisor factories
@@ -186,8 +197,7 @@ public class SupervisorService {
   /**
    * Runs every engine a module provides as a supervisor type: a plugin declares a {@link
    * SupervisorEngineFactory} bean (plugin-spi), and the server wraps it in an {@link
-   * EngineSupervisorFactory}, so engines never depend on the supervisor shell. A factory bean of
-   * the same type wins.
+   * EngineSupervisorFactory}, so engines never depend on the supervisor shell.
    *
    * @param engines the engine factories
    * @param properties names the time an engine has to answer a review
@@ -448,19 +458,18 @@ public class SupervisorService {
     validateAsSaved(trial);
     final SupervisorCapabilities caps = capabilities(trial);
     final ExecutionSupervisor made = create(trial);
+    final Flux<ExecutionEvent> past = Flux.fromIterable(events);
     final Flux<ReplayDecision> out =
-        made instanceof DirectiveSupervisor directives
-            ? directives
-                .directives(Flux.fromIterable(events))
-                .map(d ->
-                    decision(
-                        d.command(),
-                        d.cause().text(),
-                        d.reason(),
-                        caps.allows(d.command())
-                            && (!d.cause().unprompted() || caps.mayInitiate(d.command()))))
-            : made.supervise(Flux.fromIterable(events))
-                .map(c -> decision(c, "event", null, caps.allows(c)));
+        (made instanceof EngineBackedSupervisor engine
+                ? engine.replay(past)
+                : made.directives(past))
+            .map(d ->
+                decision(
+                    d.command(),
+                    d.cause().text(),
+                    d.reason(),
+                    caps.allows(d.command())
+                        && (!d.cause().unprompted() || caps.mayInitiate(d.command()))));
     return out.takeUntilOther(Mono.delay(REPLAY_WAIT)).take(REPLAY_LIMIT).collectList();
   }
 
@@ -697,13 +706,6 @@ public class SupervisorService {
                   + DefinitionSupervisors.ID_PREFIX
                   + "' are reserved for supervisors that definitions declare"));
     }
-    if (host.isBuiltIn(attachment.id())) {
-      return Mono.error(
-          new ConflictException(
-              "A supervisor named '"
-                  + attachment.id()
-                  + "' is already configured; pick another id"));
-    }
     if (election != null && !election.isLeader()) {
       return Mono.error(new NotLeaderException());
     }
@@ -754,8 +756,7 @@ public class SupervisorService {
 
   /**
    * Refuses an enabled attachment whose scope would give a node, a run level or the server to two
-   * supervisors. Another supervisor's disabled attachment owns nothing, and neither does a Global
-   * one.
+   * supervisors. Another supervisor's disabled attachment owns nothing, one.
    */
   private Mono<Void> requireFree(final SupervisorAttachment attachment) {
     if (!attachment.enabled()) {
@@ -1049,7 +1050,7 @@ public class SupervisorService {
   private SupervisorCapabilities capabilities(final Supervisor supervisor) {
     SupervisorCapabilities.allowsOnReviewTimeout(supervisor.settings()); // refuses a bad value
     final SupervisorFactory factory = factory(supervisor);
-    return SupervisorCapabilities.from(supervisor, factory.defaultAllowedCommands(supervisor));
+    return SupervisorCapabilities.from(supervisor, factory.defaultAllowedCommands());
   }
 
   private ExecutionSupervisor create(final Supervisor supervisor) {
@@ -1058,23 +1059,16 @@ public class SupervisorService {
 
   private void start(final SupervisorAttachment attachment, final Supervisor supervisor) {
     final ExecutionSupervisor made = create(supervisor);
-    if (made instanceof WorkflowSupervisor workflow) {
-      workflow.bindTo(attachment.id());
-    }
-    if (made instanceof AttachmentAware aware) {
-      aware.bindTo(attachment.id());
-    }
+    made.bindTo(attachment.id());
     final SupervisorScope owned =
         nodeGroups == null ? attachment.scope() : nodeGroups.resolve(attachment.scope());
-    if (made instanceof ReadsAware reading && queries != null) {
+    if (queries != null) {
       final SupervisorQueries reads = queries.getIfAvailable();
       if (reads != null) {
-        reading.readsFrom(reads.readsFor(owned, () -> host.held(attachment.supervisorId())));
+        made.readsFrom(reads.readsFor(owned, () -> host.held(attachment.supervisorId())));
       }
     }
-    if (made instanceof ConsultAware consulting) {
-      consulting.consultWith((kind, payload) -> consultParents(supervisor, kind, payload));
-    }
+    made.consultWith((kind, payload) -> consultParents(supervisor, kind, payload));
     host.attach(
         new BoundSupervisor(
             attachment,

@@ -6,13 +6,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 
 import com.infenia.yukta.plugin.control.SupervisorCommonSettings;
-import com.infenia.yukta.plugin.control.SupervisorFactory;
+import com.infenia.yukta.plugin.control.engine.SupervisorEngineFactory;
 import com.infenia.yukta.plugin.core.ConfigField;
 import com.infenia.yukta.plugin.util.EgressPolicy;
 import com.infenia.yukta.plugin.util.HostAllowList;
 import com.infenia.yukta.service.supervisor.SupervisorSettingsValidator;
-import com.infenia.yukta.service.supervisor.workflow.WorkflowSupervisorFactory;
-import com.infenia.yukta.supervisor.rules.RuleSupervisorFactory;
+import com.infenia.yukta.service.supervisor.workflow.WorkflowEngineFactory;
+import com.infenia.yukta.supervisor.rules.RuleEngineFactory;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
@@ -32,35 +32,31 @@ class SupervisorCatalogTest {
 
   private static final Path ROOT = Path.of("..").toAbsolutePath().normalize();
 
-  private static List<SupervisorFactory> factories() {
+  private static List<SupervisorEngineFactory> factories() {
     return List.of(
-        new RuleSupervisorFactory(),
-        new com.infenia.yukta.service.supervisor.engine.EngineSupervisorFactory(
-            new com.infenia.yukta.service.supervisor.agent.HttpEngineFactory(
-                new com.infenia.yukta.service.supervisor.agent.AgentHub(),
-                new com.infenia.yukta.service.supervisor.agent.Outbound(
-                    new com.infenia.yukta.service.supervisor.agent.Egress(
-                        EgressPolicy.OPEN, HostAllowList.from(null)),
-                    org.springframework.web.reactive.function.client.WebClient.create(),
-                    JSON,
-                    name -> null)),
-            java.time.Duration.ofSeconds(5)),
-        new com.infenia.yukta.service.supervisor.engine.EngineSupervisorFactory(
-            new com.infenia.yukta.supervisor.process.ProcessEngineFactory(java.util.Set.of(), true),
-            java.time.Duration.ofSeconds(5)),
-        new WorkflowSupervisorFactory(null, null, null));
+        new RuleEngineFactory(),
+        new com.infenia.yukta.service.supervisor.agent.HttpEngineFactory(
+            new com.infenia.yukta.service.supervisor.agent.AgentHub(),
+            new com.infenia.yukta.service.supervisor.agent.Outbound(
+                new com.infenia.yukta.service.supervisor.agent.Egress(
+                    EgressPolicy.OPEN, HostAllowList.from(null)),
+                org.springframework.web.reactive.function.client.WebClient.create(),
+                JSON,
+                name -> null)),
+        new com.infenia.yukta.supervisor.process.ProcessEngineFactory(java.util.Set.of(), true),
+        new WorkflowEngineFactory(null, null, null));
   }
 
-  private static Stream<SupervisorFactory> allFactories() {
+  private static Stream<SupervisorEngineFactory> allFactories() {
     return factories().stream();
   }
 
   @ParameterizedTest
   @MethodSource("allFactories")
-  void descriptorIsFilledIn(final SupervisorFactory factory) {
+  void descriptorIsFilledIn(final SupervisorEngineFactory factory) {
     final var descriptor = factory.describe();
 
-    assertThat(descriptor.displayName()).isNotBlank();
+    assertThat(descriptor.name()).isNotBlank();
     assertThat(descriptor.description()).isNotBlank();
     assertThat(descriptor.usagePattern()).isNotBlank();
     assertThat(descriptor.uiDesign()).isPresent();
@@ -69,7 +65,7 @@ class SupervisorCatalogTest {
 
   @ParameterizedTest
   @MethodSource("allFactories")
-  void schemaHasUniqueNamesApartFromTheCommonOnes(final SupervisorFactory factory) {
+  void schemaHasUniqueNamesApartFromTheCommonOnes(final SupervisorEngineFactory factory) {
     final List<String> names = factory.getConfigSchema().stream().map(ConfigField::name).toList();
 
     assertThat(names).isNotEmpty().doesNotHaveDuplicates();
@@ -78,7 +74,7 @@ class SupervisorCatalogTest {
 
   @ParameterizedTest
   @MethodSource("allFactories")
-  void exampleSettingsPassTheSchema(final SupervisorFactory factory) {
+  void exampleSettingsPassTheSchema(final SupervisorEngineFactory factory) {
     assertThatCode(() ->
             SupervisorSettingsValidator.check(
                 factory.describe().exampleSettings(), factory.getConfigSchema()))
@@ -90,7 +86,7 @@ class SupervisorCatalogTest {
     final Map<String, Object> rules = read("plugins/supervisors/rules/rules.example.json");
 
     assertThatCode(() ->
-            SupervisorSettingsValidator.check(rules, new RuleSupervisorFactory().getConfigSchema()))
+            SupervisorSettingsValidator.check(rules, new RuleEngineFactory().getConfigSchema()))
         .doesNotThrowAnyException();
   }
 
@@ -101,7 +97,7 @@ class SupervisorCatalogTest {
     final String type = (String) profile.get("type");
     @SuppressWarnings("unchecked")
     final Map<String, Object> settings = (Map<String, Object>) profile.get("settings");
-    final SupervisorFactory factory =
+    final SupervisorEngineFactory factory =
         factories().stream().filter(f -> f.type().equals(type)).findFirst().orElseThrow();
 
     assertThatCode(() -> SupervisorSettingsValidator.check(settings, factory.getConfigSchema()))

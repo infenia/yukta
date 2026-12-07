@@ -17,14 +17,14 @@ class RulePresetsTest {
         .extracting(SupervisorPreset::name)
         .containsExactly("failure-guard", "approval-gate", "stall-watchdog", "too-many-running");
     for (final SupervisorPreset preset : RulePresets.ALL) {
-      final RuleSet rules = RuleSupervisor.read(preset.settings());
+      final RuleSet rules = RuleEngine.read(preset.settings());
       assertThat(rules.rules()).as(preset.name()).hasSize(1);
-      assertThat(new RuleSupervisor(rules, Clock.systemUTC())).isNotNull();
+      assertThat(new RuleHarness(rules, Clock.systemUTC())).isNotNull();
     }
   }
 
   @Test
   void theFactoryOffersThem() {
-    assertThat(new RuleSupervisorFactory().presets()).isSameAs(RulePresets.ALL);
+    assertThat(new RuleEngineFactory().presets()).isSameAs(RulePresets.ALL);
   }
 }

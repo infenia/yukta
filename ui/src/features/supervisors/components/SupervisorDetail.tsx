@@ -265,7 +265,6 @@ function SupervisorHero({
             ) : (
               <Chip tone="success">Live</Chip>
             )}
-            {supervisor.system && <Chip>Built in (read only)</Chip>}
             {parents.slice(0, 2).map((parent) => (
               <Chip key={parent}>
                 Reports to <OwnerLink owner={parent} />
@@ -330,14 +329,12 @@ function RulesFacts({ supervisor }: { supervisor: SupervisorView }) {
         ]}
       />
       <div className="flex gap-2">
-        {!supervisor.system && (
-          <IconLink
-            to={`/supervisors/${encodeURIComponent(supervisor.id)}/edit`}
-            icon="edit"
-            label="Edit the rules"
-            tone="primary"
-          />
-        )}
+        <IconLink
+          to={`/supervisors/${encodeURIComponent(supervisor.id)}/edit`}
+          icon="edit"
+          label="Edit the rules"
+          tone="primary"
+        />
       </div>
     </>
   );
@@ -480,14 +477,14 @@ export function SupervisorDetail({
         actions={
           <>
             <DownloadButton supervisor={supervisor} />
-            {!supervisor.system && <EditLink id={supervisor.id} />}
+            <EditLink id={supervisor.id} />
           </>
         }
       />
       {supervisor.dryRun && (
         <Callout kind="warning" compact title="Dry run: recorded, not applied">
-          It records the commands it would send and applies none.
-          {!supervisor.system && ' Turn dry run off in Edit supervisor.'}
+          It records the commands it would send and applies none. Turn dry run
+          off in Edit supervisor.
         </Callout>
       )}
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_22rem]">
@@ -538,7 +535,7 @@ export function SupervisorDetail({
           <HistoryTab supervisor={supervisor} />
         </div>
       </details>
-      {!supervisor.system && <OtherWays id={supervisor.id} />}
+      <OtherWays id={supervisor.id} />
     </article>
   );
 }
