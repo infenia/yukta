@@ -64,6 +64,7 @@ public final class EngineBackedSupervisor implements ExecutionSupervisor {
   // their review, delegation and event ids must not repeat (a verdict for one would answer another)
   private static final AtomicLong SEQ = new AtomicLong();
   private final Consumer<EngineReads> readsSink;
+  private final EngineClock clock;
   private final java.util.concurrent.atomic.AtomicReference<EngineReads> reads =
       new java.util.concurrent.atomic.AtomicReference<>(EngineReads.NONE);
   private final java.util.concurrent.atomic.AtomicBoolean startedOnce =
@@ -84,7 +85,7 @@ public final class EngineBackedSupervisor implements ExecutionSupervisor {
       final String type,
       final SupervisorEngine engine,
       final Set<Signal.Kind> drivers) {
-    this(id, type, engine, drivers, REVIEW_TIMEOUT, reads -> {});
+    this(id, type, engine, drivers, REVIEW_TIMEOUT, reads -> {}, new EngineClock());
   }
 
   /* default */ EngineBackedSupervisor(
@@ -93,13 +94,15 @@ public final class EngineBackedSupervisor implements ExecutionSupervisor {
       final SupervisorEngine engine,
       final Set<Signal.Kind> drivers,
       final Duration reviewTimeout,
-      final Consumer<EngineReads> readsSink) {
+      final Consumer<EngineReads> readsSink,
+      final EngineClock clock) {
     this.supervisorId = id;
     this.type = type;
     this.engine = engine;
     this.drivers = Set.copyOf(drivers);
     this.reviewTimeout = reviewTimeout;
     this.readsSink = readsSink;
+    this.clock = clock;
   }
 
   @Override
@@ -138,13 +141,15 @@ public final class EngineBackedSupervisor implements ExecutionSupervisor {
 
   /**
    * What the engine would do about past events. Nothing is asked or told, so it ends with them
-   * unless the engine runs a timer.
+   * unless the engine runs a timer. The engine's clock shows the time of each event.
    *
    * @param events the events
    * @return the commands
    */
   public Flux<Directive.Command> replay(final Flux<ExecutionEvent> events) {
-    return engine.run(events.map(this::event)).ofType(Directive.Command.class);
+    return engine
+        .run(events.doOnNext(event -> clock.replay(event.timestamp())).map(this::event))
+        .ofType(Directive.Command.class);
   }
 
   /**

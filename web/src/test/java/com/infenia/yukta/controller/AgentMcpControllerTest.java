@@ -64,11 +64,6 @@ class AgentMcpControllerTest {
               }
 
               @Override
-              public Map<String, Object> state() {
-                return Map.of();
-              }
-
-              @Override
               public com.infenia.yukta.plugin.control.engine.EngineReads reads() {
                 return reads;
               }

@@ -15,9 +15,7 @@ import com.infenia.yukta.plugin.input.InputRisk;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
-import java.util.Map;
 import java.util.Optional;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
@@ -91,11 +89,6 @@ final class RuleHarness implements EngineContext {
   @Override
   public Flux<Instant> ticks(final Duration period) {
     return Flux.interval(period).map(_ -> clock.instant());
-  }
-
-  @Override
-  public Map<String, Object> state() {
-    return new ConcurrentHashMap<>();
   }
 
   @Override

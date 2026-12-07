@@ -24,6 +24,7 @@ import com.infenia.yukta.service.ConflictException;
 import com.infenia.yukta.service.NotFoundException;
 import com.infenia.yukta.service.leader.LeaderElection;
 import com.infenia.yukta.service.leader.NotLeaderException;
+import com.infenia.yukta.service.log.ExecutionLogEvent;
 import com.infenia.yukta.service.log.ExecutionLogStore;
 import com.infenia.yukta.service.review.BoundSupervisor;
 import com.infenia.yukta.service.review.ExecutionSupervisor;
@@ -147,6 +148,8 @@ public class SupervisorService {
 
   /** What engines may read, looked up late: the queries need the service that needs this one. */
   @Nullable private ObjectProvider<SupervisorQueries> queries;
+
+  private @Nullable EventJournal journal;
 
   /** Tells who declares a supervisor; null where definitions declare none. */
   @Nullable private DefinitionUsage definitionUsage;
@@ -380,7 +383,17 @@ public class SupervisorService {
   }
 
   /**
-   * The saved states of a supervisor, newest first (the newest 20 since the server started).
+   * Replays a recent run with the events supervisors got.
+   *
+   * @param events the events of recent runs
+   */
+  @Autowired(required = false)
+  public void setJournal(final EventJournal events) {
+    this.journal = events;
+  }
+
+  /**
+   * The saved states of a supervisor, newest first (the newest 20 the store keeps).
    *
    * @param id the supervisor id
    * @return the versions; an unknown supervisor is a {@link NotFoundException}
@@ -433,8 +446,15 @@ public class SupervisorService {
             executionLog
                 .forExecution(executionId)
                 .collectList()
-                .map(ReplayEvents::from)
+                .map(log -> recorded(executionId, log))
                 .flatMap(events -> replayOn(stored, id, draft, executionId, events)));
+  }
+
+  /** The events as they were sent, or the statuses the log still has. */
+  private List<ExecutionEvent> recorded(
+      final String executionId, final List<ExecutionLogEvent> entries) {
+    final List<ExecutionEvent> sent = journal == null ? List.of() : journal.of(executionId);
+    return sent.isEmpty() ? ReplayEvents.from(entries) : sent;
   }
 
   private Mono<List<ReplayDecision>> replayOn(
@@ -524,14 +544,20 @@ public class SupervisorService {
             Mono.defer(() ->
                 store
                     .saveVersion(supervisor, Instant.now(), SupervisorVersions.KEPT)
+                    .map(supervisor::withVersion)
                     .onErrorResume(error -> {
                       log.atWarn()
                           .setCause(error)
                           .addKeyValue(SUPERVISOR_KEY, supervisor.id())
                           .log("Could not keep a version of the saved supervisor");
-                      return Mono.empty();
+                      return Mono.just(supervisor);
                     })))
-        .then(audited(true, "SaveSupervisor(" + supervisor.id() + ")"))
+        .flatMap(this::savedAs);
+  }
+
+  /** Audits a saved supervisor and restarts what runs it. */
+  private Mono<Supervisor> savedAs(final Supervisor supervisor) {
+    return audited(true, "SaveSupervisor(" + supervisor.id() + ")")
         .then(Mono.defer(this::refreshResolver))
         .then(
             store
@@ -1077,7 +1103,8 @@ public class SupervisorService {
             capabilities(supervisor),
             Boolean.TRUE.equals(supervisor.settings().get(SupervisorCapabilities.OBSERVE_INTERNAL)),
             owned,
-            SupervisorCapabilities.allowsOnReviewTimeout(supervisor.settings())));
+            SupervisorCapabilities.allowsOnReviewTimeout(supervisor.settings()),
+            supervisor.version()));
   }
 
   /**

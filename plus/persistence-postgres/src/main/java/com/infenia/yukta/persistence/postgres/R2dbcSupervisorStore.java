@@ -74,7 +74,9 @@ public class R2dbcSupervisorStore implements SupervisorStore {
     return client
         .sql(
             "SELECT id, type, CAST(settings AS text) AS settings, dry_run, description,"
-                + " CAST(parents AS text) AS parents, CAST(delegation AS text) AS delegation"
+                + " CAST(parents AS text) AS parents, CAST(delegation AS text) AS delegation,"
+                + " (SELECT COALESCE(MAX(v.version), 0) FROM supervisor_version v"
+                + " WHERE v.supervisor_id = supervisor.id) AS version"
                 + " FROM supervisor ORDER BY id")
         .map(row ->
             new Supervisor(
@@ -84,8 +86,8 @@ public class R2dbcSupervisorStore implements SupervisorStore {
                 Boolean.TRUE.equals(row.get("dry_run", Boolean.class)),
                 row.get(DESCRIPTION, String.class),
                 mapper.readValue(row.get(PARENTS_FIELD, String.class), PARENTS),
-                delegationOf(
-                    mapper.readValue(row.get(DELEGATION_FIELD, String.class), DELEGATION))))
+                delegationOf(mapper.readValue(row.get(DELEGATION_FIELD, String.class), DELEGATION)),
+                Objects.requireNonNull(row.get("version", Integer.class))))
         .all();
   }
 
@@ -253,7 +255,7 @@ public class R2dbcSupervisorStore implements SupervisorStore {
   }
 
   @Override
-  public Mono<Void> saveVersion(
+  public Mono<Integer> saveVersion(
       final Supervisor supervisor, final Instant savedAt, final int keep) {
     // the number is the newest plus one, and nothing is added when the body equals the newest
     // (jsonb equality, so 1 and 1.0 or a reordered map are the same); two saves of one supervisor
@@ -288,7 +290,12 @@ public class R2dbcSupervisorStore implements SupervisorStore {
                 .bind("keep", keep)
                 .fetch()
                 .rowsUpdated())
-        .then();
+        .then(
+            client
+                .sql("SELECT MAX(version) FROM supervisor_version WHERE supervisor_id = :id")
+                .bind("id", supervisor.id())
+                .mapValue(Integer.class)
+                .one());
   }
 
   /** A supervisor as one JSON document, in the same shape as the columns of its own row. */
@@ -325,7 +332,8 @@ public class R2dbcSupervisorStore implements SupervisorStore {
             new SupervisorVersions.Version(
                 Objects.requireNonNull(row.get("version", Integer.class)),
                 row.get("saved_at", Instant.class),
-                fromBody(id, mapper.readValue(row.get("body", String.class), SETTINGS))))
+                fromBody(id, mapper.readValue(row.get("body", String.class), SETTINGS))
+                    .withVersion(Objects.requireNonNull(row.get("version", Integer.class)))))
         .all();
   }
 

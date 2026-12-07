@@ -14,13 +14,12 @@ import com.infenia.yukta.plugin.control.engine.Signal;
 import com.infenia.yukta.plugin.control.engine.SupervisorEngineFactory;
 import com.infenia.yukta.plugin.core.ConfigField;
 import com.infenia.yukta.plugin.input.InputRequest;
-import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
+import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.ZoneOffset;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicReference;
 import reactor.core.publisher.Flux;
 
@@ -67,7 +66,7 @@ public final class EngineSupervisorFactory implements SupervisorFactory {
 
   @Override
   public EngineBackedSupervisor create(final Supervisor profile) {
-    final Map<String, Object> state = new ConcurrentHashMap<>();
+    final EngineClock clock = new EngineClock();
     final AtomicReference<EngineReads> reads = new AtomicReference<>(EngineReads.NONE);
     final EngineReads delegating =
         new EngineReads() {
@@ -95,15 +94,12 @@ public final class EngineSupervisorFactory implements SupervisorFactory {
 
           @Override
           public Flux<Instant> ticks(final Duration period) {
-            return Flux.interval(period).map(n -> Instant.now());
+            return Flux.interval(period).map(n -> clock.instant());
           }
 
           @Override
-          @SuppressFBWarnings(
-              value = "EI_EXPOSE_REP",
-              justification = "the engine's own state store, which it is meant to change")
-          public Map<String, Object> state() {
-            return state;
+          public Clock clock() {
+            return clock.withZone(ZoneOffset.UTC);
           }
 
           @Override
@@ -122,7 +118,8 @@ public final class EngineSupervisorFactory implements SupervisorFactory {
         engines.create(new EngineConfig(profile.settings()), context),
         engines.describe().drivers(),
         reviewTimeout,
-        reads::set);
+        reads::set,
+        clock);
   }
 
   @Override

@@ -37,7 +37,8 @@ public record SupervisorView(
     @Schema(
             description =
                 "How each kind of delegation (APPROVAL, INPUT, CONSULT) is asked of the parents")
-        Map<String, DelegationView> delegation) {
+        Map<String, DelegationView> delegation,
+    @Schema(description = "The number of this saved state, counting up from 1") int version) {
 
   /**
    * How one kind of delegation is asked.

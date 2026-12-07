@@ -118,7 +118,7 @@ Configure supervisors, what they own, and who may send commands. See [Supervisor
 | `delete_supervisor` | ADMIN | `id` | Deletes a supervisor that owns nothing, is named by no definition and has no child supervisors; revokes its credential. |
 | `list_supervisor_versions` | VIEWER | `supervisorId` | Newest saved states since the server started. |
 | `rollback_supervisor` | ADMIN | `supervisorId`, `version` | Makes an earlier version current, as a new version. |
-| `replay_supervisor` | ADMIN | `supervisorId`, `executionId`, `settings?` | Dry-run of what the supervisor would have done on a past run's recorded events; only statuses were recorded. |
+| `replay_supervisor` | ADMIN | `supervisorId`, `executionId`, `settings?` | Dry-run of what the supervisor would have done on a past run's recorded events; a run from before a restart, or an old one, has only its statuses. No log lines. |
 | `get_rules` | VIEWER | `supervisorId` | The rules document of a `rules` supervisor and its newest version. |
 | `save_rules` | ADMIN | `supervisorId`, `rules` | Replaces the rules document; naming a shared setting is refused; keeps a new version. |
 | `replay_rules` | ADMIN | `supervisorId`, `executionId`, `rules?` | Dry-run of a draft (or the stored) rules on a past run. |

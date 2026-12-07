@@ -20,6 +20,7 @@ import org.jspecify.annotations.Nullable;
  * @param key the directive's key; the runs of one selector share it before {@code #}
  * @param because the reason the supervisor gave for sending it, or null
  * @param workflowId the workflow of the run, or null when the run is not known
+ * @param version the saved version of the supervisor that decided; 0 when not known
  */
 public record SupervisorDecision(
     Instant time,
@@ -32,7 +33,8 @@ public record SupervisorDecision(
     @Nullable String cause,
     @Nullable String key,
     @Nullable String because,
-    @Nullable String workflowId) {
+    @Nullable String workflowId,
+    int version) {
 
   /**
    * A decision with no node, cause, key, given reason or workflow.
@@ -51,6 +53,7 @@ public record SupervisorDecision(
       final String command,
       final String executionId,
       final @Nullable String reason) {
-    this(time, supervisorId, outcome, command, executionId, reason, null, null, null, null, null);
+    this(
+        time, supervisorId, outcome, command, executionId, reason, null, null, null, null, null, 0);
   }
 }

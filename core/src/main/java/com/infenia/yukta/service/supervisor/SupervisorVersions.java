@@ -38,24 +38,29 @@ public final class SupervisorVersions {
    * @param supervisor the supervisor as saved
    * @param savedAt when it was saved
    * @param keep how many versions to keep
+   * @return the number of the newest version
    */
-  public void record(final Supervisor supervisor, final Instant savedAt, final int keep) {
-    history.compute(
-        supervisor.id(),
-        (id, versions) -> {
-          final List<Version> kept = versions == null ? List.of() : versions;
-          final Version newest = kept.isEmpty() ? null : kept.getFirst();
-          if (newest != null && newest.supervisor().equals(supervisor)) {
-            return kept;
-          }
-          final Deque<Version> next = new ArrayDeque<>(kept);
-          next.addFirst(
-              new Version(newest == null ? 1 : newest.version() + 1, savedAt, supervisor));
-          while (next.size() > keep) {
-            next.removeLast();
-          }
-          return List.copyOf(next);
-        });
+  public int record(final Supervisor supervisor, final Instant savedAt, final int keep) {
+    return history
+        .compute(
+            supervisor.id(),
+            (id, versions) -> {
+              final List<Version> kept = versions == null ? List.of() : versions;
+              final Version newest = kept.isEmpty() ? null : kept.getFirst();
+              if (newest != null
+                  && newest.supervisor().equals(supervisor.withVersion(newest.version()))) {
+                return kept;
+              }
+              final Deque<Version> next = new ArrayDeque<>(kept);
+              final int number = newest == null ? 1 : newest.version() + 1;
+              next.addFirst(new Version(number, savedAt, supervisor.withVersion(number)));
+              while (next.size() > keep) {
+                next.removeLast();
+              }
+              return List.copyOf(next);
+            })
+        .getFirst()
+        .version();
   }
 
   /**
@@ -66,6 +71,17 @@ public final class SupervisorVersions {
    */
   public List<Version> list(final String id) {
     return history.getOrDefault(id, List.of());
+  }
+
+  /**
+   * The number of the newest saved state.
+   *
+   * @param id the supervisor id
+   * @return the number; 0 for a supervisor with no saved state
+   */
+  public int newest(final String id) {
+    final List<Version> versions = list(id);
+    return versions.isEmpty() ? 0 : versions.getFirst().version();
   }
 
   /**

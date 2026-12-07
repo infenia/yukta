@@ -6377,6 +6377,10 @@
             "format" : "date-time",
             "type" : "string"
           },
+          "version" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
           "workflowId" : {
             "type" : "string"
           }
@@ -6619,6 +6623,11 @@
           },
           "type" : {
             "type" : "string"
+          },
+          "version" : {
+            "description" : "The number of this saved state, counting up from 1",
+            "format" : "int32",
+            "type" : "integer"
           }
         },
         "type" : "object"

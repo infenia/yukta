@@ -235,10 +235,12 @@ class SupervisorServiceTest {
         .expectError(IllegalArgumentException.class)
         .verify();
     StepVerifier.create(service.saveSupervisor(supervisor("p")))
-        .expectNext(supervisor("p"))
+        .expectNext(supervisor("p").withVersion(1))
         .verifyComplete();
 
-    StepVerifier.create(service.supervisors()).expectNext(supervisor("p")).verifyComplete();
+    StepVerifier.create(service.supervisors())
+        .expectNext(supervisor("p").withVersion(1))
+        .verifyComplete();
   }
 
   @Test
@@ -907,11 +909,11 @@ class SupervisorServiceTest {
           assertThat(versions)
               .extracting(SupervisorVersions.Version::version)
               .containsExactly(2, 1);
-          assertThat(versions.get(0).supervisor()).isEqualTo(second);
+          assertThat(versions.get(0).supervisor()).isEqualTo(second.withVersion(2));
         })
         .verifyComplete();
 
-    StepVerifier.create(service.rollback("v", 1)).expectNext(first).verifyComplete();
+    StepVerifier.create(service.rollback("v", 1)).expectNext(first.withVersion(3)).verifyComplete();
     StepVerifier.create(service.versions("v"))
         .assertNext(versions ->
             assertThat(versions)
@@ -934,7 +936,7 @@ class SupervisorServiceTest {
     final InMemorySupervisorStore noVersions =
         new InMemorySupervisorStore() {
           @Override
-          public Mono<Void> saveVersion(
+          public Mono<Integer> saveVersion(
               final Supervisor saved, final Instant savedAt, final int keep) {
             return Mono.error(new IllegalStateException("database down"));
           }
@@ -1072,6 +1074,38 @@ class SupervisorServiceTest {
           assertThat(decisions).hasSize(2);
           assertThat(decisions).allSatisfy(d -> assertThat(d.allowed()).isTrue());
         })
+        .verifyComplete();
+  }
+
+  @Test
+  void replayPrefersTheEventsAsTheyWereSent() {
+    final SupervisorService made = replaying(true);
+    final EventJournal journal =
+        new EventJournal(new com.infenia.yukta.service.review.ExecutionEventFeed());
+    made.setJournal(journal);
+    StepVerifier.create(made.replay("r", null, "run1").map(List::size))
+        .expectNext(2)
+        .verifyComplete();
+    journal.accept(
+        new ExecutionEvent.WorkflowStatusChanged("run1", "s", "w", "RUNNING", Instant.EPOCH));
+    StepVerifier.create(made.replay("r", null, "run1").map(List::size))
+        .expectNext(1)
+        .verifyComplete();
+  }
+
+  @Test
+  void savedSupervisorCarriesTheNumberOfItsVersion() {
+    StepVerifier.create(service.saveSupervisor(supervisor("v")).map(Supervisor::version))
+        .expectNext(1)
+        .verifyComplete();
+    StepVerifier.create(service.saveSupervisor(supervisor("v")).map(Supervisor::version))
+        .expectNext(1)
+        .verifyComplete();
+    StepVerifier.create(
+            service
+                .saveSupervisor(new Supervisor("v", supervisor("v").type(), Map.of(), true))
+                .map(Supervisor::version))
+        .expectNext(2)
         .verifyComplete();
   }
 

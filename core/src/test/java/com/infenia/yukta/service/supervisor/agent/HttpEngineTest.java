@@ -68,11 +68,6 @@ class HttpEngineTest {
           }
 
           @Override
-          public Map<String, Object> state() {
-            return Map.of();
-          }
-
-          @Override
           public EngineReads reads() {
             return reads;
           }

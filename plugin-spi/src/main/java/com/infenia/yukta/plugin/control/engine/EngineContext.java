@@ -5,8 +5,6 @@ package com.infenia.yukta.plugin.control.engine;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
-import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
 import reactor.core.publisher.Flux;
 
 /** All an engine can reach. It has no handle to the dispatcher, the gateway or the stores. */
@@ -28,13 +26,6 @@ public interface EngineContext {
   Flux<Instant> ticks(Duration period);
 
   /**
-   * A per-supervisor store that survives resubscribing. In memory, or PostgreSQL when configured.
-   *
-   * @return the mutable state
-   */
-  Map<String, Object> state();
-
-  /**
    * The time source. An engine that reads the time from here behaves the same in a replay.
    *
    * @return the clock
@@ -50,7 +41,6 @@ public interface EngineContext {
    * @return the context
    */
   static EngineContext detached(final String self) {
-    final Map<String, Object> state = new ConcurrentHashMap<>();
     return new EngineContext() {
       @Override
       public String self() {
@@ -60,11 +50,6 @@ public interface EngineContext {
       @Override
       public Flux<Instant> ticks(final Duration period) {
         return Flux.never();
-      }
-
-      @Override
-      public Map<String, Object> state() {
-        return state;
       }
     };
   }

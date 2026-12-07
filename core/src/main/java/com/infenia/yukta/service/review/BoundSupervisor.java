@@ -25,6 +25,7 @@ import reactor.core.publisher.Mono;
  *     selectors resolved to the nodes they name now
  * @param allowOnReviewTimeout whether a person's command passes when it does not review it in time
  *     ({@code onReviewTimeout: ALLOW})
+ * @param version the saved version of the supervisor it runs
  */
 public record BoundSupervisor(
     SupervisorAttachment attachment,
@@ -33,7 +34,8 @@ public record BoundSupervisor(
     SupervisorCapabilities capabilities,
     boolean observeInternal,
     SupervisorScope scope,
-    boolean allowOnReviewTimeout)
+    boolean allowOnReviewTimeout,
+    int version)
     implements ExecutionSupervisor {
 
   /**
@@ -53,7 +55,7 @@ public record BoundSupervisor(
       final SupervisorCapabilities capabilities,
       final boolean observeInternal,
       final SupervisorScope scope) {
-    this(attachment, delegate, dryRun, capabilities, observeInternal, scope, false);
+    this(attachment, delegate, dryRun, capabilities, observeInternal, scope, false, 0);
   }
 
   /**

@@ -57,7 +57,7 @@ class EngineSupervisorFactoryContextTest {
   }
 
   @Test
-  void theFactoryGivesTheEngineItsNameStateTicksAndTheReadsOfTheAttachment() {
+  void theFactoryGivesTheEngineItsNameClockTicksAndTheReadsOfTheAttachment() {
     final AtomicReference<EngineContext> seen = new AtomicReference<>();
     final EngineSupervisorFactory factory =
         new EngineSupervisorFactory(capturing(seen), java.time.Duration.ofSeconds(7));
@@ -67,8 +67,7 @@ class EngineSupervisorFactoryContextTest {
     assertThat(factory.presets()).isEmpty();
     assertThat(context.self()).isEqualTo("sup");
     assertThat(context.reviewTimeout()).hasSeconds(7);
-    context.state().put("k", 1);
-    assertThat(context.state()).containsEntry("k", 1);
+    assertThat(context.clock().instant()).isAfter(java.time.Instant.EPOCH);
     StepVerifier.create(context.ticks(Duration.ofMillis(1)).take(1))
         .expectNextCount(1)
         .verifyComplete();

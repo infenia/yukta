@@ -262,6 +262,7 @@ com.infenia.yukta.service.store.InMemoryNodeCheckpointStore
 com.infenia.yukta.service.streaming.DefaultStatusHistoryCache
 com.infenia.yukta.service.supervisor.AttachedSupervisorsDirectory
 com.infenia.yukta.service.supervisor.DefinitionSupervisors
+com.infenia.yukta.service.supervisor.EventJournal
 com.infenia.yukta.service.supervisor.InMemorySupervisorStore
 com.infenia.yukta.service.supervisor.OwnershipMap
 com.infenia.yukta.service.supervisor.SupervisionSummary

@@ -319,7 +319,8 @@ class ControlReviewerOwnerTest {
                 SupervisorCapabilities.ALL_COMMANDS, false, InputRisk.LOW, Set.of(PAUSE)),
             false,
             scope,
-            allowOnReviewTimeout));
+            allowOnReviewTimeout,
+            0));
     final ControlReviewer reviewer = new ControlReviewer(java.time.Duration.ofMillis(50));
     reviewer.setAttachedSupervisors(attached);
     return verdict(reviewer, RUN_COMMAND, ControlActor.Channel.OPERATOR)

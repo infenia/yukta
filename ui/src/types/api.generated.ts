@@ -6555,6 +6555,8 @@ export interface components {
             supervisorId?: string;
             /** Format: date-time */
             time?: string;
+            /** Format: int32 */
+            version?: number;
             workflowId?: string;
         };
         SupervisorInfo: {
@@ -6653,6 +6655,11 @@ export interface components {
                 [key: string]: unknown;
             };
             type?: string;
+            /**
+             * Format: int32
+             * @description The number of this saved state, counting up from 1
+             */
+            version?: number;
         };
         TaskProgress: {
             breakpoint?: components["schemas"]["Breakpoint"];

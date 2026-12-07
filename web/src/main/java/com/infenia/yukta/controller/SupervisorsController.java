@@ -618,7 +618,8 @@ public class SupervisorsController {
         infos.stream().mapToLong(SupervisorInfo::recorded).sum(),
         infos.stream().mapToLong(SupervisorInfo::rateLimited).sum(),
         supervisor.parents(),
-        delegationView(supervisor));
+        delegationView(supervisor),
+        supervisor.version());
   }
 
   /** The document as shown: secrets hidden. */

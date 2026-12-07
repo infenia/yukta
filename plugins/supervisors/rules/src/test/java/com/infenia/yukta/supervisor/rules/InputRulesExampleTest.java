@@ -37,7 +37,10 @@ class InputRulesExampleTest {
                 // PIT runs the tests in its own JVM without the Gradle property; its working
                 // directory is the module's (#2134).
                 "../../../examples/1-standalone/08-supervisor-profiles/input-requests.json"));
-    return JsonMapper.builder().build().readValue(Files.readString(file), Supervisor.class);
+    return JsonMapper.builder()
+        .disable(tools.jackson.databind.DeserializationFeature.FAIL_ON_NULL_FOR_PRIMITIVES)
+        .build()
+        .readValue(Files.readString(file), Supervisor.class);
   }
 
   @Test

@@ -186,25 +186,27 @@ class R2dbcSupervisorStoreTest extends PostgresTestSupport {
             Map.of(
                 DelegationKind.APPROVAL,
                 new Delegation(DelegationMode.ANY, java.time.Duration.ofSeconds(30))));
-    StepVerifier.create(store.saveVersion(full, Instant.EPOCH, 3)).verifyComplete();
+    StepVerifier.create(store.saveVersion(full, Instant.EPOCH, 3)).expectNext(1).verifyComplete();
     // the same settings with a long instead of an int are the same JSON: no new version
     StepVerifier.create(
             store.saveVersion(
                 full.withEngine(RULES, Map.of(LEVEL, 2L, RULES, List.of(Map.of("id", "r")))),
                 Instant.EPOCH,
                 3))
+        .expectNext(1)
         .verifyComplete();
     StepVerifier.create(store.versions("v"))
         .assertNext(v -> {
           assertThat(v.version()).isEqualTo(1);
           assertThat(v.savedAt()).isEqualTo(Instant.EPOCH);
-          assertThat(v.supervisor()).isEqualTo(full);
+          assertThat(v.supervisor()).isEqualTo(full.withVersion(1));
         })
         .verifyComplete();
 
     for (int level = 3; level <= 6; level++) {
       StepVerifier.create(
               store.saveVersion(full.withEngine(RULES, Map.of(LEVEL, level)), Instant.EPOCH, 3))
+          .expectNext(level - 1)
           .verifyComplete();
     }
     StepVerifier.create(store.versions("v").map(SupervisorVersions.Version::version))

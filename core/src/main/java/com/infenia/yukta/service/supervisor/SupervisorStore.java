@@ -87,9 +87,9 @@ public interface SupervisorStore {
    * @param supervisor the supervisor as saved
    * @param savedAt when it was saved
    * @param keep how many versions to keep
-   * @return completes when kept
+   * @return the number of the newest version
    */
-  Mono<Void> saveVersion(Supervisor supervisor, Instant savedAt, int keep);
+  Mono<Integer> saveVersion(Supervisor supervisor, Instant savedAt, int keep);
 
   /**
    * The kept versions of a supervisor.

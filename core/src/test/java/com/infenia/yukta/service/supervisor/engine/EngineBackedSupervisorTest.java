@@ -57,7 +57,8 @@ class EngineBackedSupervisorTest {
         engine,
         reviews ? ALL : Set.of(Signal.Kind.EVENT),
         Duration.ofMillis(200),
-        reads -> {});
+        reads -> {},
+        new EngineClock());
   }
 
   @Test
@@ -155,9 +156,34 @@ class EngineBackedSupervisorTest {
             engine(signals -> Flux.never()),
             Set.of(),
             Duration.ofMillis(10),
-            reads -> given[0] = reads);
+            reads -> given[0] = reads,
+            new EngineClock());
     sup.readsFrom(EngineReads.NONE);
     assertThat(given[0]).isSameAs(EngineReads.NONE);
+  }
+
+  @Test
+  void replayShowsTheEngineTheTimeOfEachEvent() {
+    final EngineClock clock = new EngineClock();
+    final java.util.List<java.time.Instant> seen = new java.util.ArrayList<>();
+    final var sup =
+        new EngineBackedSupervisor(
+            "s1",
+            "t",
+            engine(
+                signals -> signals.doOnNext(s -> seen.add(clock.instant())).thenMany(Flux.empty())),
+            ALL,
+            Duration.ofMillis(10),
+            reads -> {},
+            clock);
+    assertThat(clock.instant()).isAfter(java.time.Instant.EPOCH);
+    StepVerifier.create(
+            sup.replay(
+                Flux.just(
+                    new ExecutionEvent.WorkflowStatusChanged(
+                        "e", "s", "w", "RUNNING", java.time.Instant.EPOCH))))
+        .verifyComplete();
+    assertThat(seen).containsExactly(java.time.Instant.EPOCH);
   }
 
   @Test
@@ -199,7 +225,6 @@ class EngineBackedSupervisorTest {
               @Override
               public void close() {
                 closed[0] = true;
-                ctx.state().put("closed", true);
               }
             };
           }
@@ -228,7 +253,8 @@ class EngineBackedSupervisorTest {
             engine(signals -> signals.thenMany(Flux.<Directive>never())),
             ALL,
             Duration.ofSeconds(30),
-            reads -> {});
+            reads -> {},
+            new EngineClock());
     sup.directives(Flux.never()).subscribe();
     for (int i = 0; i < EngineBackedSupervisor.MAX_OPEN_REVIEWS; i++) {
       sup.review(REQUEST).subscribe();

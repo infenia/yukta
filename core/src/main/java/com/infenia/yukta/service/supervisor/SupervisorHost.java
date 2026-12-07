@@ -803,7 +803,8 @@ public class SupervisorHost implements DryRunRecorder {
             origin == null ? null : origin.cause().kind().name().toLowerCase(Locale.ROOT),
             origin == null ? null : origin.key(),
             origin == null ? null : origin.reason(),
-            dispatcher.workflowOf(command.executionId()));
+            dispatcher.workflowOf(command.executionId()),
+            attached(supervisorId).map(BoundSupervisor::version).orElse(0));
     while (!recentDecisions.offerLast(decision)) {
       recentDecisions.pollFirst();
     }

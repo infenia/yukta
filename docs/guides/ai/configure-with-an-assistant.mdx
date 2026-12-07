@@ -209,7 +209,7 @@ compare. Do not save the draft.
 
 **Tools, in order:** `get_workflow_history` (to pick a run), `replay_supervisor` (`supervisorId`, `executionId`), then `replay_supervisor` again with `settings` set to the draft. For a `rules` supervisor, `get_rules` and `replay_rules` with a `rules` draft do the same on the rules document alone.
 
-**Check:** each decision has `command`, `executionId`, `cause`, `reason` and `allowed`. An empty list means the supervisor would have done nothing. A replay rebuilds only the status events of the run, so a rule that depends on log lines or node metadata will not fire in a replay even if it would live. Nothing is sent to any run. See [Replay a supervisor](/guides/supervise/replay-a-supervisor).
+**Check:** each decision has `command`, `executionId`, `cause`, `reason` and `allowed`. An empty list means the supervisor would have done nothing. Log lines are not kept, and an older run has only its statuses, so a rule that needs more may not fire in a replay even if it would live. Nothing is sent to any run. See [Replay a supervisor](/guides/supervise/replay-a-supervisor).
 
 **Role:** `ADMIN`.
 
