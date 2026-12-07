@@ -7,6 +7,7 @@ import static org.assertj.core.api.Assertions.assertThatCode;
 
 import com.infenia.yukta.message.Message;
 import com.infenia.yukta.plugin.core.ConfigField;
+import com.infenia.yukta.plugin.core.NodeConfig;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -40,7 +41,7 @@ class StatefulPluginsTest {
   private static List<Message<?>> run(
       final DecisionPlugin plugin, final Map<String, Object> config, final String... items) {
     return plugin
-        .process(Flux.fromArray(items).map(FakeModel::message), config)
+        .process(Flux.fromArray(items).map(FakeModel::message), NodeConfig.of(config))
         .collectList()
         .block();
   }
@@ -113,7 +114,9 @@ class StatefulPluginsTest {
             FakeModel.always(Map.of("anomaly", new Answer.YesNo(1))), FakeModel.plainResolver());
 
     assertThat(
-            plugin.process(Flux.just(FakeModel.message("a")), config("minHistory", 0)).blockFirst())
+            plugin
+                .process(Flux.just(FakeModel.message("a")), NodeConfig.of(config("minHistory", 0)))
+                .blockFirst())
         .isNotNull();
     StepVerifier.create(plugin.decide(FakeModel.message("a"), config("minHistory", 0)))
         .assertNext(message -> assertThat(message.sourcePort()).isEqualTo("anomalous"))
@@ -127,17 +130,18 @@ class StatefulPluginsTest {
 
     assertThat(plugin.getType()).isEqualTo("ANOMALY");
     assertThat(plugin.describe().description()).contains("unusual");
-    assertThat(plugin.getOutputPorts(config())).containsExactly("normal", "anomalous");
+    assertThat(plugin.getOutputPorts(NodeConfig.of(config())))
+        .containsExactly("normal", "anomalous");
     assertThat(plugin.getConfigSchema().stream().map(ConfigField::name))
         .startsWith("window", "minHistory", "threshold", "question");
     assertThat(
             plugin.getConfigSchema().stream().filter(ConfigField::required).map(ConfigField::name))
         .containsExactly("model");
-    StepVerifier.create(plugin.validateConfig(config())).verifyComplete();
-    StepVerifier.create(plugin.validateConfig(config("window", 0)))
+    StepVerifier.create(plugin.validateConfig(NodeConfig.of(config()))).verifyComplete();
+    StepVerifier.create(plugin.validateConfig(NodeConfig.of(config("window", 0))))
         .expectErrorMessage("window must be 1 or more and minHistory 0 or more")
         .verify();
-    StepVerifier.create(plugin.validateConfig(config("minHistory", -1)))
+    StepVerifier.create(plugin.validateConfig(NodeConfig.of(config("minHistory", -1))))
         .expectErrorMessage("window must be 1 or more and minHistory 0 or more")
         .verify();
   }
@@ -168,7 +172,7 @@ class StatefulPluginsTest {
     final Message<?> second = FakeModel.message("5 was shipped");
 
     final List<Message<?>> out =
-        plugin.process(Flux.just(first, second), config()).collectList().block();
+        plugin.process(Flux.just(first, second), NodeConfig.of(config())).collectList().block();
 
     assertThat(ports(out)).containsExactly("unique", "duplicate");
     assertThat(out.get(1).metadata().get("dedupe"))
@@ -242,11 +246,12 @@ class StatefulPluginsTest {
 
     assertThat(plugin.getType()).isEqualTo("DEDUPE");
     assertThat(plugin.describe().description()).contains("means the same");
-    assertThat(plugin.getOutputPorts(config())).containsExactly("unique", "duplicate");
+    assertThat(plugin.getOutputPorts(NodeConfig.of(config())))
+        .containsExactly("unique", "duplicate");
     assertThat(plugin.getConfigSchema().stream().map(ConfigField::name))
         .startsWith("window", "minProbability");
-    StepVerifier.create(plugin.validateConfig(config())).verifyComplete();
-    StepVerifier.create(plugin.validateConfig(config("window", 0)))
+    StepVerifier.create(plugin.validateConfig(NodeConfig.of(config()))).verifyComplete();
+    StepVerifier.create(plugin.validateConfig(NodeConfig.of(config("window", 0))))
         .expectErrorMessage("window must be 1 or more")
         .verify();
   }
@@ -261,7 +266,7 @@ class StatefulPluginsTest {
       final String node,
       final String... items) {
     return plugin
-        .process(Flux.fromArray(items).map(FakeModel::message), config)
+        .process(Flux.fromArray(items).map(FakeModel::message), NodeConfig.of(config))
         .contextWrite(context ->
             context.put("sessionId", session).put("executionId", execution).put("nodeId", node))
         .collectList()
@@ -337,10 +342,11 @@ class StatefulPluginsTest {
     final DedupePlugin plugin =
         new DedupePlugin(FakeModel.always(Map.of()), FakeModel.plainResolver());
 
-    StepVerifier.create(plugin.validateConfig(config("persist", "forever")))
+    StepVerifier.create(plugin.validateConfig(NodeConfig.of(config("persist", "forever"))))
         .expectErrorMessage("persist must be none, execution or session")
         .verify();
-    StepVerifier.create(plugin.validateConfig(config("persist", "session"))).verifyComplete();
+    StepVerifier.create(plugin.validateConfig(NodeConfig.of(config("persist", "session"))))
+        .verifyComplete();
   }
 
   @Test

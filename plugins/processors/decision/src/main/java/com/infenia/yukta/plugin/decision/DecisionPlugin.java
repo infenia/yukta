@@ -5,6 +5,7 @@ package com.infenia.yukta.plugin.decision;
 import com.infenia.yukta.message.DefaultMessage;
 import com.infenia.yukta.message.Message;
 import com.infenia.yukta.plugin.core.ConfigField;
+import com.infenia.yukta.plugin.core.NodeConfig;
 import com.infenia.yukta.plugin.core.PluginTier;
 import com.infenia.yukta.plugin.exception.WorkflowExecutionException;
 import com.infenia.yukta.plugin.type.ProcessorPlugin;
@@ -113,7 +114,7 @@ public abstract class DecisionPlugin implements ProcessorPlugin {
 
   /** A node with a run budget stays on the control plane, which keeps the run's one ledger. */
   @Override
-  public boolean requiresControlPlane(final Map<String, Object> config) {
+  public boolean requiresControlPlane(final NodeConfig config) {
     return RunBudgets.budgeted(config);
   }
 
@@ -123,14 +124,14 @@ public abstract class DecisionPlugin implements ProcessorPlugin {
   }
 
   @Override
-  public Flux<Message<?>> process(final Flux<Message<?>> input, final Map<String, Object> config) {
+  public Flux<Message<?>> process(final Flux<Message<?>> input, final NodeConfig config) {
     return input.flatMapSequential(
         message -> decide(message, config),
         ConfigValidation.concurrency(config, DEFAULT_CONCURRENCY));
   }
 
   @Override
-  public Mono<Void> validateConfig(final Map<String, Object> config) {
+  public Mono<Void> validateConfig(final NodeConfig config) {
     return Mono.fromRunnable(() -> {
       require(config, "model");
       ConfigValidation.concurrency(config, DEFAULT_CONCURRENCY);
@@ -156,7 +157,7 @@ public abstract class DecisionPlugin implements ProcessorPlugin {
   }
 
   @Override
-  public Duration getDefaultTimeout(final Map<String, Object> config) {
+  public Duration getDefaultTimeout(final NodeConfig config) {
     return seconds(config).plusSeconds(5);
   }
 

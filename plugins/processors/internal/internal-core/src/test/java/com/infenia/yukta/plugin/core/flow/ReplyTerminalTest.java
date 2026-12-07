@@ -9,6 +9,7 @@ import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
 import com.infenia.yukta.message.DefaultMessage;
+import com.infenia.yukta.plugin.core.NodeConfig;
 import com.infenia.yukta.plugin.gateway.ReplyGateway;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
@@ -34,7 +35,7 @@ class ReplyTerminalTest {
                         DefaultMessage.create(null, "done").withReplyTo("k1"),
                         DefaultMessage.create(null, "late").withReplyTo("gone"),
                         DefaultMessage.create(null, "nobody")),
-                    Map.of()))
+                    NodeConfig.of(Map.of())))
         .verifyComplete();
 
     verify(gateway).reply("k1", "done");
@@ -46,7 +47,9 @@ class ReplyTerminalTest {
   void withoutGatewayItSkipsTheMessage() {
     StepVerifier.create(
             new ReplyTerminal(provider)
-                .consume(Flux.just(DefaultMessage.create(null, "x").withReplyTo("k")), Map.of()))
+                .consume(
+                    Flux.just(DefaultMessage.create(null, "x").withReplyTo("k")),
+                    NodeConfig.of(Map.of())))
         .verifyComplete();
     assertThat(new ReplyTerminal(provider).getType()).isEqualTo("REPLY");
     assertThat(new ReplyTerminal(provider).describe().description()).contains("?wait=");

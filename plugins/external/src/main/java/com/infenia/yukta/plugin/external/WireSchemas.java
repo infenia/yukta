@@ -11,7 +11,7 @@ import org.jspecify.annotations.Nullable;
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.json.JsonMapper;
 
-/** The plugin wire schemas of plugin-api ({@code schema/plugin/v1}) and their validator. */
+/** The plugin wire schemas of plugin-spi ({@code schema/plugin/v1}) and their validator. */
 /* default */ final class WireSchemas {
 
   /**
@@ -76,7 +76,7 @@ import tools.jackson.databind.json.JsonMapper;
     return r.valid() ? null : r.errorMessage();
   }
 
-  /** Reads a schema of plugin-api. */
+  /** Reads a schema of plugin-spi. */
   @SuppressFBWarnings(
       value = "OBL_UNSATISFIED_OBLIGATION",
       justification = "Jackson closes the stream it reads (AUTO_CLOSE_SOURCE is on by default)")

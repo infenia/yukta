@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import com.infenia.yukta.plugin.core.NodeConfig;
 import com.infenia.yukta.plugin.type.ProcessorPlugin;
 import com.infenia.yukta.plugin.type.TerminalPlugin;
 import java.util.Map;
@@ -23,7 +24,7 @@ class NodePluginsTest {
   void forNode_usesThePerNodeObject() {
     final ProcessorPlugin shared = mock(ProcessorPlugin.class);
     final ProcessorPlugin own = mock(ProcessorPlugin.class);
-    when(shared.forNode(CONFIG)).thenReturn(own);
+    when(shared.forNode(NodeConfig.of(CONFIG))).thenReturn(own);
 
     assertThat(NodePlugins.forNode(shared, ProcessorPlugin.class, CONFIG)).isSameAs(own);
   }
@@ -33,7 +34,7 @@ class NodePluginsTest {
     final ProcessorPlugin shared = mock(ProcessorPlugin.class);
     assertThat(NodePlugins.forNode(shared, ProcessorPlugin.class, CONFIG)).isSameAs(shared);
 
-    when(shared.forNode(CONFIG)).thenReturn(mock(TerminalPlugin.class));
+    when(shared.forNode(NodeConfig.of(CONFIG))).thenReturn(mock(TerminalPlugin.class));
     assertThat(NodePlugins.forNode(shared, ProcessorPlugin.class, CONFIG)).isSameAs(shared);
   }
 }

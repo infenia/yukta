@@ -22,6 +22,9 @@ class MapperEnvelope {
   private static final String TTL_MS = "ttlMs";
 
   /** Format indicator. */
+  private static final String CONTENT_TYPE = "contentType";
+
+  /** The name of {@code contentType} before the interface freeze, still read. */
   private static final String FORMAT = "formatIndicator";
 
   /** Reply to. */
@@ -32,7 +35,7 @@ class MapperEnvelope {
 
   /** The keys {@code envelope} takes. */
   private static final Set<String> KEYS =
-      Set.of(PRIORITY, TTL_MS, FORMAT, REPLY_TO, CORRELATION_ID);
+      Set.of(PRIORITY, TTL_MS, CONTENT_TYPE, FORMAT, REPLY_TO, CORRELATION_ID);
 
   /**
    * Checks the option.
@@ -53,7 +56,7 @@ class MapperEnvelope {
         .flatMap(field ->
             Mono.error(
                 new IllegalArgumentException(
-                    "envelope takes priority, ttlMs, formatIndicator, replyTo and correlationId,"
+                    "envelope takes priority, ttlMs, contentType, replyTo and correlationId,"
                         + " each with a value; got '"
                         + field.getKey()
                         + "'")));
@@ -88,7 +91,7 @@ class MapperEnvelope {
     return switch (key) {
       case PRIORITY -> msg.withPriority(Math.toIntExact(number(key, value)));
       case TTL_MS -> msg.withExpiration(System.currentTimeMillis() + number(key, value));
-      case FORMAT -> msg.withFormatIndicator(String.valueOf(value));
+      case CONTENT_TYPE, FORMAT -> msg.withContentType(String.valueOf(value));
       case REPLY_TO -> msg.withReplyTo(String.valueOf(value));
       case CORRELATION_ID -> msg.withCorrelationId(String.valueOf(value));
       default -> throw new IllegalArgumentException("Unknown envelope field: " + key);

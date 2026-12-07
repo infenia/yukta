@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.infenia.yukta.message.DefaultMessage;
 import com.infenia.yukta.message.Message;
+import com.infenia.yukta.plugin.core.NodeConfig;
 import java.util.Map;
 import java.util.UUID;
 import lombok.NoArgsConstructor;
@@ -23,7 +24,8 @@ class OutcomeTerminalTest {
   void completionMetadata_carriesOutcomeRestartFromAndReason() {
     final Map<String, Object> metadata =
         terminal.completionMetadata(
-            Map.of("outcome", "retry", "restartFrom", "spotless", "reason", "applied"));
+            NodeConfig.of(
+                Map.of("outcome", "retry", "restartFrom", "spotless", "reason", "applied")));
 
     assertThat(metadata)
         .containsEntry("outcome", "RETRY")
@@ -33,20 +35,21 @@ class OutcomeTerminalTest {
 
   @Test
   void completionMetadata_omitsBlankOptionalFields() {
-    assertThat(terminal.completionMetadata(Map.of("outcome", "SUCCESS", "reason", " ")))
+    assertThat(
+            terminal.completionMetadata(NodeConfig.of(Map.of("outcome", "SUCCESS", "reason", " "))))
         .containsOnlyKeys("outcome");
   }
 
   @Test
   void validateConfig_unknownOutcome_fails() {
-    StepVerifier.create(terminal.validateConfig(Map.of("outcome", "MAYBE")))
+    StepVerifier.create(terminal.validateConfig(NodeConfig.of(Map.of("outcome", "MAYBE"))))
         .expectError(IllegalArgumentException.class)
         .verify();
   }
 
   @Test
   void validateConfig_missingOutcome_fails() {
-    StepVerifier.create(terminal.validateConfig(Map.of()))
+    StepVerifier.create(terminal.validateConfig(NodeConfig.of(Map.of())))
         .expectError(IllegalArgumentException.class)
         .verify();
   }
@@ -55,8 +58,9 @@ class OutcomeTerminalTest {
   void consume_completesWithAndWithoutInput() {
     final Flux<Message<?>> one = Flux.just(DefaultMessage.create(UUID.randomUUID(), "x"));
 
-    StepVerifier.create(terminal.consume(one, Map.of("outcome", "SUCCESS"))).verifyComplete();
-    StepVerifier.create(terminal.consume(Flux.empty(), Map.of("outcome", "SUCCESS")))
+    StepVerifier.create(terminal.consume(one, NodeConfig.of(Map.of("outcome", "SUCCESS"))))
+        .verifyComplete();
+    StepVerifier.create(terminal.consume(Flux.empty(), NodeConfig.of(Map.of("outcome", "SUCCESS"))))
         .verifyComplete();
   }
 

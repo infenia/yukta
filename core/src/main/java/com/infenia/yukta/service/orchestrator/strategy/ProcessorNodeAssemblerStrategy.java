@@ -10,6 +10,7 @@ import com.infenia.yukta.model.execution.TaskStatus;
 import com.infenia.yukta.model.workflow.NodePolicy;
 import com.infenia.yukta.model.workflow.ParentEdgeInfo;
 import com.infenia.yukta.model.workflow.WorkflowNode;
+import com.infenia.yukta.plugin.core.NodeConfig;
 import com.infenia.yukta.plugin.core.Plugin;
 import com.infenia.yukta.plugin.type.ProcessorPlugin;
 import com.infenia.yukta.plugin.util.VariableResolver;
@@ -140,7 +141,7 @@ public class ProcessorNodeAssemblerStrategy implements NodeAssemblerStrategy {
                         executionId,
                         processor.process(
                             channel.inbound(node.nodeId(), executionId, Flux.just(attempt)),
-                            node.config()));
+                            NodeConfig.of(node.config())));
                   },
                   activity::touch,
                   ledger);
@@ -253,7 +254,7 @@ public class ProcessorNodeAssemblerStrategy implements NodeAssemblerStrategy {
           policy.perMessage()
               ? perMessageRun(
                   node, processor, messageChannel, policy, context.executionId(), activity, ledger)
-              : input -> processor.process(input, node.config());
+              : input -> processor.process(input, NodeConfig.of(node.config()));
       final Flux<Message<?>> pluginOutput =
           skipFlag == null
               ? run.apply(channelInput)

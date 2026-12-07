@@ -8,7 +8,6 @@ import lombok.NoArgsConstructor;
 import org.junit.jupiter.api.Test;
 
 @NoArgsConstructor
-@SuppressWarnings("PMD.CloseResource")
 class InMemoryAgentSessionStoreTest {
 
   private static AgentSessionStore.Lease acquire(final AgentSessionStore store, final String key) {

@@ -3,6 +3,7 @@
 package com.infenia.yukta.model.workflow;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.infenia.yukta.testing.Fixtures;
 import jakarta.validation.Validator;
@@ -294,5 +295,33 @@ class WorkflowDefinitionTest {
     final var node = Fixtures.node("n", "t", Map.of());
     assertThat(node.color()).isNull();
     assertThat(validator.validateProperty(node, "color")).isEmpty();
+  }
+
+  /** A definition saved before schemaVersion existed (no field) still loads, as version 1. */
+  private static final String PRE_VERSION_JSON =
+      "{\"workflowId\":\"w\",\"description\":\"d\","
+          + "\"nodes\":[{\"nodeId\":\"a\",\"type\":\"B\"}],\"edges\":[]}";
+
+  @Test
+  void schemaVersion_absentReadsAsCurrent_andIsWrittenFirst() {
+    final JsonMapper json = JsonMapper.builder().build();
+    final WorkflowDefinition read = json.readValue(PRE_VERSION_JSON, WorkflowDefinition.class);
+
+    assertThat(read.schemaVersion()).isEqualTo(WorkflowDefinition.SCHEMA_VERSION);
+    assertThat(json.writeValueAsString(read)).startsWith("{\"schemaVersion\":1,");
+  }
+
+  @Test
+  void schemaVersion_laterThanTheServerReads_isRefusedWithCode() {
+    final JsonMapper json = JsonMapper.builder().build();
+    final String future =
+        PRE_VERSION_JSON.replace("{\"workflowId\"", "{\"schemaVersion\":2,\"workflowId\"");
+
+    assertThatThrownBy(() -> json.readValue(future, WorkflowDefinition.class))
+        .rootCause()
+        .isInstanceOf(UnsupportedSchemaVersionException.class)
+        .hasMessageContaining("schemaVersion 2")
+        .hasMessageContaining("reads 1");
+    assertThat(UnsupportedSchemaVersionException.CODE).isEqualTo("UNSUPPORTED_SCHEMA_VERSION");
   }
 }

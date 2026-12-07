@@ -11,6 +11,7 @@ import static org.mockito.Mockito.when;
 
 import com.infenia.yukta.message.DefaultMessage;
 import com.infenia.yukta.message.Message;
+import com.infenia.yukta.plugin.core.NodeConfig;
 import com.infenia.yukta.plugin.util.VariableResolver;
 import java.time.Duration;
 import java.util.List;
@@ -46,7 +47,8 @@ class McpListToolsPluginTest {
   }
 
   private Flux<Message<?>> run(final Map<String, Object> config) {
-    return plugin.process(Flux.just(DefaultMessage.create(UUID.randomUUID(), "in")), config);
+    return plugin.process(
+        Flux.just(DefaultMessage.create(UUID.randomUUID(), "in")), NodeConfig.of(config));
   }
 
   private static Map<String, Object> config(final Object... extra) {
@@ -104,20 +106,22 @@ class McpListToolsPluginTest {
 
   @Test
   void configIsValidated_andDescribed() {
-    StepVerifier.create(plugin.validateConfig(config())).verifyComplete();
-    StepVerifier.create(plugin.validateConfig(config("url", "${payload.url}"))).verifyComplete();
-    StepVerifier.create(plugin.validateConfig(config("url", "https://secure/mcp")))
+    StepVerifier.create(plugin.validateConfig(NodeConfig.of(config()))).verifyComplete();
+    StepVerifier.create(plugin.validateConfig(NodeConfig.of(config("url", "${payload.url}"))))
         .verifyComplete();
-    assertThatThrownBy(() -> plugin.validateConfig(config("url", " ")).block())
+    StepVerifier.create(plugin.validateConfig(NodeConfig.of(config("url", "https://secure/mcp"))))
+        .verifyComplete();
+    assertThatThrownBy(() -> plugin.validateConfig(NodeConfig.of(config("url", " "))).block())
         .isInstanceOf(IllegalArgumentException.class);
-    assertThatThrownBy(() -> plugin.validateConfig(Map.of()).block())
+    assertThatThrownBy(() -> plugin.validateConfig(NodeConfig.of(Map.of())).block())
         .isInstanceOf(IllegalArgumentException.class);
-    assertThatThrownBy(() -> plugin.validateConfig(config("url", "ftp://x")).block())
+    assertThatThrownBy(() -> plugin.validateConfig(NodeConfig.of(config("url", "ftp://x"))).block())
         .isInstanceOf(IllegalArgumentException.class);
-    assertThatThrownBy(() -> plugin.validateConfig(config("timeout", 0)).block())
+    assertThatThrownBy(() -> plugin.validateConfig(NodeConfig.of(config("timeout", 0))).block())
         .isInstanceOf(IllegalArgumentException.class);
     assertThat(plugin.getType()).isEqualTo("MCP_LIST_TOOLS");
-    assertThat(plugin.getDefaultTimeout(config("timeout", 10))).isEqualTo(Duration.ofSeconds(15));
+    assertThat(plugin.getDefaultTimeout(NodeConfig.of(config("timeout", 10))))
+        .isEqualTo(Duration.ofSeconds(15));
     assertThat(plugin.describe().description()).contains("tools");
     assertThat(plugin.getConfigSchema()).extracting("name").contains("url", "allowedTools");
   }

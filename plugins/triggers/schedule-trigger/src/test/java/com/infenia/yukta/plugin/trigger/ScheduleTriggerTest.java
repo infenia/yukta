@@ -4,6 +4,7 @@ package com.infenia.yukta.plugin.trigger;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.infenia.yukta.plugin.core.NodeConfig;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
@@ -36,7 +37,7 @@ class ScheduleTriggerTest {
 
   @Test
   void start_interval_emitsTicksUpToMaxRuns() {
-    StepVerifier.create(trigger.start(Map.of(INTERVAL_MS, 10, MAX_RUNS, 2)))
+    StepVerifier.create(trigger.start(NodeConfig.of(Map.of(INTERVAL_MS, 10, MAX_RUNS, 2))))
         .assertNext(m -> assertThat(((Map<?, ?>) m.payload()).get("tick")).isEqualTo(1L))
         .assertNext(m -> assertThat(((Map<?, ?>) m.payload()).get("tick")).isEqualTo(2L))
         .verifyComplete();
@@ -44,7 +45,7 @@ class ScheduleTriggerTest {
 
   @Test
   void start_cron_firesEverySecond() {
-    StepVerifier.create(trigger.start(Map.of(CRON, "* * * * * *", MAX_RUNS, 1)))
+    StepVerifier.create(trigger.start(NodeConfig.of(Map.of(CRON, "* * * * * *", MAX_RUNS, 1))))
         .assertNext(m -> assertThat(((Map<?, ?>) m.payload()).get("firedAt")).isNotNull())
         .expectComplete()
         .verify(Duration.ofSeconds(5));
@@ -52,16 +53,17 @@ class ScheduleTriggerTest {
 
   @Test
   void validateConfig_rejectsMissingBothOrInvalid() {
-    StepVerifier.create(trigger.validateConfig(Map.of()))
+    StepVerifier.create(trigger.validateConfig(NodeConfig.of(Map.of())))
         .expectError(IllegalArgumentException.class)
         .verify();
-    StepVerifier.create(trigger.validateConfig(Map.of(CRON, "* * * * * *", INTERVAL_MS, 5)))
+    StepVerifier.create(
+            trigger.validateConfig(NodeConfig.of(Map.of(CRON, "* * * * * *", INTERVAL_MS, 5))))
         .expectError(IllegalArgumentException.class)
         .verify();
-    StepVerifier.create(trigger.validateConfig(Map.of(INTERVAL_MS, 0)))
+    StepVerifier.create(trigger.validateConfig(NodeConfig.of(Map.of(INTERVAL_MS, 0))))
         .expectError(IllegalArgumentException.class)
         .verify();
-    StepVerifier.create(trigger.validateConfig(Map.of(CRON, "not a cron")))
+    StepVerifier.create(trigger.validateConfig(NodeConfig.of(Map.of(CRON, "not a cron"))))
         .expectError(IllegalArgumentException.class)
         .verify();
   }
@@ -69,23 +71,27 @@ class ScheduleTriggerTest {
   @Test
   void validateConfig_rejectsBadMaxRunsAndExhaustedCron() {
     for (final Object bad : List.of(0, -1, 0.5, "x")) {
-      StepVerifier.create(trigger.validateConfig(Map.of(INTERVAL_MS, 100, MAX_RUNS, bad)))
+      StepVerifier.create(
+              trigger.validateConfig(NodeConfig.of(Map.of(INTERVAL_MS, 100, MAX_RUNS, bad))))
           .expectError(IllegalArgumentException.class)
           .verify();
     }
     StepVerifier.create(
-            trigger.validateConfig(Map.of(CRON, "0 0 0 1 1 *", "zone", "UTC", MAX_RUNS, 1)))
+            trigger.validateConfig(
+                NodeConfig.of(Map.of(CRON, "0 0 0 1 1 *", "zone", "UTC", MAX_RUNS, 1))))
         .verifyComplete();
     // 31 February never happens
-    StepVerifier.create(trigger.validateConfig(Map.of(CRON, "0 0 0 31 2 *")))
+    StepVerifier.create(trigger.validateConfig(NodeConfig.of(Map.of(CRON, "0 0 0 31 2 *"))))
         .expectError(IllegalArgumentException.class)
         .verify();
   }
 
   @Test
   void validateConfig_acceptsValid() {
-    StepVerifier.create(trigger.validateConfig(Map.of(INTERVAL_MS, 100))).verifyComplete();
-    StepVerifier.create(trigger.validateConfig(Map.of(CRON, "0 0 * * * *", "zone", "UTC")))
+    StepVerifier.create(trigger.validateConfig(NodeConfig.of(Map.of(INTERVAL_MS, 100))))
+        .verifyComplete();
+    StepVerifier.create(
+            trigger.validateConfig(NodeConfig.of(Map.of(CRON, "0 0 * * * *", "zone", "UTC"))))
         .verifyComplete();
   }
 
@@ -101,7 +107,7 @@ class ScheduleTriggerTest {
 
   @Test
   void start_withoutMaxRuns_keepsEmitting() {
-    StepVerifier.create(trigger.start(Map.of(INTERVAL_MS, 10)).take(2))
+    StepVerifier.create(trigger.start(NodeConfig.of(Map.of(INTERVAL_MS, 10))).take(2))
         .expectNextCount(2)
         .verifyComplete();
   }
@@ -110,7 +116,7 @@ class ScheduleTriggerTest {
   void start_interval_slowerDownstreamSkipsTicksInsteadOfEndingTheSchedule() {
     // One tick is requested and the next ones come with no demand: they used to end the schedule
     // with "Could not emit tick N due to lack of requests".
-    StepVerifier.create(trigger.start(Map.of(INTERVAL_MS, 20)), 1)
+    StepVerifier.create(trigger.start(NodeConfig.of(Map.of(INTERVAL_MS, 20))), 1)
         .expectNextCount(1)
         .thenAwait(Duration.ofMillis(300))
         .thenRequest(1)

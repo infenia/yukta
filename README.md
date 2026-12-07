@@ -318,7 +318,7 @@ You need a JDK 25; the Gradle wrapper comes with the repository.
 | Module | Purpose |
 |--------|---------|
 | `core` | The engine that runs workflows, and the plugin registry |
-| `plugin-api` | What a plugin implements, and the store interfaces |
+| `plugin-spi` | What a plugin implements, and the store interfaces |
 | `plugins` | The built-in triggers, steps, endings and supervisor engines |
 | `web` / `mcp` | The REST API / the MCP server for AI assistants |
 | `ui` / `cli` | The React web UI / the Go command-line client |
