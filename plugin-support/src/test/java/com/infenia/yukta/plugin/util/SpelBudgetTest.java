@@ -135,12 +135,23 @@ class SpelBudgetTest {
   }
 
   @Test
-  void mapRootCanStillBeAssignedTo() {
+  void assignmentIsRefusedAndLeavesTheDataAlone() throws Exception {
     final Map<String, Object> root = new HashMap<>(Map.of("x", 1));
 
-    SpelUtils.evaluateSync("x = 5", root);
+    assertThatThrownBy(() -> SpelUtils.evaluateSync("x = 5", root))
+        .isInstanceOf(RuntimeException.class);
+    assertThatThrownBy(() -> SpelUtils.evaluateSync("x++", root))
+        .isInstanceOf(RuntimeException.class);
+    final var context =
+        org.springframework.expression.spel.support.SimpleEvaluationContext.forReadOnlyDataBinding()
+            .build();
+    final var accessor =
+        SpelBudget.guard(new org.springframework.expression.spel.support.MapAccessor());
+    assertThat(accessor.canWrite(context, root, "x")).isFalse();
+    assertThatThrownBy(() -> accessor.write(context, root, "x", 5))
+        .hasMessageContaining("cannot assign to 'x'");
 
-    assertThat(root).containsEntry("x", 5);
+    assertThat(root).containsEntry("x", 1);
   }
 
   private static void sleep(final long millis) {

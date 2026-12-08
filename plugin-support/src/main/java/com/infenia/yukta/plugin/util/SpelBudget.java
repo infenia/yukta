@@ -234,9 +234,8 @@ final class SpelBudget {
 
     @Override
     public boolean canWrite(
-        final EvaluationContext context, final @Nullable Object target, final String name)
-        throws AccessException {
-      return delegate.canWrite(context, target, name);
+        final EvaluationContext context, final @Nullable Object target, final String name) {
+      return false;
     }
 
     @Override
@@ -246,7 +245,7 @@ final class SpelBudget {
         final String name,
         final @Nullable Object newValue)
         throws AccessException {
-      delegate.write(context, target, name, newValue);
+      throw new AccessException("An expression cannot assign to '" + name + "'");
     }
   }
 }
