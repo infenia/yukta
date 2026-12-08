@@ -200,7 +200,7 @@ class PluginControllerTest {
   }
 
   @Test
-  @ExpectedErrorLog("HttpWebHandlerAdapter")
+  @ExpectedErrorLog("GlobalExceptionHandler")
   void testListPluginsError() {
     when(registry.listPlugins()).thenThrow(new RuntimeException("Registry error"));
 
