@@ -708,6 +708,15 @@ class SupervisorsControllerTest {
     StepVerifier.create(replaying.replay("s1", new SupervisorsController.ReplayBody("e1", null)))
         .assertNext(r -> assertThat(r.data()).hasSize(1))
         .verifyComplete();
+
+    withRules();
+    org.mockito.Mockito.doReturn(spied.replay("s1", null, "e1"))
+        .when(spied)
+        .replay("r", null, "e1");
+    StepVerifier.create(
+            replaying.replayRules("r", new SupervisorsController.ReplayBody("e1", null)))
+        .assertNext(r -> assertThat(r.data()).hasSize(1))
+        .verifyComplete();
   }
 
   @Test

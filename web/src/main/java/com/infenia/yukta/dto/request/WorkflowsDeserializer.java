@@ -10,6 +10,7 @@ import tools.jackson.core.JsonToken;
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.DeserializationContext;
 import tools.jackson.databind.ValueDeserializer;
+import tools.jackson.databind.exc.MismatchedInputException;
 
 /** Reads the workflows of a session: a list, or the older object keyed by workflow id. */
 @NoArgsConstructor
@@ -25,8 +26,10 @@ public class WorkflowsDeserializer extends ValueDeserializer<List<WorkflowDefini
         parser.readValueAs(new TypeReference<>() {});
     byId.forEach((id, workflow) -> {
       if (workflow == null || !id.equals(workflow.workflowId())) {
-        context.reportInputMismatch(
-            this, "Each workflows key must equal the workflowId of its definition: %s", id);
+        throw MismatchedInputException.from(
+            parser,
+            List.class,
+            "Each workflows key must equal the workflowId of its definition: " + id);
       }
     });
     return List.copyOf(byId.values());

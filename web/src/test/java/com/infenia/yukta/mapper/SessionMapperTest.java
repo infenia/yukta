@@ -708,4 +708,34 @@ class SessionMapperTest {
 
     assertThat(result).isNull();
   }
+
+  @Test
+  void storedSessionMapsBackToRequest() {
+    final WorkflowDefinition workflow =
+        Fixtures.workflow(
+            "wf",
+            "d",
+            List.of(Fixtures.node(NODE_ID_1, PROCESSOR_PLUGIN, Map.of("a", 1))),
+            List.of(new WorkflowDefinition.Edge(NODE_ID_1, NODE_ID_2, "out")));
+
+    final ConfigRequest config =
+        mapper.toConfig(
+            new SessionConfigResponse("s", "n", "d", "i", null, "/p", Map.of("wf", workflow)));
+
+    assertThat(config.workflows()).containsExactly(mapper.toWorkflow(workflow));
+    assertThat(config.workflows().getFirst().edges())
+        .containsExactly(new EdgeRequest(NODE_ID_1, NODE_ID_2, "out"));
+  }
+
+  @Test
+  void nothingMapsBackToNothing() {
+    final SessionMapperImpl generated = new SessionMapperImpl();
+
+    assertThat(generated.toConfig(null)).isNull();
+    assertThat(generated.toWorkflow(null)).isNull();
+    assertThat(generated.nodeToNodeRequest(null)).isNull();
+    assertThat(generated.nodeListToNodeRequestList(null)).isNull();
+    assertThat(generated.edgeToEdgeRequest(null)).isNull();
+    assertThat(generated.edgeListToEdgeRequestList(null)).isNull();
+  }
 }

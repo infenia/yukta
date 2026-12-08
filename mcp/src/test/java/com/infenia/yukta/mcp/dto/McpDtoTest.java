@@ -175,4 +175,15 @@ class McpDtoTest {
                 .capabilities())
         .isEmpty();
   }
+
+  @Test
+  void runSummaryCarriesItsNodeCounts() {
+    final var run = run("r1", "FAILURE", null);
+    org.mockito.Mockito.when(run.nodes())
+        .thenReturn(
+            new com.infenia.yukta.model.execution.WorkflowExecutionSummary.Nodes(1, 2, "n1"));
+
+    assertThat(ExecutionSummary.from(run).nodes())
+        .isEqualTo(new ExecutionSummary.Nodes(1, 2, "n1"));
+  }
 }

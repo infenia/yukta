@@ -2,12 +2,9 @@
 // SPDX-FileCopyrightText: 2026 Infenia Private Limited
 package com.infenia.yukta.service;
 
+import com.infenia.yukta.security.ApiKeys;
 import com.infenia.yukta.util.CommandSequencer;
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.util.HexFormat;
 import java.util.List;
-import lombok.SneakyThrows;
 import lombok.experimental.UtilityClass;
 import reactor.core.publisher.Mono;
 import tools.jackson.databind.SerializationFeature;
@@ -63,10 +60,7 @@ public class ConditionalWrites {
    * @param content the resource, without secrets (a tag must not help to guess one)
    * @return the quoted tag
    */
-  @SneakyThrows
   public static String etag(final Object content) {
-    final byte[] json = JSON.writeValueAsString(content).getBytes(StandardCharsets.UTF_8);
-    final byte[] hash = MessageDigest.getInstance("SHA-256").digest(json);
-    return '"' + HexFormat.of().formatHex(hash, 0, 16) + '"';
+    return '"' + ApiKeys.hash("SHA-256", JSON.writeValueAsString(content)).substring(0, 32) + '"';
   }
 }

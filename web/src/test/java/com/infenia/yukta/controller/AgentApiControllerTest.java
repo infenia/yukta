@@ -248,7 +248,38 @@ class AgentApiControllerTest {
 
           @Override
           public Flux<com.infenia.yukta.plugin.input.InputRequest> openInputs(final int limit) {
-            return Flux.empty();
+            return Flux.just(
+                new com.infenia.yukta.plugin.input.InputRequest(
+                    "i1",
+                    "k",
+                    "s",
+                    "w",
+                    "run1",
+                    "gate",
+                    new com.infenia.yukta.plugin.input.InputRequestSpec(
+                        "k",
+                        com.infenia.yukta.plugin.input.InputKind.CHOICE,
+                        "Go?",
+                        Map.of(),
+                        List.of(
+                            new com.infenia.yukta.plugin.input.InputOption("ok", "Go"),
+                            new com.infenia.yukta.plugin.input.InputOption("no")),
+                        null,
+                        com.infenia.yukta.plugin.input.InputRisk.MEDIUM,
+                        com.infenia.yukta.plugin.input.Audience.CURRENT_TIER,
+                        Duration.ofMinutes(10),
+                        com.infenia.yukta.plugin.input.TimeoutAction.FAIL,
+                        null,
+                        null,
+                        "TEST"),
+                    com.infenia.yukta.plugin.input.InputState.OPEN,
+                    0,
+                    "default",
+                    List.of(),
+                    null,
+                    null,
+                    Instant.EPOCH,
+                    Instant.EPOCH));
           }
         };
     running(reads);
@@ -259,7 +290,7 @@ class AgentApiControllerTest {
                 .containsExactly(TaskStatus.RUNNING))
         .verifyComplete();
     StepVerifier.create(controller.inputs(as("a1"), 5))
-        .assertNext(r -> assertThat(r.data()).isEmpty())
+        .assertNext(r -> assertThat(r.data()).hasSize(1))
         .verifyComplete();
   }
 
@@ -316,6 +347,14 @@ class AgentApiControllerTest {
                 .take(2))
         .expectNext(2L)
         .then(() -> in.tryEmitNext(new Signal.Tick(Instant.EPOCH.plusSeconds(2))))
+        .expectNext(3L)
+        .verifyComplete();
+    // Last-Event-ID wins over the query parameter
+    StepVerifier.create(
+            controller
+                .events(as("a1"), 0, "2")
+                .map(e -> java.util.Objects.requireNonNull(e.data()).cursor())
+                .take(1))
         .expectNext(3L)
         .verifyComplete();
     engine.close();

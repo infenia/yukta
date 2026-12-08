@@ -255,8 +255,14 @@ public final class ApiKeys {
     return hash("SHA-256", text);
   }
 
-  /** The hex of the hash of a text; every JVM has SHA-256, so that name never fails. */
-  /* default */ static String hash(final String algorithm, final String text) {
+  /**
+   * The hex of the hash of a text; every JVM has SHA-256, so that name never fails.
+   *
+   * @param algorithm the name of the hash
+   * @param text the text
+   * @return the hex
+   */
+  public static String hash(final String algorithm, final String text) {
     try {
       return HexFormat.of()
           .formatHex(
