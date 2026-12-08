@@ -41,7 +41,7 @@ class McpErrorsE2eTest {
     try (Mcp mcp = Mcp.connect(ApiRole.ADMIN)) {
       assertThat(
               Mcp.text(
-                  mcp.callExpectingError("get_workflow_status", ids("sessionId", "executionId"))))
+                  mcp.callExpectingError("get_execution_status", ids("sessionId", "executionId"))))
           .contains("Execution not found: e2e-nope");
       assertThat(Mcp.text(mcp.callExpectingError("get_session_details", ids("sessionId"))))
           .contains("Session not found");
@@ -65,7 +65,7 @@ class McpErrorsE2eTest {
   @Test
   void missingArgumentIsToolErrorThatNamesIt() {
     try (Mcp mcp = Mcp.connect(ApiRole.ADMIN)) {
-      assertThat(Mcp.text(mcp.callExpectingError("get_workflow_status", Map.of("sessionId", "s"))))
+      assertThat(Mcp.text(mcp.callExpectingError("get_execution_status", Map.of("sessionId", "s"))))
           .contains("input validation failed", "executionId");
     }
   }

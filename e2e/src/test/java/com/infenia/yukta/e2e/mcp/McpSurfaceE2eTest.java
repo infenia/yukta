@@ -60,7 +60,7 @@ class McpSurfaceE2eTest {
               .map(McpSchema.Tool::name)
               .collect(Collectors.toSet());
 
-      assertThat(hints).contains("list_sessions", "get_workflow_status", "whoami");
+      assertThat(hints).contains("list_sessions", "get_execution_status", "whoami");
       assertThat(hints).doesNotContain("start_workflow", "create_session", "delete_session");
     }
   }
@@ -69,7 +69,7 @@ class McpSurfaceE2eTest {
   void theOutputSchemasAcceptTheFieldsAnEmptyRunLacks() {
     try (Mcp mcp = Mcp.connect(ApiRole.ADMIN)) {
       for (final McpSchema.Tool tool : mcp.tools()) {
-        if (List.of("get_workflow_status", "get_execution_tree", "get_workflow_history")
+        if (List.of("get_execution_status", "get_execution_tree", "list_executions")
             .contains(tool.name())) {
           assertThat(tool.outputSchema()).as(tool.name()).isNotNull();
           for (final String field : new String[] {"parentExecutionId", "restartOf", "endTime"}) {

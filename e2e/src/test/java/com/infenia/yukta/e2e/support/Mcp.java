@@ -94,7 +94,7 @@ public final class Mcp implements AutoCloseable {
   }
 
   /**
-   * Polls {@code get_workflow_status} (each call waits up to 5 s for a change) until the run has a
+   * Polls {@code get_execution_status} (each call waits up to 5 s for a change) until the run has a
    * terminal status. One long-poll is not enough: it answers on any change, such as a node
    * starting.
    *
@@ -113,7 +113,7 @@ public final class Mcp implements AutoCloseable {
           last[0] =
               json(
                   call(
-                      "get_workflow_status",
+                      "get_execution_status",
                       Map.of(
                           "sessionId", sessionId, "executionId", executionId, "waitSeconds", 5)));
           return TaskStatus.isTerminalName(last[0].path("status").asString());

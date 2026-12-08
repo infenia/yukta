@@ -14,8 +14,8 @@ yk gradle :mcp:test
 ## Tools (`AppMcpTools`)
 - **Sessions**: `list_sessions`, `get_session_details`, `create_session`,
   `get_session_creation_instructions`
-- **Workflows**: `get_workflow_details`, `start_workflow`, `get_workflow_status`
-  (WorkflowProgress snapshot), `get_workflow_history`, `get_execution_logs`
+- **Workflows**: `get_workflow_details`, `start_workflow`, `get_execution_status`
+  (WorkflowProgress snapshot), `list_executions`, `get_execution_logs`
   (real logs from `PluginLogStore`, regex filter + tail)
 - **Reading runs cheaply** (`DiagnosisProvider` over core `service/diagnosis`): `get_failure_digest`
   (about 4 KB: failed nodes, recognised failures, next reads) and `search_logs` (grep with COUNT,

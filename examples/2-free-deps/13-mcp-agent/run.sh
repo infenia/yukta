@@ -45,7 +45,7 @@ for ((i = 0; i < 60; i++)); do
   [[ $status =~ $TERMINAL_STATUSES ]] && break
   sleep 1
 done
-status=$(mcp_call get_workflow_history "$(jq -n --arg s "$sid" '{sessionId: $s}')" \
+status=$(mcp_call list_executions "$(jq -n --arg s "$sid" '{sessionId: $s}')" \
   | jq -r --arg e "$eid" '.executions[] | select(.executionId == $e) | .status')
 echo "    status=$status"
 [[ "$status" == "SUCCESS" ]] && echo "PASS mcp-agent: status=SUCCESS" || { echo "FAIL mcp-agent: status=$status"; exit 1; }

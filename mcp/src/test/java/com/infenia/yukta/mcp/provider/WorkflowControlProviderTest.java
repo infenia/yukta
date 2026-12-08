@@ -74,7 +74,7 @@ class WorkflowControlProviderTest {
           org.assertj.core.api.Assertions.assertThat(result.action()).isEqualTo("PAUSE");
           // The pause is only sent; the agent must confirm it.
           org.assertj.core.api.Assertions.assertThat(result.message())
-              .contains("get_workflow_status");
+              .contains("get_execution_status");
         })
         .verifyComplete();
 

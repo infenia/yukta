@@ -81,7 +81,7 @@ class McpAccessE2eTest {
     assertThat(post(key, call("get_session_details", "{\"sessionId\":\"e2e-scope-b\"}")).status())
         .as("another session")
         .isEqualTo(403);
-    assertThat(post(key, call("get_workflow_history", "{}")).status())
+    assertThat(post(key, call("list_executions", "{}")).status())
         .as("a session tool with no session")
         .isEqualTo(403);
     assertThat(post(key, call("whoami", "{}")).status())

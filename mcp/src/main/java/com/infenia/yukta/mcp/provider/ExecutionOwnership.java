@@ -25,6 +25,6 @@ class ExecutionOwnership {
                 new IllegalArgumentException(
                     "Execution not found: "
                         + executionId
-                        + ". Use get_workflow_history to list executions.")));
+                        + ". Use list_executions to list executions.")));
   }
 }

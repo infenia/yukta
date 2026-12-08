@@ -26,7 +26,7 @@ export const NANO_TOOLS = new Set([
   'list_sessions',
   'get_session_details',
   'get_workflow_details',
-  'get_workflow_status',
+  'get_execution_status',
   'get_execution_result',
   'get_execution_tree',
   'get_execution_logs',

@@ -14,9 +14,9 @@ import java.util.stream.Collectors;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Execution history of a session returned by the {@code get_workflow_history} MCP tool. Wrapping
- * the list in a record keeps the tool's output schema generatable (bare {@code Mono<List<T>>}
- * return types break schema generation on the async stateless MCP stack).
+ * Execution history of a session returned by the {@code list_executions} MCP tool. Wrapping the
+ * list in a record keeps the tool's output schema generatable (bare {@code Mono<List<T>>} return
+ * types break schema generation on the async stateless MCP stack).
  *
  * @param executions the execution summaries, in the order the source gave them
  * @param omitted how many runs were left out by the status filter or the limit

@@ -43,7 +43,7 @@ public class AppMcpResources {
         Typical MCP flow:
         1. list_sessions / create_session to find or create a session.
         2. get_workflow_details to inspect a workflow DAG.
-        3. start_workflow to run it, then poll get_workflow_status and get_execution_logs.
+        3. start_workflow to run it, then poll get_execution_status and get_execution_logs.
         4. control_workflow / control_node for pause, resume, stop, restart, skip, and
            step-mode debugging.
         """);

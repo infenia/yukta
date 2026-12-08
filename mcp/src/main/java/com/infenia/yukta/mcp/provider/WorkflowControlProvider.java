@@ -33,7 +33,7 @@ public class WorkflowControlProvider {
 
   /** Appended to a signal result: the tool returns when the command is sent, not when done. */
   private static final String CONFIRM =
-      " The effect is asynchronous: confirm it with get_workflow_status.";
+      " The effect is asynchronous: confirm it with get_execution_status.";
 
   /** Gateway for workflow control operations. */
   private final ControlBusGateway controlBus;

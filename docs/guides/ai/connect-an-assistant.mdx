@@ -161,7 +161,7 @@ The steps below do the same by hand, for an agent that is not in the list or a s
 
 `list_sessions` then answers with your sessions. A tool the role does not allow is refused with HTTP `403` (a body above 1 MB with `413`). When keys are configured, a missing or wrong key is refused with `401`.
 
-To exercise a full loop, ask: "Create a session with a workflow that greets a name, start it for Ada and show me the result." The assistant reads `get_session_creation_instructions` and `list_plugins`, calls `create_session` (an `ADMIN` tool: with an `OPERATOR` key it should tell you it needs a higher role), `start_workflow`, then `get_workflow_status` and `get_execution_result`.
+To exercise a full loop, ask: "Create a session with a workflow that greets a name, start it for Ada and show me the result." The assistant reads `get_session_creation_instructions` and `list_plugins`, calls `create_session` (an `ADMIN` tool: with an `OPERATOR` key it should tell you it needs a higher role), `start_workflow`, then `get_execution_status` and `get_execution_result`.
 
 ## Variations
 

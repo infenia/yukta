@@ -12,8 +12,8 @@ claude mcp add --transport http yukta http://localhost:9858/mcp
 claude mcp add --transport http yukta http://localhost:9858/mcp --header "Authorization: Bearer $YUKTA_API_KEY"
 ```
 
-Tools the agent gets: `create_session`, `start_workflow`, `get_workflow_status`,
-`get_workflow_history`, `get_execution_logs`, `control_workflow`, `control_node`,
+Tools the agent gets: `create_session`, `start_workflow`, `get_execution_status`,
+`list_executions`, `get_execution_logs`, `control_workflow`, `control_node`,
 `list_plugins`, `get_plugin_details`, `list_sessions`, `get_session_details`, …
 
 Prompt the agent with something like:
@@ -30,8 +30,8 @@ Prompt the agent with something like:
 ```
 
 It creates the session from `01-hello-world`, starts `hello`, waits for a terminal status,
-reads the result through `get_workflow_history`, and fails unless the status is `SUCCESS`.
+reads the result through `list_executions`, and fails unless the status is `SUCCESS`.
 
 > Known issue: MCP output validation rejects executions that are still running (null
-> `endTime` / `controlState`), so `get_workflow_status` and `get_workflow_history` only
+> `endTime` / `controlState`), so `get_execution_status` and `list_executions` only
 > succeed after the run finishes. An agent should poll with a short delay, not right after start.

@@ -101,7 +101,7 @@ Anything the assistant writes below is labelled as an example, because its wordi
     Then tell me what release-guard did, if anything.
     ```
 
-    You should see `start_workflow`, then `get_workflow_status` until the run ends. The `gate` workflow finishes with status `SUCCESS` and no node fails, so the failure-guard has nothing to react to.
+    You should see `start_workflow`, then `get_execution_status` until the run ends. The `gate` workflow finishes with status `SUCCESS` and no node fails, so the failure-guard has nothing to react to.
 
     The assistant has no tool that lists a supervisor's decisions, so check them yourself:
 
@@ -132,7 +132,7 @@ Anything the assistant writes below is labelled as an example, because its wordi
     like. Do not save the draft.
     ```
 
-    You should see `get_workflow_history` (to find the run's `executionId`), `replay_supervisor` with `supervisorId` and `executionId`, then `get_rules` and `replay_rules` with a draft in `rules`, for example:
+    You should see `list_executions` (to find the run's `executionId`), `replay_supervisor` with `supervisorId` and `executionId`, then `get_rules` and `replay_rules` with a draft in `rules`, for example:
 
     ```json
     {"schemaVersion":1,"rules":[{"id":"pause-on-success","when":{"event":"NodeStatusChanged","status":"SUCCESS"},"then":[{"command":"run.pause","reason":"a node succeeded"}]}]}

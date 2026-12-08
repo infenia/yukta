@@ -138,7 +138,7 @@ public class PluginInfoProvider {
         manual registration. Example 2: Reference its getType() as a node 'type' in a session \
         (see get_session_creation_instructions). Example 3: Connect it with edges \
         ('source', 'target'). Example 4: Start the workflow with start_workflow. Example 5: \
-        Monitor it with get_workflow_status and get_execution_logs.\
+        Monitor it with get_execution_status and get_execution_logs.\
         """;
 
     final String configurationReference =
