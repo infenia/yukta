@@ -78,7 +78,7 @@ class ResultProviderTest {
           assertThat(read.complete()).isFalse();
           assertThat(read.status()).isNull();
           assertThat(read.nextCursor()).isEqualTo(1);
-          assertThat(read.hint()).startsWith("3 more events").contains("afterCursor");
+          assertThat(read.hint()).startsWith("3 more events").contains("cursor");
         })
         .verifyComplete();
     StepVerifier.create(provider.getExecutionResult("s1", "e1", 1L, null))

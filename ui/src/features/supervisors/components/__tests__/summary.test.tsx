@@ -36,7 +36,7 @@ const handlers = (decisions: unknown[], unowned = 3) => [
     ok([{ id: 'a1' }, { id: 'a2' }, { id: 'a3' }])
   ),
   http.get('/api/v1/supervisors', () => ok([{ id: 'ops' }, { id: 'ci' }])),
-  http.get('/api/v1/supervisors/decisions', () => ok(decisions)),
+  http.get('/api/v1/supervisors/decisions', () => ok({ items: decisions })),
   http.get('/api/v1/supervision/summary', () =>
     ok({ unowned, unownedWorkflows: [] })
   ),

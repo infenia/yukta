@@ -434,9 +434,8 @@ test.describe('Workflow Details Page', () => {
     let pending = true;
     await page.route('**/api/v1/sessions/*/inputs*', (route) =>
       route.fulfill(
-        envelope(
-          '/inputs',
-          pending
+        envelope('/inputs', {
+          items: pending
             ? [
                 {
                   id: 'req-1',
@@ -460,8 +459,8 @@ test.describe('Workflow Details Page', () => {
                   answer: null,
                 },
               ]
-            : []
-        )
+            : [],
+        })
       )
     );
     let decision: string | null = null;

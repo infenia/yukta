@@ -9,7 +9,7 @@ const KEY = 'test-secret-key';
 const unauthorized = {
   status: 401,
   contentType: 'application/json',
-  body: '{"message":"unauthorized"}',
+  body: '{"detail":"unauthorized"}',
 };
 
 test.describe('The API key gate', () => {
@@ -34,7 +34,9 @@ test.describe('The API key gate', () => {
         ? route.fulfill({
             status: 200,
             contentType: 'application/json',
-            body: JSON.stringify(envelope('/api/v1/sessions/summaries', [])),
+            body: JSON.stringify(
+              envelope('/api/v1/sessions/summaries', { items: [] })
+            ),
           })
         : route.fulfill(unauthorized)
     );
@@ -100,7 +102,7 @@ test.describe('The API key gate', () => {
         status: 429,
         headers: { 'Retry-After': '60' },
         contentType: 'application/json',
-        body: '{"message":"Too many failed attempts"}',
+        body: '{"code":"LOCKED_OUT"}',
       })
     );
     const gate = page.getByRole('dialog', { name: 'Enter your API key' });
@@ -119,7 +121,7 @@ test.describe('The API key gate', () => {
         status: 429,
         headers: { 'Retry-After': '45' },
         contentType: 'application/json',
-        body: '{"message":"Too many failed attempts"}',
+        body: '{"code":"LOCKED_OUT"}',
       })
     );
     const pageCalls: string[] = [];

@@ -40,7 +40,7 @@ const server = setupServer(
           data: {},
           path: '/',
         })
-      : HttpResponse.json({ message: 'refused' }, { status: postStatus });
+      : HttpResponse.json({ detail: 'refused' }, { status: postStatus });
   })
 );
 

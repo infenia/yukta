@@ -26,7 +26,7 @@ const envelope = (data: unknown, status = 200) =>
     {
       timestamp: 't',
       status,
-      message: status < 400 ? 'ok' : 'nope',
+      ...(status < 400 ? { message: 'ok' } : { detail: 'nope' }),
       data,
       path: '/',
     },
@@ -88,7 +88,7 @@ const server = setupServer(
   http.get('/api/v1/supervisors/:id/engine/rules', () =>
     envelope(rules, rulesStatus)
   ),
-  http.get('/api/v1/executions', () => envelope(runs)),
+  http.get('/api/v1/executions', () => envelope({ items: runs })),
   http.post('/api/v1/supervisors/:id/engine/rules/replay', () =>
     envelope(replay.data, replay.status)
   ),

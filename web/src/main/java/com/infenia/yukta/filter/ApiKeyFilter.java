@@ -17,7 +17,6 @@ import com.infenia.yukta.service.control.gateway.ControlBusGateway;
 import com.infenia.yukta.service.log.ExecutionLogStore;
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import java.net.InetSocketAddress;
-import java.nio.charset.StandardCharsets;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.jspecify.annotations.NullMarked;
@@ -29,8 +28,6 @@ import org.springframework.core.env.Environment;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
-import org.springframework.http.server.reactive.ServerHttpResponse;
 import org.springframework.stereotype.Component;
 import org.springframework.web.server.ServerWebExchange;
 import org.springframework.web.server.WebFilter;
@@ -163,12 +160,12 @@ public class ApiKeyFilter implements WebFilter {
     if (authenticator.isOpen(Scope.REST)) {
       // no key to check, so the actuator (loggers, thread dumps) is closed rather than open
       return isUnder(raw, "/actuator") && !isUnder(raw, HEALTH)
-          ? reject(
+          ? Problems.reject(
               exchange, HttpStatus.FORBIDDEN, "The actuator needs yukta.api-keys to be configured")
           : chain.filter(exchange);
     }
     if (RequestPaths.ambiguous(raw)) {
-      return reject(exchange, HttpStatus.BAD_REQUEST, "Ambiguous request path");
+      return Problems.reject(exchange, HttpStatus.BAD_REQUEST, "Ambiguous request path");
     }
     final String path = RequestPaths.decoded(raw);
     if (AgentCredentialFilter.isAgentPath(path)) {
@@ -190,14 +187,15 @@ public class ApiKeyFilter implements WebFilter {
     final String from = remote(exchange);
     if (failures.exceeded(from)) {
       exchange.getResponse().getHeaders().set(HttpHeaders.RETRY_AFTER, "60");
-      return reject(exchange, HttpStatus.TOO_MANY_REQUESTS, "Too many failed attempts");
+      return Problems.reject(
+          exchange, HttpStatus.TOO_MANY_REQUESTS, "LOCKED_OUT", "Too many failed attempts");
     }
     final ApiKeys.Match match =
         authenticator.authenticate(Scope.REST, exchange.getRequest().getHeaders());
     if (match == null) {
       failures.tryAcquire(from);
       exchange.getResponse().getHeaders().set(HttpHeaders.WWW_AUTHENTICATE, "Bearer");
-      return reject(
+      return Problems.reject(
           exchange,
           HttpStatus.UNAUTHORIZED,
           "Missing or invalid API key. Send X-API-Key or Authorization: Bearer <key>");
@@ -206,7 +204,7 @@ public class ApiKeyFilter implements WebFilter {
         .flatMap(allowed ->
             allowed
                 ? proceed(exchange, chain, match, path)
-                : reject(exchange, HttpStatus.FORBIDDEN, "This API key may not do that"));
+                : Problems.reject(exchange, HttpStatus.FORBIDDEN, "This API key may not do that"));
   }
 
   /** Counts the request against the key's rate limit, then hands it on naming the actor. */
@@ -217,7 +215,8 @@ public class ApiKeyFilter implements WebFilter {
       final String path) {
     if (isUnder(path, "/api") && !limiter.tryAcquire(match.name())) {
       exchange.getResponse().getHeaders().set(HttpHeaders.RETRY_AFTER, "60");
-      return reject(exchange, HttpStatus.TOO_MANY_REQUESTS, "Too many requests, slow down");
+      return Problems.reject(
+          exchange, HttpStatus.TOO_MANY_REQUESTS, "Too many requests, slow down");
     }
     // the resolved key goes into the context once, for /api/v1/me and anything that asks who is
     // calling
@@ -305,17 +304,5 @@ public class ApiKeyFilter implements WebFilter {
         .header(executionId)
         .map(header -> match.reaches(header.sessionId()))
         .defaultIfEmpty(false);
-  }
-
-  /** Ends the exchange with the same JSON shape as the other errors: status and message. */
-  private static Mono<Void> reject(
-      final ServerWebExchange exchange, final HttpStatus status, final String message) {
-    final ServerHttpResponse response = exchange.getResponse();
-    response.setStatusCode(status);
-    response.getHeaders().setContentType(MediaType.APPLICATION_JSON);
-    final byte[] body =
-        ("{\"status\":" + status.value() + ",\"message\":\"" + message + "\"}")
-            .getBytes(StandardCharsets.UTF_8);
-    return response.writeWith(Mono.just(response.bufferFactory().wrap(body)));
   }
 }

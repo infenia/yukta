@@ -144,8 +144,9 @@ class ExamplesE2eTest {
         .atMost(WAIT)
         .until(() -> {
           for (final JsonNode r :
-              admin.data(
-                  admin.client().get().uri("/api/v1/sessions/{s}/inputs", session).exchange())) {
+              admin
+                  .data(admin.client().get().uri("/api/v1/sessions/{s}/inputs", session).exchange())
+                  .path("items")) {
             if (execution.equals(r.path("executionId").asString())
                 && node.equals(r.path("nodeId").asString())) {
               request[0] = r;

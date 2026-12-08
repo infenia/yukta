@@ -97,7 +97,7 @@ const server = setupServer(
           data: found,
           path: '/',
         })
-      : HttpResponse.json({ message: 'Forbidden' }, { status: 403 });
+      : HttpResponse.json({ detail: 'Forbidden' }, { status: 403 });
   }),
   http.post('/api/v1/sessions', async ({ request }) => {
     posted.push(await request.json());
@@ -230,7 +230,7 @@ describe('SessionFormPage', () => {
   it('lists the field errors the server reports', async () => {
     failure = HttpResponse.json(
       {
-        message: 'Validation failed',
+        detail: 'Validation failed',
         errors: [{ field: 'projectPath', message: 'must be absolute' }],
       },
       { status: 400 }
@@ -246,7 +246,7 @@ describe('SessionFormPage', () => {
 
   it('shows the message of any other failure', async () => {
     failure = HttpResponse.json(
-      { message: 'Storage down' },
+      { detail: 'Storage down' },
       { status: 500 }
     ) as unknown as Response;
     await fillAndSubmit();
@@ -489,7 +489,7 @@ describe('SessionFormPage, new', () => {
   it('shows an error when a template cannot be fetched', async () => {
     server.use(
       http.get('/api/v1/templates/01-hello-world', () =>
-        HttpResponse.json({ message: 'gone' }, { status: 404 })
+        HttpResponse.json({ detail: 'gone' }, { status: 404 })
       )
     );
     const user = userEvent.setup();
@@ -503,7 +503,7 @@ describe('SessionFormPage, new', () => {
   it('still offers a blank start when the templates fail to load', async () => {
     server.use(
       http.get('/api/v1/templates', () =>
-        HttpResponse.json({ message: 'down' }, { status: 500 })
+        HttpResponse.json({ detail: 'down' }, { status: 500 })
       )
     );
     renderWithProviders(<SessionFormPage />);

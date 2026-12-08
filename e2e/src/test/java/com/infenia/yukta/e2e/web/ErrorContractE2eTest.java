@@ -24,13 +24,13 @@ class ErrorContractE2eTest {
 
   private static final JsonMapper JSON = JsonMapper.builder().build();
 
-  private static void assertEnvelope(final Reply reply, final int status, final String path) {
+  private static void assertProblem(final Reply reply, final int status, final String path) {
     assertThat(reply.status()).as(reply.body()).isEqualTo(status);
     final JsonNode body = JSON.readTree(reply.body());
     assertThat(body.path("status").asInt()).isEqualTo(status);
-    assertThat(body.path("message").asString()).as(reply.body()).isNotBlank();
-    assertThat(body.path("path").asString()).isEqualTo(path);
-    assertThat(body.has("timestamp")).as(reply.body()).isTrue();
+    assertThat(body.path("code").asString()).as(reply.body()).isNotBlank();
+    assertThat(body.path("detail").asString()).as(reply.body()).isNotBlank();
+    assertThat(body.path("instance").asString()).isEqualTo(path);
     assertThat(reply.body())
         .doesNotContain("Exception", "at com.", "com.infenia", "org.springframework", "stackTrace");
   }
@@ -42,12 +42,12 @@ class ErrorContractE2eTest {
   @Test
   void validationIs400() {
     final String path = "/api/v1/sessions/e2e-nope/workflows/w/executions";
-    assertEnvelope(call("POST", path, "{\"sessionId\":\"s\"}"), 400, path);
+    assertProblem(call("POST", path, "{\"sessionId\":\"s\"}"), 400, path);
   }
 
   @Test
   void anUnknownSessionIs404() {
-    assertEnvelope(
+    assertProblem(
         call("GET", "/api/v1/sessions/e2e-nope/config", null),
         404,
         "/api/v1/sessions/e2e-nope/config");
@@ -55,18 +55,18 @@ class ErrorContractE2eTest {
 
   @Test
   void anUnknownExecutionIs404() {
-    assertEnvelope(
+    assertProblem(
         call("GET", "/api/v1/executions/e2e-nope", null), 404, "/api/v1/executions/e2e-nope");
   }
 
   @Test
   void wrongMethodIs405() {
-    assertEnvelope(call("PATCH", "/api/v1/sessions", "{}"), 405, "/api/v1/sessions");
+    assertProblem(call("PATCH", "/api/v1/sessions", "{}"), 405, "/api/v1/sessions");
   }
 
   @Test
   void anOversizedBodyIs413() {
-    assertEnvelope(
+    assertProblem(
         call(
             "POST", "/api/v1/sessions/validate", "{\"x\":\"" + "a".repeat(2 * 1024 * 1024) + "\"}"),
         413,
@@ -86,17 +86,17 @@ class ErrorContractE2eTest {
                 .bodyValue("{}")
                 .exchange());
 
-    assertEnvelope(reply, 415, "/api/v1/sessions/validate");
+    assertProblem(reply, 415, "/api/v1/sessions/validate");
   }
 
   @Test
   void malformedJsonIs400() {
-    assertEnvelope(
+    assertProblem(
         call("POST", "/api/v1/sessions/validate", "{not json"), 400, "/api/v1/sessions/validate");
   }
 
   @Test
   void anUnknownRouteIs404() {
-    assertEnvelope(call("GET", "/api/e2e-no-such-route", null), 404, "/api/e2e-no-such-route");
+    assertProblem(call("GET", "/api/e2e-no-such-route", null), 404, "/api/e2e-no-such-route");
   }
 }

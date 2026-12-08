@@ -63,7 +63,7 @@ func TestExitCode(t *testing.T) {
 func TestExitCode_apiStatus(t *testing.T) {
 	for status, want := range map[int]int{404: ExitNotFound, 500: ExitServer, 504: ExitTimeout, 400: ExitFailure} {
 		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-			http.Error(w, `{"message":"boom"}`, status)
+			http.Error(w, `{"detail":"boom"}`, status)
 		}))
 		_, err := client.NewClient(srv.URL).GetSessionDetails("s")
 		srv.Close()
@@ -78,8 +78,8 @@ func TestExitCode_apiStatus(t *testing.T) {
 
 func TestExitCode_refusedBySupervisor(t *testing.T) {
 	bodies := map[string]string{
-		"owner":    `{"message":"guard controls this. People cannot do this directly.","errors":[{"field":"code","message":"CONTROLLED_BY_SUPERVISOR"},{"field":"supervisor","message":"guard"}]}`,
-		"rejected": `{"message":"guard: closed","errors":[{"field":"code","message":"CONTROL_REJECTED"}]}`,
+		"owner":    `{"detail":"guard controls this. People cannot do this directly.","code":"CONTROLLED_BY_SUPERVISOR","errors":[{"field":"supervisor","message":"guard"}]}`,
+		"rejected": `{"detail":"guard: closed","code":"CONTROL_REJECTED"}`,
 	}
 	for name, body := range bodies {
 		status := 409
@@ -100,7 +100,7 @@ func TestExitCode_refusedBySupervisor(t *testing.T) {
 	}
 	// a plain 409 (no supervisor code) and a non-API error are not refusals
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-		http.Error(w, `{"message":"busy"}`, http.StatusConflict)
+		http.Error(w, `{"detail":"busy"}`, http.StatusConflict)
 	}))
 	_, err := client.NewClient(srv.URL).GetSessionDetails("s")
 	srv.Close()

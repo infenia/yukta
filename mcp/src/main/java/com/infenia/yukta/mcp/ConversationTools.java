@@ -63,7 +63,7 @@ public class ConversationTools {
               required = false,
               description = "Comma-separated: STARTING, RUNNING, WAITING, IDLE, ENDED")
           final String state) {
-    return conversations.list(sessionId, executionId, state);
+    return Refusals.named(conversations.list(sessionId, executionId, state));
   }
 
   /**
@@ -71,7 +71,7 @@ public class ConversationTools {
    *
    * @param sessionId the session
    * @param conversationId the conversation
-   * @param afterSeq only items after this sequence number
+   * @param cursor only items after this sequence number
    * @param limit most items
    * @return the conversation and its items
    */
@@ -80,8 +80,8 @@ public class ConversationTools {
       title = "Get Agent Conversation",
       description =
           "Read one conversation and what happened in it as text items (messages, tool calls,"
-              + " requests, results, notices), oldest first, up to 100 per call; pass next as"
-              + " afterSeq for more."
+              + " requests, results, notices), oldest first, up to 100 per call; pass nextCursor as"
+              + " cursor for more."
               + UNTRUSTED,
       generateOutputSchema = true,
       annotations =
@@ -93,9 +93,9 @@ public class ConversationTools {
       @McpToolParam(description = SESSION) final String sessionId,
       @McpToolParam(description = CONVERSATION) final String conversationId,
       @McpToolParam(required = false, description = "Only items after this sequence number")
-          final Long afterSeq,
+          final Long cursor,
       @McpToolParam(required = false, description = "Most items, up to 100") final Integer limit) {
-    return conversations.get(sessionId, conversationId, afterSeq, limit);
+    return Refusals.named(conversations.get(sessionId, conversationId, cursor, limit));
   }
 
   /**
@@ -124,7 +124,7 @@ public class ConversationTools {
       @McpToolParam(description = SESSION) final String sessionId,
       @McpToolParam(description = CONVERSATION) final String conversationId,
       @McpToolParam(description = "The message") final String text) {
-    return conversations.message(sessionId, conversationId, text, false);
+    return Refusals.named(conversations.message(sessionId, conversationId, text, false));
   }
 
   // DEFERRED(agent-control): held back for a future release, needs more testing. Not dead code.

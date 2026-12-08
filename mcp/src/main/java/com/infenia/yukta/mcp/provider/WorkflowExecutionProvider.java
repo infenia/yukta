@@ -9,6 +9,7 @@ import com.infenia.yukta.model.workflow.WorkflowDefinition;
 import com.infenia.yukta.model.workflow.WorkflowKey;
 import com.infenia.yukta.security.ApiKeys;
 import com.infenia.yukta.security.CallerIdentity;
+import com.infenia.yukta.service.NotFoundException;
 import com.infenia.yukta.service.control.StartOptions;
 import com.infenia.yukta.service.control.gateway.ControlBusGateway;
 import com.infenia.yukta.service.control.gateway.WorkflowService;
@@ -89,7 +90,7 @@ public class WorkflowExecutionProvider {
         .map(configRedactor::redact)
         .switchIfEmpty(
             Mono.error(() ->
-                new IllegalArgumentException(
+                new NotFoundException(
                     "Workflow not found: "
                         + workflowId
                         + " in session "
@@ -232,7 +233,7 @@ public class WorkflowExecutionProvider {
         .flatMap(config -> controlBus.getHistory(sessionId))
         .switchIfEmpty(
             Mono.error(() ->
-                new IllegalArgumentException(
+                new NotFoundException(
                     "Session not found: "
                         + sessionId
                         + ". Use list_sessions to see available sessions.")));

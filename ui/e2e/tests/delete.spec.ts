@@ -50,7 +50,7 @@ test.describe('Deleting', () => {
             status: 409,
             contentType: 'application/json',
             body: JSON.stringify({
-              message:
+              detail:
                 '1 run(s) are still active: exec-091-qp-55. Stop them first, or delete with force=true to cancel them.',
             }),
           });

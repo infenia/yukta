@@ -23,9 +23,9 @@ import (
 	"github.com/spf13/cobra"
 )
 
-const inbox = `{"data":[` +
+const inbox = `{"data":{"items":[` +
 	`{"id":"n1","kind":"ACTION","severity":"WARN","category":"input","title":"Deploy\u001b[31m now?","state":"ACTIVE","sessionId":"s1","updatedAt":"t1","read":false,"executionId":"e1","inputRequestId":"r1"},` +
-	`{"id":"n2","kind":"INFO","severity":"ERROR","category":"run.failed","title":"Run failed","state":"ACTIVE","updatedAt":"t2","read":true}]}`
+	`{"id":"n2","kind":"INFO","severity":"ERROR","category":"run.failed","title":"Run failed","state":"ACTIVE","updatedAt":"t2","read":true}]}}`
 
 // run executes a command and returns what it printed to stdout.
 func run(t *testing.T, cmd *cobra.Command, format string, args ...string) (string, error) {
@@ -78,7 +78,7 @@ func TestList_tableAndJSONAndFilters(t *testing.T) {
 	if strings.Contains(out, "\x1b") {
 		t.Error("control characters must not be printed")
 	}
-	if !strings.Contains(seen[0], "kind=ACTION") || !strings.Contains(seen[0], "size=200") {
+	if !strings.Contains(seen[0], "kind=ACTION") || !strings.Contains(seen[0], "limit=200") {
 		t.Errorf("request = %v", seen)
 	}
 
@@ -89,7 +89,7 @@ func TestList_tableAndJSONAndFilters(t *testing.T) {
 }
 
 func TestList_failure(t *testing.T) {
-	_, err := run(t, NotificationsCmd(server(t, 500, `{"message":"down"}`, nil)), "table", "list")
+	_, err := run(t, NotificationsCmd(server(t, 500, `{"detail":"down"}`, nil)), "table", "list")
 	if err == nil || !strings.Contains(err.Error(), "failed to list the notifications") {
 		t.Errorf("err = %v", err)
 	}
@@ -118,7 +118,7 @@ func TestDismiss(t *testing.T) {
 	if err != nil || !strings.Contains(out, "Dismissed n1") || seen[0] != "DELETE /api/v1/notifications/n1" {
 		t.Errorf("out = %q, err = %v, seen = %v", out, err, seen)
 	}
-	_, err = run(t, NotificationsCmd(server(t, 409, `{"message":"open"}`, nil)), "table", "dismiss", "n1")
+	_, err = run(t, NotificationsCmd(server(t, 409, `{"detail":"open"}`, nil)), "table", "dismiss", "n1")
 	if err == nil || !strings.Contains(err.Error(), "failed to dismiss") {
 		t.Errorf("err = %v", err)
 	}
@@ -371,7 +371,7 @@ func TestNotify_badArguments(t *testing.T) {
 }
 
 func TestNotify_aRefusedKeyIsAnError(t *testing.T) {
-	c := server(t, 401, `{"message":"no key"}`, nil)
+	c := server(t, 401, `{"detail":"no key"}`, nil)
 	m := &machine{goos: "linux", look: found()}
 
 	if _, err := run(t, notifyCmd(c, m.environment()), "table", "--print"); err == nil {

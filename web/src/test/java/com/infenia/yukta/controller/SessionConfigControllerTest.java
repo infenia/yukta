@@ -176,19 +176,19 @@ class SessionConfigControllerTest {
         .exchange()
         .expectStatus()
         .isOk()
-        .expectHeader()
-        .valueEquals("X-Next-Cursor", "b")
         .expectBody()
-        .jsonPath("$.data[0]")
+        .jsonPath("$.data.nextCursor")
+        .isEqualTo("Mjpi")
+        .jsonPath("$.data.items[0]")
         .isEqualTo("a")
-        .jsonPath("$.data.length()")
+        .jsonPath("$.data.items.length()")
         .isEqualTo(2);
     client
         .get()
-        .uri("/api/v1/sessions?limit=2&cursor=b")
+        .uri("/api/v1/sessions?limit=2&cursor=Mjpi")
         .exchange()
         .expectBody()
-        .jsonPath("$.data[0]")
+        .jsonPath("$.data.items[0]")
         .isEqualTo("c");
   }
 
@@ -203,12 +203,12 @@ class SessionConfigControllerTest {
         .exchange()
         .expectStatus()
         .isOk()
-        .expectHeader()
-        .valueEquals("X-Next-Cursor", "b")
         .expectBody()
-        .jsonPath("$.data.length()")
+        .jsonPath("$.data.nextCursor")
+        .isEqualTo("Mjpi")
+        .jsonPath("$.data.items.length()")
         .isEqualTo(2)
-        .jsonPath("$.data[1].workflowCount")
+        .jsonPath("$.data.items[1].workflowCount")
         .isEqualTo(1);
     // one read of the summaries: no session config and no definitions are loaded
     verify(sessionService, never()).getSessionConfig(anyString());
@@ -236,15 +236,15 @@ class SessionConfigControllerTest {
         .expectStatus()
         .isOk()
         .expectBody()
-        .jsonPath("$.data[0].lastRun.executionId")
+        .jsonPath("$.data.items[0].lastRun.executionId")
         .isEqualTo("new")
-        .jsonPath("$.data[0].lastRun.workflowId")
+        .jsonPath("$.data.items[0].lastRun.workflowId")
         .isEqualTo("wf")
-        .jsonPath("$.data[1].sessionId")
+        .jsonPath("$.data.items[1].sessionId")
         .isEqualTo("b")
-        .jsonPath("$.data[1].lastRun")
+        .jsonPath("$.data.items[1].lastRun")
         .doesNotExist()
-        .jsonPath("$.data[2].lastRun")
+        .jsonPath("$.data.items[2].lastRun")
         .doesNotExist();
   }
 
@@ -304,11 +304,9 @@ class SessionConfigControllerTest {
         .expectStatus()
         .isBadRequest()
         .expectBody()
-        .jsonPath("$.message")
+        .jsonPath("$.detail")
         .value(m -> assertThat((String) m).contains("schemaVersion 99"))
-        .jsonPath("$.errors[0].field")
-        .isEqualTo("code")
-        .jsonPath("$.errors[0].message")
+        .jsonPath("$.code")
         .isEqualTo(UnsupportedSchemaVersionException.CODE);
     verify(sessionService, never()).applyConfig(any());
   }
@@ -407,8 +405,9 @@ class SessionConfigControllerTest {
         .exchange()
         .expectStatus()
         .isOk()
-        .expectHeader()
-        .doesNotExist("X-Next-Cursor");
+        .expectBody()
+        .jsonPath("$.data.nextCursor")
+        .doesNotExist();
   }
 
   @Test
@@ -461,7 +460,7 @@ class SessionConfigControllerTest {
         .expectStatus()
         .isEqualTo(409)
         .expectBody()
-        .jsonPath("$.message")
+        .jsonPath("$.detail")
         .value(message -> assertThat((String) message).contains("e1, e2"));
   }
 }

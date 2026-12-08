@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // SPDX-FileCopyrightText: 2026 Infenia Private Limited
 
-import { api, fetchAllPages, fetchApi } from '@/lib/apiClient';
+import { api, fetchAllPages, fetchApi, fetchItems } from '@/lib/apiClient';
 
 export type InputState =
   'OPEN' | 'ESCALATED' | 'ANSWERED' | 'EXPIRED' | 'CANCELLED';
@@ -118,4 +118,4 @@ export const escalateInput = (
 
 /** The newest `limit` input requests that wait for an answer, across all sessions the key may see. */
 export const getOpenInputs = (limit = 50) =>
-  fetchApi<InputRequest[]>(`/api/v1/inputs?limit=${limit}`);
+  fetchItems<InputRequest>(`/api/v1/inputs?limit=${limit}`);

@@ -164,9 +164,10 @@ Lists the newest control commands recorded in the execution log, whether applied
 | Query parameter | Default | Meaning |
 |---|---|---|
 | `limit` | `100` | How many entries, 1 to 500 |
+| `cursor` | newest | The `nextCursor` of the previous page |
 | `executionId` | all | Only the commands of this run |
 
-**Response `data`**: an array of entries.
+**Response `data`**: a [page](/api/overview#paging) of entries.
 
 | Field | Type | Meaning |
 |---|---|---|
@@ -186,23 +187,26 @@ GET /api/v1/control/audit?limit=2
   "timestamp": "2026-07-19T10:15:30.123456",
   "status": 200,
   "message": "Control commands retrieved",
-  "data": [
-    {
-      "time": "2026-07-19T10:15:20.100Z",
-      "executionId": "550e8400-e29b-41d4-a716-446655440000",
-      "command": "run.pause",
-      "actor": "key:alice",
-      "applied": true
-    },
-    {
-      "time": "2026-07-19T10:14:02.500Z",
-      "executionId": "scheduler",
-      "command": "SetLimits(2, 0)",
-      "actor": "rate-guard",
-      "applied": false,
-      "reason": "Not allowed while the deployment window is closed"
-    }
-  ]
+  "data": {
+    "items": [
+      {
+        "time": "2026-07-19T10:15:20.100Z",
+        "executionId": "550e8400-e29b-41d4-a716-446655440000",
+        "command": "run.pause",
+        "actor": "key:alice",
+        "applied": true
+      },
+      {
+        "time": "2026-07-19T10:14:02.500Z",
+        "executionId": "scheduler",
+        "command": "SetLimits(2, 0)",
+        "actor": "rate-guard",
+        "applied": false,
+        "reason": "Not allowed while the deployment window is closed"
+      }
+    ],
+    "nextCursor": "MTI4"
+  }
 }
 ```
 

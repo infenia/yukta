@@ -52,13 +52,13 @@ const server = setupServer(
     supervisorCalls++;
     return ok({ unowned: 0, unownedWorkflows: [] });
   }),
-  http.get('/api/v1/supervisors/decisions', () => ok([])),
+  http.get('/api/v1/supervisors/decisions', () => ok({ items: [] })),
   http.get('/api/v1/supervisors/assignments', () => ok([])),
   http.get('/api/v1/supervisors', () => ok([])),
-  http.get('/api/v1/events/history', () => ok([])),
+  http.get('/api/v1/events/history', () => ok({ items: [] })),
   http.get('/api/v1/control/audit', () => {
     auditCalls++;
-    return ok([]);
+    return ok({ items: [] });
   }),
   http.get('/api/v1/workers', () => ok([])),
   http.get('/api/v1/scheduler/limits', () =>
@@ -500,10 +500,12 @@ describe('activity history', () => {
   it('shows the events from before the page was opened, without any live event', async () => {
     server.use(
       http.get('/api/v1/events/history', () =>
-        ok([
-          row(2, 'newer', '2026-07-26T11:00:01'),
-          row(1, 'older', '2026-07-26T11:00:00'),
-        ])
+        ok({
+          items: [
+            row(2, 'newer', '2026-07-26T11:00:01'),
+            row(1, 'older', '2026-07-26T11:00:00'),
+          ],
+        })
       )
     );
     renderActivity();
@@ -513,7 +515,7 @@ describe('activity history', () => {
     expect(rows.length).toBe(3);
   });
 
-  it('asks for older events with before and hides the button when a page is short', async () => {
+  it('asks for older events with the cursor and hides the button on the last page', async () => {
     const asked: string[] = [];
     const full = Array.from({ length: 200 }, (_, i) =>
       row(
@@ -526,7 +528,9 @@ describe('activity history', () => {
       http.get('/api/v1/events/history', ({ request }) => {
         asked.push(new URL(request.url).search);
         return ok(
-          asked.length === 1 ? full : [row(5, 'last', '2026-07-25T10:00:00')]
+          asked.length === 1
+            ? { items: full, nextCursor: 'c801' }
+            : { items: [row(5, 'last', '2026-07-25T10:00:00')] }
         );
       })
     );
@@ -537,7 +541,7 @@ describe('activity history', () => {
 
     await vi.waitFor(() => expect(asked.length).toBe(2));
     expect(asked[0]).toBe('?limit=200');
-    expect(asked[1]).toBe('?limit=200&before=801');
+    expect(asked[1]).toBe('?limit=200&cursor=c801');
     await vi.waitFor(() =>
       expect(screen.queryByRole('button', { name: 'Load older' })).toBeNull()
     );
@@ -555,7 +559,7 @@ describe('activity history', () => {
     server.use(
       http.get('/api/v1/events/history', ({ request }) => {
         asked.push(new URL(request.url).search);
-        return ok(full);
+        return ok({ items: full, nextCursor: 'c801' });
       })
     );
     renderActivity();

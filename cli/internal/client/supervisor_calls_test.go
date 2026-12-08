@@ -173,20 +173,20 @@ func TestParentsAreSetAndTheDelegationModesAreKeptOrChanged(t *testing.T) {
 }
 
 func TestAnErrorAnswerFailsTheCallAndARefusalIsRecognised(t *testing.T) {
-	r, c := newLastCall(t, `{"errors":[{"field":"code","message":"CONTROLLED_BY_SUPERVISOR"}]}`)
+	r, c := newLastCall(t, `{"code":"CONTROLLED_BY_SUPERVISOR"}`)
 	r.status = http.StatusConflict
 	_, err := c.GetAgentCredential("p")
 	if err == nil || !IsRefusal(err) {
 		t.Errorf("a 409 CONTROLLED_BY_SUPERVISOR must be a refusal: %v", err)
 	}
 
-	r.answer = `{"errors":[{"field":"code","message":"CONTROL_REJECTED"}]}`
+	r.answer = `{"code":"CONTROL_REJECTED"}`
 	r.status = http.StatusForbidden
 	if _, err = c.GetAgentCredential("p"); !IsRefusal(err) {
 		t.Errorf("a 403 CONTROL_REJECTED must be a refusal: %v", err)
 	}
 
-	r.answer = `{"errors":[{"field":"name","message":"taken"}]}`
+	r.answer = `{"code":"CONFLICT","errors":[{"field":"name","message":"taken"}]}`
 	r.status = http.StatusConflict
 	if _, err = c.GetAgentCredential("p"); IsRefusal(err) {
 		t.Error("another conflict is not a refusal")

@@ -1,7 +1,7 @@
 ---
 title: "Migrate to alpha.6"
 sidebarTitle: "Migrate to alpha.6"
-description: "What breaks when you upgrade from alpha.5: every REST path is under /api/v1, some paths changed shape, and two MCP tools have new names."
+description: "What breaks when you upgrade from alpha.5: every REST path is under /api/v1, some paths changed shape, errors have a new body, and two MCP tools have new names."
 keywords: ["migration", "upgrade", "breaking changes", "REST API", "api v1", "MCP"]
 ---
 
@@ -28,6 +28,39 @@ These paths also changed shape:
 | `POST /api/notifications/{id}/dismiss` | `DELETE /api/v1/notifications/{id}` |
 
 `GET /api/v1/meta` is new: it tells the server and API version and needs no key.
+
+## Errors have a new body
+
+Errors are `application/problem+json` ([RFC 9457](https://www.rfc-editor.org/rfc/rfc9457)). Successful answers do not change.
+
+| Before | Now |
+|---|---|
+| `message` | `detail` |
+| `error` | `title` |
+| `path` | `instance` |
+| `errors` with an entry `{"field": "code", "message": "CONTROL_REJECTED"}` | `code` at the top level, on every error |
+| Agent codes `not_live`, `unsupported`, `too_large`, `rate_limited`, `forbidden` | The same in upper case |
+
+A refusal by the key or host check now has this body too. An MCP tool error now starts with the same code. See [Errors](/api/errors#codes) for the list.
+
+## Lists are pages
+
+Every paged list takes `limit` and `cursor`, and `data` is `{"items": [...], "nextCursor": "...", "total": n}`. Scripts that read `.data[]` of these lists now read `.data.items[]`. See [Paging](/api/overview#paging) for the lists.
+
+| Before | Now |
+|---|---|
+| `X-Next-Cursor` header | `data.nextCursor` |
+| `X-Total-Count` header | `data.total` |
+| `offset` on `/executions` | `cursor` |
+| `page` and `size` on `/notifications` | `cursor` and `limit` |
+| `before` on `/control/audit` and `/events/history` | `cursor` |
+| `after` on `/conversations/{id}/events` | `cursor` |
+| `afterCursor` on `/executions/{executionId}/results` | `cursor` |
+| `afterCursor` of MCP `get_execution_logs` and `get_execution_result`, `afterSeq` of `get_agent_conversation` | `cursor` |
+| `next` in the answer of MCP `get_agent_conversation` | `nextCursor` |
+| `yukta-cli conversations show --after` | `--cursor` (JSON output: `next` is now `nextCursor`) |
+
+A cursor that cannot be read is a `400`; it returned the first page before. The [agent API](/reference/supervisors/engines) (`/api/agent/v1`) does not change.
 
 ## Keys limited to sessions can do more
 

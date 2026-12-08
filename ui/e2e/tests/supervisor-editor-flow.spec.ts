@@ -61,7 +61,7 @@ async function mockEditor(
             status: saveStatus,
             contentType: 'application/json',
             body: JSON.stringify({
-              message: 'Validation failed',
+              detail: 'Validation failed',
               errors: [{ field: 'parents', message: 'would make a cycle' }],
             }),
           });
@@ -84,7 +84,7 @@ async function mockEditor(
         : r.fulfill({
             status: saveStatus,
             contentType: 'application/json',
-            body: '{"message":"The supervisor changed meanwhile"}',
+            body: '{"detail":"The supervisor changed meanwhile"}',
           });
     }
     return r.fulfill(
@@ -386,7 +386,7 @@ test.describe('Supervisor editor - an existing supervisor', () => {
       r.fulfill({
         status: 404,
         contentType: 'application/json',
-        body: '{"message":"none"}',
+        body: '{"detail":"none"}',
       })
     );
     await page.goto('/supervisors/gone/edit');

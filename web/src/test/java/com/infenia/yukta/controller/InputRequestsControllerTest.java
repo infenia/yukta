@@ -77,6 +77,8 @@ class InputRequestsControllerTest {
   /** The JSON path of the message. */
   private static final String MESSAGE = "$.message";
 
+  private static final String DETAIL = "$.detail";
+
   /** Where the requests are kept. */
   private final InMemoryInputRequestStore store = new InMemoryInputRequestStore(10);
 
@@ -242,29 +244,29 @@ class InputRequestsControllerTest {
         .expectStatus()
         .isOk()
         .expectBody()
-        .jsonPath("$.data.length()")
+        .jsonPath("$.data.items.length()")
         .isEqualTo(2)
-        .jsonPath("$.data[0].id")
+        .jsonPath("$.data.items[0].id")
         .isEqualTo("r2")
-        .jsonPath("$.data[0].state")
+        .jsonPath("$.data.items[0].state")
         .isEqualTo("ESCALATED")
-        .jsonPath("$.data[0].advice")
+        .jsonPath("$.data.items[0].advice")
         .isEqualTo("check the budget")
-        .jsonPath("$.data[1].id")
+        .jsonPath("$.data.items[1].id")
         .isEqualTo("r1")
-        .jsonPath("$.data[1].options[0].label")
+        .jsonPath("$.data.items[1].options[0].label")
         .isEqualTo("Go")
-        .jsonPath("$.data[1].options[1].label")
+        .jsonPath("$.data.items[1].options[1].label")
         .isEqualTo("no")
-        .jsonPath("$.data[1].context.branch")
+        .jsonPath("$.data.items[1].context.branch")
         .isEqualTo("main")
-        .jsonPath("$.data[1].tier")
+        .jsonPath("$.data.items[1].tier")
         .isEqualTo("default")
-        .jsonPath("$.data[1].risk")
+        .jsonPath("$.data.items[1].risk")
         .isEqualTo("MEDIUM")
-        .jsonPath("$.data[1].key")
+        .jsonPath("$.data.items[1].key")
         .doesNotExist()
-        .jsonPath("$.data[1].answer")
+        .jsonPath("$.data.items[1].answer")
         .doesNotExist();
   }
 
@@ -274,15 +276,15 @@ class InputRequestsControllerTest {
         .expectStatus()
         .isOk()
         .expectBody()
-        .jsonPath("$.data.length()")
+        .jsonPath("$.data.items.length()")
         .isEqualTo(3);
     get(open, null, "/api/v1/inputs?limit=1")
         .expectStatus()
         .isOk()
         .expectBody()
-        .jsonPath("$.data.length()")
+        .jsonPath("$.data.items.length()")
         .isEqualTo(1)
-        .jsonPath("$.data[0].id")
+        .jsonPath("$.data.items[0].id")
         .isEqualTo("r9");
     get(keyed, "t-key", "/api/v1/inputs").expectStatus().isForbidden();
   }
@@ -296,28 +298,29 @@ class InputRequestsControllerTest {
         .expectStatus()
         .isOk()
         .expectBody()
-        .jsonPath("$.data[*].id")
+        .jsonPath("$.data.items[*].id")
         .isEqualTo(List.of("r4", "r3"))
-        .jsonPath("$.data[1].answer.decision")
+        .jsonPath("$.data.items[1].answer.decision")
         .isEqualTo("ok")
-        .jsonPath("$.data[1].answer.responderId")
+        .jsonPath("$.data.items[1].answer.responderId")
         .isEqualTo("key:ann");
     get(open, null, "/api/v1/sessions/s1/inputs?workflowId=other")
         .expectStatus()
         .isOk()
         .expectBody()
-        .jsonPath("$.data.length()")
+        .jsonPath("$.data.items.length()")
         .isEqualTo(0);
     get(open, null, "/api/v1/sessions/s1/inputs?limit=1")
         .expectStatus()
         .isOk()
-        .expectHeader()
-        .valueEquals(Pagination.NEXT_CURSOR, "r2");
-    get(open, null, "/api/v1/sessions/s1/inputs?limit=1&cursor=r2")
+        .expectBody()
+        .jsonPath("$.data.nextCursor")
+        .isEqualTo("MTpyMg");
+    get(open, null, "/api/v1/sessions/s1/inputs?limit=1&cursor=MTpyMg")
         .expectStatus()
         .isOk()
         .expectBody()
-        .jsonPath("$.data[0].id")
+        .jsonPath("$.data.items[0].id")
         .isEqualTo("r1");
   }
 
@@ -327,7 +330,7 @@ class InputRequestsControllerTest {
         .expectStatus()
         .isBadRequest()
         .expectBody()
-        .jsonPath(MESSAGE)
+        .jsonPath(DETAIL)
         .value(message -> assertThat((String) message).contains("DONE").contains("CANCELLED"));
     get(open, null, "/api/v1/sessions/s1/inputs?cursor=nope").expectStatus().isBadRequest();
   }
@@ -484,7 +487,7 @@ class InputRequestsControllerTest {
         .expectStatus()
         .isEqualTo(409)
         .expectBody()
-        .jsonPath(MESSAGE)
+        .jsonPath(DETAIL)
         .isEqualTo("Input request r4 is EXPIRED");
   }
 
@@ -497,12 +500,12 @@ class InputRequestsControllerTest {
         .isEqualTo("rule")
         .jsonPath("$.errors[0].message")
         .isEqualTo("tier")
-        .jsonPath(MESSAGE)
+        .jsonPath(DETAIL)
         .isEqualTo("Not your tier");
     answerFails(new InputRejectedException("r1", "Pick one of the options"))
         .isEqualTo(422)
         .expectBody()
-        .jsonPath(MESSAGE)
+        .jsonPath(DETAIL)
         .isEqualTo("Pick one of the options");
     answerFails(new ConflictException("moved")).isEqualTo(409);
     answerFails(new InputLimitException("r1", "Too many")).isEqualTo(429);

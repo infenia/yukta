@@ -9,6 +9,7 @@ import com.infenia.yukta.mcp.util.PluginTemplateBuilder;
 import com.infenia.yukta.plugin.ai.AiBackend;
 import com.infenia.yukta.plugin.core.NodeConfig;
 import com.infenia.yukta.plugin.core.Plugin;
+import com.infenia.yukta.service.NotFoundException;
 import com.infenia.yukta.service.plugin.PluginRegistry;
 import java.util.List;
 import java.util.Map;
@@ -98,7 +99,7 @@ public class PluginInfoProvider {
     final Plugin enabledPlugin = registry.get(type);
     final Plugin plugin = enabledPlugin != null ? enabledPlugin : registry.getDisabled(type);
     if (plugin == null) {
-      throw new IllegalArgumentException("Plugin not found: " + type);
+      throw new NotFoundException("Plugin not found: " + type);
     }
     return new PluginDetails(
         plugin.getType(),

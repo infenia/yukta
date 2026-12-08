@@ -49,7 +49,7 @@ func TestConversationCallsRefuseAnEmptyID(t *testing.T) {
 	c := NewClient("http://localhost:9858")
 	calls := map[string]func() error{
 		"get":       func() error { _, err := c.GetConversation(""); return err },
-		"events":    func() error { _, err := c.ConversationEvents("", 0, 0); return err },
+		"events":    func() error { _, err := c.ConversationEvents("", "", 0); return err },
 		"send":      func() error { _, err := c.SendConversationMessage("", "x", false); return err },
 		"interrupt": func() error { return c.InterruptConversation("") },
 		"end":       func() error { return c.EndConversation("", "", "") },
@@ -68,7 +68,7 @@ func TestConversationCallsRefuseAnEmptyID(t *testing.T) {
 
 func TestListConversationsSendsTheFilter(t *testing.T) {
 	s := &conversationServer{}
-	c := s.start(t, 200, `{"data":[{"id":"c1"},{"id":"c2"}]}`)
+	c := s.start(t, 200, `{"data":{"items":[{"id":"c1"},{"id":"c2"}]}}`)
 
 	got, err := c.ListConversations(ConversationListOptions{SessionID: "s", ExecutionID: "e", State: "RUNNING,IDLE", Limit: 5})
 
@@ -84,7 +84,7 @@ func TestListConversationsSendsTheFilter(t *testing.T) {
 }
 
 func TestListConversationsReportsAFailure(t *testing.T) {
-	c := (&conversationServer{}).start(t, 500, `{"message":"down"}`)
+	c := (&conversationServer{}).start(t, 500, `{"detail":"down"}`)
 	if _, err := c.ListConversations(ConversationListOptions{}); err == nil {
 		t.Error("expected an error")
 	}
@@ -109,7 +109,7 @@ func TestConversationCallsReportWhatTheServerAnswersWrongly(t *testing.T) {
 		status int
 		body   string
 	}{
-		"a refusal":      {403, `{"message":"no"}`},
+		"a refusal":      {403, `{"detail":"no"}`},
 		"not json":       {200, `nope`},
 		"data of a kind": {200, `{"data":"a string"}`},
 	}
@@ -136,36 +136,32 @@ func TestConversationCallsReportWhatTheServerAnswersWrongly(t *testing.T) {
 
 func TestConversationEventsReturnsThePageAndWhereTheNextStarts(t *testing.T) {
 	s := &conversationServer{}
-	c := s.start(t, 200, `{"data":[{"seq":5,"conversationId":"c1","kind":"MESSAGE","data":{"text":"hi"}}]}`, nextCursorHeader, "9")
+	c := s.start(t, 200, `{"data":{"items":[{"seq":5,"conversationId":"c1","kind":"MESSAGE","data":{"text":"hi"}}],"nextCursor":"OQ"}}`)
 
-	page, err := c.ConversationEvents("c1", 4, 50)
+	page, err := c.ConversationEvents("c1", "NA", 50)
 
-	if err != nil || len(page.Events) != 1 || page.Events[0].Data["text"] != "hi" || page.Next != 9 {
+	if err != nil || len(page.Events) != 1 || page.Events[0].Data["text"] != "hi" || page.Next != "OQ" {
 		t.Fatalf("page %+v, %v", page, err)
 	}
-	if s.query != "after=4&limit=50" {
+	if s.query != "cursor=NA&limit=50" {
 		t.Errorf("query = %s", s.query)
 	}
-	c = s.start(t, 200, `{"data":[]}`)
-	page, err = c.ConversationEvents("c1", 0, 0)
-	if err != nil || page.Next != 0 || s.query != "after=0" {
+	c = s.start(t, 200, `{"data":{"items":[]}}`)
+	page, err = c.ConversationEvents("c1", "", 0)
+	if err != nil || page.Next != "" || s.query != "" {
 		t.Errorf("last page: %+v, %v, query %s", page, err, s.query)
 	}
 }
 
 func TestConversationEventsReportsWhatIsWrong(t *testing.T) {
-	if _, err := (&conversationServer{}).start(t, 404, `{}`).ConversationEvents("c1", 0, 0); err == nil {
+	if _, err := (&conversationServer{}).start(t, 404, `{}`).ConversationEvents("c1", "", 0); err == nil {
 		t.Error("a 404 must be an error")
 	}
-	if _, err := (&conversationServer{}).start(t, 200, `nope`).ConversationEvents("c1", 0, 0); err == nil {
+	if _, err := (&conversationServer{}).start(t, 200, `nope`).ConversationEvents("c1", "", 0); err == nil {
 		t.Error("bad JSON must be an error")
 	}
-	bad := (&conversationServer{}).start(t, 200, `{"data":[]}`, nextCursorHeader, "soon")
-	if _, err := bad.ConversationEvents("c1", 0, 0); err == nil || !strings.Contains(err.Error(), nextCursorHeader) {
-		t.Errorf("bad cursor: %v", err)
-	}
 	broken := NewClient("http://[::1")
-	if _, err := broken.ConversationEvents("c1", 0, 0); err == nil {
+	if _, err := broken.ConversationEvents("c1", "", 0); err == nil {
 		t.Error("a bad server address must be an error")
 	}
 	if err := broken.InterruptConversation("c1"); err == nil {
@@ -196,7 +192,7 @@ func TestSendInterruptEndAndTerminalCallsPostTheirBody(t *testing.T) {
 }
 
 func TestSendInterruptEndAndTerminalCallsReportARefusal(t *testing.T) {
-	c := (&conversationServer{}).start(t, 403, `{"message":"not in the steer audience"}`)
+	c := (&conversationServer{}).start(t, 403, `{"detail":"not in the steer audience"}`)
 	if _, err := c.SendConversationMessage("c1", "x", false); err == nil {
 		t.Error("send: expected an error")
 	}

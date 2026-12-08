@@ -87,7 +87,7 @@ public class ExecutionResultController {
    *
    * @param sessionId the owning session, or null; finds a run the execution index has dropped
    * @param executionId the execution
-   * @param afterCursor the {@code nextCursor} of an earlier read, to get only newer events
+   * @param cursor the {@code nextCursor} of an earlier read, to get only newer events
    * @return the results and the cursor to continue from
    */
   @GetMapping(produces = MediaType.APPLICATION_JSON_VALUE)
@@ -102,12 +102,12 @@ public class ExecutionResultController {
       @Parameter(description = SESSION) @RequestParam(required = false) final String sessionId,
       @Parameter(description = "Execution identifier") @PathVariable final String executionId,
       @Parameter(description = "nextCursor of an earlier read") @RequestParam(defaultValue = "0")
-          final long afterCursor,
+          final long cursor,
       @Parameter(description = "Output fields to keep in the payloads: stdout, stderr or both")
           @RequestParam(required = false)
           final String include) {
     return access
         .require(sessionId, executionId)
-        .map(_ -> results.read(executionId, afterCursor).withOutput(include));
+        .map(_ -> results.read(executionId, cursor).withOutput(include));
   }
 }

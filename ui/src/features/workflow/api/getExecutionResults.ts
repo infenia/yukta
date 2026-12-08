@@ -15,14 +15,14 @@ export interface ExecutionResults {
   events: ResultEvent[];
 }
 
-/** Every result event after `afterCursor`; the server sends them in one response. */
+/** Every result event after `cursor`; the server sends them in one response. */
 export async function getExecutionResults(
   sessionId: string,
   executionId: string,
-  afterCursor = 0
+  cursor = 0
 ): Promise<ExecutionResults> {
   const response = await fetch(
-    `${api`/api/v1/executions/${executionId}/results?sessionId=${sessionId}`}&afterCursor=${afterCursor}`,
+    `${api`/api/v1/executions/${executionId}/results?sessionId=${sessionId}`}&cursor=${cursor}`,
     { headers: { Accept: 'application/json', ...authHeaders() } }
   );
   if (!response.ok) {

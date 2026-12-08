@@ -3,6 +3,7 @@
 package com.infenia.yukta.controller;
 
 import com.infenia.yukta.model.api.ApiResponse;
+import com.infenia.yukta.model.api.Page;
 import com.infenia.yukta.model.execution.WorkflowExecutionSummary;
 import com.infenia.yukta.service.control.gateway.ControlBusGateway;
 import com.infenia.yukta.service.session.SessionService;
@@ -18,7 +19,6 @@ import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
 import org.springframework.aot.hint.annotation.RegisterReflectionForBinding;
-import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -34,14 +34,8 @@ import reactor.core.publisher.Mono;
 @RegisterReflectionForBinding(HistoryFilter.class)
 public class ExecutionSearchController {
 
-  /** Most runs returned. */
-  private static final int MAX_LIMIT = 1000;
-
   /** Runs returned when no limit is given. */
   private static final int DEFAULT_LIMIT = 100;
-
-  /** Header with the number of runs that match, before paging. */
-  /* default */ static final String TOTAL_COUNT = "X-Total-Count";
 
   /** The sessions. */
   private final SessionService sessions;
@@ -85,7 +79,7 @@ public class ExecutionSearchController {
    *
    * @param sessionId only this session
    * @param limit most runs returned (default 100, at most 1000)
-   * @param offset how many matching runs to skip (default 0); the total is in X-Total-Count
+   * @param cursor {@code nextCursor} of the previous page
    * @param includeInternal true to include the runs of internal sessions (supervisor workflows)
    * @param filter narrows the runs by workflow, status, text, and start range
    * @return the matching runs
@@ -96,18 +90,17 @@ public class ExecutionSearchController {
       description =
           "Lists the runs of all sessions (or of sessionId), newest first, narrowed by workflowId,"
               + " status (one or several, comma separated), text (in the execution, workflow or"
-              + " session id) and since/until (start time, ISO date-time). Page with limit and"
-              + " offset; X-Total-Count has the number of matching runs. The history of each"
+              + " session id) and since/until (start time, ISO date-time). Paged with limit"
+              + " and cursor; total is the number of matching runs. The history of each"
               + " session is bounded by "
               + "yukta.execution-log.retained-runs.")
-  public Mono<ResponseEntity<ApiResponse<List<Hit>>>> search(
+  public Mono<ApiResponse<Page<Hit>>> search(
       @RequestParam(required = false) final String sessionId,
       @RequestParam(required = false) final Integer limit,
-      @RequestParam(required = false) final Integer offset,
+      @RequestParam(required = false) final String cursor,
       @RequestParam(defaultValue = "false") final boolean includeInternal,
       final HistoryFilter filter) {
-    final int max = limit == null ? DEFAULT_LIMIT : Math.clamp(limit, 1, MAX_LIMIT);
-    final int skip = offset == null ? 0 : Math.max(offset, 0);
+    final int size = Pagination.size(limit, DEFAULT_LIMIT, Pagination.MAX_LIMIT);
     final HistoryFilter base = filter.withoutText();
     final String rawText = filter.text();
     final String text = rawText == null ? null : rawText.toLowerCase(Locale.ROOT);
@@ -126,11 +119,8 @@ public class ExecutionSearchController {
         .sort(Comparator.comparing(Hit::startTime, Comparator.nullsLast(Comparator.reverseOrder())))
         .collectList()
         .map(hits ->
-            ResponseEntity.ok()
-                .header(TOTAL_COUNT, String.valueOf(hits.size()))
-                .body(
-                    ApiResponse.success(
-                        200, "Executions found", hits.stream().skip(skip).limit(max).toList())));
+            ApiResponse.success(
+                200, "Executions found", Pagination.page(hits, size, cursor, Hit::executionId)));
   }
 
   private static boolean contains(final Hit hit, final String lowerText) {

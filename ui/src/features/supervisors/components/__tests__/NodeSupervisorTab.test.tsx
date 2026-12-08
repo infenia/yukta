@@ -34,7 +34,7 @@ const server = setupServer(
       : ok(ownership)
   ),
   http.get('/api/v1/supervision', () => ok(capabilities)),
-  http.get('/api/v1/supervisors/decisions', () => ok(decisions)),
+  http.get('/api/v1/supervisors/decisions', () => ok({ items: decisions })),
   http.get('/api/v1/supervisors', () =>
     ok([
       {
@@ -197,7 +197,7 @@ describe('NodeSupervisorTab', () => {
     server.use(
       http.get('/api/v1/supervisors/decisions', async () => {
         await delay(100);
-        return ok([]);
+        return ok({ items: [] });
       })
     );
     ownership = owned('lead');

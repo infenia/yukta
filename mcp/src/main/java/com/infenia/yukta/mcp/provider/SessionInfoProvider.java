@@ -9,6 +9,7 @@ import com.infenia.yukta.mcp.dto.SessionCreationResult;
 import com.infenia.yukta.mcp.dto.SessionDetails;
 import com.infenia.yukta.mcp.dto.SessionSummary;
 import com.infenia.yukta.model.session.SessionConfigData;
+import com.infenia.yukta.service.NotFoundException;
 import com.infenia.yukta.service.plugin.PluginRegistry;
 import com.infenia.yukta.service.session.SessionService;
 import java.util.List;
@@ -44,7 +45,7 @@ public class SessionInfoProvider {
         .map(config -> new SessionDetails(sessionId, List.copyOf(config.workflows().keySet())))
         .switchIfEmpty(
             Mono.error(() ->
-                new IllegalArgumentException(
+                new NotFoundException(
                     "Session not found: "
                         + sessionId
                         + ". Use list_sessions to see available sessions.")));

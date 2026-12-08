@@ -1,7 +1,7 @@
 # Drive Yukta with REST (no MCP tools, no CLI)
 
 Base URL `http://localhost:9858`. With keys configured, send `Authorization: Bearer <key>` (or `X-API-Key`); read the key from the
-environment, never paste it into a command you show the user. Responses are `{"data": ...}` envelopes, errors carry a `message`.
+environment, never paste it into a command you show the user. Responses are `{"data": ...}` envelopes, errors carry a `code` and a `detail`.
 
 ```bash
 curl -sS "$YUKTA_SERVER_URL/api/v1/me"                                  # who am I (role, permissions)

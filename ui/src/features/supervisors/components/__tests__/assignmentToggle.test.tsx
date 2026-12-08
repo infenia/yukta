@@ -71,7 +71,7 @@ const server = setupServer(
         {
           timestamp: 't',
           status: 500,
-          message: 'The server said no',
+          detail: 'The server said no',
           path: '/',
         },
         { status: 500 }

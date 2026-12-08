@@ -35,16 +35,13 @@ let seen: URLSearchParams | undefined;
 const server = setupServer(
   http.get('/api/v1/executions', ({ request }) => {
     seen = new URL(request.url).searchParams;
-    return HttpResponse.json(
-      {
-        timestamp: 't',
-        status: 200,
-        message: 'ok',
-        data: [hit('a', null)],
-        path: '/api/v1/executions',
-      },
-      { headers: { 'X-Total-Count': '57' } }
-    );
+    return HttpResponse.json({
+      timestamp: 't',
+      status: 200,
+      message: 'ok',
+      data: { items: [hit('a', null)], total: 57 },
+      path: '/api/v1/executions',
+    });
   })
 );
 
@@ -67,25 +64,20 @@ describe('searching runs', () => {
   it('asks for a page with all statuses in one request and reads the total', async () => {
     const page = await searchRunPage(
       filters('running,failed'),
-      2,
+      'c2',
       25,
       undefined,
       0
     );
     expect(seen?.get('status')).toBe('running,failed');
     expect(seen?.get('limit')).toBe('25');
-    expect(seen?.get('offset')).toBe('50');
+    expect(seen?.get('cursor')).toBe('c2');
     expect(page.total).toBe(57);
-    expect(page.runs.map((r) => r.executionId)).toEqual(['a']);
+    expect(page.items.map((r) => r.executionId)).toEqual(['a']);
   });
 
-  it('falls back to the page size when the server sends no total', async () => {
-    server.use(
-      http.get('/api/v1/executions', () =>
-        HttpResponse.json({ data: [hit('a', null)] })
-      )
-    );
-    expect((await searchRunPage(filters(''), 0, 25)).total).toBe(1);
-    expect((await searchExecutions(filters(''), 5)).length).toBe(1);
+  it('starts at the first page without a cursor', async () => {
+    expect(await searchExecutions(filters(''), 5)).toHaveLength(1);
+    expect(seen?.has('cursor')).toBe(false);
   });
 });

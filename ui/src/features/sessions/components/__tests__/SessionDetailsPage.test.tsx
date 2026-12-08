@@ -139,7 +139,7 @@ describe('SessionDetailsPage', () => {
   it('says when the session does not exist', async () => {
     server.use(
       http.get('/api/v1/sessions/sess-123', () =>
-        HttpResponse.json({ message: 'Session not found' }, { status: 404 })
+        HttpResponse.json({ detail: 'Session not found' }, { status: 404 })
       )
     );
     render(

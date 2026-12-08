@@ -23,7 +23,7 @@ signal() {
 answer() {
   local name=$1 row eid node i
   for ((i = 0; i < 60; i++)); do
-    row=$(api GET "/api/v1/sessions/$SID/inputs?state=OPEN" | jq -c --arg n "$name" '[.data[] | select(.context.signal == $n)][]' | while read -r r; do
+    row=$(api GET "/api/v1/sessions/$SID/inputs?state=OPEN" | jq -c --arg n "$name" '[.data.items[] | select(.context.signal == $n)][]' | while read -r r; do
       e=$(jq -r .executionId <<<"$r"); [[ "$ANSWERED" == *" $e "* ]] && continue
       # only approvals that belong to this run (a round is a child execution of RUN)
       [[ "$(api GET "/api/v1/executions/$e" | jq -r .data.rootExecutionId)" == "$RUN" ]] && { echo "$r"; break; }

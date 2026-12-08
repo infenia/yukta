@@ -118,7 +118,7 @@ async function mockEditor(page: Page, opts: Options = {}): Promise<Calls> {
     );
     return PLUGINS[type]
       ? r.fulfill(envelope(`/plugins/${type}`, PLUGINS[type]))
-      : r.fulfill({ status: 404, body: '{"message":"none"}' });
+      : r.fulfill({ status: 404, body: '{"detail":"none"}' });
   });
   await page.route('**/api/v1/sessions/session-1/config', (r) =>
     r.fulfill(envelope('/config', session))
@@ -129,7 +129,7 @@ async function mockEditor(page: Page, opts: Options = {}): Promise<Calls> {
       ? r.fulfill({
           status: opts.validateStatus,
           contentType: 'application/json',
-          body: '{"message":"validator is down"}',
+          body: '{"detail":"validator is down"}',
         })
       : r.fulfill(
           envelope(
@@ -150,7 +150,7 @@ async function mockEditor(page: Page, opts: Options = {}): Promise<Calls> {
           status: opts.saveStatus,
           contentType: 'application/json',
           body: JSON.stringify({
-            message: 'The session was changed elsewhere',
+            detail: 'The session was changed elsewhere',
           }),
         })
       : r.fulfill(envelope('/sessions', null));
@@ -323,7 +323,7 @@ test.describe('Workflow editor - loading', () => {
       r.fulfill({
         status: 500,
         contentType: 'application/json',
-        body: '{"message":"boom"}',
+        body: '{"detail":"boom"}',
       })
     );
     await page.goto('/sessions/session-1/workflow/other/edit');

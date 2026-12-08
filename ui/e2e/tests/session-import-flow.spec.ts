@@ -66,11 +66,11 @@ async function mockImport(
       ? route.fulfill({
           status: configStatus,
           contentType: 'application/json',
-          body: '{"message":"config store is down"}',
+          body: '{"detail":"config store is down"}',
         })
       : existing
         ? route.fulfill(envelope('/config', existing))
-        : route.fulfill({ status: 404, body: '{"message":"none"}' })
+        : route.fulfill({ status: 404, body: '{"detail":"none"}' })
   );
   await page.route('**/api/v1/sessions', (route) => {
     if (route.request().method() !== 'POST') return route.fallback();
@@ -80,7 +80,7 @@ async function mockImport(
       : route.fulfill({
           status: saveStatus,
           contentType: 'application/json',
-          body: '{"message":"cannot save right now"}',
+          body: '{"detail":"cannot save right now"}',
         });
   });
   return { saves, validated };
@@ -226,7 +226,7 @@ test.describe('Session import - checking', () => {
       route.fulfill({
         status: 500,
         contentType: 'application/json',
-        body: '{"message":"validator crashed"}',
+        body: '{"detail":"validator crashed"}',
       })
     );
     await page.goto('/sessions/import');

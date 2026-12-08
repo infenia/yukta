@@ -28,14 +28,16 @@ const server = setupServer(
         timestamp: '2026-07-26T00:00:00Z',
         status: 200,
         message: 'Workflow executions retrieved',
-        data: [
-          createMockExecution(),
-          createMockExecution({
-            executionId: 'exec-old-1',
-            status: 'SUCCESS',
-            endTime: '2026-07-25T10:00:00',
-          }),
-        ],
+        data: {
+          items: [
+            createMockExecution(),
+            createMockExecution({
+              executionId: 'exec-old-1',
+              status: 'SUCCESS',
+              endTime: '2026-07-25T10:00:00',
+            }),
+          ],
+        },
         path: '/api/v1/sessions/s1/workflows/wf-982-xk-11/executions',
       });
     }

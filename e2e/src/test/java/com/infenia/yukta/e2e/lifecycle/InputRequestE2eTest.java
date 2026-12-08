@@ -38,8 +38,9 @@ class InputRequestE2eTest {
         .atMost(WAIT)
         .until(() -> {
           final JsonNode list =
-              admin.data(
-                  admin.client().get().uri("/api/v1/sessions/{s}/inputs", session).exchange());
+              admin
+                  .data(admin.client().get().uri("/api/v1/sessions/{s}/inputs", session).exchange())
+                  .path("items");
           if (!list.isEmpty()) {
             found[0] = list.get(0);
           }

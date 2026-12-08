@@ -39,6 +39,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.core.ParameterizedTypeReference;
@@ -204,15 +205,15 @@ class ConversationsControllerTest {
         .expectBody()
         .jsonPath("$.status")
         .isEqualTo(200)
-        .jsonPath("$.data.length()")
+        .jsonPath("$.data.items.length()")
         .isEqualTo(2)
-        .jsonPath("$.data[0].capabilities[0]")
+        .jsonPath("$.data.items[0].capabilities[0]")
         .isEqualTo("resume")
-        .jsonPath("$.data[1].state")
+        .jsonPath("$.data.items[1].state")
         .isEqualTo("STARTING")
-        .jsonPath("$.data[0].protocol")
+        .jsonPath("$.data.items[0].protocol")
         .isEqualTo("JSONL")
-        .jsonPath("$.data[0].steerAudience.length()")
+        .jsonPath("$.data.items[0].steerAudience.length()")
         .isEqualTo(0);
   }
 
@@ -225,10 +226,16 @@ class ConversationsControllerTest {
 
     get("/api/v1/conversations?state=running")
         .expectBody()
-        .jsonPath("$.data.length()")
+        .jsonPath("$.data.items.length()")
         .isEqualTo(1);
-    get("/api/v1/conversations?sessionId=s2").expectBody().jsonPath("$.data.length()").isEqualTo(1);
-    get("/api/v1/conversations?limit=1").expectBody().jsonPath("$.data.length()").isEqualTo(1);
+    get("/api/v1/conversations?sessionId=s2")
+        .expectBody()
+        .jsonPath("$.data.items.length()")
+        .isEqualTo(1);
+    get("/api/v1/conversations?limit=1")
+        .expectBody()
+        .jsonPath("$.data.items.length()")
+        .isEqualTo(1);
     get("/api/v1/conversations?state=sleeping").expectStatus().isBadRequest();
   }
 
@@ -239,25 +246,25 @@ class ConversationsControllerTest {
 
     get("/api/v1/executions/root/conversations")
         .expectBody()
-        .jsonPath("$.data.length()")
+        .jsonPath("$.data.items.length()")
         .isEqualTo(2);
     get("/api/v1/executions/root/conversations?tree=true")
         .expectBody()
-        .jsonPath("$.data.length()")
+        .jsonPath("$.data.items.length()")
         .isEqualTo(2);
     get("/api/v1/executions/root/conversations?limit=1")
         .expectBody()
-        .jsonPath("$.data.length()")
+        .jsonPath("$.data.items.length()")
         .isEqualTo(1);
     get("/api/v1/executions/root/conversations?tree=false")
         .expectBody()
-        .jsonPath("$.data.length()")
+        .jsonPath("$.data.items.length()")
         .isEqualTo(1)
-        .jsonPath("$.data[0].executionId")
+        .jsonPath("$.data.items[0].executionId")
         .isEqualTo("root");
     get("/api/v1/conversations?executionId=root&tree=false")
         .expectBody()
-        .jsonPath("$.data.length()")
+        .jsonPath("$.data.items.length()")
         .isEqualTo(1);
   }
 
@@ -285,30 +292,29 @@ class ConversationsControllerTest {
   }
 
   @Test
-  void theEventsComeInPagesWithTheNextNumberInTheHeader() {
+  void theEventsComeInPages() {
     final AgentConversationHandle handle = conversation("root", "s1");
     for (int i = 0; i < 5; i++) {
       say(handle, "t" + i);
     }
+    final String events = "/api/v1/conversations/" + handle.id() + "/events?limit=";
+    final AtomicReference<String> next = new AtomicReference<>();
 
-    final String next =
-        get("/api/v1/conversations/" + handle.id() + "/events?limit=3")
-            .expectStatus()
-            .isOk()
-            .expectHeader()
-            .exists(Pagination.NEXT_CURSOR)
-            .expectBody()
-            .jsonPath("$.data.length()")
-            .isEqualTo(3)
-            .returnResult()
-            .getResponseHeaders()
-            .getFirst(Pagination.NEXT_CURSOR);
-    get("/api/v1/conversations/" + handle.id() + "/events?limit=100&after=" + next)
-        .expectHeader()
-        .doesNotExist(Pagination.NEXT_CURSOR)
+    get(events + 3)
+        .expectStatus()
+        .isOk()
         .expectBody()
-        .jsonPath("$.data.length()")
+        .jsonPath("$.data.items.length()")
+        .isEqualTo(3)
+        .jsonPath("$.data.nextCursor")
+        .value(cursor -> next.set((String) cursor));
+    get(events + 100 + "&cursor=" + next.get())
+        .expectBody()
+        .jsonPath("$.data.nextCursor")
+        .doesNotExist()
+        .jsonPath("$.data.items.length()")
         .isEqualTo(3); // 6 events in all: STARTING and five messages
+    get(events + 3 + "&cursor=x").expectStatus().isBadRequest();
   }
 
   @Test
@@ -318,11 +324,11 @@ class ConversationsControllerTest {
 
     get("/api/v1/conversations/" + handle.id() + "/events?kinds=message")
         .expectBody()
-        .jsonPath("$.data.length()")
+        .jsonPath("$.data.items.length()")
         .isEqualTo(1)
-        .jsonPath("$.data[0].kind")
+        .jsonPath("$.data.items[0].kind")
         .isEqualTo("MESSAGE")
-        .jsonPath("$.data[0].data.text")
+        .jsonPath("$.data.items[0].data.text")
         .isEqualTo("hello");
     get("/api/v1/conversations/" + handle.id() + "/events?kinds=gossip")
         .expectStatus()
@@ -457,7 +463,7 @@ class ConversationsControllerTest {
         .expectStatus()
         .isOk()
         .expectBody()
-        .jsonPath("$.data.length()")
+        .jsonPath("$.data.items.length()")
         .isEqualTo(1);
     keyed
         .get()
@@ -481,7 +487,7 @@ class ConversationsControllerTest {
         .expectStatus()
         .isOk()
         .expectBody()
-        .jsonPath("$.data.length()")
+        .jsonPath("$.data.items.length()")
         .isEqualTo(2);
     keyed.get().uri("/api/v1/conversations").exchange().expectStatus().isUnauthorized();
   }
@@ -530,7 +536,7 @@ class ConversationsControllerTest {
         .uri("/api/v1/conversations")
         .exchange()
         .expectBody()
-        .jsonPath("$.data.length()")
+        .jsonPath("$.data.items.length()")
         .isEqualTo(0);
   }
 }

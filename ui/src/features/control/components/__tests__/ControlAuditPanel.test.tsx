@@ -24,6 +24,7 @@ const ok = (data: unknown) =>
   });
 
 let entries: ControlAuditEntry[] = [];
+let nextCursor: string | undefined;
 let fail = false;
 
 const asked: string[] = [];
@@ -32,8 +33,8 @@ const server = setupServer(
   http.get('/api/v1/control/audit', ({ request }) => {
     asked.push(new URL(request.url).search);
     return fail
-      ? HttpResponse.json({ message: 'x' }, { status: 500 })
-      : ok(entries);
+      ? HttpResponse.json({ detail: 'x' }, { status: 500 })
+      : ok({ items: entries, nextCursor });
   })
 );
 
@@ -41,6 +42,7 @@ beforeAll(() => server.listen());
 afterEach(() => {
   server.resetHandlers();
   entries = [];
+  nextCursor = undefined;
   fail = false;
   asked.length = 0;
   window.history.pushState({}, '', '/');
@@ -232,8 +234,9 @@ describe('ControlAuditPanel filter and paging', () => {
     expect(screen.queryByText('run-7')).not.toBeInTheDocument();
   });
 
-  it('offers more rows while the page is full, up to the limit', async () => {
+  it('offers more rows while there is a next page', async () => {
     entries = many(50);
+    nextCursor = 'c50';
     renderWithProviders(<ControlAuditPanel />);
     await userEvent.click(
       await screen.findByRole('button', { name: 'Show more' })
@@ -241,15 +244,20 @@ describe('ControlAuditPanel filter and paging', () => {
     await waitFor(() => expect(asked.at(-1)).toBe('?limit=100'));
   });
 
-  it('pages back with before once the newest 500 are shown', async () => {
+  it('pages back with the cursor once the newest 500 are shown', async () => {
     server.use(
       http.get('/api/v1/control/audit', ({ request }) => {
         const url = new URL(request.url);
         asked.push(url.search);
         const limit = Number(url.searchParams.get('limit'));
-        return url.searchParams.has('before')
-          ? ok(many(2).map((e) => ({ ...e, time: '2026-01-01T00:00:00Z' })))
-          : ok(many(limit));
+        return url.searchParams.has('cursor')
+          ? ok({
+              items: many(2).map((e) => ({
+                ...e,
+                time: '2026-01-01T00:00:00Z',
+              })),
+            })
+          : ok({ items: many(limit), nextCursor: `c${limit}` });
       })
     );
     renderWithProviders(<ControlAuditPanel />);
@@ -263,7 +271,7 @@ describe('ControlAuditPanel filter and paging', () => {
       await screen.findByRole('button', { name: 'Show more' })
     );
 
-    await waitFor(() => expect(asked.at(-1)).toMatch(/^\?limit=50&before=/));
+    await waitFor(() => expect(asked.at(-1)).toBe('?limit=50&cursor=c500'));
     await waitFor(() =>
       expect(
         screen.queryByRole('button', { name: 'Show more' })
@@ -276,10 +284,11 @@ describe('ControlAuditPanel filter and paging', () => {
       http.get('/api/v1/control/audit', ({ request }) => {
         const url = new URL(request.url);
         asked.push(url.search);
-        if (url.searchParams.has('before')) {
+        if (url.searchParams.has('cursor')) {
           return HttpResponse.json({ error: 'boom' }, { status: 500 });
         }
-        return ok(many(Number(url.searchParams.get('limit'))));
+        const limit = Number(url.searchParams.get('limit'));
+        return ok({ items: many(limit), nextCursor: `c${limit}` });
       })
     );
     renderWithProviders(<ControlAuditPanel />);
@@ -292,7 +301,7 @@ describe('ControlAuditPanel filter and paging', () => {
     await userEvent.click(
       await screen.findByRole('button', { name: 'Show more' })
     );
-    await waitFor(() => expect(asked.at(-1)).toMatch(/^\?limit=50&before=/));
+    await waitFor(() => expect(asked.at(-1)).toBe('?limit=50&cursor=c500'));
     await waitFor(() =>
       expect(
         screen.queryByRole('button', { name: 'Show more' })
@@ -300,7 +309,7 @@ describe('ControlAuditPanel filter and paging', () => {
     );
   });
 
-  it('hides Show more when the last page was not full', async () => {
+  it('hides Show more on the last page', async () => {
     entries = many(3);
     renderWithProviders(<ControlAuditPanel />);
     await screen.findAllByText('PauseWorkflowCommand');

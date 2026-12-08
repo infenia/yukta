@@ -23,7 +23,7 @@ class ControlAuditE2eTest {
     final Api api = Api.forRole(ApiRole.ADMIN);
 
     final JsonNode all =
-        api.data(api.client().get().uri("/api/v1/control/audit?limit=1").exchange());
+        api.data(api.client().get().uri("/api/v1/control/audit?limit=1").exchange()).path("items");
 
     assertThat(all.isArray()).isTrue();
     assertThat(all.size()).isLessThanOrEqualTo(1);
@@ -38,7 +38,11 @@ class ControlAuditE2eTest {
 
     final JsonNode entries =
         api.data(
-            api.client().get().uri("/api/v1/control/audit?executionId={e}", execution).exchange());
+                api.client()
+                    .get()
+                    .uri("/api/v1/control/audit?executionId={e}", execution)
+                    .exchange())
+            .path("items");
 
     assertThat(entries).isNotEmpty();
     assertThat(entries.get(0).path("executionId").asString()).isEqualTo(execution);

@@ -14,7 +14,7 @@ async function mockControlApi(page: Page, workers: unknown[]) {
     route.fulfill(envelope('/supervisors/status', []))
   );
   await page.route('**/api/v1/control/audit*', (route) =>
-    route.fulfill(envelope('/audit', []))
+    route.fulfill(envelope('/audit', { items: [] }))
   );
   await page.route('**/api/v1/edition', (route) =>
     route.fulfill(
@@ -215,16 +215,18 @@ test.describe('Control page', () => {
     );
     await page.route('**/api/v1/supervisors/decisions*', (route) =>
       route.fulfill(
-        envelope('/decisions', [
-          {
-            time: new Date().toISOString(),
-            supervisorId: 'guard',
-            outcome: 'applied',
-            command: 'PauseWorkflowCommand',
-            executionId: 'run-9',
-            reason: null,
-          },
-        ])
+        envelope('/decisions', {
+          items: [
+            {
+              time: new Date().toISOString(),
+              supervisorId: 'guard',
+              outcome: 'applied',
+              command: 'PauseWorkflowCommand',
+              executionId: 'run-9',
+              reason: null,
+            },
+          ],
+        })
       )
     );
     await page.route('**/api/v1/supervision/summary', (route) =>
@@ -313,24 +315,26 @@ test.describe('Control page', () => {
     await mockControlApi(page, []);
     await page.route('**/api/v1/sessions/summaries*', (route) =>
       route.fulfill(
-        ok([
-          {
-            sessionId: 's1',
-            name: 'Alpha',
-            description: '',
-            initiator: '',
-            tags: [],
-            projectPath: '',
-            workflowCount: 1,
-            lastRun: {
-              executionId: 'e1',
-              workflowId: 'wf-nightly',
-              status: 'SUCCESS',
-              startTime: null,
-              endTime: null,
+        ok({
+          items: [
+            {
+              sessionId: 's1',
+              name: 'Alpha',
+              description: '',
+              initiator: '',
+              tags: [],
+              projectPath: '',
+              workflowCount: 1,
+              lastRun: {
+                executionId: 'e1',
+                workflowId: 'wf-nightly',
+                status: 'SUCCESS',
+                startTime: null,
+                endTime: null,
+              },
             },
-          },
-        ])
+          ],
+        })
       )
     );
     const control = new ControlPage(page);
@@ -370,7 +374,7 @@ test.describe('Control page', () => {
       since: new Date().toISOString(),
     });
     await page.route(/\/api\/v1\/inputs(\?|$)/, (route) =>
-      route.fulfill(ok([waiting('gate-1'), waiting('gate-2')]))
+      route.fulfill(ok({ items: [waiting('gate-1'), waiting('gate-2')] }))
     );
     await page.route('**/api/v1/metrics/snapshot*', (route) =>
       route.fulfill(

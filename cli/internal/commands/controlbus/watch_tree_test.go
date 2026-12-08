@@ -63,7 +63,7 @@ func (s *treeServer) handler(t *testing.T) http.Handler {
 			_, _ = io.WriteString(w, `{"data":{"executionId":"`+id+`","sessionId":"s","workflowId":"w","status":"`+status+`"}}`)
 		case r.URL.Path == "/api/v1/sessions/s/executions":
 			w.Header().Set("Content-Type", "application/json")
-			_, _ = io.WriteString(w, `{"data":[`+s.history+`]}`)
+			_, _ = io.WriteString(w, `{"data":{"items":[`+s.history+`]}}`)
 		default:
 			t.Errorf("unexpected path %s", r.URL.Path)
 		}
@@ -170,7 +170,7 @@ func TestWatchCmd_followRestarts_endsWhenNoRunRestartsTheExecution(t *testing.T)
 
 func TestSuccessorOf_unknownExecution_hasNone(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-		http.Error(w, `{"message":"Execution not found"}`, http.StatusNotFound)
+		http.Error(w, `{"detail":"Execution not found"}`, http.StatusNotFound)
 	}))
 	defer srv.Close()
 	if next := successorOf(t.Context(), client.NewClient(srv.URL), "nope"); next != "" {

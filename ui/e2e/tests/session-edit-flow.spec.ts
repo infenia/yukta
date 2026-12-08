@@ -68,7 +68,7 @@ async function mockEdit(
           status: saveStatus,
           contentType: 'application/json',
           body: JSON.stringify({
-            message: 'Validation failed',
+            detail: 'Validation failed',
             errors: [{ field: 'projectPath', message: 'is not allowed' }],
           }),
         });

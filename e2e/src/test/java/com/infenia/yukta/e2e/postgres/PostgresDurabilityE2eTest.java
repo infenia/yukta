@@ -164,7 +164,7 @@ class PostgresDurabilityE2eTest {
     if (reply.status() != OK) {
       return "";
     }
-    final JsonNode inputs = JSON.readTree(reply.body()).path("data");
+    final JsonNode inputs = JSON.readTree(reply.body()).path("data").path("items");
     return inputs.isArray() && !inputs.isEmpty() ? inputs.get(0).path("id").asString() : "";
   }
 

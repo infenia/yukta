@@ -613,7 +613,7 @@ Everything goes to the same origin under /api. Paths marked legacy are deprecate
 | SSE /api/v1/executions/\{eid\}/logs/entries?sessionId=\{sid\} | Run view | History first, then live. |
 | POST /api/v1/sessions/\{sessionId\}/workflows/\{workflowId\}/executions | Run controls | Idempotency-Key header; 202 with the execution id; 429 at the limit. |
 | POST /api/v1/sessions/\{sid\}/workflows/\{wid\}/executions/stop?mode= | Run controls | All runs of the workflow; DRAIN, CANCEL or KILL. |
-| GET /api/v1/sessions/\{sid\}/executions?limit=50 | History | Server also sends X-Next-Cursor, which the UI ignores. |
+| GET /api/v1/sessions/\{sid\}/executions?limit=50 | History | One page: items and nextCursor. |
 | POST /api/v1/executions/\{eid\}/pause \| resume \| stop \| restart | Run controls |  |
 | POST /api/v1/executions/\{eid\}/restart/\{nodeId\} | Node menu | Starts a new run from that node. |
 | POST /api/v1/executions/\{eid\}/nodes/\{nid\}/pause \| resume \| stop \| retry \| steps, PUT and DELETE .../skip and .../step-mode | Node menu |  |

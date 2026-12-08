@@ -4,6 +4,7 @@ package com.infenia.yukta.controller;
 
 import com.infenia.yukta.dto.response.ActivityHistoryEntry;
 import com.infenia.yukta.model.api.ApiResponse;
+import com.infenia.yukta.model.api.Page;
 import com.infenia.yukta.service.activity.ActivityStore;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -33,7 +34,7 @@ public class ActivityHistoryController {
    * List past events, newest first.
    *
    * @param limit how many, 1 to 500
-   * @param before only events with a lower {@code seq}, to read the next older page
+   * @param cursor {@code nextCursor} of the previous page, or null for the newest
    * @param type only these kinds, comma-separated (see {@code /api/v1/events/stream})
    * @param severity only these severities, comma-separated
    * @return the events
@@ -43,18 +44,27 @@ public class ActivityHistoryController {
       summary = "List past events",
       description =
           "The newest events of the activity feed, kept in memory or, with PostgreSQL, durably."
-              + " Log lines are not kept. Page back with before.")
-  public Mono<ApiResponse<java.util.List<ActivityHistoryEntry>>> history(
+              + " Log lines are not kept. Paged with limit and cursor.")
+  public Mono<ApiResponse<Page<ActivityHistoryEntry>>> history(
       @RequestParam(defaultValue = "100") final int limit,
-      @Parameter(description = "Only events with a lower seq") @RequestParam(required = false)
-          final Long before,
+      @Parameter(description = "nextCursor of the previous page") @RequestParam(required = false)
+          final String cursor,
       @RequestParam(required = false) final String type,
       @RequestParam(required = false) final String severity) {
+    final int size = Math.clamp(limit, 1, MAX_LIMIT);
     return store
-        .newest(split(type, false), split(severity, true), before, Math.clamp(limit, 1, MAX_LIMIT))
+        .newest(
+            split(type, false),
+            split(severity, true),
+            Pagination.numbered(cursor, seq -> seq),
+            size)
         .map(e -> new ActivityHistoryEntry(e.seq(), mapper.readTree(e.json())))
         .collectList()
-        .map(list -> ApiResponse.success(200, "Events retrieved", list));
+        .map(list ->
+            ApiResponse.success(
+                200,
+                "Events retrieved",
+                Pagination.after(list, list.size() < size ? null : list.getLast().seq())));
   }
 
   private static Set<String> split(final String csv, final boolean upper) {

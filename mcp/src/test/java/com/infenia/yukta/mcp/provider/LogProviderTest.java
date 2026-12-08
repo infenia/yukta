@@ -524,7 +524,7 @@ class LogProviderTest {
     StepVerifier.create(provider.getExecutionLogs(SESSION, EXECUTION, null, null, 0))
         .assertNext(logs -> {
           assertThat(logs.returnedLines()).isEqualTo(LogProvider.DEFAULT_LINES);
-          assertThat(logs.hint()).contains("afterCursor");
+          assertThat(logs.hint()).contains("cursor");
         })
         .verifyComplete();
   }

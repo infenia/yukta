@@ -21,7 +21,7 @@ func TestDataCommandsHitExpectedPaths(t *testing.T) {
 			_, _ = w.Write([]byte(`{"data":{"ok":true}}`))
 			return
 		}
-		_, _ = w.Write([]byte(`{"data":[{"ok":true}]}`)) // the list endpoints are paged arrays
+		_, _ = w.Write([]byte(`{"data":{"items":[{"ok":true}]}}`)) // the list endpoints are paged arrays
 	}))
 	defer srv.Close()
 	c := client.NewClient(srv.URL)

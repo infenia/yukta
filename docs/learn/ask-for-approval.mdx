@@ -171,7 +171,7 @@ A step like `ask` raises an **input request**: a typed question with a prompt, t
     The question is now open. List the open questions of the session:
 
     ```bash
-    curl "http://localhost:9858/api/v1/sessions/refunds/inputs?state=OPEN" | jq '.data[0]'
+    curl "http://localhost:9858/api/v1/sessions/refunds/inputs?state=OPEN" | jq '.data.items[0]'
     ```
 
     You should see the request (shortened). Note `risk` and `options`:

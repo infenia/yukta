@@ -51,7 +51,7 @@ const server = setupServer(
   http.get('/api/v1/supervisors', () => ok(supervisors)),
   http.get('/api/v1/supervisors/assignments', () =>
     failing
-      ? HttpResponse.json({ message: 'boom' }, { status: 500 })
+      ? HttpResponse.json({ detail: 'boom' }, { status: 500 })
       : ok(assignments)
   ),
   http.get('/api/v1/supervisors/:id/assignments', () => ok([])),
@@ -60,7 +60,7 @@ const server = setupServer(
       { type: 'rules', displayName: 'Rules', category: 'RULES', icon: 'rule' },
     ])
   ),
-  http.get('/api/v1/supervisors/decisions', () => ok([])),
+  http.get('/api/v1/supervisors/decisions', () => ok({ items: [] })),
   http.get('/api/v1/supervision/summary', () =>
     ok({
       unowned: 1,

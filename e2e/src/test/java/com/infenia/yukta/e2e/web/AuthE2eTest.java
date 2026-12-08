@@ -92,7 +92,7 @@ class AuthE2eTest {
           .as("%s %s as %s (%s): %s", row.method(), row.path(), role, row.rule(), reply.body())
           .isEqualTo(403);
       assertThat(JSON.readTree(reply.body()).path("status").asInt()).isEqualTo(403);
-      assertThat(JSON.readTree(reply.body()).path("message").asString()).isNotBlank();
+      assertThat(JSON.readTree(reply.body()).path("code").asString()).isNotBlank();
     }
   }
 

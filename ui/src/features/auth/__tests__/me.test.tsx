@@ -133,7 +133,7 @@ describe('loadMe', () => {
     await loadMe();
     expect(knownRole()).toBe('OPERATOR');
 
-    reply = HttpResponse.json({ message: 'none' }, { status: 404 });
+    reply = HttpResponse.json({ detail: 'none' }, { status: 404 });
     await loadMe();
     expect(knownRole()).toBeNull();
   });

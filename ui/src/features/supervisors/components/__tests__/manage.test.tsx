@@ -75,7 +75,9 @@ const server = setupServer(
     })
   ),
   http.get('/api/v1/supervisors', () => envelope(supervisors)),
-  http.get('/api/v1/supervisors/decisions', () => envelope(decisions)),
+  http.get('/api/v1/supervisors/decisions', () =>
+    envelope({ items: decisions })
+  ),
   http.get('/api/v1/supervisors/assignments', ({ request }) => {
     const source = new URL(request.url).searchParams.get('source');
     return envelope(
@@ -114,10 +116,12 @@ const server = setupServer(
     return envelope(null);
   }),
   http.get('/api/v1/sessions/summaries', () =>
-    envelope([
-      { sessionId: 's1', name: 'Alpha' },
-      { sessionId: 's2', name: '' },
-    ])
+    envelope({
+      items: [
+        { sessionId: 's1', name: 'Alpha' },
+        { sessionId: 's2', name: '' },
+      ],
+    })
   ),
   http.get('/api/v1/sessions/:id/workflows', () =>
     envelope([
@@ -297,7 +301,7 @@ describe('the edit form', () => {
           {
             timestamp: 't',
             status: 400,
-            message: 'Invalid settings',
+            detail: 'Invalid settings',
             path: '/',
             errors: [
               { field: 'settings.failures', message: 'must be 1 or more' },
@@ -324,7 +328,7 @@ describe('the edit form', () => {
     server.use(
       http.put('/api/v1/supervisors/:id', () =>
         HttpResponse.json(
-          { timestamp: 't', status: 500, message: 'Store is down', path: '/' },
+          { timestamp: 't', status: 500, detail: 'Store is down', path: '/' },
           { status: 500 }
         )
       )
@@ -368,7 +372,7 @@ describe('the edit form', () => {
   it('says when the supervisor cannot be loaded', async () => {
     server.use(
       http.get('/api/v1/supervisors/:id', () =>
-        HttpResponse.json({ status: 404, message: 'no' }, { status: 404 })
+        HttpResponse.json({ status: 404, detail: 'no' }, { status: 404 })
       )
     );
     renderAt('/supervisors/gone/edit');

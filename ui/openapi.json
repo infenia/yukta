@@ -54,32 +54,15 @@
         "type" : "object"
       },
       "ApiResponseCatalog" : {
-        "description" : "Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields.",
+        "description" : "The envelope of a successful answer",
         "properties" : {
           "data" : {
             "$ref" : "#/components/schemas/Catalog",
             "description" : "The response data"
           },
-          "error" : {
-            "description" : "The HTTP status error name",
-            "example" : "Bad Request",
-            "type" : "string"
-          },
-          "errors" : {
-            "description" : "The list of field validation errors",
-            "items" : {
-              "$ref" : "#/components/schemas/FieldError"
-            },
-            "type" : "array"
-          },
           "message" : {
             "description" : "A human-readable message",
             "example" : "Operation successful",
-            "type" : "string"
-          },
-          "path" : {
-            "description" : "The request path",
-            "example" : "/api/files",
             "type" : "string"
           },
           "status" : {
@@ -97,32 +80,15 @@
         "type" : "object"
       },
       "ApiResponseContractView" : {
-        "description" : "Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields.",
+        "description" : "The envelope of a successful answer",
         "properties" : {
           "data" : {
             "$ref" : "#/components/schemas/ContractView",
             "description" : "The response data"
           },
-          "error" : {
-            "description" : "The HTTP status error name",
-            "example" : "Bad Request",
-            "type" : "string"
-          },
-          "errors" : {
-            "description" : "The list of field validation errors",
-            "items" : {
-              "$ref" : "#/components/schemas/FieldError"
-            },
-            "type" : "array"
-          },
           "message" : {
             "description" : "A human-readable message",
             "example" : "Operation successful",
-            "type" : "string"
-          },
-          "path" : {
-            "description" : "The request path",
-            "example" : "/api/files",
             "type" : "string"
           },
           "status" : {
@@ -140,32 +106,15 @@
         "type" : "object"
       },
       "ApiResponseConversationResponse" : {
-        "description" : "Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields.",
+        "description" : "The envelope of a successful answer",
         "properties" : {
           "data" : {
             "$ref" : "#/components/schemas/ConversationResponse",
             "description" : "The response data"
           },
-          "error" : {
-            "description" : "The HTTP status error name",
-            "example" : "Bad Request",
-            "type" : "string"
-          },
-          "errors" : {
-            "description" : "The list of field validation errors",
-            "items" : {
-              "$ref" : "#/components/schemas/FieldError"
-            },
-            "type" : "array"
-          },
           "message" : {
             "description" : "A human-readable message",
             "example" : "Operation successful",
-            "type" : "string"
-          },
-          "path" : {
-            "description" : "The request path",
-            "example" : "/api/files",
             "type" : "string"
           },
           "status" : {
@@ -183,32 +132,15 @@
         "type" : "object"
       },
       "ApiResponseConversationSteerResponse" : {
-        "description" : "Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields.",
+        "description" : "The envelope of a successful answer",
         "properties" : {
           "data" : {
             "$ref" : "#/components/schemas/ConversationSteerResponse",
             "description" : "The response data"
           },
-          "error" : {
-            "description" : "The HTTP status error name",
-            "example" : "Bad Request",
-            "type" : "string"
-          },
-          "errors" : {
-            "description" : "The list of field validation errors",
-            "items" : {
-              "$ref" : "#/components/schemas/FieldError"
-            },
-            "type" : "array"
-          },
           "message" : {
             "description" : "A human-readable message",
             "example" : "Operation successful",
-            "type" : "string"
-          },
-          "path" : {
-            "description" : "The request path",
-            "example" : "/api/files",
             "type" : "string"
           },
           "status" : {
@@ -226,32 +158,15 @@
         "type" : "object"
       },
       "ApiResponseCounts" : {
-        "description" : "Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields.",
+        "description" : "The envelope of a successful answer",
         "properties" : {
           "data" : {
             "$ref" : "#/components/schemas/Counts",
             "description" : "The response data"
           },
-          "error" : {
-            "description" : "The HTTP status error name",
-            "example" : "Bad Request",
-            "type" : "string"
-          },
-          "errors" : {
-            "description" : "The list of field validation errors",
-            "items" : {
-              "$ref" : "#/components/schemas/FieldError"
-            },
-            "type" : "array"
-          },
           "message" : {
             "description" : "A human-readable message",
             "example" : "Operation successful",
-            "type" : "string"
-          },
-          "path" : {
-            "description" : "The request path",
-            "example" : "/api/files",
             "type" : "string"
           },
           "status" : {
@@ -269,32 +184,15 @@
         "type" : "object"
       },
       "ApiResponseEditionInfo" : {
-        "description" : "Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields.",
+        "description" : "The envelope of a successful answer",
         "properties" : {
           "data" : {
             "$ref" : "#/components/schemas/EditionInfo",
             "description" : "The response data"
           },
-          "error" : {
-            "description" : "The HTTP status error name",
-            "example" : "Bad Request",
-            "type" : "string"
-          },
-          "errors" : {
-            "description" : "The list of field validation errors",
-            "items" : {
-              "$ref" : "#/components/schemas/FieldError"
-            },
-            "type" : "array"
-          },
           "message" : {
             "description" : "A human-readable message",
             "example" : "Operation successful",
-            "type" : "string"
-          },
-          "path" : {
-            "description" : "The request path",
-            "example" : "/api/files",
             "type" : "string"
           },
           "status" : {
@@ -312,32 +210,15 @@
         "type" : "object"
       },
       "ApiResponseFailureDigest" : {
-        "description" : "Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields.",
+        "description" : "The envelope of a successful answer",
         "properties" : {
           "data" : {
             "$ref" : "#/components/schemas/FailureDigest",
             "description" : "The response data"
           },
-          "error" : {
-            "description" : "The HTTP status error name",
-            "example" : "Bad Request",
-            "type" : "string"
-          },
-          "errors" : {
-            "description" : "The list of field validation errors",
-            "items" : {
-              "$ref" : "#/components/schemas/FieldError"
-            },
-            "type" : "array"
-          },
           "message" : {
             "description" : "A human-readable message",
             "example" : "Operation successful",
-            "type" : "string"
-          },
-          "path" : {
-            "description" : "The request path",
-            "example" : "/api/files",
             "type" : "string"
           },
           "status" : {
@@ -355,32 +236,15 @@
         "type" : "object"
       },
       "ApiResponseInputRequestView" : {
-        "description" : "Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields.",
+        "description" : "The envelope of a successful answer",
         "properties" : {
           "data" : {
             "$ref" : "#/components/schemas/InputRequestView",
             "description" : "The response data"
           },
-          "error" : {
-            "description" : "The HTTP status error name",
-            "example" : "Bad Request",
-            "type" : "string"
-          },
-          "errors" : {
-            "description" : "The list of field validation errors",
-            "items" : {
-              "$ref" : "#/components/schemas/FieldError"
-            },
-            "type" : "array"
-          },
           "message" : {
             "description" : "A human-readable message",
             "example" : "Operation successful",
-            "type" : "string"
-          },
-          "path" : {
-            "description" : "The request path",
-            "example" : "/api/files",
             "type" : "string"
           },
           "status" : {
@@ -398,78 +262,15 @@
         "type" : "object"
       },
       "ApiResponseIssuedView" : {
-        "description" : "Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields.",
+        "description" : "The envelope of a successful answer",
         "properties" : {
           "data" : {
             "$ref" : "#/components/schemas/IssuedView",
             "description" : "The response data"
           },
-          "error" : {
-            "description" : "The HTTP status error name",
-            "example" : "Bad Request",
-            "type" : "string"
-          },
-          "errors" : {
-            "description" : "The list of field validation errors",
-            "items" : {
-              "$ref" : "#/components/schemas/FieldError"
-            },
-            "type" : "array"
-          },
           "message" : {
             "description" : "A human-readable message",
             "example" : "Operation successful",
-            "type" : "string"
-          },
-          "path" : {
-            "description" : "The request path",
-            "example" : "/api/files",
-            "type" : "string"
-          },
-          "status" : {
-            "description" : "The HTTP status code",
-            "example" : 200,
-            "format" : "int32",
-            "type" : "integer"
-          },
-          "timestamp" : {
-            "description" : "The time the response was generated",
-            "format" : "date-time",
-            "type" : "string"
-          }
-        },
-        "type" : "object"
-      },
-      "ApiResponseListActivityHistoryEntry" : {
-        "description" : "Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields.",
-        "properties" : {
-          "data" : {
-            "description" : "The response data",
-            "items" : {
-              "$ref" : "#/components/schemas/ActivityHistoryEntry"
-            },
-            "type" : "array"
-          },
-          "error" : {
-            "description" : "The HTTP status error name",
-            "example" : "Bad Request",
-            "type" : "string"
-          },
-          "errors" : {
-            "description" : "The list of field validation errors",
-            "items" : {
-              "$ref" : "#/components/schemas/FieldError"
-            },
-            "type" : "array"
-          },
-          "message" : {
-            "description" : "A human-readable message",
-            "example" : "Operation successful",
-            "type" : "string"
-          },
-          "path" : {
-            "description" : "The request path",
-            "example" : "/api/files",
             "type" : "string"
           },
           "status" : {
@@ -487,7 +288,7 @@
         "type" : "object"
       },
       "ApiResponseListAnnotation" : {
-        "description" : "Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields.",
+        "description" : "The envelope of a successful answer",
         "properties" : {
           "data" : {
             "description" : "The response data",
@@ -496,26 +297,9 @@
             },
             "type" : "array"
           },
-          "error" : {
-            "description" : "The HTTP status error name",
-            "example" : "Bad Request",
-            "type" : "string"
-          },
-          "errors" : {
-            "description" : "The list of field validation errors",
-            "items" : {
-              "$ref" : "#/components/schemas/FieldError"
-            },
-            "type" : "array"
-          },
           "message" : {
             "description" : "A human-readable message",
             "example" : "Operation successful",
-            "type" : "string"
-          },
-          "path" : {
-            "description" : "The request path",
-            "example" : "/api/files",
             "type" : "string"
           },
           "status" : {
@@ -533,7 +317,7 @@
         "type" : "object"
       },
       "ApiResponseListAssignmentView" : {
-        "description" : "Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields.",
+        "description" : "The envelope of a successful answer",
         "properties" : {
           "data" : {
             "description" : "The response data",
@@ -542,26 +326,9 @@
             },
             "type" : "array"
           },
-          "error" : {
-            "description" : "The HTTP status error name",
-            "example" : "Bad Request",
-            "type" : "string"
-          },
-          "errors" : {
-            "description" : "The list of field validation errors",
-            "items" : {
-              "$ref" : "#/components/schemas/FieldError"
-            },
-            "type" : "array"
-          },
           "message" : {
             "description" : "A human-readable message",
             "example" : "Operation successful",
-            "type" : "string"
-          },
-          "path" : {
-            "description" : "The request path",
-            "example" : "/api/files",
             "type" : "string"
           },
           "status" : {
@@ -579,7 +346,7 @@
         "type" : "object"
       },
       "ApiResponseListConfigValue" : {
-        "description" : "Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields.",
+        "description" : "The envelope of a successful answer",
         "properties" : {
           "data" : {
             "description" : "The response data",
@@ -588,164 +355,9 @@
             },
             "type" : "array"
           },
-          "error" : {
-            "description" : "The HTTP status error name",
-            "example" : "Bad Request",
-            "type" : "string"
-          },
-          "errors" : {
-            "description" : "The list of field validation errors",
-            "items" : {
-              "$ref" : "#/components/schemas/FieldError"
-            },
-            "type" : "array"
-          },
           "message" : {
             "description" : "A human-readable message",
             "example" : "Operation successful",
-            "type" : "string"
-          },
-          "path" : {
-            "description" : "The request path",
-            "example" : "/api/files",
-            "type" : "string"
-          },
-          "status" : {
-            "description" : "The HTTP status code",
-            "example" : 200,
-            "format" : "int32",
-            "type" : "integer"
-          },
-          "timestamp" : {
-            "description" : "The time the response was generated",
-            "format" : "date-time",
-            "type" : "string"
-          }
-        },
-        "type" : "object"
-      },
-      "ApiResponseListControlAuditEntry" : {
-        "description" : "Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields.",
-        "properties" : {
-          "data" : {
-            "description" : "The response data",
-            "items" : {
-              "$ref" : "#/components/schemas/ControlAuditEntry"
-            },
-            "type" : "array"
-          },
-          "error" : {
-            "description" : "The HTTP status error name",
-            "example" : "Bad Request",
-            "type" : "string"
-          },
-          "errors" : {
-            "description" : "The list of field validation errors",
-            "items" : {
-              "$ref" : "#/components/schemas/FieldError"
-            },
-            "type" : "array"
-          },
-          "message" : {
-            "description" : "A human-readable message",
-            "example" : "Operation successful",
-            "type" : "string"
-          },
-          "path" : {
-            "description" : "The request path",
-            "example" : "/api/files",
-            "type" : "string"
-          },
-          "status" : {
-            "description" : "The HTTP status code",
-            "example" : 200,
-            "format" : "int32",
-            "type" : "integer"
-          },
-          "timestamp" : {
-            "description" : "The time the response was generated",
-            "format" : "date-time",
-            "type" : "string"
-          }
-        },
-        "type" : "object"
-      },
-      "ApiResponseListConversationEventResponse" : {
-        "description" : "Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields.",
-        "properties" : {
-          "data" : {
-            "description" : "The response data",
-            "items" : {
-              "$ref" : "#/components/schemas/ConversationEventResponse"
-            },
-            "type" : "array"
-          },
-          "error" : {
-            "description" : "The HTTP status error name",
-            "example" : "Bad Request",
-            "type" : "string"
-          },
-          "errors" : {
-            "description" : "The list of field validation errors",
-            "items" : {
-              "$ref" : "#/components/schemas/FieldError"
-            },
-            "type" : "array"
-          },
-          "message" : {
-            "description" : "A human-readable message",
-            "example" : "Operation successful",
-            "type" : "string"
-          },
-          "path" : {
-            "description" : "The request path",
-            "example" : "/api/files",
-            "type" : "string"
-          },
-          "status" : {
-            "description" : "The HTTP status code",
-            "example" : 200,
-            "format" : "int32",
-            "type" : "integer"
-          },
-          "timestamp" : {
-            "description" : "The time the response was generated",
-            "format" : "date-time",
-            "type" : "string"
-          }
-        },
-        "type" : "object"
-      },
-      "ApiResponseListConversationResponse" : {
-        "description" : "Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields.",
-        "properties" : {
-          "data" : {
-            "description" : "The response data",
-            "items" : {
-              "$ref" : "#/components/schemas/ConversationResponse"
-            },
-            "type" : "array"
-          },
-          "error" : {
-            "description" : "The HTTP status error name",
-            "example" : "Bad Request",
-            "type" : "string"
-          },
-          "errors" : {
-            "description" : "The list of field validation errors",
-            "items" : {
-              "$ref" : "#/components/schemas/FieldError"
-            },
-            "type" : "array"
-          },
-          "message" : {
-            "description" : "A human-readable message",
-            "example" : "Operation successful",
-            "type" : "string"
-          },
-          "path" : {
-            "description" : "The request path",
-            "example" : "/api/files",
             "type" : "string"
           },
           "status" : {
@@ -763,7 +375,7 @@
         "type" : "object"
       },
       "ApiResponseListDefinitionRevision" : {
-        "description" : "Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields.",
+        "description" : "The envelope of a successful answer",
         "properties" : {
           "data" : {
             "description" : "The response data",
@@ -772,26 +384,9 @@
             },
             "type" : "array"
           },
-          "error" : {
-            "description" : "The HTTP status error name",
-            "example" : "Bad Request",
-            "type" : "string"
-          },
-          "errors" : {
-            "description" : "The list of field validation errors",
-            "items" : {
-              "$ref" : "#/components/schemas/FieldError"
-            },
-            "type" : "array"
-          },
           "message" : {
             "description" : "A human-readable message",
             "example" : "Operation successful",
-            "type" : "string"
-          },
-          "path" : {
-            "description" : "The request path",
-            "example" : "/api/files",
             "type" : "string"
           },
           "status" : {
@@ -809,7 +404,7 @@
         "type" : "object"
       },
       "ApiResponseListHeatCell" : {
-        "description" : "Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields.",
+        "description" : "The envelope of a successful answer",
         "properties" : {
           "data" : {
             "description" : "The response data",
@@ -818,72 +413,9 @@
             },
             "type" : "array"
           },
-          "error" : {
-            "description" : "The HTTP status error name",
-            "example" : "Bad Request",
-            "type" : "string"
-          },
-          "errors" : {
-            "description" : "The list of field validation errors",
-            "items" : {
-              "$ref" : "#/components/schemas/FieldError"
-            },
-            "type" : "array"
-          },
           "message" : {
             "description" : "A human-readable message",
             "example" : "Operation successful",
-            "type" : "string"
-          },
-          "path" : {
-            "description" : "The request path",
-            "example" : "/api/files",
-            "type" : "string"
-          },
-          "status" : {
-            "description" : "The HTTP status code",
-            "example" : 200,
-            "format" : "int32",
-            "type" : "integer"
-          },
-          "timestamp" : {
-            "description" : "The time the response was generated",
-            "format" : "date-time",
-            "type" : "string"
-          }
-        },
-        "type" : "object"
-      },
-      "ApiResponseListHit" : {
-        "description" : "Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields.",
-        "properties" : {
-          "data" : {
-            "description" : "The response data",
-            "items" : {
-              "$ref" : "#/components/schemas/Hit"
-            },
-            "type" : "array"
-          },
-          "error" : {
-            "description" : "The HTTP status error name",
-            "example" : "Bad Request",
-            "type" : "string"
-          },
-          "errors" : {
-            "description" : "The list of field validation errors",
-            "items" : {
-              "$ref" : "#/components/schemas/FieldError"
-            },
-            "type" : "array"
-          },
-          "message" : {
-            "description" : "A human-readable message",
-            "example" : "Operation successful",
-            "type" : "string"
-          },
-          "path" : {
-            "description" : "The request path",
-            "example" : "/api/files",
             "type" : "string"
           },
           "status" : {
@@ -901,7 +433,7 @@
         "type" : "object"
       },
       "ApiResponseListInfo" : {
-        "description" : "Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields.",
+        "description" : "The envelope of a successful answer",
         "properties" : {
           "data" : {
             "description" : "The response data",
@@ -910,26 +442,9 @@
             },
             "type" : "array"
           },
-          "error" : {
-            "description" : "The HTTP status error name",
-            "example" : "Bad Request",
-            "type" : "string"
-          },
-          "errors" : {
-            "description" : "The list of field validation errors",
-            "items" : {
-              "$ref" : "#/components/schemas/FieldError"
-            },
-            "type" : "array"
-          },
           "message" : {
             "description" : "A human-readable message",
             "example" : "Operation successful",
-            "type" : "string"
-          },
-          "path" : {
-            "description" : "The request path",
-            "example" : "/api/files",
             "type" : "string"
           },
           "status" : {
@@ -947,7 +462,7 @@
         "type" : "object"
       },
       "ApiResponseListInputRequest" : {
-        "description" : "Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields.",
+        "description" : "The envelope of a successful answer",
         "properties" : {
           "data" : {
             "description" : "The response data",
@@ -956,72 +471,9 @@
             },
             "type" : "array"
           },
-          "error" : {
-            "description" : "The HTTP status error name",
-            "example" : "Bad Request",
-            "type" : "string"
-          },
-          "errors" : {
-            "description" : "The list of field validation errors",
-            "items" : {
-              "$ref" : "#/components/schemas/FieldError"
-            },
-            "type" : "array"
-          },
           "message" : {
             "description" : "A human-readable message",
             "example" : "Operation successful",
-            "type" : "string"
-          },
-          "path" : {
-            "description" : "The request path",
-            "example" : "/api/files",
-            "type" : "string"
-          },
-          "status" : {
-            "description" : "The HTTP status code",
-            "example" : 200,
-            "format" : "int32",
-            "type" : "integer"
-          },
-          "timestamp" : {
-            "description" : "The time the response was generated",
-            "format" : "date-time",
-            "type" : "string"
-          }
-        },
-        "type" : "object"
-      },
-      "ApiResponseListInputRequestView" : {
-        "description" : "Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields.",
-        "properties" : {
-          "data" : {
-            "description" : "The response data",
-            "items" : {
-              "$ref" : "#/components/schemas/InputRequestView"
-            },
-            "type" : "array"
-          },
-          "error" : {
-            "description" : "The HTTP status error name",
-            "example" : "Bad Request",
-            "type" : "string"
-          },
-          "errors" : {
-            "description" : "The list of field validation errors",
-            "items" : {
-              "$ref" : "#/components/schemas/FieldError"
-            },
-            "type" : "array"
-          },
-          "message" : {
-            "description" : "A human-readable message",
-            "example" : "Operation successful",
-            "type" : "string"
-          },
-          "path" : {
-            "description" : "The request path",
-            "example" : "/api/files",
             "type" : "string"
           },
           "status" : {
@@ -1039,7 +491,7 @@
         "type" : "object"
       },
       "ApiResponseListLiveRun" : {
-        "description" : "Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields.",
+        "description" : "The envelope of a successful answer",
         "properties" : {
           "data" : {
             "description" : "The response data",
@@ -1048,26 +500,9 @@
             },
             "type" : "array"
           },
-          "error" : {
-            "description" : "The HTTP status error name",
-            "example" : "Bad Request",
-            "type" : "string"
-          },
-          "errors" : {
-            "description" : "The list of field validation errors",
-            "items" : {
-              "$ref" : "#/components/schemas/FieldError"
-            },
-            "type" : "array"
-          },
           "message" : {
             "description" : "A human-readable message",
             "example" : "Operation successful",
-            "type" : "string"
-          },
-          "path" : {
-            "description" : "The request path",
-            "example" : "/api/files",
             "type" : "string"
           },
           "status" : {
@@ -1085,7 +520,7 @@
         "type" : "object"
       },
       "ApiResponseListModuleRow" : {
-        "description" : "Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields.",
+        "description" : "The envelope of a successful answer",
         "properties" : {
           "data" : {
             "description" : "The response data",
@@ -1094,26 +529,9 @@
             },
             "type" : "array"
           },
-          "error" : {
-            "description" : "The HTTP status error name",
-            "example" : "Bad Request",
-            "type" : "string"
-          },
-          "errors" : {
-            "description" : "The list of field validation errors",
-            "items" : {
-              "$ref" : "#/components/schemas/FieldError"
-            },
-            "type" : "array"
-          },
           "message" : {
             "description" : "A human-readable message",
             "example" : "Operation successful",
-            "type" : "string"
-          },
-          "path" : {
-            "description" : "The request path",
-            "example" : "/api/files",
             "type" : "string"
           },
           "status" : {
@@ -1131,7 +549,7 @@
         "type" : "object"
       },
       "ApiResponseListNodeRow" : {
-        "description" : "Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields.",
+        "description" : "The envelope of a successful answer",
         "properties" : {
           "data" : {
             "description" : "The response data",
@@ -1140,72 +558,9 @@
             },
             "type" : "array"
           },
-          "error" : {
-            "description" : "The HTTP status error name",
-            "example" : "Bad Request",
-            "type" : "string"
-          },
-          "errors" : {
-            "description" : "The list of field validation errors",
-            "items" : {
-              "$ref" : "#/components/schemas/FieldError"
-            },
-            "type" : "array"
-          },
           "message" : {
             "description" : "A human-readable message",
             "example" : "Operation successful",
-            "type" : "string"
-          },
-          "path" : {
-            "description" : "The request path",
-            "example" : "/api/files",
-            "type" : "string"
-          },
-          "status" : {
-            "description" : "The HTTP status code",
-            "example" : 200,
-            "format" : "int32",
-            "type" : "integer"
-          },
-          "timestamp" : {
-            "description" : "The time the response was generated",
-            "format" : "date-time",
-            "type" : "string"
-          }
-        },
-        "type" : "object"
-      },
-      "ApiResponseListNotificationView" : {
-        "description" : "Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields.",
-        "properties" : {
-          "data" : {
-            "description" : "The response data",
-            "items" : {
-              "$ref" : "#/components/schemas/NotificationView"
-            },
-            "type" : "array"
-          },
-          "error" : {
-            "description" : "The HTTP status error name",
-            "example" : "Bad Request",
-            "type" : "string"
-          },
-          "errors" : {
-            "description" : "The list of field validation errors",
-            "items" : {
-              "$ref" : "#/components/schemas/FieldError"
-            },
-            "type" : "array"
-          },
-          "message" : {
-            "description" : "A human-readable message",
-            "example" : "Operation successful",
-            "type" : "string"
-          },
-          "path" : {
-            "description" : "The request path",
-            "example" : "/api/files",
             "type" : "string"
           },
           "status" : {
@@ -1223,7 +578,7 @@
         "type" : "object"
       },
       "ApiResponseListPoolLoad" : {
-        "description" : "Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields.",
+        "description" : "The envelope of a successful answer",
         "properties" : {
           "data" : {
             "description" : "The response data",
@@ -1232,26 +587,9 @@
             },
             "type" : "array"
           },
-          "error" : {
-            "description" : "The HTTP status error name",
-            "example" : "Bad Request",
-            "type" : "string"
-          },
-          "errors" : {
-            "description" : "The list of field validation errors",
-            "items" : {
-              "$ref" : "#/components/schemas/FieldError"
-            },
-            "type" : "array"
-          },
           "message" : {
             "description" : "A human-readable message",
             "example" : "Operation successful",
-            "type" : "string"
-          },
-          "path" : {
-            "description" : "The request path",
-            "example" : "/api/files",
             "type" : "string"
           },
           "status" : {
@@ -1269,7 +607,7 @@
         "type" : "object"
       },
       "ApiResponseListReplayDecision" : {
-        "description" : "Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields.",
+        "description" : "The envelope of a successful answer",
         "properties" : {
           "data" : {
             "description" : "The response data",
@@ -1278,26 +616,9 @@
             },
             "type" : "array"
           },
-          "error" : {
-            "description" : "The HTTP status error name",
-            "example" : "Bad Request",
-            "type" : "string"
-          },
-          "errors" : {
-            "description" : "The list of field validation errors",
-            "items" : {
-              "$ref" : "#/components/schemas/FieldError"
-            },
-            "type" : "array"
-          },
           "message" : {
             "description" : "A human-readable message",
             "example" : "Operation successful",
-            "type" : "string"
-          },
-          "path" : {
-            "description" : "The request path",
-            "example" : "/api/files",
             "type" : "string"
           },
           "status" : {
@@ -1315,7 +636,7 @@
         "type" : "object"
       },
       "ApiResponseListRunView" : {
-        "description" : "Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields.",
+        "description" : "The envelope of a successful answer",
         "properties" : {
           "data" : {
             "description" : "The response data",
@@ -1324,72 +645,9 @@
             },
             "type" : "array"
           },
-          "error" : {
-            "description" : "The HTTP status error name",
-            "example" : "Bad Request",
-            "type" : "string"
-          },
-          "errors" : {
-            "description" : "The list of field validation errors",
-            "items" : {
-              "$ref" : "#/components/schemas/FieldError"
-            },
-            "type" : "array"
-          },
           "message" : {
             "description" : "A human-readable message",
             "example" : "Operation successful",
-            "type" : "string"
-          },
-          "path" : {
-            "description" : "The request path",
-            "example" : "/api/files",
-            "type" : "string"
-          },
-          "status" : {
-            "description" : "The HTTP status code",
-            "example" : 200,
-            "format" : "int32",
-            "type" : "integer"
-          },
-          "timestamp" : {
-            "description" : "The time the response was generated",
-            "format" : "date-time",
-            "type" : "string"
-          }
-        },
-        "type" : "object"
-      },
-      "ApiResponseListSessionListItem" : {
-        "description" : "Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields.",
-        "properties" : {
-          "data" : {
-            "description" : "The response data",
-            "items" : {
-              "$ref" : "#/components/schemas/SessionListItem"
-            },
-            "type" : "array"
-          },
-          "error" : {
-            "description" : "The HTTP status error name",
-            "example" : "Bad Request",
-            "type" : "string"
-          },
-          "errors" : {
-            "description" : "The list of field validation errors",
-            "items" : {
-              "$ref" : "#/components/schemas/FieldError"
-            },
-            "type" : "array"
-          },
-          "message" : {
-            "description" : "A human-readable message",
-            "example" : "Operation successful",
-            "type" : "string"
-          },
-          "path" : {
-            "description" : "The request path",
-            "example" : "/api/files",
             "type" : "string"
           },
           "status" : {
@@ -1407,7 +665,7 @@
         "type" : "object"
       },
       "ApiResponseListString" : {
-        "description" : "Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields.",
+        "description" : "The envelope of a successful answer",
         "properties" : {
           "data" : {
             "description" : "The response data",
@@ -1416,72 +674,9 @@
             },
             "type" : "array"
           },
-          "error" : {
-            "description" : "The HTTP status error name",
-            "example" : "Bad Request",
-            "type" : "string"
-          },
-          "errors" : {
-            "description" : "The list of field validation errors",
-            "items" : {
-              "$ref" : "#/components/schemas/FieldError"
-            },
-            "type" : "array"
-          },
           "message" : {
             "description" : "A human-readable message",
             "example" : "Operation successful",
-            "type" : "string"
-          },
-          "path" : {
-            "description" : "The request path",
-            "example" : "/api/files",
-            "type" : "string"
-          },
-          "status" : {
-            "description" : "The HTTP status code",
-            "example" : 200,
-            "format" : "int32",
-            "type" : "integer"
-          },
-          "timestamp" : {
-            "description" : "The time the response was generated",
-            "format" : "date-time",
-            "type" : "string"
-          }
-        },
-        "type" : "object"
-      },
-      "ApiResponseListSupervisorDecision" : {
-        "description" : "Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields.",
-        "properties" : {
-          "data" : {
-            "description" : "The response data",
-            "items" : {
-              "$ref" : "#/components/schemas/SupervisorDecision"
-            },
-            "type" : "array"
-          },
-          "error" : {
-            "description" : "The HTTP status error name",
-            "example" : "Bad Request",
-            "type" : "string"
-          },
-          "errors" : {
-            "description" : "The list of field validation errors",
-            "items" : {
-              "$ref" : "#/components/schemas/FieldError"
-            },
-            "type" : "array"
-          },
-          "message" : {
-            "description" : "A human-readable message",
-            "example" : "Operation successful",
-            "type" : "string"
-          },
-          "path" : {
-            "description" : "The request path",
-            "example" : "/api/files",
             "type" : "string"
           },
           "status" : {
@@ -1499,7 +694,7 @@
         "type" : "object"
       },
       "ApiResponseListSupervisorInfo" : {
-        "description" : "Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields.",
+        "description" : "The envelope of a successful answer",
         "properties" : {
           "data" : {
             "description" : "The response data",
@@ -1508,26 +703,9 @@
             },
             "type" : "array"
           },
-          "error" : {
-            "description" : "The HTTP status error name",
-            "example" : "Bad Request",
-            "type" : "string"
-          },
-          "errors" : {
-            "description" : "The list of field validation errors",
-            "items" : {
-              "$ref" : "#/components/schemas/FieldError"
-            },
-            "type" : "array"
-          },
           "message" : {
             "description" : "A human-readable message",
             "example" : "Operation successful",
-            "type" : "string"
-          },
-          "path" : {
-            "description" : "The request path",
-            "example" : "/api/files",
             "type" : "string"
           },
           "status" : {
@@ -1545,7 +723,7 @@
         "type" : "object"
       },
       "ApiResponseListSupervisorPreset" : {
-        "description" : "Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields.",
+        "description" : "The envelope of a successful answer",
         "properties" : {
           "data" : {
             "description" : "The response data",
@@ -1554,26 +732,9 @@
             },
             "type" : "array"
           },
-          "error" : {
-            "description" : "The HTTP status error name",
-            "example" : "Bad Request",
-            "type" : "string"
-          },
-          "errors" : {
-            "description" : "The list of field validation errors",
-            "items" : {
-              "$ref" : "#/components/schemas/FieldError"
-            },
-            "type" : "array"
-          },
           "message" : {
             "description" : "A human-readable message",
             "example" : "Operation successful",
-            "type" : "string"
-          },
-          "path" : {
-            "description" : "The request path",
-            "example" : "/api/files",
             "type" : "string"
           },
           "status" : {
@@ -1591,7 +752,7 @@
         "type" : "object"
       },
       "ApiResponseListSupervisorTypeSummary" : {
-        "description" : "Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields.",
+        "description" : "The envelope of a successful answer",
         "properties" : {
           "data" : {
             "description" : "The response data",
@@ -1600,26 +761,9 @@
             },
             "type" : "array"
           },
-          "error" : {
-            "description" : "The HTTP status error name",
-            "example" : "Bad Request",
-            "type" : "string"
-          },
-          "errors" : {
-            "description" : "The list of field validation errors",
-            "items" : {
-              "$ref" : "#/components/schemas/FieldError"
-            },
-            "type" : "array"
-          },
           "message" : {
             "description" : "A human-readable message",
             "example" : "Operation successful",
-            "type" : "string"
-          },
-          "path" : {
-            "description" : "The request path",
-            "example" : "/api/files",
             "type" : "string"
           },
           "status" : {
@@ -1637,7 +781,7 @@
         "type" : "object"
       },
       "ApiResponseListSupervisorView" : {
-        "description" : "Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields.",
+        "description" : "The envelope of a successful answer",
         "properties" : {
           "data" : {
             "description" : "The response data",
@@ -1646,26 +790,9 @@
             },
             "type" : "array"
           },
-          "error" : {
-            "description" : "The HTTP status error name",
-            "example" : "Bad Request",
-            "type" : "string"
-          },
-          "errors" : {
-            "description" : "The list of field validation errors",
-            "items" : {
-              "$ref" : "#/components/schemas/FieldError"
-            },
-            "type" : "array"
-          },
           "message" : {
             "description" : "A human-readable message",
             "example" : "Operation successful",
-            "type" : "string"
-          },
-          "path" : {
-            "description" : "The request path",
-            "example" : "/api/files",
             "type" : "string"
           },
           "status" : {
@@ -1683,7 +810,7 @@
         "type" : "object"
       },
       "ApiResponseListTemplateSummary" : {
-        "description" : "Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields.",
+        "description" : "The envelope of a successful answer",
         "properties" : {
           "data" : {
             "description" : "The response data",
@@ -1692,26 +819,9 @@
             },
             "type" : "array"
           },
-          "error" : {
-            "description" : "The HTTP status error name",
-            "example" : "Bad Request",
-            "type" : "string"
-          },
-          "errors" : {
-            "description" : "The list of field validation errors",
-            "items" : {
-              "$ref" : "#/components/schemas/FieldError"
-            },
-            "type" : "array"
-          },
           "message" : {
             "description" : "A human-readable message",
             "example" : "Operation successful",
-            "type" : "string"
-          },
-          "path" : {
-            "description" : "The request path",
-            "example" : "/api/files",
             "type" : "string"
           },
           "status" : {
@@ -1729,7 +839,7 @@
         "type" : "object"
       },
       "ApiResponseListUsage" : {
-        "description" : "Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields.",
+        "description" : "The envelope of a successful answer",
         "properties" : {
           "data" : {
             "description" : "The response data",
@@ -1738,26 +848,9 @@
             },
             "type" : "array"
           },
-          "error" : {
-            "description" : "The HTTP status error name",
-            "example" : "Bad Request",
-            "type" : "string"
-          },
-          "errors" : {
-            "description" : "The list of field validation errors",
-            "items" : {
-              "$ref" : "#/components/schemas/FieldError"
-            },
-            "type" : "array"
-          },
           "message" : {
             "description" : "A human-readable message",
             "example" : "Operation successful",
-            "type" : "string"
-          },
-          "path" : {
-            "description" : "The request path",
-            "example" : "/api/files",
             "type" : "string"
           },
           "status" : {
@@ -1775,7 +868,7 @@
         "type" : "object"
       },
       "ApiResponseListVersionView" : {
-        "description" : "Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields.",
+        "description" : "The envelope of a successful answer",
         "properties" : {
           "data" : {
             "description" : "The response data",
@@ -1784,26 +877,9 @@
             },
             "type" : "array"
           },
-          "error" : {
-            "description" : "The HTTP status error name",
-            "example" : "Bad Request",
-            "type" : "string"
-          },
-          "errors" : {
-            "description" : "The list of field validation errors",
-            "items" : {
-              "$ref" : "#/components/schemas/FieldError"
-            },
-            "type" : "array"
-          },
           "message" : {
             "description" : "A human-readable message",
             "example" : "Operation successful",
-            "type" : "string"
-          },
-          "path" : {
-            "description" : "The request path",
-            "example" : "/api/files",
             "type" : "string"
           },
           "status" : {
@@ -1821,7 +897,7 @@
         "type" : "object"
       },
       "ApiResponseListWorkerInfo" : {
-        "description" : "Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields.",
+        "description" : "The envelope of a successful answer",
         "properties" : {
           "data" : {
             "description" : "The response data",
@@ -1830,26 +906,9 @@
             },
             "type" : "array"
           },
-          "error" : {
-            "description" : "The HTTP status error name",
-            "example" : "Bad Request",
-            "type" : "string"
-          },
-          "errors" : {
-            "description" : "The list of field validation errors",
-            "items" : {
-              "$ref" : "#/components/schemas/FieldError"
-            },
-            "type" : "array"
-          },
           "message" : {
             "description" : "A human-readable message",
             "example" : "Operation successful",
-            "type" : "string"
-          },
-          "path" : {
-            "description" : "The request path",
-            "example" : "/api/files",
             "type" : "string"
           },
           "status" : {
@@ -1867,7 +926,7 @@
         "type" : "object"
       },
       "ApiResponseListWorkflowExecutionSummary" : {
-        "description" : "Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields.",
+        "description" : "The envelope of a successful answer",
         "properties" : {
           "data" : {
             "description" : "The response data",
@@ -1876,26 +935,9 @@
             },
             "type" : "array"
           },
-          "error" : {
-            "description" : "The HTTP status error name",
-            "example" : "Bad Request",
-            "type" : "string"
-          },
-          "errors" : {
-            "description" : "The list of field validation errors",
-            "items" : {
-              "$ref" : "#/components/schemas/FieldError"
-            },
-            "type" : "array"
-          },
           "message" : {
             "description" : "A human-readable message",
             "example" : "Operation successful",
-            "type" : "string"
-          },
-          "path" : {
-            "description" : "The request path",
-            "example" : "/api/files",
             "type" : "string"
           },
           "status" : {
@@ -1913,7 +955,7 @@
         "type" : "object"
       },
       "ApiResponseListWorkflowRow" : {
-        "description" : "Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields.",
+        "description" : "The envelope of a successful answer",
         "properties" : {
           "data" : {
             "description" : "The response data",
@@ -1922,26 +964,9 @@
             },
             "type" : "array"
           },
-          "error" : {
-            "description" : "The HTTP status error name",
-            "example" : "Bad Request",
-            "type" : "string"
-          },
-          "errors" : {
-            "description" : "The list of field validation errors",
-            "items" : {
-              "$ref" : "#/components/schemas/FieldError"
-            },
-            "type" : "array"
-          },
           "message" : {
             "description" : "A human-readable message",
             "example" : "Operation successful",
-            "type" : "string"
-          },
-          "path" : {
-            "description" : "The request path",
-            "example" : "/api/files",
             "type" : "string"
           },
           "status" : {
@@ -1959,7 +984,7 @@
         "type" : "object"
       },
       "ApiResponseListWorkflowSummary" : {
-        "description" : "Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields.",
+        "description" : "The envelope of a successful answer",
         "properties" : {
           "data" : {
             "description" : "The response data",
@@ -1968,26 +993,9 @@
             },
             "type" : "array"
           },
-          "error" : {
-            "description" : "The HTTP status error name",
-            "example" : "Bad Request",
-            "type" : "string"
-          },
-          "errors" : {
-            "description" : "The list of field validation errors",
-            "items" : {
-              "$ref" : "#/components/schemas/FieldError"
-            },
-            "type" : "array"
-          },
           "message" : {
             "description" : "A human-readable message",
             "example" : "Operation successful",
-            "type" : "string"
-          },
-          "path" : {
-            "description" : "The request path",
-            "example" : "/api/files",
             "type" : "string"
           },
           "status" : {
@@ -2005,7 +1013,7 @@
         "type" : "object"
       },
       "ApiResponseMapStringCapability" : {
-        "description" : "Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields.",
+        "description" : "The envelope of a successful answer",
         "properties" : {
           "data" : {
             "additionalProperties" : {
@@ -2014,26 +1022,9 @@
             "description" : "The response data",
             "type" : "object"
           },
-          "error" : {
-            "description" : "The HTTP status error name",
-            "example" : "Bad Request",
-            "type" : "string"
-          },
-          "errors" : {
-            "description" : "The list of field validation errors",
-            "items" : {
-              "$ref" : "#/components/schemas/FieldError"
-            },
-            "type" : "array"
-          },
           "message" : {
             "description" : "A human-readable message",
             "example" : "Operation successful",
-            "type" : "string"
-          },
-          "path" : {
-            "description" : "The request path",
-            "example" : "/api/files",
             "type" : "string"
           },
           "status" : {
@@ -2051,7 +1042,7 @@
         "type" : "object"
       },
       "ApiResponseMapStringInteger" : {
-        "description" : "Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields.",
+        "description" : "The envelope of a successful answer",
         "properties" : {
           "data" : {
             "additionalProperties" : {
@@ -2061,26 +1052,9 @@
             "description" : "The response data",
             "type" : "object"
           },
-          "error" : {
-            "description" : "The HTTP status error name",
-            "example" : "Bad Request",
-            "type" : "string"
-          },
-          "errors" : {
-            "description" : "The list of field validation errors",
-            "items" : {
-              "$ref" : "#/components/schemas/FieldError"
-            },
-            "type" : "array"
-          },
           "message" : {
             "description" : "A human-readable message",
             "example" : "Operation successful",
-            "type" : "string"
-          },
-          "path" : {
-            "description" : "The request path",
-            "example" : "/api/files",
             "type" : "string"
           },
           "status" : {
@@ -2098,33 +1072,16 @@
         "type" : "object"
       },
       "ApiResponseMapStringObject" : {
-        "description" : "Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields.",
+        "description" : "The envelope of a successful answer",
         "properties" : {
           "data" : {
             "additionalProperties" : { },
             "description" : "The response data",
             "type" : "object"
           },
-          "error" : {
-            "description" : "The HTTP status error name",
-            "example" : "Bad Request",
-            "type" : "string"
-          },
-          "errors" : {
-            "description" : "The list of field validation errors",
-            "items" : {
-              "$ref" : "#/components/schemas/FieldError"
-            },
-            "type" : "array"
-          },
           "message" : {
             "description" : "A human-readable message",
             "example" : "Operation successful",
-            "type" : "string"
-          },
-          "path" : {
-            "description" : "The request path",
-            "example" : "/api/files",
             "type" : "string"
           },
           "status" : {
@@ -2142,7 +1099,7 @@
         "type" : "object"
       },
       "ApiResponseMapStringString" : {
-        "description" : "Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields.",
+        "description" : "The envelope of a successful answer",
         "properties" : {
           "data" : {
             "additionalProperties" : {
@@ -2151,26 +1108,9 @@
             "description" : "The response data",
             "type" : "object"
           },
-          "error" : {
-            "description" : "The HTTP status error name",
-            "example" : "Bad Request",
-            "type" : "string"
-          },
-          "errors" : {
-            "description" : "The list of field validation errors",
-            "items" : {
-              "$ref" : "#/components/schemas/FieldError"
-            },
-            "type" : "array"
-          },
           "message" : {
             "description" : "A human-readable message",
             "example" : "Operation successful",
-            "type" : "string"
-          },
-          "path" : {
-            "description" : "The request path",
-            "example" : "/api/files",
             "type" : "string"
           },
           "status" : {
@@ -2188,32 +1128,15 @@
         "type" : "object"
       },
       "ApiResponseMe" : {
-        "description" : "Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields.",
+        "description" : "The envelope of a successful answer",
         "properties" : {
           "data" : {
             "$ref" : "#/components/schemas/Me",
             "description" : "The response data"
           },
-          "error" : {
-            "description" : "The HTTP status error name",
-            "example" : "Bad Request",
-            "type" : "string"
-          },
-          "errors" : {
-            "description" : "The list of field validation errors",
-            "items" : {
-              "$ref" : "#/components/schemas/FieldError"
-            },
-            "type" : "array"
-          },
           "message" : {
             "description" : "A human-readable message",
             "example" : "Operation successful",
-            "type" : "string"
-          },
-          "path" : {
-            "description" : "The request path",
-            "example" : "/api/files",
             "type" : "string"
           },
           "status" : {
@@ -2231,32 +1154,15 @@
         "type" : "object"
       },
       "ApiResponseMetadata" : {
-        "description" : "Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields.",
+        "description" : "The envelope of a successful answer",
         "properties" : {
           "data" : {
             "$ref" : "#/components/schemas/Metadata",
             "description" : "The response data"
           },
-          "error" : {
-            "description" : "The HTTP status error name",
-            "example" : "Bad Request",
-            "type" : "string"
-          },
-          "errors" : {
-            "description" : "The list of field validation errors",
-            "items" : {
-              "$ref" : "#/components/schemas/FieldError"
-            },
-            "type" : "array"
-          },
           "message" : {
             "description" : "A human-readable message",
             "example" : "Operation successful",
-            "type" : "string"
-          },
-          "path" : {
-            "description" : "The request path",
-            "example" : "/api/files",
             "type" : "string"
           },
           "status" : {
@@ -2274,32 +1180,15 @@
         "type" : "object"
       },
       "ApiResponseMetricSample" : {
-        "description" : "Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields.",
+        "description" : "The envelope of a successful answer",
         "properties" : {
           "data" : {
             "$ref" : "#/components/schemas/MetricSample",
             "description" : "The response data"
           },
-          "error" : {
-            "description" : "The HTTP status error name",
-            "example" : "Bad Request",
-            "type" : "string"
-          },
-          "errors" : {
-            "description" : "The list of field validation errors",
-            "items" : {
-              "$ref" : "#/components/schemas/FieldError"
-            },
-            "type" : "array"
-          },
           "message" : {
             "description" : "A human-readable message",
             "example" : "Operation successful",
-            "type" : "string"
-          },
-          "path" : {
-            "description" : "The request path",
-            "example" : "/api/files",
             "type" : "string"
           },
           "status" : {
@@ -2317,32 +1206,15 @@
         "type" : "object"
       },
       "ApiResponseNodeCommandResponse" : {
-        "description" : "Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields.",
+        "description" : "The envelope of a successful answer",
         "properties" : {
           "data" : {
             "$ref" : "#/components/schemas/NodeCommandResponse",
             "description" : "The response data"
           },
-          "error" : {
-            "description" : "The HTTP status error name",
-            "example" : "Bad Request",
-            "type" : "string"
-          },
-          "errors" : {
-            "description" : "The list of field validation errors",
-            "items" : {
-              "$ref" : "#/components/schemas/FieldError"
-            },
-            "type" : "array"
-          },
           "message" : {
             "description" : "A human-readable message",
             "example" : "Operation successful",
-            "type" : "string"
-          },
-          "path" : {
-            "description" : "The request path",
-            "example" : "/api/files",
             "type" : "string"
           },
           "status" : {
@@ -2360,32 +1232,15 @@
         "type" : "object"
       },
       "ApiResponseNodeOutputSlice" : {
-        "description" : "Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields.",
+        "description" : "The envelope of a successful answer",
         "properties" : {
           "data" : {
             "$ref" : "#/components/schemas/NodeOutputSlice",
             "description" : "The response data"
           },
-          "error" : {
-            "description" : "The HTTP status error name",
-            "example" : "Bad Request",
-            "type" : "string"
-          },
-          "errors" : {
-            "description" : "The list of field validation errors",
-            "items" : {
-              "$ref" : "#/components/schemas/FieldError"
-            },
-            "type" : "array"
-          },
           "message" : {
             "description" : "A human-readable message",
             "example" : "Operation successful",
-            "type" : "string"
-          },
-          "path" : {
-            "description" : "The request path",
-            "example" : "/api/files",
             "type" : "string"
           },
           "status" : {
@@ -2403,32 +1258,15 @@
         "type" : "object"
       },
       "ApiResponseNotificationPreferencesRequest" : {
-        "description" : "Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields.",
+        "description" : "The envelope of a successful answer",
         "properties" : {
           "data" : {
             "$ref" : "#/components/schemas/NotificationPreferencesRequest",
             "description" : "The response data"
           },
-          "error" : {
-            "description" : "The HTTP status error name",
-            "example" : "Bad Request",
-            "type" : "string"
-          },
-          "errors" : {
-            "description" : "The list of field validation errors",
-            "items" : {
-              "$ref" : "#/components/schemas/FieldError"
-            },
-            "type" : "array"
-          },
           "message" : {
             "description" : "A human-readable message",
             "example" : "Operation successful",
-            "type" : "string"
-          },
-          "path" : {
-            "description" : "The request path",
-            "example" : "/api/files",
             "type" : "string"
           },
           "status" : {
@@ -2446,32 +1284,15 @@
         "type" : "object"
       },
       "ApiResponseNotificationSummary" : {
-        "description" : "Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields.",
+        "description" : "The envelope of a successful answer",
         "properties" : {
           "data" : {
             "$ref" : "#/components/schemas/NotificationSummary",
             "description" : "The response data"
           },
-          "error" : {
-            "description" : "The HTTP status error name",
-            "example" : "Bad Request",
-            "type" : "string"
-          },
-          "errors" : {
-            "description" : "The list of field validation errors",
-            "items" : {
-              "$ref" : "#/components/schemas/FieldError"
-            },
-            "type" : "array"
-          },
           "message" : {
             "description" : "A human-readable message",
             "example" : "Operation successful",
-            "type" : "string"
-          },
-          "path" : {
-            "description" : "The request path",
-            "example" : "/api/files",
             "type" : "string"
           },
           "status" : {
@@ -2489,31 +1310,14 @@
         "type" : "object"
       },
       "ApiResponseObject" : {
-        "description" : "Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields.",
+        "description" : "The envelope of a successful answer",
         "properties" : {
           "data" : {
             "description" : "The response data"
           },
-          "error" : {
-            "description" : "The HTTP status error name",
-            "example" : "Bad Request",
-            "type" : "string"
-          },
-          "errors" : {
-            "description" : "The list of field validation errors",
-            "items" : {
-              "$ref" : "#/components/schemas/FieldError"
-            },
-            "type" : "array"
-          },
           "message" : {
             "description" : "A human-readable message",
             "example" : "Operation successful",
-            "type" : "string"
-          },
-          "path" : {
-            "description" : "The request path",
-            "example" : "/api/files",
             "type" : "string"
           },
           "status" : {
@@ -2531,32 +1335,301 @@
         "type" : "object"
       },
       "ApiResponseOwnership" : {
-        "description" : "Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields.",
+        "description" : "The envelope of a successful answer",
         "properties" : {
           "data" : {
             "$ref" : "#/components/schemas/Ownership",
             "description" : "The response data"
-          },
-          "error" : {
-            "description" : "The HTTP status error name",
-            "example" : "Bad Request",
-            "type" : "string"
-          },
-          "errors" : {
-            "description" : "The list of field validation errors",
-            "items" : {
-              "$ref" : "#/components/schemas/FieldError"
-            },
-            "type" : "array"
           },
           "message" : {
             "description" : "A human-readable message",
             "example" : "Operation successful",
             "type" : "string"
           },
-          "path" : {
-            "description" : "The request path",
-            "example" : "/api/files",
+          "status" : {
+            "description" : "The HTTP status code",
+            "example" : 200,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "timestamp" : {
+            "description" : "The time the response was generated",
+            "format" : "date-time",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "ApiResponsePageActivityHistoryEntry" : {
+        "description" : "The envelope of a successful answer",
+        "properties" : {
+          "data" : {
+            "$ref" : "#/components/schemas/PageActivityHistoryEntry",
+            "description" : "The response data"
+          },
+          "message" : {
+            "description" : "A human-readable message",
+            "example" : "Operation successful",
+            "type" : "string"
+          },
+          "status" : {
+            "description" : "The HTTP status code",
+            "example" : 200,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "timestamp" : {
+            "description" : "The time the response was generated",
+            "format" : "date-time",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "ApiResponsePageControlAuditEntry" : {
+        "description" : "The envelope of a successful answer",
+        "properties" : {
+          "data" : {
+            "$ref" : "#/components/schemas/PageControlAuditEntry",
+            "description" : "The response data"
+          },
+          "message" : {
+            "description" : "A human-readable message",
+            "example" : "Operation successful",
+            "type" : "string"
+          },
+          "status" : {
+            "description" : "The HTTP status code",
+            "example" : 200,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "timestamp" : {
+            "description" : "The time the response was generated",
+            "format" : "date-time",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "ApiResponsePageConversationEventResponse" : {
+        "description" : "The envelope of a successful answer",
+        "properties" : {
+          "data" : {
+            "$ref" : "#/components/schemas/PageConversationEventResponse",
+            "description" : "The response data"
+          },
+          "message" : {
+            "description" : "A human-readable message",
+            "example" : "Operation successful",
+            "type" : "string"
+          },
+          "status" : {
+            "description" : "The HTTP status code",
+            "example" : 200,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "timestamp" : {
+            "description" : "The time the response was generated",
+            "format" : "date-time",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "ApiResponsePageConversationResponse" : {
+        "description" : "The envelope of a successful answer",
+        "properties" : {
+          "data" : {
+            "$ref" : "#/components/schemas/PageConversationResponse",
+            "description" : "The response data"
+          },
+          "message" : {
+            "description" : "A human-readable message",
+            "example" : "Operation successful",
+            "type" : "string"
+          },
+          "status" : {
+            "description" : "The HTTP status code",
+            "example" : 200,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "timestamp" : {
+            "description" : "The time the response was generated",
+            "format" : "date-time",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "ApiResponsePageHit" : {
+        "description" : "The envelope of a successful answer",
+        "properties" : {
+          "data" : {
+            "$ref" : "#/components/schemas/PageHit",
+            "description" : "The response data"
+          },
+          "message" : {
+            "description" : "A human-readable message",
+            "example" : "Operation successful",
+            "type" : "string"
+          },
+          "status" : {
+            "description" : "The HTTP status code",
+            "example" : 200,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "timestamp" : {
+            "description" : "The time the response was generated",
+            "format" : "date-time",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "ApiResponsePageInputRequestView" : {
+        "description" : "The envelope of a successful answer",
+        "properties" : {
+          "data" : {
+            "$ref" : "#/components/schemas/PageInputRequestView",
+            "description" : "The response data"
+          },
+          "message" : {
+            "description" : "A human-readable message",
+            "example" : "Operation successful",
+            "type" : "string"
+          },
+          "status" : {
+            "description" : "The HTTP status code",
+            "example" : 200,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "timestamp" : {
+            "description" : "The time the response was generated",
+            "format" : "date-time",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "ApiResponsePageNotificationView" : {
+        "description" : "The envelope of a successful answer",
+        "properties" : {
+          "data" : {
+            "$ref" : "#/components/schemas/PageNotificationView",
+            "description" : "The response data"
+          },
+          "message" : {
+            "description" : "A human-readable message",
+            "example" : "Operation successful",
+            "type" : "string"
+          },
+          "status" : {
+            "description" : "The HTTP status code",
+            "example" : 200,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "timestamp" : {
+            "description" : "The time the response was generated",
+            "format" : "date-time",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "ApiResponsePageSessionListItem" : {
+        "description" : "The envelope of a successful answer",
+        "properties" : {
+          "data" : {
+            "$ref" : "#/components/schemas/PageSessionListItem",
+            "description" : "The response data"
+          },
+          "message" : {
+            "description" : "A human-readable message",
+            "example" : "Operation successful",
+            "type" : "string"
+          },
+          "status" : {
+            "description" : "The HTTP status code",
+            "example" : 200,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "timestamp" : {
+            "description" : "The time the response was generated",
+            "format" : "date-time",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "ApiResponsePageString" : {
+        "description" : "The envelope of a successful answer",
+        "properties" : {
+          "data" : {
+            "$ref" : "#/components/schemas/PageString",
+            "description" : "The response data"
+          },
+          "message" : {
+            "description" : "A human-readable message",
+            "example" : "Operation successful",
+            "type" : "string"
+          },
+          "status" : {
+            "description" : "The HTTP status code",
+            "example" : 200,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "timestamp" : {
+            "description" : "The time the response was generated",
+            "format" : "date-time",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "ApiResponsePageSupervisorDecision" : {
+        "description" : "The envelope of a successful answer",
+        "properties" : {
+          "data" : {
+            "$ref" : "#/components/schemas/PageSupervisorDecision",
+            "description" : "The response data"
+          },
+          "message" : {
+            "description" : "A human-readable message",
+            "example" : "Operation successful",
+            "type" : "string"
+          },
+          "status" : {
+            "description" : "The HTTP status code",
+            "example" : 200,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "timestamp" : {
+            "description" : "The time the response was generated",
+            "format" : "date-time",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "ApiResponsePageWorkflowExecutionSummary" : {
+        "description" : "The envelope of a successful answer",
+        "properties" : {
+          "data" : {
+            "$ref" : "#/components/schemas/PageWorkflowExecutionSummary",
+            "description" : "The response data"
+          },
+          "message" : {
+            "description" : "A human-readable message",
+            "example" : "Operation successful",
             "type" : "string"
           },
           "status" : {
@@ -2574,32 +1647,15 @@
         "type" : "object"
       },
       "ApiResponseProjectPathCheck" : {
-        "description" : "Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields.",
+        "description" : "The envelope of a successful answer",
         "properties" : {
           "data" : {
             "$ref" : "#/components/schemas/ProjectPathCheck",
             "description" : "The response data"
           },
-          "error" : {
-            "description" : "The HTTP status error name",
-            "example" : "Bad Request",
-            "type" : "string"
-          },
-          "errors" : {
-            "description" : "The list of field validation errors",
-            "items" : {
-              "$ref" : "#/components/schemas/FieldError"
-            },
-            "type" : "array"
-          },
           "message" : {
             "description" : "A human-readable message",
             "example" : "Operation successful",
-            "type" : "string"
-          },
-          "path" : {
-            "description" : "The request path",
-            "example" : "/api/files",
             "type" : "string"
           },
           "status" : {
@@ -2617,32 +1673,15 @@
         "type" : "object"
       },
       "ApiResponseRulesView" : {
-        "description" : "Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields.",
+        "description" : "The envelope of a successful answer",
         "properties" : {
           "data" : {
             "$ref" : "#/components/schemas/RulesView",
             "description" : "The response data"
           },
-          "error" : {
-            "description" : "The HTTP status error name",
-            "example" : "Bad Request",
-            "type" : "string"
-          },
-          "errors" : {
-            "description" : "The list of field validation errors",
-            "items" : {
-              "$ref" : "#/components/schemas/FieldError"
-            },
-            "type" : "array"
-          },
           "message" : {
             "description" : "A human-readable message",
             "example" : "Operation successful",
-            "type" : "string"
-          },
-          "path" : {
-            "description" : "The request path",
-            "example" : "/api/files",
             "type" : "string"
           },
           "status" : {
@@ -2660,32 +1699,15 @@
         "type" : "object"
       },
       "ApiResponseRunDetail" : {
-        "description" : "Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields.",
+        "description" : "The envelope of a successful answer",
         "properties" : {
           "data" : {
             "$ref" : "#/components/schemas/RunDetail",
             "description" : "The response data"
           },
-          "error" : {
-            "description" : "The HTTP status error name",
-            "example" : "Bad Request",
-            "type" : "string"
-          },
-          "errors" : {
-            "description" : "The list of field validation errors",
-            "items" : {
-              "$ref" : "#/components/schemas/FieldError"
-            },
-            "type" : "array"
-          },
           "message" : {
             "description" : "A human-readable message",
             "example" : "Operation successful",
-            "type" : "string"
-          },
-          "path" : {
-            "description" : "The request path",
-            "example" : "/api/files",
             "type" : "string"
           },
           "status" : {
@@ -2703,32 +1725,15 @@
         "type" : "object"
       },
       "ApiResponseRunLogSearch" : {
-        "description" : "Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields.",
+        "description" : "The envelope of a successful answer",
         "properties" : {
           "data" : {
             "$ref" : "#/components/schemas/RunLogSearch",
             "description" : "The response data"
           },
-          "error" : {
-            "description" : "The HTTP status error name",
-            "example" : "Bad Request",
-            "type" : "string"
-          },
-          "errors" : {
-            "description" : "The list of field validation errors",
-            "items" : {
-              "$ref" : "#/components/schemas/FieldError"
-            },
-            "type" : "array"
-          },
           "message" : {
             "description" : "A human-readable message",
             "example" : "Operation successful",
-            "type" : "string"
-          },
-          "path" : {
-            "description" : "The request path",
-            "example" : "/api/files",
             "type" : "string"
           },
           "status" : {
@@ -2746,32 +1751,15 @@
         "type" : "object"
       },
       "ApiResponseSchedulerLimits" : {
-        "description" : "Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields.",
+        "description" : "The envelope of a successful answer",
         "properties" : {
           "data" : {
             "$ref" : "#/components/schemas/SchedulerLimits",
             "description" : "The response data"
           },
-          "error" : {
-            "description" : "The HTTP status error name",
-            "example" : "Bad Request",
-            "type" : "string"
-          },
-          "errors" : {
-            "description" : "The list of field validation errors",
-            "items" : {
-              "$ref" : "#/components/schemas/FieldError"
-            },
-            "type" : "array"
-          },
           "message" : {
             "description" : "A human-readable message",
             "example" : "Operation successful",
-            "type" : "string"
-          },
-          "path" : {
-            "description" : "The request path",
-            "example" : "/api/files",
             "type" : "string"
           },
           "status" : {
@@ -2789,32 +1777,15 @@
         "type" : "object"
       },
       "ApiResponseSchedulerView" : {
-        "description" : "Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields.",
+        "description" : "The envelope of a successful answer",
         "properties" : {
           "data" : {
             "$ref" : "#/components/schemas/SchedulerView",
             "description" : "The response data"
           },
-          "error" : {
-            "description" : "The HTTP status error name",
-            "example" : "Bad Request",
-            "type" : "string"
-          },
-          "errors" : {
-            "description" : "The list of field validation errors",
-            "items" : {
-              "$ref" : "#/components/schemas/FieldError"
-            },
-            "type" : "array"
-          },
           "message" : {
             "description" : "A human-readable message",
             "example" : "Operation successful",
-            "type" : "string"
-          },
-          "path" : {
-            "description" : "The request path",
-            "example" : "/api/files",
             "type" : "string"
           },
           "status" : {
@@ -2832,32 +1803,15 @@
         "type" : "object"
       },
       "ApiResponseSelfView" : {
-        "description" : "Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields.",
+        "description" : "The envelope of a successful answer",
         "properties" : {
           "data" : {
             "$ref" : "#/components/schemas/SelfView",
             "description" : "The response data"
           },
-          "error" : {
-            "description" : "The HTTP status error name",
-            "example" : "Bad Request",
-            "type" : "string"
-          },
-          "errors" : {
-            "description" : "The list of field validation errors",
-            "items" : {
-              "$ref" : "#/components/schemas/FieldError"
-            },
-            "type" : "array"
-          },
           "message" : {
             "description" : "A human-readable message",
             "example" : "Operation successful",
-            "type" : "string"
-          },
-          "path" : {
-            "description" : "The request path",
-            "example" : "/api/files",
             "type" : "string"
           },
           "status" : {
@@ -2875,32 +1829,15 @@
         "type" : "object"
       },
       "ApiResponseSeries" : {
-        "description" : "Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields.",
+        "description" : "The envelope of a successful answer",
         "properties" : {
           "data" : {
             "$ref" : "#/components/schemas/Series",
             "description" : "The response data"
           },
-          "error" : {
-            "description" : "The HTTP status error name",
-            "example" : "Bad Request",
-            "type" : "string"
-          },
-          "errors" : {
-            "description" : "The list of field validation errors",
-            "items" : {
-              "$ref" : "#/components/schemas/FieldError"
-            },
-            "type" : "array"
-          },
           "message" : {
             "description" : "A human-readable message",
             "example" : "Operation successful",
-            "type" : "string"
-          },
-          "path" : {
-            "description" : "The request path",
-            "example" : "/api/files",
             "type" : "string"
           },
           "status" : {
@@ -2918,32 +1855,15 @@
         "type" : "object"
       },
       "ApiResponseServerMeta" : {
-        "description" : "Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields.",
+        "description" : "The envelope of a successful answer",
         "properties" : {
           "data" : {
             "$ref" : "#/components/schemas/ServerMeta",
             "description" : "The response data"
           },
-          "error" : {
-            "description" : "The HTTP status error name",
-            "example" : "Bad Request",
-            "type" : "string"
-          },
-          "errors" : {
-            "description" : "The list of field validation errors",
-            "items" : {
-              "$ref" : "#/components/schemas/FieldError"
-            },
-            "type" : "array"
-          },
           "message" : {
             "description" : "A human-readable message",
             "example" : "Operation successful",
-            "type" : "string"
-          },
-          "path" : {
-            "description" : "The request path",
-            "example" : "/api/files",
             "type" : "string"
           },
           "status" : {
@@ -2961,32 +1881,15 @@
         "type" : "object"
       },
       "ApiResponseSessionConfigResponse" : {
-        "description" : "Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields.",
+        "description" : "The envelope of a successful answer",
         "properties" : {
           "data" : {
             "$ref" : "#/components/schemas/SessionConfigResponse",
             "description" : "The response data"
           },
-          "error" : {
-            "description" : "The HTTP status error name",
-            "example" : "Bad Request",
-            "type" : "string"
-          },
-          "errors" : {
-            "description" : "The list of field validation errors",
-            "items" : {
-              "$ref" : "#/components/schemas/FieldError"
-            },
-            "type" : "array"
-          },
           "message" : {
             "description" : "A human-readable message",
             "example" : "Operation successful",
-            "type" : "string"
-          },
-          "path" : {
-            "description" : "The request path",
-            "example" : "/api/files",
             "type" : "string"
           },
           "status" : {
@@ -3004,32 +1907,15 @@
         "type" : "object"
       },
       "ApiResponseSessionDetails" : {
-        "description" : "Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields.",
+        "description" : "The envelope of a successful answer",
         "properties" : {
           "data" : {
             "$ref" : "#/components/schemas/SessionDetails",
             "description" : "The response data"
           },
-          "error" : {
-            "description" : "The HTTP status error name",
-            "example" : "Bad Request",
-            "type" : "string"
-          },
-          "errors" : {
-            "description" : "The list of field validation errors",
-            "items" : {
-              "$ref" : "#/components/schemas/FieldError"
-            },
-            "type" : "array"
-          },
           "message" : {
             "description" : "A human-readable message",
             "example" : "Operation successful",
-            "type" : "string"
-          },
-          "path" : {
-            "description" : "The request path",
-            "example" : "/api/files",
             "type" : "string"
           },
           "status" : {
@@ -3047,32 +1933,15 @@
         "type" : "object"
       },
       "ApiResponseSignalBatch" : {
-        "description" : "Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields.",
+        "description" : "The envelope of a successful answer",
         "properties" : {
           "data" : {
             "$ref" : "#/components/schemas/SignalBatch",
             "description" : "The response data"
           },
-          "error" : {
-            "description" : "The HTTP status error name",
-            "example" : "Bad Request",
-            "type" : "string"
-          },
-          "errors" : {
-            "description" : "The list of field validation errors",
-            "items" : {
-              "$ref" : "#/components/schemas/FieldError"
-            },
-            "type" : "array"
-          },
           "message" : {
             "description" : "A human-readable message",
             "example" : "Operation successful",
-            "type" : "string"
-          },
-          "path" : {
-            "description" : "The request path",
-            "example" : "/api/files",
             "type" : "string"
           },
           "status" : {
@@ -3090,32 +1959,15 @@
         "type" : "object"
       },
       "ApiResponseSnapshotView" : {
-        "description" : "Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields.",
+        "description" : "The envelope of a successful answer",
         "properties" : {
           "data" : {
             "$ref" : "#/components/schemas/SnapshotView",
             "description" : "The response data"
           },
-          "error" : {
-            "description" : "The HTTP status error name",
-            "example" : "Bad Request",
-            "type" : "string"
-          },
-          "errors" : {
-            "description" : "The list of field validation errors",
-            "items" : {
-              "$ref" : "#/components/schemas/FieldError"
-            },
-            "type" : "array"
-          },
           "message" : {
             "description" : "A human-readable message",
             "example" : "Operation successful",
-            "type" : "string"
-          },
-          "path" : {
-            "description" : "The request path",
-            "example" : "/api/files",
             "type" : "string"
           },
           "status" : {
@@ -3133,32 +1985,15 @@
         "type" : "object"
       },
       "ApiResponseStartPayloadResponse" : {
-        "description" : "Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields.",
+        "description" : "The envelope of a successful answer",
         "properties" : {
           "data" : {
             "$ref" : "#/components/schemas/StartPayloadResponse",
             "description" : "The response data"
           },
-          "error" : {
-            "description" : "The HTTP status error name",
-            "example" : "Bad Request",
-            "type" : "string"
-          },
-          "errors" : {
-            "description" : "The list of field validation errors",
-            "items" : {
-              "$ref" : "#/components/schemas/FieldError"
-            },
-            "type" : "array"
-          },
           "message" : {
             "description" : "A human-readable message",
             "example" : "Operation successful",
-            "type" : "string"
-          },
-          "path" : {
-            "description" : "The request path",
-            "example" : "/api/files",
             "type" : "string"
           },
           "status" : {
@@ -3176,32 +2011,15 @@
         "type" : "object"
       },
       "ApiResponseSummary" : {
-        "description" : "Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields.",
+        "description" : "The envelope of a successful answer",
         "properties" : {
           "data" : {
             "$ref" : "#/components/schemas/Summary",
             "description" : "The response data"
           },
-          "error" : {
-            "description" : "The HTTP status error name",
-            "example" : "Bad Request",
-            "type" : "string"
-          },
-          "errors" : {
-            "description" : "The list of field validation errors",
-            "items" : {
-              "$ref" : "#/components/schemas/FieldError"
-            },
-            "type" : "array"
-          },
           "message" : {
             "description" : "A human-readable message",
             "example" : "Operation successful",
-            "type" : "string"
-          },
-          "path" : {
-            "description" : "The request path",
-            "example" : "/api/files",
             "type" : "string"
           },
           "status" : {
@@ -3219,32 +2037,15 @@
         "type" : "object"
       },
       "ApiResponseSupervisorTypeDetails" : {
-        "description" : "Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields.",
+        "description" : "The envelope of a successful answer",
         "properties" : {
           "data" : {
             "$ref" : "#/components/schemas/SupervisorTypeDetails",
             "description" : "The response data"
           },
-          "error" : {
-            "description" : "The HTTP status error name",
-            "example" : "Bad Request",
-            "type" : "string"
-          },
-          "errors" : {
-            "description" : "The list of field validation errors",
-            "items" : {
-              "$ref" : "#/components/schemas/FieldError"
-            },
-            "type" : "array"
-          },
           "message" : {
             "description" : "A human-readable message",
             "example" : "Operation successful",
-            "type" : "string"
-          },
-          "path" : {
-            "description" : "The request path",
-            "example" : "/api/files",
             "type" : "string"
           },
           "status" : {
@@ -3262,32 +2063,15 @@
         "type" : "object"
       },
       "ApiResponseSupervisorValidation" : {
-        "description" : "Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields.",
+        "description" : "The envelope of a successful answer",
         "properties" : {
           "data" : {
             "$ref" : "#/components/schemas/SupervisorValidation",
             "description" : "The response data"
           },
-          "error" : {
-            "description" : "The HTTP status error name",
-            "example" : "Bad Request",
-            "type" : "string"
-          },
-          "errors" : {
-            "description" : "The list of field validation errors",
-            "items" : {
-              "$ref" : "#/components/schemas/FieldError"
-            },
-            "type" : "array"
-          },
           "message" : {
             "description" : "A human-readable message",
             "example" : "Operation successful",
-            "type" : "string"
-          },
-          "path" : {
-            "description" : "The request path",
-            "example" : "/api/files",
             "type" : "string"
           },
           "status" : {
@@ -3305,32 +2089,15 @@
         "type" : "object"
       },
       "ApiResponseSupervisorView" : {
-        "description" : "Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields.",
+        "description" : "The envelope of a successful answer",
         "properties" : {
           "data" : {
             "$ref" : "#/components/schemas/SupervisorView",
             "description" : "The response data"
           },
-          "error" : {
-            "description" : "The HTTP status error name",
-            "example" : "Bad Request",
-            "type" : "string"
-          },
-          "errors" : {
-            "description" : "The list of field validation errors",
-            "items" : {
-              "$ref" : "#/components/schemas/FieldError"
-            },
-            "type" : "array"
-          },
           "message" : {
             "description" : "A human-readable message",
             "example" : "Operation successful",
-            "type" : "string"
-          },
-          "path" : {
-            "description" : "The request path",
-            "example" : "/api/files",
             "type" : "string"
           },
           "status" : {
@@ -3348,32 +2115,15 @@
         "type" : "object"
       },
       "ApiResponseTemplateDetail" : {
-        "description" : "Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields.",
+        "description" : "The envelope of a successful answer",
         "properties" : {
           "data" : {
             "$ref" : "#/components/schemas/TemplateDetail",
             "description" : "The response data"
           },
-          "error" : {
-            "description" : "The HTTP status error name",
-            "example" : "Bad Request",
-            "type" : "string"
-          },
-          "errors" : {
-            "description" : "The list of field validation errors",
-            "items" : {
-              "$ref" : "#/components/schemas/FieldError"
-            },
-            "type" : "array"
-          },
           "message" : {
             "description" : "A human-readable message",
             "example" : "Operation successful",
-            "type" : "string"
-          },
-          "path" : {
-            "description" : "The request path",
-            "example" : "/api/files",
             "type" : "string"
           },
           "status" : {
@@ -3391,32 +2141,15 @@
         "type" : "object"
       },
       "ApiResponseTestReport" : {
-        "description" : "Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields.",
+        "description" : "The envelope of a successful answer",
         "properties" : {
           "data" : {
             "$ref" : "#/components/schemas/TestReport",
             "description" : "The response data"
           },
-          "error" : {
-            "description" : "The HTTP status error name",
-            "example" : "Bad Request",
-            "type" : "string"
-          },
-          "errors" : {
-            "description" : "The list of field validation errors",
-            "items" : {
-              "$ref" : "#/components/schemas/FieldError"
-            },
-            "type" : "array"
-          },
           "message" : {
             "description" : "A human-readable message",
             "example" : "Operation successful",
-            "type" : "string"
-          },
-          "path" : {
-            "description" : "The request path",
-            "example" : "/api/files",
             "type" : "string"
           },
           "status" : {
@@ -3434,32 +2167,15 @@
         "type" : "object"
       },
       "ApiResponseTestRunResponse" : {
-        "description" : "Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields.",
+        "description" : "The envelope of a successful answer",
         "properties" : {
           "data" : {
             "$ref" : "#/components/schemas/TestRunResponse",
             "description" : "The response data"
           },
-          "error" : {
-            "description" : "The HTTP status error name",
-            "example" : "Bad Request",
-            "type" : "string"
-          },
-          "errors" : {
-            "description" : "The list of field validation errors",
-            "items" : {
-              "$ref" : "#/components/schemas/FieldError"
-            },
-            "type" : "array"
-          },
           "message" : {
             "description" : "A human-readable message",
             "example" : "Operation successful",
-            "type" : "string"
-          },
-          "path" : {
-            "description" : "The request path",
-            "example" : "/api/files",
             "type" : "string"
           },
           "status" : {
@@ -3477,32 +2193,15 @@
         "type" : "object"
       },
       "ApiResponseValidationView" : {
-        "description" : "Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields.",
+        "description" : "The envelope of a successful answer",
         "properties" : {
           "data" : {
             "$ref" : "#/components/schemas/ValidationView",
             "description" : "The response data"
           },
-          "error" : {
-            "description" : "The HTTP status error name",
-            "example" : "Bad Request",
-            "type" : "string"
-          },
-          "errors" : {
-            "description" : "The list of field validation errors",
-            "items" : {
-              "$ref" : "#/components/schemas/FieldError"
-            },
-            "type" : "array"
-          },
           "message" : {
             "description" : "A human-readable message",
             "example" : "Operation successful",
-            "type" : "string"
-          },
-          "path" : {
-            "description" : "The request path",
-            "example" : "/api/files",
             "type" : "string"
           },
           "status" : {
@@ -3520,31 +2219,14 @@
         "type" : "object"
       },
       "ApiResponseVoid" : {
-        "description" : "Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields.",
+        "description" : "The envelope of a successful answer",
         "properties" : {
           "data" : {
             "description" : "The response data"
           },
-          "error" : {
-            "description" : "The HTTP status error name",
-            "example" : "Bad Request",
-            "type" : "string"
-          },
-          "errors" : {
-            "description" : "The list of field validation errors",
-            "items" : {
-              "$ref" : "#/components/schemas/FieldError"
-            },
-            "type" : "array"
-          },
           "message" : {
             "description" : "A human-readable message",
             "example" : "Operation successful",
-            "type" : "string"
-          },
-          "path" : {
-            "description" : "The request path",
-            "example" : "/api/files",
             "type" : "string"
           },
           "status" : {
@@ -3562,32 +2244,15 @@
         "type" : "object"
       },
       "ApiResponseWorkflowDefinition" : {
-        "description" : "Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields.",
+        "description" : "The envelope of a successful answer",
         "properties" : {
           "data" : {
             "$ref" : "#/components/schemas/WorkflowDefinition",
             "description" : "The response data"
           },
-          "error" : {
-            "description" : "The HTTP status error name",
-            "example" : "Bad Request",
-            "type" : "string"
-          },
-          "errors" : {
-            "description" : "The list of field validation errors",
-            "items" : {
-              "$ref" : "#/components/schemas/FieldError"
-            },
-            "type" : "array"
-          },
           "message" : {
             "description" : "A human-readable message",
             "example" : "Operation successful",
-            "type" : "string"
-          },
-          "path" : {
-            "description" : "The request path",
-            "example" : "/api/files",
             "type" : "string"
           },
           "status" : {
@@ -3605,32 +2270,15 @@
         "type" : "object"
       },
       "ApiResponseWorkflowDiff" : {
-        "description" : "Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields.",
+        "description" : "The envelope of a successful answer",
         "properties" : {
           "data" : {
             "$ref" : "#/components/schemas/WorkflowDiff",
             "description" : "The response data"
           },
-          "error" : {
-            "description" : "The HTTP status error name",
-            "example" : "Bad Request",
-            "type" : "string"
-          },
-          "errors" : {
-            "description" : "The list of field validation errors",
-            "items" : {
-              "$ref" : "#/components/schemas/FieldError"
-            },
-            "type" : "array"
-          },
           "message" : {
             "description" : "A human-readable message",
             "example" : "Operation successful",
-            "type" : "string"
-          },
-          "path" : {
-            "description" : "The request path",
-            "example" : "/api/files",
             "type" : "string"
           },
           "status" : {
@@ -3648,32 +2296,15 @@
         "type" : "object"
       },
       "ApiResponseWorkflowGraph" : {
-        "description" : "Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields.",
+        "description" : "The envelope of a successful answer",
         "properties" : {
           "data" : {
             "$ref" : "#/components/schemas/WorkflowGraph",
             "description" : "The response data"
           },
-          "error" : {
-            "description" : "The HTTP status error name",
-            "example" : "Bad Request",
-            "type" : "string"
-          },
-          "errors" : {
-            "description" : "The list of field validation errors",
-            "items" : {
-              "$ref" : "#/components/schemas/FieldError"
-            },
-            "type" : "array"
-          },
           "message" : {
             "description" : "A human-readable message",
             "example" : "Operation successful",
-            "type" : "string"
-          },
-          "path" : {
-            "description" : "The request path",
-            "example" : "/api/files",
             "type" : "string"
           },
           "status" : {
@@ -3691,32 +2322,15 @@
         "type" : "object"
       },
       "ApiResponseWorkflowProgress" : {
-        "description" : "Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields.",
+        "description" : "The envelope of a successful answer",
         "properties" : {
           "data" : {
             "$ref" : "#/components/schemas/WorkflowProgress",
             "description" : "The response data"
           },
-          "error" : {
-            "description" : "The HTTP status error name",
-            "example" : "Bad Request",
-            "type" : "string"
-          },
-          "errors" : {
-            "description" : "The list of field validation errors",
-            "items" : {
-              "$ref" : "#/components/schemas/FieldError"
-            },
-            "type" : "array"
-          },
           "message" : {
             "description" : "A human-readable message",
             "example" : "Operation successful",
-            "type" : "string"
-          },
-          "path" : {
-            "description" : "The request path",
-            "example" : "/api/files",
             "type" : "string"
           },
           "status" : {
@@ -3734,32 +2348,15 @@
         "type" : "object"
       },
       "ApiResponseWorkflowStartResponse" : {
-        "description" : "Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields.",
+        "description" : "The envelope of a successful answer",
         "properties" : {
           "data" : {
             "$ref" : "#/components/schemas/WorkflowStartResponse",
             "description" : "The response data"
           },
-          "error" : {
-            "description" : "The HTTP status error name",
-            "example" : "Bad Request",
-            "type" : "string"
-          },
-          "errors" : {
-            "description" : "The list of field validation errors",
-            "items" : {
-              "$ref" : "#/components/schemas/FieldError"
-            },
-            "type" : "array"
-          },
           "message" : {
             "description" : "A human-readable message",
             "example" : "Operation successful",
-            "type" : "string"
-          },
-          "path" : {
-            "description" : "The request path",
-            "example" : "/api/files",
             "type" : "string"
           },
           "status" : {
@@ -3777,32 +2374,15 @@
         "type" : "object"
       },
       "ApiResponseWorkflowStopResponse" : {
-        "description" : "Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields.",
+        "description" : "The envelope of a successful answer",
         "properties" : {
           "data" : {
             "$ref" : "#/components/schemas/WorkflowStopResponse",
             "description" : "The response data"
           },
-          "error" : {
-            "description" : "The HTTP status error name",
-            "example" : "Bad Request",
-            "type" : "string"
-          },
-          "errors" : {
-            "description" : "The list of field validation errors",
-            "items" : {
-              "$ref" : "#/components/schemas/FieldError"
-            },
-            "type" : "array"
-          },
           "message" : {
             "description" : "A human-readable message",
             "example" : "Operation successful",
-            "type" : "string"
-          },
-          "path" : {
-            "description" : "The request path",
-            "example" : "/api/files",
             "type" : "string"
           },
           "status" : {
@@ -3820,32 +2400,15 @@
         "type" : "object"
       },
       "ApiResponseWorkflowValidationResult" : {
-        "description" : "Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields.",
+        "description" : "The envelope of a successful answer",
         "properties" : {
           "data" : {
             "$ref" : "#/components/schemas/WorkflowValidationResult",
             "description" : "The response data"
           },
-          "error" : {
-            "description" : "The HTTP status error name",
-            "example" : "Bad Request",
-            "type" : "string"
-          },
-          "errors" : {
-            "description" : "The list of field validation errors",
-            "items" : {
-              "$ref" : "#/components/schemas/FieldError"
-            },
-            "type" : "array"
-          },
           "message" : {
             "description" : "A human-readable message",
             "example" : "Operation successful",
-            "type" : "string"
-          },
-          "path" : {
-            "description" : "The request path",
-            "example" : "/api/files",
             "type" : "string"
           },
           "status" : {
@@ -3863,32 +2426,15 @@
         "type" : "object"
       },
       "ApiResponseWorkflowView" : {
-        "description" : "Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields.",
+        "description" : "The envelope of a successful answer",
         "properties" : {
           "data" : {
             "$ref" : "#/components/schemas/WorkflowView",
             "description" : "The response data"
           },
-          "error" : {
-            "description" : "The HTTP status error name",
-            "example" : "Bad Request",
-            "type" : "string"
-          },
-          "errors" : {
-            "description" : "The list of field validation errors",
-            "items" : {
-              "$ref" : "#/components/schemas/FieldError"
-            },
-            "type" : "array"
-          },
           "message" : {
             "description" : "A human-readable message",
             "example" : "Operation successful",
-            "type" : "string"
-          },
-          "path" : {
-            "description" : "The request path",
-            "example" : "/api/files",
             "type" : "string"
           },
           "status" : {
@@ -4723,22 +3269,6 @@
             "type" : "string"
           },
           "workflowId" : {
-            "type" : "string"
-          }
-        },
-        "type" : "object"
-      },
-      "FieldError" : {
-        "description" : "Field-specific validation error detail",
-        "properties" : {
-          "field" : {
-            "description" : "The name of the field that failed validation",
-            "example" : "sessionId",
-            "type" : "string"
-          },
-          "message" : {
-            "description" : "The validation error message explaining the failure",
-            "example" : "Session not found: 'unknown-session'",
             "type" : "string"
           }
         },
@@ -5778,6 +4308,259 @@
             "type" : "string"
           }
         },
+        "type" : "object"
+      },
+      "PageActivityHistoryEntry" : {
+        "description" : "One page of a list",
+        "properties" : {
+          "items" : {
+            "description" : "The items of this page",
+            "items" : {
+              "$ref" : "#/components/schemas/ActivityHistoryEntry"
+            },
+            "type" : "array"
+          },
+          "nextCursor" : {
+            "description" : "Pass it as cursor to read the next page; absent on the last page",
+            "type" : "string"
+          },
+          "total" : {
+            "description" : "How many items the whole list has; absent when that is not counted",
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "items" ],
+        "type" : "object"
+      },
+      "PageControlAuditEntry" : {
+        "description" : "One page of a list",
+        "properties" : {
+          "items" : {
+            "description" : "The items of this page",
+            "items" : {
+              "$ref" : "#/components/schemas/ControlAuditEntry"
+            },
+            "type" : "array"
+          },
+          "nextCursor" : {
+            "description" : "Pass it as cursor to read the next page; absent on the last page",
+            "type" : "string"
+          },
+          "total" : {
+            "description" : "How many items the whole list has; absent when that is not counted",
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "items" ],
+        "type" : "object"
+      },
+      "PageConversationEventResponse" : {
+        "description" : "One page of a list",
+        "properties" : {
+          "items" : {
+            "description" : "The items of this page",
+            "items" : {
+              "$ref" : "#/components/schemas/ConversationEventResponse"
+            },
+            "type" : "array"
+          },
+          "nextCursor" : {
+            "description" : "Pass it as cursor to read the next page; absent on the last page",
+            "type" : "string"
+          },
+          "total" : {
+            "description" : "How many items the whole list has; absent when that is not counted",
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "items" ],
+        "type" : "object"
+      },
+      "PageConversationResponse" : {
+        "description" : "One page of a list",
+        "properties" : {
+          "items" : {
+            "description" : "The items of this page",
+            "items" : {
+              "$ref" : "#/components/schemas/ConversationResponse"
+            },
+            "type" : "array"
+          },
+          "nextCursor" : {
+            "description" : "Pass it as cursor to read the next page; absent on the last page",
+            "type" : "string"
+          },
+          "total" : {
+            "description" : "How many items the whole list has; absent when that is not counted",
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "items" ],
+        "type" : "object"
+      },
+      "PageHit" : {
+        "description" : "One page of a list",
+        "properties" : {
+          "items" : {
+            "description" : "The items of this page",
+            "items" : {
+              "$ref" : "#/components/schemas/Hit"
+            },
+            "type" : "array"
+          },
+          "nextCursor" : {
+            "description" : "Pass it as cursor to read the next page; absent on the last page",
+            "type" : "string"
+          },
+          "total" : {
+            "description" : "How many items the whole list has; absent when that is not counted",
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "items" ],
+        "type" : "object"
+      },
+      "PageInputRequestView" : {
+        "description" : "One page of a list",
+        "properties" : {
+          "items" : {
+            "description" : "The items of this page",
+            "items" : {
+              "$ref" : "#/components/schemas/InputRequestView"
+            },
+            "type" : "array"
+          },
+          "nextCursor" : {
+            "description" : "Pass it as cursor to read the next page; absent on the last page",
+            "type" : "string"
+          },
+          "total" : {
+            "description" : "How many items the whole list has; absent when that is not counted",
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "items" ],
+        "type" : "object"
+      },
+      "PageNotificationView" : {
+        "description" : "One page of a list",
+        "properties" : {
+          "items" : {
+            "description" : "The items of this page",
+            "items" : {
+              "$ref" : "#/components/schemas/NotificationView"
+            },
+            "type" : "array"
+          },
+          "nextCursor" : {
+            "description" : "Pass it as cursor to read the next page; absent on the last page",
+            "type" : "string"
+          },
+          "total" : {
+            "description" : "How many items the whole list has; absent when that is not counted",
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "items" ],
+        "type" : "object"
+      },
+      "PageSessionListItem" : {
+        "description" : "One page of a list",
+        "properties" : {
+          "items" : {
+            "description" : "The items of this page",
+            "items" : {
+              "$ref" : "#/components/schemas/SessionListItem"
+            },
+            "type" : "array"
+          },
+          "nextCursor" : {
+            "description" : "Pass it as cursor to read the next page; absent on the last page",
+            "type" : "string"
+          },
+          "total" : {
+            "description" : "How many items the whole list has; absent when that is not counted",
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "items" ],
+        "type" : "object"
+      },
+      "PageString" : {
+        "description" : "One page of a list",
+        "properties" : {
+          "items" : {
+            "description" : "The items of this page",
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "nextCursor" : {
+            "description" : "Pass it as cursor to read the next page; absent on the last page",
+            "type" : "string"
+          },
+          "total" : {
+            "description" : "How many items the whole list has; absent when that is not counted",
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "items" ],
+        "type" : "object"
+      },
+      "PageSupervisorDecision" : {
+        "description" : "One page of a list",
+        "properties" : {
+          "items" : {
+            "description" : "The items of this page",
+            "items" : {
+              "$ref" : "#/components/schemas/SupervisorDecision"
+            },
+            "type" : "array"
+          },
+          "nextCursor" : {
+            "description" : "Pass it as cursor to read the next page; absent on the last page",
+            "type" : "string"
+          },
+          "total" : {
+            "description" : "How many items the whole list has; absent when that is not counted",
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "items" ],
+        "type" : "object"
+      },
+      "PageWorkflowExecutionSummary" : {
+        "description" : "One page of a list",
+        "properties" : {
+          "items" : {
+            "description" : "The items of this page",
+            "items" : {
+              "$ref" : "#/components/schemas/WorkflowExecutionSummary"
+            },
+            "type" : "array"
+          },
+          "nextCursor" : {
+            "description" : "Pass it as cursor to read the next page; absent on the last page",
+            "type" : "string"
+          },
+          "total" : {
+            "description" : "How many items the whole list has; absent when that is not counted",
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "items" ],
         "type" : "object"
       },
       "Permissions" : {
@@ -8269,7 +7052,7 @@
     },
     "/api/v1/control/audit" : {
       "get" : {
-        "description" : "Lists the newest control commands recorded in the execution log (applied or refused), with the actor that sent them. Page back with before, the time of the oldest entry received",
+        "description" : "Lists the newest control commands recorded in the execution log (applied or refused), with the actor that sent them. Paged with limit and cursor.",
         "operationId" : "list_5",
         "parameters" : [ {
           "in" : "query",
@@ -8289,10 +7072,9 @@
           }
         }, {
           "in" : "query",
-          "name" : "before",
+          "name" : "cursor",
           "required" : false,
           "schema" : {
-            "format" : "date-time",
             "type" : "string"
           }
         } ],
@@ -8301,7 +7083,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/ApiResponseListControlAuditEntry"
+                  "$ref" : "#/components/schemas/ApiResponsePageControlAuditEntry"
                 }
               }
             },
@@ -8314,7 +7096,7 @@
     },
     "/api/v1/conversations" : {
       "get" : {
-        "description" : "The conversations of all sessions the caller reaches, newest first. Narrow them with state, sessionId and executionId; with executionId, tree=true (the default) also lists those of the runs below it. limit defaults to 100, at most 500. An unknown state is a 400.",
+        "description" : "The conversations of all sessions the caller reaches, newest first. Narrow them with state, sessionId and executionId; with executionId, tree=true (the default) also lists those of the runs below it. Paged with limit (default 100, at most 500) and cursor. An unknown state is a 400.",
         "operationId" : "listConversations",
         "parameters" : [ {
           "description" : "Comma-separated states: STARTING, RUNNING, WAITING, IDLE, ENDED; none means all",
@@ -8358,13 +7140,21 @@
             "format" : "int32",
             "type" : "integer"
           }
+        }, {
+          "description" : "nextCursor of the previous page",
+          "in" : "query",
+          "name" : "cursor",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
         } ],
         "responses" : {
           "200" : {
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/ApiResponseListConversationResponse"
+                  "$ref" : "#/components/schemas/ApiResponsePageConversationResponse"
                 }
               }
             },
@@ -8406,7 +7196,7 @@
     },
     "/api/v1/conversations/{id}/events" : {
       "get" : {
-        "description" : "A page of events in the order of their sequence numbers, after the event whose number is given in after (default: from the start). limit defaults to 100, at most 500. When more events follow, the X-Next-Cursor header holds the number to pass as after. Terminal output is kept in a ring of bytes, so an old chunk may be gone.",
+        "description" : "A page of events in the order of their sequence numbers, from the start or after cursor. limit defaults to 100, at most 500. Terminal output is kept in a ring of bytes, so an old chunk may be gone.",
         "operationId" : "getEvents",
         "parameters" : [ {
           "description" : "Conversation ID",
@@ -8417,14 +7207,12 @@
             "type" : "string"
           }
         }, {
-          "description" : "Sequence number of the last event the caller has",
+          "description" : "nextCursor of the previous page",
           "in" : "query",
-          "name" : "after",
+          "name" : "cursor",
           "required" : false,
           "schema" : {
-            "default" : 0,
-            "format" : "int64",
-            "type" : "integer"
+            "type" : "string"
           }
         }, {
           "description" : "Most events returned (default 100, at most 500)",
@@ -8449,7 +7237,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/ApiResponseListConversationEventResponse"
+                  "$ref" : "#/components/schemas/ApiResponsePageConversationEventResponse"
                 }
               }
             },
@@ -8462,7 +7250,7 @@
     },
     "/api/v1/conversations/{id}/messages" : {
       "post" : {
-        "description" : "A control command: ordered, reviewed and audited. The message waits for the end of the agent's turn (queued) unless the agent takes it during the turn. 403 when the caller may not steer this conversation (role OPERATOR and the steerAudience), 404 when it is unknown or not reachable, 409 not_live or unsupported (with the capability), 413 over max-message-bytes, 429 over messages-per-minute.",
+        "description" : "A control command: ordered, reviewed and audited. The message waits for the end of the agent's turn (queued) unless the agent takes it during the turn. 403 when the caller may not steer this conversation (role OPERATOR and the steerAudience), 404 when it is unknown or not reachable, 409 NOT_LIVE or UNSUPPORTED (with the capability), 413 over max-message-bytes, 429 over messages-per-minute.",
         "operationId" : "sendMessage",
         "parameters" : [ {
           "description" : "Conversation ID",
@@ -8521,7 +7309,7 @@
     },
     "/api/v1/events/history" : {
       "get" : {
-        "description" : "The newest events of the activity feed, kept in memory or, with PostgreSQL, durably. Log lines are not kept. Page back with before.",
+        "description" : "The newest events of the activity feed, kept in memory or, with PostgreSQL, durably. Log lines are not kept. Paged with limit and cursor.",
         "operationId" : "history",
         "parameters" : [ {
           "in" : "query",
@@ -8533,13 +7321,12 @@
             "type" : "integer"
           }
         }, {
-          "description" : "Only events with a lower seq",
+          "description" : "nextCursor of the previous page",
           "in" : "query",
-          "name" : "before",
+          "name" : "cursor",
           "required" : false,
           "schema" : {
-            "format" : "int64",
-            "type" : "integer"
+            "type" : "string"
           }
         }, {
           "in" : "query",
@@ -8561,7 +7348,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/ApiResponseListActivityHistoryEntry"
+                  "$ref" : "#/components/schemas/ApiResponsePageActivityHistoryEntry"
                 }
               }
             },
@@ -8631,7 +7418,7 @@
     },
     "/api/v1/executions" : {
       "get" : {
-        "description" : "Lists the runs of all sessions (or of sessionId), newest first, narrowed by workflowId, status (one or several, comma separated), text (in the execution, workflow or session id) and since/until (start time, ISO date-time). Page with limit and offset; X-Total-Count has the number of matching runs. The history of each session is bounded by yukta.execution-log.retained-runs.",
+        "description" : "Lists the runs of all sessions (or of sessionId), newest first, narrowed by workflowId, status (one or several, comma separated), text (in the execution, workflow or session id) and since/until (start time, ISO date-time). Paged with limit and cursor; total is the number of matching runs. The history of each session is bounded by yukta.execution-log.retained-runs.",
         "operationId" : "search",
         "parameters" : [ {
           "in" : "query",
@@ -8650,11 +7437,10 @@
           }
         }, {
           "in" : "query",
-          "name" : "offset",
+          "name" : "cursor",
           "required" : false,
           "schema" : {
-            "format" : "int32",
-            "type" : "integer"
+            "type" : "string"
           }
         }, {
           "in" : "query",
@@ -8677,7 +7463,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/ApiResponseListHit"
+                  "$ref" : "#/components/schemas/ApiResponsePageHit"
                 }
               }
             },
@@ -8793,13 +7579,21 @@
             "format" : "int32",
             "type" : "integer"
           }
+        }, {
+          "description" : "nextCursor of the previous page",
+          "in" : "query",
+          "name" : "cursor",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
         } ],
         "responses" : {
           "200" : {
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/ApiResponseListConversationResponse"
+                  "$ref" : "#/components/schemas/ApiResponsePageConversationResponse"
                 }
               }
             },
@@ -9988,7 +8782,7 @@
         }, {
           "description" : "nextCursor of an earlier read",
           "in" : "query",
-          "name" : "afterCursor",
+          "name" : "cursor",
           "required" : false,
           "schema" : {
             "default" : 0,
@@ -10222,7 +9016,7 @@
     },
     "/api/v1/inputs" : {
       "get" : {
-        "description" : "The input requests of all sessions that wait for an answer (OPEN and ESCALATED), newest first, at most limit (default 100, up to 1000).",
+        "description" : "The input requests of all sessions that wait for an answer (OPEN and ESCALATED), newest first, paged with limit and cursor.",
         "operationId" : "listOpenInputs",
         "parameters" : [ {
           "description" : "Most requests returned (default 100, at most 1000)",
@@ -10233,13 +9027,21 @@
             "format" : "int32",
             "type" : "integer"
           }
+        }, {
+          "description" : "nextCursor of the previous page",
+          "in" : "query",
+          "name" : "cursor",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
         } ],
         "responses" : {
           "200" : {
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/ApiResponseListInputRequestView"
+                  "$ref" : "#/components/schemas/ApiResponsePageInputRequestView"
                 }
               }
             },
@@ -10661,7 +9463,7 @@
     },
     "/api/v1/notifications" : {
       "get" : {
-        "description" : "The notifications the caller may see, newest change first, without those the caller dismissed. Each has read and dismissed and, for an action, the input request, so it can be answered without a second call. severity is a minimum. The total is in X-Total-Count. 503 on a standby server.",
+        "description" : "The notifications the caller may see, newest change first, without those the caller dismissed. Each has read and dismissed and, for an action, the input request, so it can be answered without a second call. severity is a minimum. Paged with limit and cursor. 503 on a standby server.",
         "operationId" : "list_4",
         "parameters" : [ {
           "description" : "ACTIVE or RESOLVED",
@@ -10707,24 +9509,21 @@
             "type" : "string"
           }
         }, {
-          "description" : "Page, from 0",
+          "description" : "Page size (default 50, at most 200)",
           "in" : "query",
-          "name" : "page",
+          "name" : "limit",
           "required" : false,
           "schema" : {
-            "default" : 0,
             "format" : "int32",
             "type" : "integer"
           }
         }, {
-          "description" : "Page size (default 50, at most 200)",
+          "description" : "nextCursor of the previous page",
           "in" : "query",
-          "name" : "size",
+          "name" : "cursor",
           "required" : false,
           "schema" : {
-            "default" : 50,
-            "format" : "int32",
-            "type" : "integer"
+            "type" : "string"
           }
         } ],
         "responses" : {
@@ -10732,7 +9531,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/ApiResponseListNotificationView"
+                  "$ref" : "#/components/schemas/ApiResponsePageNotificationView"
                 }
               }
             },
@@ -11046,7 +9845,7 @@
     },
     "/api/v1/sessions" : {
       "get" : {
-        "description" : "Lists session identifiers alphabetically. A further page is announced in the X-Next-Cursor header.",
+        "description" : "Lists session identifiers alphabetically, paged with limit and cursor.",
         "operationId" : "listSessions",
         "parameters" : [ {
           "in" : "query",
@@ -11077,7 +9876,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/ApiResponseListString"
+                  "$ref" : "#/components/schemas/ApiResponsePageString"
                 }
               }
             },
@@ -11118,7 +9917,7 @@
     },
     "/api/v1/sessions/summaries" : {
       "get" : {
-        "description" : "Lean per-session rows for table display, alphabetical by session ID. Only the session settings and workflow counts are read, not the definitions. A further page is announced in the X-Next-Cursor header.",
+        "description" : "Lean per-session rows for table display, alphabetical by session ID. Only the session settings and workflow counts are read, not the definitions. Paged with limit and cursor.",
         "operationId" : "listSessionSummaries",
         "parameters" : [ {
           "in" : "query",
@@ -11149,7 +9948,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/ApiResponseListSessionListItem"
+                  "$ref" : "#/components/schemas/ApiResponsePageSessionListItem"
                 }
               }
             },
@@ -11309,7 +10108,7 @@
     },
     "/api/v1/sessions/{sessionId}/executions" : {
       "get" : {
-        "description" : "Lists the executions of a session, newest first. A further page is announced in the X-Next-Cursor header. Narrow it with workflowId, status, text (text in the execution id) and since/until (start time range, ISO date-time).",
+        "description" : "Lists the executions of a session, newest first, paged with limit and cursor. Narrow it with workflowId, status, text (text in the execution id) and since/until (start time range, ISO date-time).",
         "operationId" : "getWorkflowHistory",
         "parameters" : [ {
           "description" : "Session ID",
@@ -11347,7 +10146,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/ApiResponseListWorkflowExecutionSummary"
+                  "$ref" : "#/components/schemas/ApiResponsePageWorkflowExecutionSummary"
                 }
               }
             },
@@ -11360,7 +10159,7 @@
     },
     "/api/v1/sessions/{sessionId}/inputs" : {
       "get" : {
-        "description" : "The input requests of the session, newest first, by default those that wait for an answer (state=OPEN,ESCALATED). state takes a comma-separated list of OPEN, ESCALATED, ANSWERED, EXPIRED and CANCELLED; an unknown state is a 400. Finished requests are kept up to yukta.input.memory-max. Paged with limit and cursor (X-Next-Cursor header).",
+        "description" : "The input requests of the session, newest first, by default those that wait for an answer (state=OPEN,ESCALATED). state takes a comma-separated list of OPEN, ESCALATED, ANSWERED, EXPIRED and CANCELLED; an unknown state is a 400. Finished requests are kept up to yukta.input.memory-max. Paged with limit and cursor.",
         "operationId" : "listInputs",
         "parameters" : [ {
           "description" : "Session ID",
@@ -11404,7 +10203,7 @@
             "type" : "integer"
           }
         }, {
-          "description" : "Id of the last request of the previous page",
+          "description" : "nextCursor of the previous page",
           "in" : "query",
           "name" : "cursor",
           "required" : false,
@@ -11417,7 +10216,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/ApiResponseListInputRequestView"
+                  "$ref" : "#/components/schemas/ApiResponsePageInputRequestView"
                 }
               }
             },
@@ -11574,7 +10373,7 @@
     },
     "/api/v1/sessions/{sessionId}/workflows/{workflowId}/executions" : {
       "get" : {
-        "description" : "Execution summaries of a single workflow, most recent first. An empty list means the workflow has never been executed. A further page is announced in the X-Next-Cursor header.",
+        "description" : "Execution summaries of a single workflow, most recent first. An empty list means the workflow has never been executed. Paged with limit and cursor.",
         "operationId" : "getWorkflowExecutions",
         "parameters" : [ {
           "description" : "The unique identifier of the session",
@@ -11613,7 +10412,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/ApiResponseListWorkflowExecutionSummary"
+                  "$ref" : "#/components/schemas/ApiResponsePageWorkflowExecutionSummary"
                 }
               }
             },
@@ -12418,7 +11217,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/ApiResponseListSupervisorDecision"
+                  "$ref" : "#/components/schemas/ApiResponsePageSupervisorDecision"
                 }
               }
             },

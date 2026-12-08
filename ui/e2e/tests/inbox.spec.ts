@@ -116,7 +116,11 @@ async function mockInbox(page: Page, list: unknown[] = items) {
     route.fulfill({
       status: 200,
       contentType: 'application/json',
-      body: JSON.stringify({ status: 200, message: 'OK', data: list }),
+      body: JSON.stringify({
+        status: 200,
+        message: 'OK',
+        data: { items: list },
+      }),
     })
   );
 }

@@ -41,14 +41,15 @@ Finds runs across all sessions, or in one session, newest first.
 | Query parameter | Meaning |
 |---|---|
 | `sessionId` | Only this session |
-| `limit` | Most runs returned, 1 to 1000. Default 100. There is no cursor |
+| `limit` | Runs per page, 1 to 1000. Default 100 |
+| `cursor` | The `nextCursor` of the previous page |
 | `includeInternal` | `true` also searches the internal sessions of supervisors. Default `false` |
 | `workflowId` | Only runs of this workflow |
 | `status` | Only runs with this one status, not case sensitive |
 | `text` | Only runs whose id contains this text, not case sensitive |
 | `since`, `until` | Only runs that started within this range, as ISO-8601 instants in UTC such as `2026-07-19T00:00:00Z` |
 
-**Response `data`**: an array of hits.
+**Response `data`**: a [page](/api/overview#paging) of hits; `total` counts every run that matches.
 
 | Field | Type | Meaning |
 |---|---|---|
@@ -72,16 +73,19 @@ GET /api/v1/executions?status=FAILURE&since=2026-07-19T00:00:00Z&limit=10
   "timestamp": "2026-07-19T10:15:30.123456",
   "status": 200,
   "message": "Executions found",
-  "data": [
-    {
-      "sessionId": "demo",
-      "executionId": "550e8400-e29b-41d4-a716-446655440000",
-      "workflowId": "greet",
-      "status": "FAILURE",
-      "startTime": "2026-07-19T09:40:01.512Z",
-      "endTime": "2026-07-19T09:40:03.870Z"
-    }
-  ]
+  "data": {
+    "items": [
+      {
+        "sessionId": "demo",
+        "executionId": "550e8400-e29b-41d4-a716-446655440000",
+        "workflowId": "greet",
+        "status": "FAILURE",
+        "startTime": "2026-07-19T09:40:01.512Z",
+        "endTime": "2026-07-19T09:40:03.870Z"
+      }
+    ],
+    "total": 1
+  }
 }
 ```
 
@@ -158,7 +162,7 @@ Returns what the terminal nodes of the run have received so far. Use it when you
 
 | Query parameter | Default | Meaning |
 |---|---|---|
-| `afterCursor` | `0` | The `nextCursor` of an earlier read. Only newer events are returned |
+| `cursor` | `0` | The `nextCursor` of an earlier read. Only newer events are returned |
 
 This endpoint returns the object below directly, without the envelope.
 
@@ -168,7 +172,7 @@ This endpoint returns the object below directly, without the envelope.
 | `complete` | boolean | `true` once the run ended, so no more events will come |
 | `status` | string | The final run status. Absent while it runs |
 | `truncated` | boolean | `true` if the replay buffer dropped earlier events |
-| `nextCursor` | integer | Pass it as `afterCursor` on the next read |
+| `nextCursor` | integer | Pass it as `cursor` on the next read |
 | `events` | array | The events, oldest first |
 
 Each event has a `kind`: `RESULT` when a message reached a terminal node (with the message in `payload`), `NODE_END` when a terminal node finished, and `EXECUTION_END` as the last event. It also carries `nodeId` (absent on `EXECUTION_END`), `sequence` (position in the run's stream from 0), `status` (on the end events), `truncated` (on the end events) and `timestamp`.

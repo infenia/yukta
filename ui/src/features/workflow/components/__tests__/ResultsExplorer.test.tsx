@@ -56,7 +56,7 @@ const server = setupServer(
           truncated,
           nextCursor: events.length,
           events,
-          cursorSeen: new URL(request.url).searchParams.get('afterCursor'),
+          cursorSeen: new URL(request.url).searchParams.get('cursor'),
         })
   )
 );

@@ -135,7 +135,7 @@ curl -s -X POST localhost:9858/api/v1/executions/$EXEC/restart
 `policy` is asked first because `release-guard` parked the restart for approval, and its rule refuses. The restart is dropped and the person who sent it gets a `403`, with the parent named in the reason:
 
 ```json
-{ "status": 403, "message": "policy: no restart of the slow workflow", "errors": [ { "field": "code", "message": "CONTROL_REJECTED" } ] }
+{ "status": 403, "detail": "policy: no restart of the slow workflow", "code": "CONTROL_REJECTED" }
 ```
 
 The log records `CONTROL_REJECTED`, and `GET /api/v1/supervisors/decisions?supervisor=release-guard` shows the outcome. Now change the rule's `if` to match nothing (for example `workflowId == 'prod-deploy'`) and send the restart again. No parent refuses, so the outcome depends on what the parents say. One that allows lets the command through, with its original sender, and the owner reviews it again (a denial still applies). When no parent decides (none running, all silent, or a `HIGH` risk need) the command is parked for a person: the server answers `202 Accepted`:

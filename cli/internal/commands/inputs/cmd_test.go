@@ -66,8 +66,8 @@ const waiting = `{"data":{"id":"r2","executionId":"e1","state":"OPEN","kind":"TE
 
 func TestListOneSessionAsTable(t *testing.T) {
 	rec := &recorder{}
-	body := `{"data":[{"sessionId":"s1","executionId":"e1","id":"r1","nodeId":"gate","kind":"TEXT","risk":"LOW",` +
-		`"state":"OPEN","tier":"default","prompt":"` + strings.Repeat("p", 70) + `"}]}`
+	body := `{"data":{"items":[{"sessionId":"s1","executionId":"e1","id":"r1","nodeId":"gate","kind":"TEXT","risk":"LOW",` +
+		`"state":"OPEN","tier":"default","prompt":"` + strings.Repeat("p", 70) + `"}]}}`
 	out, err := run(t, rec.client(t, 200, body), "table", "list", "--session", "s1", "--state", "OPEN")
 	if err != nil {
 		t.Fatal(err)
@@ -80,10 +80,10 @@ func TestListOneSessionAsTable(t *testing.T) {
 func TestListAllSessionsAsJSON(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path == "/api/v1/sessions" {
-			_, _ = w.Write([]byte(`{"data":["s1"]}`))
+			_, _ = w.Write([]byte(`{"data":{"items":["s1"]}}`))
 			return
 		}
-		_, _ = w.Write([]byte(`{"data":[{"id":"r1","sessionId":"s1","prompt":"short"}]}`))
+		_, _ = w.Write([]byte(`{"data":{"items":[{"id":"r1","sessionId":"s1","prompt":"short"}]}}`))
 	}))
 	defer server.Close()
 
@@ -98,7 +98,7 @@ func TestListAllSessionsAsJSON(t *testing.T) {
 
 func TestListReportsAFailure(t *testing.T) {
 	rec := &recorder{}
-	if _, err := run(t, rec.client(t, 403, `{"message":"no"}`), "table", "list", "--session", "s1"); err == nil {
+	if _, err := run(t, rec.client(t, 403, `{"detail":"no"}`), "table", "list", "--session", "s1"); err == nil {
 		t.Error("expected an error")
 	}
 }
@@ -141,7 +141,7 @@ func TestShowOfAWaitingRequestAsTableAndJSON(t *testing.T) {
 
 func TestShowReportsAFailure(t *testing.T) {
 	rec := &recorder{}
-	if _, err := run(t, rec.client(t, 404, `{"message":"not found"}`), "table", "show", "e1", "r9"); err == nil {
+	if _, err := run(t, rec.client(t, 404, `{"detail":"not found"}`), "table", "show", "e1", "r9"); err == nil {
 		t.Error("expected an error")
 	}
 	if _, err := run(t, rec.client(t, 200, waiting), "table", "show", "e1"); err == nil {
@@ -182,7 +182,7 @@ func TestAnswerReadsDataFromAFile(t *testing.T) {
 
 func TestAnswerFailures(t *testing.T) {
 	rec := &recorder{}
-	c := rec.client(t, 409, `{"message":"Input request r1 is already answered: ok by HUMAN:key:ann"}`)
+	c := rec.client(t, 409, `{"detail":"Input request r1 is already answered: ok by HUMAN:key:ann"}`)
 	if _, err := run(t, c, "table", "answer", "e1", "r1", "--decision", "ok"); err == nil ||
 		!strings.Contains(err.Error(), "already answered") {
 		t.Errorf("expected the conflict, got %v", err)
@@ -205,7 +205,7 @@ func TestEscalate(t *testing.T) {
 	if rec.path != "/api/v1/executions/e1/inputs/r2/escalate" || rec.body != `{"reason":"not mine","advice":"ask ops"}` {
 		t.Errorf("%s %s", rec.path, rec.body)
 	}
-	if _, err := run(t, rec.client(t, 403, `{"message":"rule tier"}`), "table", "escalate", "e1", "r2",
+	if _, err := run(t, rec.client(t, 403, `{"detail":"rule tier"}`), "table", "escalate", "e1", "r2",
 		"--reason", "x"); err == nil {
 		t.Error("expected an error")
 	}

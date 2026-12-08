@@ -45,7 +45,7 @@ async function mockPalette(
 ): Promise<Mock> {
   const searches: URL[] = [];
   await page.route('**/api/v1/sessions/summaries*', (r) =>
-    r.fulfill(envelope('/s', sessions))
+    r.fulfill(envelope('/s', { items: sessions }))
   );
   await page.route(/\/api\/v1\/sessions\/[^/]+\/workflows$/, (r) => {
     const id = new URL(r.request().url()).pathname.split('/')[4];
@@ -76,16 +76,18 @@ async function mockPalette(
     const url = new URL(r.request().url());
     searches.push(url);
     return r.fulfill(
-      envelope('/executions', [
-        {
-          sessionId: 'build',
-          executionId: 'abc12345-0000-1111-2222-333344445555',
-          workflowId: 'build-flow',
-          status: 'FAILURE',
-          startTime: '2026-07-26T14:00:00',
-          endTime: '2026-07-26T14:01:00',
-        },
-      ])
+      envelope('/executions', {
+        items: [
+          {
+            sessionId: 'build',
+            executionId: 'abc12345-0000-1111-2222-333344445555',
+            workflowId: 'build-flow',
+            status: 'FAILURE',
+            startTime: '2026-07-26T14:00:00',
+            endTime: '2026-07-26T14:01:00',
+          },
+        ],
+      })
     );
   });
   return { searches };
@@ -434,15 +436,17 @@ test.describe('Command palette - on a run view', () => {
     await mockPalette(page);
     await page.route('**/api/v1/sessions/*/workflows/*/executions', (r) =>
       r.fulfill(
-        envelope('/executions', [
-          {
-            executionId: 'exec-091-qp-55',
-            workflowId: 'wf-982-xk-11',
-            status: 'SUCCESS',
-            startTime: '2026-07-26T14:22:01',
-            endTime: '2026-07-26T14:23:01',
-          },
-        ])
+        envelope('/executions', {
+          items: [
+            {
+              executionId: 'exec-091-qp-55',
+              workflowId: 'wf-982-xk-11',
+              status: 'SUCCESS',
+              startTime: '2026-07-26T14:22:01',
+              endTime: '2026-07-26T14:23:01',
+            },
+          ],
+        })
       )
     );
     await open(page, URL_RUN);

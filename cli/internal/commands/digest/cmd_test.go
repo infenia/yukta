@@ -85,7 +85,7 @@ func TestDigestJSONAndErrors(t *testing.T) {
 	if err != nil || !strings.Contains(out, `"findingsOmitted": 4`) {
 		t.Errorf("err=%v out=%s", err, out)
 	}
-	if _, err := run(t, `{"message":"no"}`, 404, "table"); err == nil {
+	if _, err := run(t, `{"detail":"no"}`, 404, "table"); err == nil {
 		t.Error("expected an error for an unknown run")
 	}
 }

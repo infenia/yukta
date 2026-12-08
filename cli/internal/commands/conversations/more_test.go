@@ -21,7 +21,7 @@ import (
 )
 
 func TestEveryCommandReportsAFailingServer(t *testing.T) {
-	c, _ := testutil.Server(t, 500, `{"message":"down"}`)
+	c, _ := testutil.Server(t, 500, `{"detail":"down"}`)
 	for _, args := range [][]string{
 		{"show", "c1"},
 		{"send", "c1", "x"},
@@ -63,7 +63,7 @@ func TestListAndShowPrintJSONWhenAsked(t *testing.T) {
 		t.Errorf("list: %v %s", err, listed)
 	}
 	shown := testutil.Capture(t, func() { _, err = run(t, ConversationsCmd(c), "show", "c1") })
-	if err != nil || !strings.Contains(shown, `"events"`) || !strings.Contains(shown, `"next": 7`) {
+	if err != nil || !strings.Contains(shown, `"events"`) || !strings.Contains(shown, `"nextCursor": "Nw"`) {
 		t.Errorf("show: %v %s", err, shown)
 	}
 }
@@ -228,7 +228,7 @@ func TestAttachReadsTheTypedLinesOfAPersonAndLeavesOnQuit(t *testing.T) {
 }
 
 func TestACommandReportsWhatTheServerRefuses(t *testing.T) {
-	c, _ := testutil.Server(t, 403, `{"message":"not in the steer audience"}`)
+	c, _ := testutil.Server(t, 403, `{"detail":"not in the steer audience"}`)
 	a := newAttacher(c)
 	_ = a.handle("/agent review")
 	_ = a.onEvent(client.ConversationEvent{ConversationID: "c1", Kind: "REQUEST", ItemID: "r1",

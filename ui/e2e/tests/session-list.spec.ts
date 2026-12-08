@@ -198,7 +198,7 @@ test.describe('Session List Page - Mocked API', () => {
             status: 200,
             message: 'ok',
             path: '/api/v1/sessions/summaries',
-            data: [],
+            data: { items: [] },
           }),
         });
       });

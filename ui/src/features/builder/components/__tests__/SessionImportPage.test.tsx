@@ -65,18 +65,18 @@ let saveFails = false;
 const server = setupServer(
   http.post('/api/v1/sessions/validate', () =>
     validateFails
-      ? HttpResponse.json({ message: 'boom' }, { status: 500 })
+      ? HttpResponse.json({ detail: 'boom' }, { status: 500 })
       : ok({ ...validation, outputPorts: {} })
   ),
   http.get('/api/v1/sessions/s1/config', () =>
     existing
       ? ok(existing)
-      : HttpResponse.json({ message: 'none' }, { status: existingStatus })
+      : HttpResponse.json({ detail: 'none' }, { status: existingStatus })
   ),
   http.post('/api/v1/sessions', async ({ request }) => {
     saved = await request.json();
     return saveFails
-      ? HttpResponse.json({ message: 'refused' }, { status: 409 })
+      ? HttpResponse.json({ detail: 'refused' }, { status: 409 })
       : ok({});
   })
 );

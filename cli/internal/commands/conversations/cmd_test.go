@@ -71,10 +71,9 @@ func (s *server) client() *client.Client {
 		w.Header().Set("Content-Type", "application/json")
 		switch {
 		case r.URL.Path == "/api/v1/conversations":
-			_, _ = io.WriteString(w, `{"data":[`+conv1+`,`+conv2+`]}`)
+			_, _ = io.WriteString(w, `{"data":{"items":[`+conv1+`,`+conv2+`]}}`)
 		case strings.HasSuffix(r.URL.Path, "/events"):
-			w.Header().Set("X-Next-Cursor", "7")
-			_, _ = io.WriteString(w, `{"data":[{"seq":5,"conversationId":"c1","kind":"MESSAGE","itemId":"m","data":{"role":"agent","text":"hello\u001b[31m red","more":false}}]}`)
+			_, _ = io.WriteString(w, `{"data":{"items":[{"seq":5,"conversationId":"c1","kind":"MESSAGE","itemId":"m","data":{"role":"agent","text":"hello\u001b[31m red","more":false}}],"nextCursor":"Nw"}}`)
 		case strings.HasSuffix(r.URL.Path, "/messages"):
 			w.WriteHeader(http.StatusAccepted)
 			_, _ = io.WriteString(w, `{"data":{"queued":true}}`)
@@ -114,8 +113,8 @@ func TestListShowSend(t *testing.T) {
 	if err != nil || !strings.Contains(out, "claude-code") || !strings.Contains(out, "codex") {
 		t.Fatalf("list: %v\n%s", err, out)
 	}
-	out, err = run(t, ConversationsCmd(c), "show", "c1", "--after", "3")
-	if err != nil || !strings.Contains(out, "hello red") || strings.Contains(out, "\x1b") || !strings.Contains(out, "more: --after 7") {
+	out, err = run(t, ConversationsCmd(c), "show", "c1", "--cursor", "Mw")
+	if err != nil || !strings.Contains(out, "hello red") || strings.Contains(out, "\x1b") || !strings.Contains(out, "more: --cursor Nw") {
 		t.Fatalf("show: %v\n%q", err, out)
 	}
 	out, err = run(t, ConversationsCmd(c), "send", "c1", "do it")
@@ -132,7 +131,7 @@ func TestListShowSend(t *testing.T) {
 	want := []string{
 		"GET /api/v1/conversations?executionId=e1&state=RUNNING ",
 		"GET /api/v1/conversations/c1 ",
-		"GET /api/v1/conversations/c1/events?after=3 ",
+		"GET /api/v1/conversations/c1/events?cursor=Mw ",
 		`POST /api/v1/conversations/c1/messages {"text":"do it"}`,
 	}
 	if len(s.requests) != len(want) {

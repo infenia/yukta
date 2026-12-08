@@ -15,7 +15,7 @@ const server = setupServer(
       timestamp: new Date().toISOString(),
       status: 200,
       message: 'Session summaries retrieved successfully',
-      data: mockSessionData,
+      data: { items: mockSessionData },
       path: '/api/v1/sessions/summaries',
     });
   })
@@ -48,7 +48,7 @@ describe('getSessionSummaries', () => {
           timestamp: new Date().toISOString(),
           status: 200,
           message: 'Session summaries retrieved successfully',
-          data: createMockSessions(1, { tags: [] }),
+          data: { items: createMockSessions(1, { tags: [] }) },
           path: '/api/v1/sessions/summaries',
         });
       })
@@ -70,16 +70,15 @@ describe('getSessionSummaries', () => {
         const url = new URL(request.url);
         const cursor = url.searchParams.get('cursor');
         cursors.push(cursor);
-        return HttpResponse.json(
-          {
-            timestamp: new Date().toISOString(),
-            status: 200,
-            message: 'ok',
-            data: cursor ? createMockSessions(1) : createMockSessions(2),
-            path: '/api/v1/sessions/summaries',
-          },
-          cursor ? undefined : { headers: { 'X-Next-Cursor': 'session-2' } }
-        );
+        return HttpResponse.json({
+          timestamp: new Date().toISOString(),
+          status: 200,
+          message: 'ok',
+          data: cursor
+            ? { items: createMockSessions(1) }
+            : { items: createMockSessions(2), nextCursor: 'session-2' },
+          path: '/api/v1/sessions/summaries',
+        });
       })
     );
 

@@ -51,7 +51,7 @@ async function mockControl(
       ? r.fulfill({
           status: opts.workersStatus,
           contentType: 'application/json',
-          body: '{"message":"workers are down"}',
+          body: '{"detail":"workers are down"}',
         })
       : r.fulfill(envelope('/workers', opts.workers ?? []))
   );
@@ -61,16 +61,21 @@ async function mockControl(
       ? r.fulfill({
           status: opts.auditStatus,
           contentType: 'application/json',
-          body: '{"message":"audit is down"}',
+          body: '{"detail":"audit is down"}',
         })
-      : r.fulfill(envelope('/audit', opts.audit ?? []));
+      : r.fulfill(
+          envelope('/audit', {
+            items: opts.audit ?? [],
+            nextCursor: (opts.audit ?? []).length >= 50 ? 'next' : undefined,
+          })
+        );
   });
   await page.route('**/api/v1/scheduler/limits*', (r) =>
     opts.limitsStatus
       ? r.fulfill({
           status: opts.limitsStatus,
           contentType: 'application/json',
-          body: '{"message":"scheduler is down"}',
+          body: '{"detail":"scheduler is down"}',
         })
       : r.fulfill(
           envelope(
@@ -356,7 +361,7 @@ test.describe('Control - execution limits', () => {
         ? r.fulfill({
             status: 403,
             contentType: 'application/json',
-            body: '{"message":"no"}',
+            body: '{"detail":"no"}',
           })
         : r.fallback()
     );

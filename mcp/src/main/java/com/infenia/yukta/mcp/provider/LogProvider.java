@@ -220,8 +220,7 @@ public class LogProvider {
    * @param executionId the execution identifier
    * @param tailLines optional maximum number of trailing lines to return
    * @param filterPattern optional regex applied to each formatted log line
-   * @param afterCursor the {@code nextCursor} of the previous call, or null to start at the
-   *     beginning
+   * @param cursor the {@code nextCursor} of the previous call, or null to start at the beginning
    * @return Mono containing the execution logs; errors if the execution is unknown or the pattern
    *     is invalid
    */
@@ -230,9 +229,8 @@ public class LogProvider {
       final String executionId,
       final Integer tailLines,
       final String filterPattern,
-      final Integer afterCursor) {
-    return getExecutionLogs(
-        sessionId, executionId, tailLines, filterPattern, afterCursor, null, null);
+      final Integer cursor) {
+    return getExecutionLogs(sessionId, executionId, tailLines, filterPattern, cursor, null, null);
   }
 
   /**
@@ -244,7 +242,7 @@ public class LogProvider {
    * @param executionId the execution identifier
    * @param tailLines optional maximum number of lines to return
    * @param filterPattern optional regex applied to each formatted log line
-   * @param afterCursor the {@code nextCursor} of the previous call, or null
+   * @param cursor the {@code nextCursor} of the previous call, or null
    * @param nodeId only lines of this node, or null for all
    * @param level only lines of this level or higher (ERROR, WARN, INFO, DEBUG), or null
    * @return Mono containing the execution logs; errors if the execution is unknown or an argument
@@ -256,7 +254,7 @@ public class LogProvider {
       final String executionId,
       @Nullable final Integer tailLines,
       @Nullable final String filterPattern,
-      @Nullable final Integer afterCursor,
+      @Nullable final Integer cursor,
       @Nullable final String nodeId,
       @Nullable final String level) {
     return Mono.defer(() -> {
@@ -268,7 +266,7 @@ public class LogProvider {
               SearchArguments.level(level));
       final int budget = tailLines == null && defaultChars > 0 ? cap(defaultChars) : maxChars;
       return ExecutionOwnership.require(controlBus, sessionId, executionId)
-          .then(readTail(executionId, filter, limit(tailLines), afterCursor, budget));
+          .then(readTail(executionId, filter, limit(tailLines), cursor, budget));
     });
   }
 
@@ -298,10 +296,10 @@ public class LogProvider {
       final String executionId,
       final Filter filter,
       final int limit,
-      @Nullable final Integer afterCursor,
+      @Nullable final Integer cursor,
       final int budget) {
-    final boolean forward = afterCursor != null;
-    final int after = cursor(afterCursor);
+    final boolean forward = cursor != null;
+    final int after = cursor(cursor);
     return Mono.defer(() -> {
       final AtomicInteger total = new AtomicInteger();
       final AtomicInteger stored = new AtomicInteger();
@@ -362,7 +360,7 @@ public class LogProvider {
     return omitted
         + " more matching lines were left out. Read only what you need: get_failure_digest,"
         + " search_logs (mode=COUNT, then LINES with nodes, level or grep) or get_node_output"
-        + (forward ? "; or pass nextCursor as afterCursor for the rest." : "; or raise tailLines.");
+        + (forward ? "; or pass nextCursor as cursor for the rest." : "; or raise tailLines.");
   }
 
   /**
@@ -391,8 +389,8 @@ public class LogProvider {
   private record Line(int index, String text) {}
 
   /** Entries to skip: a missing or negative cursor starts at the beginning. */
-  private static int cursor(final Integer afterCursor) {
-    return afterCursor == null || afterCursor < 0 ? 0 : afterCursor;
+  private static int cursor(final Integer cursor) {
+    return cursor == null || cursor < 0 ? 0 : cursor;
   }
 
   /** Requested tail size, bounded so one call cannot flood an agent's context. */

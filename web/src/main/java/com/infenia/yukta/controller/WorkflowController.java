@@ -6,6 +6,7 @@ import com.infenia.yukta.dto.request.WorkflowStartRequest;
 import com.infenia.yukta.dto.response.WorkflowStartResponse;
 import com.infenia.yukta.dto.response.WorkflowStopResponse;
 import com.infenia.yukta.model.api.ApiResponse;
+import com.infenia.yukta.model.api.Page;
 import com.infenia.yukta.model.execution.WorkflowExecutionSummary;
 import com.infenia.yukta.plugin.control.StopMode;
 import com.infenia.yukta.security.ApiKeys;
@@ -21,7 +22,6 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
-import java.util.List;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
@@ -183,10 +183,10 @@ public class WorkflowController {
   @Operation(
       summary = "Get workflow history",
       description =
-          "Lists the executions of a session, newest first. A further page is announced in the"
-              + " X-Next-Cursor header. Narrow it with workflowId, status, text (text in the"
+          "Lists the executions of a session, newest first, paged with limit and cursor."
+              + " Narrow it with workflowId, status, text (text in the"
               + " execution id) and since/until (start time range, ISO date-time).")
-  public Mono<ResponseEntity<ApiResponse<List<WorkflowExecutionSummary>>>> getWorkflowHistory(
+  public Mono<ApiResponse<Page<WorkflowExecutionSummary>>> getWorkflowHistory(
       @Parameter(description = SESSION_ID) @PathVariable final String sessionId,
       @RequestParam(required = false) final Integer limit,
       @RequestParam(required = false) final String cursor,
@@ -197,11 +197,13 @@ public class WorkflowController {
         .flatMap(config -> controlBus.getHistory(sessionId))
         .map(history -> history.stream().filter(filter::matches).toList())
         .map(history ->
-            Pagination.page(
-                history,
-                limit,
-                cursor,
-                WorkflowExecutionSummary::executionId,
-                "Workflow history retrieved successfully"));
+            ApiResponse.success(
+                200,
+                "Workflow history retrieved successfully",
+                Pagination.page(
+                    history,
+                    Pagination.size(limit),
+                    cursor,
+                    WorkflowExecutionSummary::executionId)));
   }
 }

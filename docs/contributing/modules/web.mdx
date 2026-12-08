@@ -48,7 +48,7 @@ The mcp module is a parallel front door for AI agents. It calls core directly an
 | Mono and Flux | Reactor types used by the reactive WebFlux server. A **Mono** is one result that arrives later (or none); a **Flux** is many results over time. Nothing waits on a thread meanwhile. | A start returns a Mono of the response; a log stream returns a Flux of events. |
 | Server-Sent Events (SSE) | A long-lived HTTP response where the server keeps pushing small text messages. Each can carry an id; a reconnecting client sends the last id it saw in the Last-Event-ID header. | The log page keeps one SSE connection open and appends lines as they arrive. |
 | Idempotency-Key | A client-chosen header that makes a retry safe. The server returns the first run's id for a repeated key instead of starting a second run. | A phone loses signal after sending a start; it resends with the same key and gets the same execution id. |
-| Cursor paging | A way to read a long list in pages. The reply says where it stopped (X-Next-Cursor, the id of the last item); the next call sends that as ?cursor=. | GET /api/v1/sessions/team-a/executions?limit=100&cursor=e-900 returns the next 100 runs after e-900. |
+| Cursor paging | A way to read a long list in pages. The reply says where it stopped (nextCursor); the next call sends that as ?cursor=. | GET /api/v1/sessions/team-a/executions?limit=100&cursor=<nextCursor> returns the next 100 runs. |
 | Control command | A request to change a run that is already going: pause, resume, stop, step, set a breakpoint. Web forwards it; core orders, applies and records it. | POST /api/v1/executions/e-123/nodes/classify/pause. |
 
 ### One example, end to end
@@ -473,7 +473,7 @@ Reading a long history in pages, and what the cursor design costs.
 GET /api/v1/sessions/\{sid\}/executions with no limit returns up to 500 runs, newest first. A limit above 1000 is cut to 1000; below 1 means 500.
 </Step>
 <Step title="A next cursor">
-If more remain, the reply has X-Next-Cursor: the id of the last run on this page. The client sends it back as ?cursor=. Because it is an id, not an offset, new runs added at the top do not shift the pages.
+If more remain, the reply has nextCursor: the place and id of the last run on this page, encoded. The client sends it back as ?cursor=. The id is looked up first, so new runs added at the top do not shift the pages; if that run has left the list, paging goes on from its place.
 </Step>
 <Step title="How the page is cut">
 Web asks core for the whole history, finds the cursor by walking the list, and slices. Cost grows with the history length on every page call, not with the page size.
@@ -513,7 +513,7 @@ Capabilities grouped by what a client wants to do. Each card says what it does, 
 | Start with retry safety | Launch a run; retry without duplicates. | POST /api/v1/sessions/\{sessionId\}/workflows/\{workflowId\}/executions returns 202 and an id; Idempotency-Key returns the first id for a repeated key. | No second run for the same key inside core's window (10 minutes by default). | 404 unknown session or workflow; 429 at core's limit. |
 | Stop modes | Stop one run or all runs of a workflow. | ?mode=DRAIN (default), CANCEL or KILL for a workflow; one run has its own stop route. | Returns the ids that were signalled. | Stopping a workflow acts on active runs only. |
 | Restart and retry | Run again from the start or from a node. | restart repeats the original payload; restart/\{node\} and retry replay from checkpoints; each returns a new execution id. | The old run's record is kept; the new run has its own id. | Needs core's checkpoints for node restarts. |
-| History with cursor paging | Read past runs in pages. | limit (default 500, max 1000) and cursor; next cursor in X-Next-Cursor. | Cursor is an id, so new runs do not shift later pages. | The whole history is loaded and cut per call; an unknown cursor restarts from the first item. |
+| History with cursor paging | Read past runs in pages. | limit (default 500, max 1000) and cursor; next cursor in nextCursor. | Cursor holds an id, so new runs do not shift later pages. | The whole history is loaded and cut per call; a cursor that cannot be read is a 400. |
 
 ### Control
 
@@ -620,7 +620,7 @@ These tables do not list every route; the complete, current list is the [REST AP
 | Method | Path | What it does | Notes | Errors |
 |---|---|---|---|---|
 | POST | /api/v1/sessions | Create or replace a session and its workflows | Body: ConfigRequest. 200, no data | 400 validation, unknown field |
-| GET | /api/v1/sessions?limit&cursor | Session ids, alphabetical | Paged (X-Next-Cursor). Loads all ids per call | - |
+| GET | /api/v1/sessions?limit&cursor | Session ids, alphabetical | Paged (nextCursor). Loads all ids per call | - |
 | GET | /api/v1/sessions/summaries?limit&cursor | Lean rows: id, name, tag names, workflow count | Paged; one read of `SessionConfigStore.summaries()` (PostgreSQL: one query that counts the workflows instead of loading them); internal sessions are left out by their tag; an unreadable session is skipped | - |
 | GET | /api/v1/sessions/\{sid\} | Details: tag names and workflow ids | Not the full config (tag values omitted) | 404 unknown session |
 | GET | /api/v1/sessions/\{sid\}/config | Full configuration, same shape POST accepts | Node config returned as stored | 404 |
@@ -709,7 +709,7 @@ What a new endpoint should do to fit in.
 | Do not catch errors; let core throw | One handler decides the status code; no controller can leak or mis-map an error. |
 | Use /api/v1/executions/\{eid\}/... for execution routes | There are no other forms. |
 | Call ExecutionAccess when a session is in the path | Hides other sessions' runs behind the same 404 as unknown ones. |
-| Use Pagination for lists and SseStreams for SSE | Gives the standard limit, cursor, X-Next-Cursor, ids and heartbeat. |
+| Use Pagination for lists and SseStreams for SSE | Gives the standard limit, cursor, Page, ids and heartbeat. |
 | Put validation on a request record, not in the controller | Records are immutable and validated before the method runs. |
 | Write 4xx messages that are safe for a client | Messages from core are echoed in 4xx replies. |
 | Add the route to OpenAPI annotations | Swagger UI and the UI's generated types are built from them. |
@@ -768,9 +768,9 @@ What a new endpoint should do to fit in.
 <Accordion title="Cursor paging by item id over a loaded list">
 **Context.** Lists (sessions, history) can be long; offsets break when new runs appear at the top.
 
-**Decision.** limit (default 500, max 1000) plus cursor = id of the last item; the next cursor is returned in X-Next-Cursor and the list stays a bare array. Web slices the list core returns.
+**Decision.** limit (default 500, max 1000) plus cursor = place and id of the last item, encoded; the answer is a Page (items, nextCursor, total). Web slices the list core returns.
 
-**Consequences.** Stable pages and a small client API. But cost grows with the full list, and an unknown cursor restarts at the first item.
+**Consequences.** Stable pages and a small client API. But cost grows with the full list, and a run that left the list is continued from its place, which is approximate.
 
 **Alternatives considered.** Offset paging: simple but shifts under inserts. Paging inside the store: efficient but needs core and store changes. Return everything: simplest, unbounded.
 

@@ -54,7 +54,7 @@ const server = setupServer(
   http.get('/api/v1/sessions/:sid/workflows/:wid', () =>
     definitionStatus === 200
       ? ok({ workflowId: 'wf', nodes: definitionNodes, edges: definitionEdges })
-      : HttpResponse.json({ message: 'no' }, { status: definitionStatus })
+      : HttpResponse.json({ detail: 'no' }, { status: definitionStatus })
   ),
   http.post(
     '/api/v1/sessions/:sid/workflows/:wid/executions',
@@ -62,7 +62,7 @@ const server = setupServer(
       startBodies.push(await request.json());
       return startStatus === 200
         ? ok({ executionId: 'new-run' })
-        : HttpResponse.json({ message: 'Too busy' }, { status: startStatus });
+        : HttpResponse.json({ detail: 'Too busy' }, { status: startStatus });
     }
   ),
   http.post(
@@ -77,7 +77,7 @@ const server = setupServer(
     return priorityStatus === 200
       ? ok({ executionId: String(params.id) })
       : HttpResponse.json(
-          { message: 'No longer waiting' },
+          { detail: 'No longer waiting' },
           { status: priorityStatus }
         );
   }),
@@ -86,11 +86,13 @@ const server = setupServer(
     return recoverStatus === 200
       ? ok({ executionId: 'recovered' })
       : HttpResponse.json(
-          { message: 'Already resumed' },
+          { detail: 'Already resumed' },
           { status: recoverStatus }
         );
   }),
-  http.get('/api/v1/sessions/:sid/workflows/:wid/executions', () => ok(runs)),
+  http.get('/api/v1/sessions/:sid/workflows/:wid/executions', () =>
+    ok({ items: runs })
+  ),
   http.post('/api/v1/executions/:id/:action', ({ params, request }) => {
     calls.push(`${params.action} ${params.id}${new URL(request.url).search}`);
     return ok({ executionId: 'restarted' });
@@ -432,7 +434,7 @@ describe('RunControls', () => {
   it('says every active run when the list could not be read', async () => {
     server.use(
       http.get('/api/v1/sessions/:sid/workflows/:wid/executions', () =>
-        HttpResponse.json({ message: 'x' }, { status: 500 })
+        HttpResponse.json({ detail: 'x' }, { status: 500 })
       )
     );
     const user = userEvent.setup();

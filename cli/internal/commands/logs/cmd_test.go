@@ -116,7 +116,7 @@ func TestLogsCmd_node_readsASliceOfTheNodeOutput(t *testing.T) {
 
 func TestLogsCmd_node_serverErrorIsReported(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		http.Error(w, `{"message":"Node not found"}`, http.StatusNotFound)
+		http.Error(w, `{"detail":"Node not found"}`, http.StatusNotFound)
 	}))
 	defer srv.Close()
 

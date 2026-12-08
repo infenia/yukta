@@ -18,45 +18,65 @@ func separator(path string) string {
 	return "?"
 }
 
-// nextCursorHeader announces a further page of a list endpoint.
-const nextCursorHeader = "X-Next-Cursor"
+// page is one page of a list endpoint; NextCursor is empty on the last.
+type page struct {
+	Items      []json.RawMessage `json:"items"`
+	NextCursor string            `json:"nextCursor"`
+}
+
+// getPage GETs one page of a list endpoint.
+func (c *Client) getPage(path string) (page, error) {
+	var response struct {
+		Data page `json:"data"`
+	}
+	req, err := c.newRequest("GET", path)
+	if err != nil {
+		return page{}, err
+	}
+	body, err := c.doRequest(req)
+	if err != nil {
+		return page{}, err
+	}
+	if err := json.Unmarshal(body, &response); err != nil {
+		return page{}, fmt.Errorf("failed to unmarshal response: %w", err)
+	}
+	return response.Data, nil
+}
+
+// getItems returns the items of one page of a list endpoint as they are.
+func (c *Client) getItems(path string) (any, error) {
+	data, err := c.getData(path)
+	if list, ok := data.(map[string]any); ok {
+		return list["items"], err
+	}
+	return data, err
+}
 
 // maxPages stops a server that keeps announcing a next page.
 const maxPages = 10000
 
-// getPages GETs a list endpoint and follows X-Next-Cursor until the last page, so a list is never
-// silently cut at the server's page size. It returns the items of the "data" arrays, in order.
+// getPages GETs a list endpoint and follows nextCursor until the last page, so a list is never
+// silently cut at the server's page size. It returns the items in order.
 func (c *Client) getPages(path string) ([]json.RawMessage, error) {
 	var items []json.RawMessage
 	cursor := ""
-	for page := 0; page < maxPages; page++ {
+	for n := 0; n < maxPages; n++ {
 		pagePath := path
 		if cursor != "" {
 			pagePath += separator(path) + "cursor=" + url.QueryEscape(cursor)
 		}
-		req, err := c.newRequest("GET", pagePath)
+		got, err := c.getPage(pagePath)
 		if err != nil {
 			return nil, err
 		}
-		body, header, err := c.doRequestHeader(req)
-		if err != nil {
-			return nil, err
-		}
-		var response struct {
-			Data []json.RawMessage `json:"data"`
-		}
-		if err := json.Unmarshal(body, &response); err != nil {
-			return nil, fmt.Errorf("failed to unmarshal response: %w", err)
-		}
-		items = append(items, response.Data...)
-		next := header.Get(nextCursorHeader)
-		if next == "" {
+		items = append(items, got.Items...)
+		if got.NextCursor == "" {
 			return items, nil
 		}
-		if next == cursor {
-			return nil, fmt.Errorf("%s: server repeats cursor %q", path, next)
+		if got.NextCursor == cursor {
+			return nil, fmt.Errorf("%s: server repeats cursor %q", path, cursor)
 		}
-		cursor = next
+		cursor = got.NextCursor
 	}
 	return nil, fmt.Errorf("%s: more than %d pages", path, maxPages)
 }
@@ -67,6 +87,20 @@ func getAll[T any](c *Client, path string) ([]T, error) {
 	if err != nil {
 		return nil, err
 	}
+	return decode[T](raw)
+}
+
+// getSome is one page decoded into a slice of T, and the cursor of the next.
+func getSome[T any](c *Client, path string) ([]T, string, error) {
+	got, err := c.getPage(path)
+	if err != nil {
+		return nil, "", err
+	}
+	out, err := decode[T](got.Items)
+	return out, got.NextCursor, err
+}
+
+func decode[T any](raw []json.RawMessage) ([]T, error) {
 	out := make([]T, 0, len(raw))
 	for _, r := range raw {
 		var v T

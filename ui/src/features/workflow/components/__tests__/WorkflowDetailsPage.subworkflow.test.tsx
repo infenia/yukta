@@ -70,9 +70,9 @@ const server = setupServer(
     ok(graphs[params.w as 'parent' | 'child'])
   ),
   http.get('/api/v1/sessions/:s/workflows/:w/executions', ({ params }) =>
-    ok([runs[params.w as 'parent' | 'child']])
+    ok({ items: [runs[params.w as 'parent' | 'child']] })
   ),
-  http.get('/api/v1/sessions/:s/inputs', () => ok([])),
+  http.get('/api/v1/sessions/:s/inputs', () => ok({ items: [] })),
   http.get('/api/v1/executions/:id/tree', () =>
     ok([{ ...runs.child, parentExecutionId: 'exec-parent' }])
   ),

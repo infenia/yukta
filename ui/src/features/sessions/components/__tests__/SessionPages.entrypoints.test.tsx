@@ -23,7 +23,9 @@ const ok = (data: unknown) =>
   });
 
 const server = setupServer(
-  http.get('/api/v1/sessions/summaries', () => ok([createMockSession()])),
+  http.get('/api/v1/sessions/summaries', () =>
+    ok({ items: [createMockSession()] })
+  ),
   http.get('/api/v1/sessions/s1', () =>
     ok({
       sessionId: 's1',

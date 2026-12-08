@@ -23,7 +23,7 @@ const ok = (data: unknown) =>
   });
 const failed = () =>
   HttpResponse.json(
-    { timestamp: 't', status: 500, message: 'boom', path: '/' },
+    { timestamp: 't', status: 500, detail: 'boom', path: '/' },
     { status: 500 }
   );
 
@@ -117,7 +117,7 @@ const server = setupServer(
     rolledBack = new URL(request.url).search;
     return ok(sup('lead'));
   }),
-  http.get('/api/v1/supervisors/decisions', () => ok([]))
+  http.get('/api/v1/supervisors/decisions', () => ok({ items: [] }))
 );
 beforeAll(() => server.listen());
 afterEach(() => {

@@ -166,7 +166,7 @@ To exercise a full loop, ask: "Create a session with a workflow that greets a na
 ## Variations
 
 - **`start_workflow` takes no payload.** It starts with an empty trigger payload. To start with input, use REST or the CLI, or a workflow that starts from a `CONSTANT_SOURCE`.
-- **Let it read logs and outputs.** `get_execution_logs` (with `afterCursor` to read only new lines) and `get_node_output` (tail, head, grep) keep the answers small.
+- **Let it read logs and outputs.** `get_execution_logs` (with `cursor` to read only new lines) and `get_node_output` (tail, head, grep) keep the answers small.
 - **Run supervisors and answer questions.** An assistant with `ADMIN` can manage supervisors (`save_supervisor`, `set_assignments`, `replay_supervisor`); one with `OPERATOR` can `answer_input`. The risk rule still applies: an `OPERATOR` key counts as a person. See [Route input requests](/guides/supervise/route-input-requests).
 - **Prompts and resources.** The server offers prompts `debug-workflow` and `create-session-config` and resources `yukta://overview` and `yukta://architecture`; clients that support them list them.
 

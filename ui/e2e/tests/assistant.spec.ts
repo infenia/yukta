@@ -57,7 +57,7 @@ async function mockAssistant(
     });
   }
   await page.route('**/api/v1/sessions/summaries*', (r) =>
-    r.fulfill(envelope('/s', []))
+    r.fulfill(envelope('/s', { items: [] }))
   );
   await page.route('**/api/v1/assistant/proxy/anthropic', (r) => {
     mock.proxyBodies.push(r.request().postDataJSON());

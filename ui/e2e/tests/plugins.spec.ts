@@ -132,7 +132,7 @@ test.describe('Plugins page', () => {
       route.fulfill({
         status: 500,
         contentType: 'application/json',
-        body: '{"message":"boom"}',
+        body: '{"detail":"boom"}',
       })
     );
     await page.goto('/plugins');

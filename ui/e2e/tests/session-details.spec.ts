@@ -100,7 +100,7 @@ async function mockSession(
   );
   await page.route('**/api/v1/executions?*', (route) => {
     runSearches.push(new URL(route.request().url()));
-    return route.fulfill(envelope('/api/v1/executions', runs));
+    return route.fulfill(envelope('/api/v1/executions', { items: runs }));
   });
   return { runSearches };
 }
@@ -261,7 +261,7 @@ test.describe('Session details - actions', () => {
       route.fulfill({
         status: 500,
         contentType: 'application/json',
-        body: JSON.stringify({ message: 'store is down' }),
+        body: JSON.stringify({ detail: 'store is down' }),
       })
     );
     await page.getByRole('button', { name: 'Export JSON' }).click();
@@ -452,7 +452,7 @@ test.describe('Session details - running a workflow', () => {
       route.fulfill({
         status: 409,
         contentType: 'application/json',
-        body: JSON.stringify({ message: 'The scheduler queue is full' }),
+        body: JSON.stringify({ detail: 'The scheduler queue is full' }),
       })
     );
     const dialog = page.getByRole('dialog', { name: 'Run workflow' });
@@ -578,7 +578,7 @@ test.describe('Session details - states', () => {
       route.fulfill({
         status: 500,
         contentType: 'application/json',
-        body: JSON.stringify({ message: 'boom' }),
+        body: JSON.stringify({ detail: 'boom' }),
       })
     );
     await page.goto('/sessions/dogfood');
@@ -598,7 +598,7 @@ test.describe('Session details - states', () => {
       route.fulfill({
         status: 500,
         contentType: 'application/json',
-        body: JSON.stringify({ message: 'boom' }),
+        body: JSON.stringify({ detail: 'boom' }),
       })
     );
     await page.goto('/sessions/dogfood');

@@ -16,6 +16,7 @@ import { useNotifications } from '../NotificationsContext';
 vi.mock('@/lib/apiClient', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/apiClient')>()),
   fetchApi: vi.fn(),
+  fetchItems: vi.fn(),
 }));
 
 describe('notifications api', () => {
@@ -26,8 +27,8 @@ describe('notifications api', () => {
 
   it('reads the inbox with a page of 200', async () => {
     await listNotifications();
-    expect(apiClient.fetchApi).toHaveBeenCalledWith(
-      '/api/v1/notifications?size=200'
+    expect(apiClient.fetchItems).toHaveBeenCalledWith(
+      '/api/v1/notifications?limit=200'
     );
   });
 

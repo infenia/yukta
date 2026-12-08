@@ -10,7 +10,6 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.infenia.yukta.model.workflow.WorkflowDefinition;
-import com.infenia.yukta.service.NotFoundException;
 import com.infenia.yukta.service.testing.TestReport;
 import com.infenia.yukta.service.testing.WorkflowTestRunner;
 import com.infenia.yukta.service.testing.WorkflowTestSpec;
@@ -67,7 +66,6 @@ class WorkflowTestToolsTest {
     when(definitions.find("s", "gone")).thenReturn(Mono.empty());
 
     StepVerifier.create(tools.runWorkflowTest("s", "gone", null, null, null, null, null))
-        .expectError(NotFoundException.class)
-        .verify();
+        .verifyErrorMessage("NOT_FOUND: Workflow not found: gone");
   }
 }

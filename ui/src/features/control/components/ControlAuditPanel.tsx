@@ -10,7 +10,7 @@ import { Button } from '@/components/ui/button';
 import { Select } from '@/components/ui/select';
 import { api } from '@/lib/apiClient';
 import { useFallbackPoll } from '../context/ControlEventsContext';
-import { fetchApi } from '@/lib/apiClient';
+import { fetchApi, type Page } from '@/lib/apiClient';
 import { StateMessage } from '@/components/common/StateMessage';
 import {
   Table,
@@ -52,14 +52,14 @@ export function rowKeys(entries: ControlAuditEntry[]): string[] {
 
 /** Rows asked for at first, and added by each "Show more". */
 const PAGE = 50;
-/** The newest rows one request returns; beyond them "Show more" pages back with `before`. */
+/** The newest rows one request returns; beyond them "Show more" pages back with the cursor. */
 const MAX = 500;
 
-const getAudit = (limit: number, executionId: string, before?: string) =>
-  fetchApi<ControlAuditEntry[]>(
+const getAudit = (limit: number, executionId: string, cursor?: string) =>
+  fetchApi<Page<ControlAuditEntry>>(
     `/api/v1/control/audit?limit=${limit}` +
       (executionId ? `&executionId=${encodeURIComponent(executionId)}` : '') +
-      (before ? `&before=${encodeURIComponent(before)}` : '')
+      (cursor ? `&cursor=${encodeURIComponent(cursor)}` : '')
   );
 
 /** `SetLimits(2, 0)` is the command `SetLimits`, whatever its arguments. */
@@ -111,15 +111,17 @@ export function ControlAuditPanel() {
   });
   // rows older than the newest MAX, added by "Show more" once the window is full
   const [older, setOlder] = useState<ControlAuditEntry[]>([]);
-  const [exhausted, setExhausted] = useState(false);
+  // where the rows after `older` start; undefined until "Show more" paged back, null at the end
+  const [olderNext, setOlderNext] = useState<string | null>();
   const [paging, setPaging] = useState(false);
   const [pagedFor, setPagedFor] = useState(execution);
   if (pagedFor !== execution) {
     setPagedFor(execution);
     setOlder([]);
-    setExhausted(false);
+    setOlderNext(undefined);
   }
-  const head = audit.data ?? [];
+  const head = audit.data?.items ?? [];
+  const next = olderNext === undefined ? audit.data?.nextCursor : olderNext;
   const loaded = [...head, ...older];
   const keys = rowKeys(loaded);
   const commands = [...new Set(loaded.map((e) => commandName(e.command)))];
@@ -264,7 +266,7 @@ export function ControlAuditPanel() {
           </Table>
         </TableFrame>
       )}
-      {head.length >= limit && !(limit >= MAX && exhausted) && (
+      {next && (
         <div>
           <Button
             variant="outline"
@@ -276,12 +278,12 @@ export function ControlAuditPanel() {
                 return;
               }
               setPaging(true);
-              getAudit(PAGE, execution, loaded[loaded.length - 1].time)
+              getAudit(PAGE, execution, next)
                 .then((page) => {
-                  setOlder((o) => [...o, ...page]);
-                  setExhausted(page.length < PAGE);
+                  setOlder((o) => [...o, ...page.items]);
+                  setOlderNext(page.nextCursor ?? null);
                 })
-                .catch(() => setExhausted(true))
+                .catch(() => setOlderNext(null))
                 .finally(() => setPaging(false));
             }}
           >

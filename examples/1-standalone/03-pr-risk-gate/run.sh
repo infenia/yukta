@@ -33,14 +33,14 @@ wait_done() {
 wait_approval() {
   local i
   for ((i = 0; i < 30; i++)); do
-    api GET "/api/v1/sessions/$SID/inputs?state=OPEN,ESCALATED" | jq -e --arg e "$EID" --arg n "$1" '.data[] | select(.executionId == $e and .nodeId == $n)' >/dev/null && return 0
+    api GET "/api/v1/sessions/$SID/inputs?state=OPEN,ESCALATED" | jq -e --arg e "$EID" --arg n "$1" '.data.items[] | select(.executionId == $e and .nodeId == $n)' >/dev/null && return 0
     sleep 1
   done
   echo "    FAIL: node $1 never started waiting"; exit 1
 }
 signal() {  # NODE NAME DECISION: answer the open input request of NODE
   local row
-  row=$(api GET "/api/v1/sessions/$SID/inputs?state=OPEN,ESCALATED" | jq -c --arg e "$EID" --arg n "$1" '[.data[] | select(.executionId == $e and .nodeId == $n)][0]')
+  row=$(api GET "/api/v1/sessions/$SID/inputs?state=OPEN,ESCALATED" | jq -c --arg e "$EID" --arg n "$1" '[.data.items[] | select(.executionId == $e and .nodeId == $n)][0]')
   api POST "/api/v1/executions/$EID/inputs/$(jq -r .id <<<"$row")/answer" "$(jq -n --arg d "$3" --argjson v "$(jq .version <<<"$row")" '{decision: $d, expectedVersion: $v}')" >/dev/null
 }
 # expect NAME TEXT...  (status must be SUCCESS and every TEXT must be in the logs)
@@ -78,7 +78,7 @@ expect empty "decision=NEEDS_INFO" "PR unknown: NEEDS_INFO by validator"
 
 echo "--> borderline (score 60): reviewer approves"
 start_run borderline.json; wait_approval reviewer
-advice=$(api GET "/api/v1/sessions/$SID/inputs?state=ESCALATED" | jq -r --arg e "$EID" '[.data[] | select(.executionId == $e and .nodeId == "reviewer")][0].advice // ""')
+advice=$(api GET "/api/v1/sessions/$SID/inputs?state=ESCALATED" | jq -r --arg e "$EID" '[.data.items[] | select(.executionId == $e and .nodeId == "reviewer")][0].advice // ""')
 [[ $advice == *"migrations/"* ]] || { echo "    FAIL supervisor: no advice on the reviewer's request (got '$advice')"; exit 1; }
 echo "    PASS supervisor advice: $advice"
 signal reviewer reviewer approve; wait_done

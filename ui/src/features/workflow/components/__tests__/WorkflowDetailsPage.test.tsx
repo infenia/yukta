@@ -69,7 +69,7 @@ const server = setupServer(
       timestamp: 't',
       status: 200,
       message: 'ok',
-      data: executionsPayload(),
+      data: { items: executionsPayload() },
       path: '/executions',
     })
   ),
@@ -924,7 +924,7 @@ describe('WorkflowDetailsPage', () => {
       http.get(
         '/api/v1/sessions/:sessionId/workflows/:workflowId/executions',
         () =>
-          HttpResponse.json({ message: 'runs store offline' }, { status: 500 })
+          HttpResponse.json({ detail: 'runs store offline' }, { status: 500 })
       )
     );
     renderPage();
@@ -938,7 +938,7 @@ describe('WorkflowDetailsPage', () => {
   it('says when the workflow does not exist', async () => {
     server.use(
       http.get('/api/v1/sessions/:sessionId/workflows/:workflowId/graph', () =>
-        HttpResponse.json({ message: 'Workflow not found' }, { status: 404 })
+        HttpResponse.json({ detail: 'Workflow not found' }, { status: 404 })
       )
     );
     renderPage();

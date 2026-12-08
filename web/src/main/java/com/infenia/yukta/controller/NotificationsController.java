@@ -9,6 +9,7 @@ import com.infenia.yukta.dto.response.NotificationEvent;
 import com.infenia.yukta.dto.response.NotificationSummary;
 import com.infenia.yukta.dto.response.NotificationView;
 import com.infenia.yukta.model.api.ApiResponse;
+import com.infenia.yukta.model.api.Page;
 import com.infenia.yukta.model.notify.NotificationRuleSettings;
 import com.infenia.yukta.plugin.notify.Notification;
 import com.infenia.yukta.plugin.notify.NotificationKind;
@@ -41,7 +42,6 @@ import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
 import org.springframework.aot.hint.annotation.RegisterReflectionForBinding;
 import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
 import org.springframework.http.codec.ServerSentEvent;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -91,6 +91,9 @@ public class NotificationsController {
   /** Stands for the open server, which has no key, in {@link Shared#byCaller()}. */
   private static final Object OPEN_SERVER = new Object();
 
+  /** Page size without a limit. */
+  private static final int DEFAULT_SIZE = 50;
+
   /** Largest page size. */
   private static final int MAX_SIZE = 200;
 
@@ -115,9 +118,9 @@ public class NotificationsController {
       description =
           "The notifications the caller may see, newest change first, without those the caller"
               + " dismissed. Each has read and dismissed and, for an action, the input request, so"
-              + " it can be answered without a second call. severity is a minimum. The total is in"
-              + " X-Total-Count. 503 on a standby server.")
-  public Mono<ResponseEntity<ApiResponse<List<NotificationView>>>> list(
+              + " it can be answered without a second call. severity is a minimum. Paged with"
+              + " limit and cursor. 503 on a standby server.")
+  public Mono<ApiResponse<Page<NotificationView>>> list(
       @Parameter(description = "ACTIVE or RESOLVED") @RequestParam(required = false)
           final Notification.State state,
       @Parameter(description = "INFO or ACTION") @RequestParam(required = false)
@@ -130,12 +133,11 @@ public class NotificationsController {
           final Boolean unread,
       @Parameter(description = "Only this session") @RequestParam(required = false)
           final String sessionId,
-      @Parameter(description = "Page, from 0") @RequestParam(defaultValue = "0") final int page,
       @Parameter(description = "Page size (default 50, at most 200)")
-          @RequestParam(defaultValue = "50")
-          final int size) {
-    final int pageSize = Math.clamp(size, 1, MAX_SIZE);
-    final int from = Math.max(page, 0) * pageSize;
+          @RequestParam(required = false)
+          final Integer limit,
+      @Parameter(description = "nextCursor of the previous page") @RequestParam(required = false)
+          final String cursor) {
     return caller()
         .flatMap(me ->
             mine(me, new NotificationQuery(state, kind, sessionId, 0))
@@ -143,15 +145,20 @@ public class NotificationsController {
                     (severity == null || item.notification().severity().compareTo(severity) >= 0)
                         && (!Boolean.TRUE.equals(unread) || !item.read()))
                 .collectList()
-                .flatMap(all ->
-                    Flux.fromIterable(all.stream().skip(from).limit(pageSize).toList())
-                        .concatMap(this::view)
-                        .collectList()
-                        .map(items ->
-                            ResponseEntity.ok()
-                                .header("X-Total-Count", String.valueOf(all.size()))
-                                .body(
-                                    ApiResponse.success(200, "Notifications retrieved", items)))));
+                .flatMap(all -> {
+                  final Page<Item> page =
+                      Pagination.page(
+                          all,
+                          Pagination.size(limit, DEFAULT_SIZE, MAX_SIZE),
+                          cursor,
+                          item -> item.notification().id());
+                  return Flux.fromIterable(page.items())
+                      .concatMap(this::view)
+                      .collectList()
+                      .map(items ->
+                          ApiResponse.success(
+                              200, "Notifications retrieved", page.withItems(items)));
+                }));
   }
 
   /** What the bell shows. */
