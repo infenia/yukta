@@ -247,7 +247,7 @@ A shared step that every tool naming an execution runs first: confirm the execut
 
 Starts workflows and sends control commands to a run or one of its nodes, through core's control bus.
 
-- start_workflow(sessionId, workflowId) asks core to validate and start. It returns the new execution id. It sends no trigger payload and no idempotency key, although the REST start accepts both.
+- start_workflow(sessionId, workflowId) asks core to validate and start. It returns the new execution id. It takes the same payload, idempotency key and wait for a REPLY as the REST start, with the same rules.
 - control_workflow takes one of six actions: PAUSE, RESUME, STOP, STOP_ALL, RESTART, RESTART_FROM_NODE. All but STOP_ALL need an executionId and pass the ownership check. STOP_ALL needs a workflowId and stops every active run of that workflow in the session in the default DRAIN mode (in-flight work finishes). RESTART and RESTART_FROM_NODE return the new execution id in resultExecutionIds.
 - control_node takes ten actions: PAUSE, RESUME, STOP (optionally 'immediate'), STEP, STEP_ENABLE, STEP_DISABLE, SKIP, UNSKIP, RETRY and BREAKPOINT_CLEAR. RETRY starts a new execution from that node, so it returns a new id. The others return a result saying the signal was sent.
 - set_node_breakpoint pauses a node when a payload field equals a value, for example payload.status = error. BREAKPOINT_CLEAR on control_node removes it.
@@ -562,7 +562,7 @@ What the server really prevents, compared with what it merely says.
 | Log size | \*\*Yes.\*\* Enforced | 5,000 lines per call. |
 | Request rate | \*\*No.\*\* Not enforced | No per-caller limit in this module. |
 | Audit of who acted | \*\*Partly.\*\* With named keys | The actor 'key:&lt;name&gt;' is set on the request; with the single mcp key, agent and human look alike. |
-| Idempotent start | \*\*No.\*\* Not offered | REST supports an Idempotency-Key header; the tool does not. |
+| Idempotent start | Yes | start_workflow takes an idempotencyKey, with the same rule as the REST header. |
 
 ### Call semantics
 

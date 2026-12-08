@@ -175,7 +175,7 @@ The list shows `release-guard` with target `workflow:steer/slow` and its `source
 ## Variations
 
 - **Units nobody owns** go to the default supervisor, which lets people act as before. Set `yukta.supervisor.default.enabled=false` in production so every workflow must name its owner; a person's command for an unowned unit is then `409 CONTROLLED_BY_SUPERVISOR` with no supervisor named.
-- **Commands that need approval.** A rule's `requireApproval` parks a command and answers `202` with `{"status":"AWAITING_APPROVAL","requestId":"..."}`: [Write a rules supervisor](/guides/supervise/write-a-rules-supervisor).
+- **Commands that need approval.** A rule's `requireApproval` parks a command and answers `202` with `{"executionId":"...","state":"AWAITING_APPROVAL","approvalRequestId":"..."}`: [Write a rules supervisor](/guides/supervise/write-a-rules-supervisor).
 - **A veto** is a `403` with code `CONTROL_REJECTED` and the rule's reason.
 - **Which engine?** `rules` for exact cases, `http` for an agent or another service, `workflow` for a decision you edit as a workflow, `process` for a local program: [Supervisor engines](/reference/supervisors/engines).
 - **Delete.** A supervisor can be deleted only when it owns nothing, no definition names it and no supervisor reports to it (`409` otherwise).

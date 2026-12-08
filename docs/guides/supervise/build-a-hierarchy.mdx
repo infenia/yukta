@@ -141,7 +141,7 @@ curl -s -X POST localhost:9858/api/v1/executions/$EXEC/restart
 The log records `CONTROL_REJECTED`, and `GET /api/v1/supervisors/decisions?supervisor=release-guard` shows the outcome. Now change the rule's `if` to match nothing (for example `workflowId == 'prod-deploy'`) and send the restart again. No parent refuses, so the outcome depends on what the parents say. One that allows lets the command through, with its original sender, and the owner reviews it again (a denial still applies). When no parent decides (none running, all silent, or a `HIGH` risk need) the command is parked for a person: the server answers `202 Accepted`:
 
 ```json
-{ "status": 202, "message": "...", "data": { "status": "AWAITING_APPROVAL", "requestId": "..." } }
+{ "status": 202, "message": "...", "data": { "executionId": "...", "state": "AWAITING_APPROVAL", "approvalRequestId": "..." } }
 ```
 
 The request appears in `GET /api/v1/sessions/steer/inputs?state=OPEN` with the chain it went through, the parents asked (`allow`, `deny`, `no-opinion` or `silent`) before it reached a person, and a person approves it in the Inputs panel.

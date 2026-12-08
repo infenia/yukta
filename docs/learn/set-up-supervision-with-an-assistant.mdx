@@ -119,7 +119,7 @@ Anything the assistant writes below is labelled as an example, because its wordi
 
     Dry run shows its value when a supervisor does react: its commands then appear in this list with the outcome `dry-run`, and the run is untouched.
 
-    > **Stuck?** Starting the same workflow twice within 30 seconds returns the earlier run with `reusedExecution: true` instead of a new one. Wait, or ask for a new run after the window.
+    > **Stuck?** Every `start_workflow` call without an `idempotencyKey` starts a new run. If the assistant repeats a start, ask it to send the same key.
   </Step>
 
   <Step title="Replay the supervisor on a past run">

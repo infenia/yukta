@@ -29,7 +29,26 @@ interface StartResponse {
   executionId: string;
 }
 
+interface ControlResult extends StartResponse {
+  state?: 'APPLIED' | 'AWAITING_APPROVAL';
+  approvalRequestId?: string;
+}
+
 const post = <T>(path: string) => fetchApi<T>(path, { method: 'POST' });
+
+/** Sends a control command. One a supervisor holds has not happened, so it is reported, not returned. */
+async function command(
+  path: string,
+  method: 'POST' | 'PUT' | 'DELETE' = 'POST'
+): Promise<ControlResult> {
+  const result = await fetchApi<ControlResult>(path, { method });
+  if (result?.state === 'AWAITING_APPROVAL') {
+    throw new Error(
+      `Not applied yet: waits for approval in input request ${result.approvalRequestId}`
+    );
+  }
+  return result;
+}
 
 export function startWorkflow(
   sessionId: string,
@@ -64,7 +83,7 @@ export function runAction(
   action: RunAction,
   mode?: StopMode
 ): Promise<StartResponse> {
-  return post<StartResponse>(
+  return command(
     `${api`/api/v1/executions/${executionId}/${action}`}${mode ? `?mode=${mode}` : ''}`
   );
 }
@@ -74,14 +93,14 @@ export function changePriority(
   executionId: string,
   priority: number
 ): Promise<StartResponse> {
-  return post<StartResponse>(
+  return command(
     `${api`/api/v1/executions/${executionId}/priority`}?priority=${priority}`
   );
 }
 
 /** Continues an ABORTED run as a new run; finished nodes are replayed from their recorded output. */
 export function recoverExecution(executionId: string): Promise<StartResponse> {
-  return post<StartResponse>(api`/api/v1/executions/${executionId}/recover`);
+  return command(api`/api/v1/executions/${executionId}/recover`);
 }
 
 /** Pauses a node when `field` of its message equals `equals`, for example payload.status = error. */
@@ -91,7 +110,7 @@ export function setBreakpoint(
   field: string,
   equals: string
 ): Promise<StartResponse> {
-  return post<StartResponse>(
+  return command(
     `${api`/api/v1/executions/${executionId}/nodes/${nodeId}/breakpoint`}?field=${encodeURIComponent(field)}&equals=${encodeURIComponent(equals)}`
   );
 }
@@ -100,11 +119,9 @@ export function clearBreakpoint(
   executionId: string,
   nodeId: string
 ): Promise<StartResponse> {
-  return fetchApi<StartResponse>(
+  return command(
     api`/api/v1/executions/${executionId}/nodes/${nodeId}/breakpoint`,
-    {
-      method: 'DELETE',
-    }
+    'DELETE'
   );
 }
 
@@ -112,9 +129,7 @@ export function restartFromNode(
   executionId: string,
   nodeId: string
 ): Promise<StartResponse> {
-  return post<StartResponse>(
-    api`/api/v1/executions/${executionId}/restart/${nodeId}`
-  );
+  return command(api`/api/v1/executions/${executionId}/restart/${nodeId}`);
 }
 
 /** Stops one node; `immediate` skips draining and `reason` lands in the control audit. */
@@ -127,7 +142,7 @@ export function stopNode(
   if (options.immediate) query.set('immediate', 'true');
   if (options.reason) query.set('reason', options.reason);
   const suffix = query.size ? `?${query}` : '';
-  return post<StartResponse>(
+  return command(
     `${api`/api/v1/executions/${executionId}/nodes/${nodeId}`}/stop${suffix}`
   );
 }
@@ -137,9 +152,9 @@ export function unskipNode(
   executionId: string,
   nodeId: string
 ): Promise<StartResponse> {
-  return fetchApi<StartResponse>(
+  return command(
     api`/api/v1/executions/${executionId}/nodes/${nodeId}/skip`,
-    { method: 'DELETE' }
+    'DELETE'
   );
 }
 
@@ -152,8 +167,8 @@ export function nodeAction(
     method: 'POST',
     path: action,
   };
-  return fetchApi<StartResponse>(
+  return command(
     api`/api/v1/executions/${executionId}/nodes/${nodeId}/${path}`,
-    { method }
+    method
   );
 }

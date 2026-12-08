@@ -64,8 +64,8 @@ describe('DayHeat', () => {
     vi.mocked(useHeatmap).mockReturnValue(
       q({
         data: [
-          { time: 9 * 60_000, runs: 3, failed: 1, failedRuns: [] },
-          { time: 8 * 60_000, runs: 2, failed: 0, failedRuns: [] },
+          { timeEpochMs: 9 * 60_000, runs: 3, failed: 1, failedRuns: [] },
+          { timeEpochMs: 8 * 60_000, runs: 2, failed: 0, failedRuns: [] },
         ],
       })
     );
@@ -99,9 +99,9 @@ describe('DayHeat', () => {
 
 describe('DayHeat failed runs', () => {
   const failing = [
-    { time: 8 * 60_000, runs: 2, failed: 1, failedRuns: ['old-run'] },
+    { timeEpochMs: 8 * 60_000, runs: 2, failed: 1, failedRuns: ['old-run'] },
     {
-      time: 9 * 60_000,
+      timeEpochMs: 9 * 60_000,
       runs: 3,
       failed: 2,
       failedRuns: ['new-run', 'newer/run'],
@@ -130,7 +130,9 @@ describe('DayHeat failed runs', () => {
 
   it('offers nothing to open when no run failed', () => {
     vi.mocked(useHeatmap).mockReturnValue(
-      q({ data: [{ time: 9 * 60_000, runs: 3, failed: 0, failedRuns: [] }] })
+      q({
+        data: [{ timeEpochMs: 9 * 60_000, runs: 3, failed: 0, failedRuns: [] }],
+      })
     );
     renderWithProviders(<DayHeat scope="global" live />);
     expect(screen.queryByRole('button', { name: /failed/ })).toBeNull();

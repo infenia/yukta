@@ -225,8 +225,8 @@ describe('CommandStrip drill-down', () => {
     const t = Math.floor(Date.now() / (30 * MIN)) * 30 * MIN;
     heatmap.mockReturnValue(
       asHeat([
-        { time: t - 30 * MIN, runs: 10, failed: 5 },
-        { time: t, runs: 10, failed: 0 },
+        { timeEpochMs: t - 30 * MIN, runs: 10, failed: 5 },
+        { timeEpochMs: t, runs: 10, failed: 0 },
       ])
     );
     await open('Success (24 h)');
@@ -234,13 +234,17 @@ describe('CommandStrip drill-down', () => {
   });
 
   it('opens the failed runs of the last hour with a point per five minutes', async () => {
-    heatmap.mockReturnValue(asHeat([{ time: Date.now(), runs: 3, failed: 2 }]));
+    heatmap.mockReturnValue(
+      asHeat([{ timeEpochMs: Date.now(), runs: 3, failed: 2 }])
+    );
     await open('Failed (1 h)');
     expect(screen.getByText('drawer:Failed runs:12:plain')).toBeInTheDocument();
   });
 
   it('draws no sparkline, so offers no chart, for a success rate with one point', () => {
-    heatmap.mockReturnValue(asHeat([{ time: Date.now(), runs: 3, failed: 2 }]));
+    heatmap.mockReturnValue(
+      asHeat([{ timeEpochMs: Date.now(), runs: 3, failed: 2 }])
+    );
     renderWithProviders(<CommandStrip scope="global" live={false} />);
     expect(
       screen.queryByRole('button', { name: 'Open Success (24 h) chart' })
@@ -285,10 +289,10 @@ describe('CommandStrip queue wait', () => {
 describe('CommandStrip failed runs against the hour before', () => {
   const MIN = 60_000;
   const cells = (now: number, last: number, previous: number) => [
-    { time: now - 10 * MIN, runs: 5, failed: last },
-    { time: now - 90 * MIN, runs: 5, failed: previous },
-    { time: now + 5 * MIN, runs: 1, failed: 9 },
-    { time: now - 3 * 60 * MIN, runs: 1, failed: 9 },
+    { timeEpochMs: now - 10 * MIN, runs: 5, failed: last },
+    { timeEpochMs: now - 90 * MIN, runs: 5, failed: previous },
+    { timeEpochMs: now + 5 * MIN, runs: 1, failed: 9 },
+    { timeEpochMs: now - 3 * 60 * MIN, runs: 1, failed: 9 },
   ];
 
   it.each([

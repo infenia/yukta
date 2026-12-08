@@ -7,7 +7,7 @@ import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.infenia.yukta.model.supervisor.SupervisorRef;
-import com.infenia.yukta.validation.SessionId;
+import com.infenia.yukta.validation.SavedSessionId;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.AssertTrue;
@@ -43,7 +43,7 @@ public record ConfigRequest(
     @Schema(
             description = "The unique session identifier used to track this context",
             example = "session-123")
-        @SessionId
+        @SavedSessionId
         String sessionId,
     @Schema(description = "A human-readable name for the session", example = "Production ETL v4")
         @NotBlank(message = "Session name is mandatory")

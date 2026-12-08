@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	"com.infenia.yukta/go-cli/internal/client"
 	"com.infenia.yukta/go-cli/internal/testutil"
 )
 
@@ -40,5 +41,22 @@ func TestAction(t *testing.T) {
 	}
 	if _, err := run("table", "bad"); err == nil {
 		t.Error("expected error from Run")
+	}
+}
+
+func TestActionSaysWhatHeldCommandWaitsFor(t *testing.T) {
+	defer SetTestOutputFormat("table")
+	SetTestOutputFormat("table")
+	for id, want := range map[string]string{"": "paused", "r1": "waits for approval in input request r1"} {
+		cmd := Action(ActionSpec[client.WorkflowStartResponse]{
+			Run: func([]string) (client.WorkflowStartResponse, error) {
+				return client.WorkflowStartResponse{ApprovalRequestID: id}, nil
+			},
+			Msg: func(client.WorkflowStartResponse, []string) string { return "paused" },
+		})
+		out := testutil.Capture(t, func() { _ = cmd.RunE(cmd, nil) })
+		if !strings.Contains(out, want) {
+			t.Errorf("%q: %q", id, out)
+		}
 	}
 }

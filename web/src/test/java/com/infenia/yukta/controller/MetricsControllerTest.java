@@ -218,7 +218,7 @@ class MetricsControllerTest {
     sampler.sample(1L);
 
     StepVerifier.create(controller.stream(null).take(1))
-        .assertNext(e -> assertThat(e.data().time()).isEqualTo(1L))
+        .assertNext(e -> assertThat(e.data().timeEpochMs()).isEqualTo(1L))
         .verifyComplete();
   }
 }

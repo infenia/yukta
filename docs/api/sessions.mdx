@@ -37,7 +37,7 @@ Because workflows can run processes, scripts and SQL, applying a session needs t
 
 | Field | Type | Required | Notes |
 |---|---|---|---|
-| `sessionId` | string | yes | Up to 256 characters. Must not contain `/`, `\` or `..` |
+| `sessionId` | string | yes | 1 to 128 letters, digits, `.`, `_` or `-`, starting with a letter or digit; no `..`; not `summaries` or `validate` |
 | `name` | string | yes | Up to 256 characters |
 | `description` | string | yes | Up to 256 characters |
 | `initiator` | string | yes | The person or system that applies the session |

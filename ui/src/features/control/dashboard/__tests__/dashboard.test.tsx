@@ -108,7 +108,7 @@ const server = setupServer(
     metricsFail
       ? HttpResponse.json({ detail: 'down' }, { status: 500 })
       : ok({
-          time: now,
+          timeEpochMs: now,
           values: {
             'runs.finished': 120,
             'runs.failed': 3,
@@ -132,22 +132,22 @@ const server = setupServer(
       range: '1h',
       series: names.startsWith('runs')
         ? {
-            'runs.finished': [{ time: minute, value: 4 }],
-            'runs.SUCCESS': [{ time: minute, value: 3 }],
+            'runs.finished': [{ timeEpochMs: minute, value: 4 }],
+            'runs.SUCCESS': [{ timeEpochMs: minute, value: 3 }],
           }
         : names.startsWith('overhead')
           ? {
               'overhead.start.p95': [
-                { time: minute - 60_000, value: 6 },
-                { time: minute, value: 12 },
+                { timeEpochMs: minute - 60_000, value: 6 },
+                { timeEpochMs: minute, value: 12 },
               ],
-              'overhead.handoff.p95': [{ time: minute, value: 4 }],
+              'overhead.handoff.p95': [{ timeEpochMs: minute, value: 4 }],
             }
           : names.startsWith('duration')
             ? {
                 'duration.p95': [
-                  { time: minute - 60_000, value: 1500 },
-                  { time: minute, value: 2500 },
+                  { timeEpochMs: minute - 60_000, value: 1500 },
+                  { timeEpochMs: minute, value: 2500 },
                 ],
               }
             : {},
@@ -185,8 +185,8 @@ afterAll(() => server.close());
 describe('the Mission Control dashboard', () => {
   it('shows the command strip from the snapshot, the day band and the workers', async () => {
     heat = [
-      { time: minute, runs: 10, failed: 1, failedRuns: ['x'] },
-      { time: minute - 60_000, runs: 10, failed: 0, failedRuns: [] },
+      { timeEpochMs: minute, runs: 10, failed: 1, failedRuns: ['x'] },
+      { timeEpochMs: minute - 60_000, runs: 10, failed: 0, failedRuns: [] },
     ];
     renderWithProviders(<DashboardView />);
 
@@ -223,7 +223,7 @@ describe('the Mission Control dashboard', () => {
   it('marks control commands on the throughput axis', async () => {
     marks = [
       {
-        time: now - 60_000,
+        timeEpochMs: now - 60_000,
         executionId: 'e',
         sessionId: 's1',
         workflowId: 'wf',
@@ -302,7 +302,7 @@ describe('the Mission Control dashboard', () => {
         executionId: 'run-slow',
         sessionId: 's1',
         workflowId: 'wf-a',
-        startedAt: now - 90_000,
+        startedAtEpochMs: now - 90_000,
         elapsedMs: 90_000,
         nodesDone: 1,
         nodesSeen: 4,
@@ -314,7 +314,7 @@ describe('the Mission Control dashboard', () => {
         executionId: 'run-fine',
         sessionId: 's1',
         workflowId: 'wf-b',
-        startedAt: now - 1000,
+        startedAtEpochMs: now - 1000,
         elapsedMs: 1000,
         nodesDone: 2,
         nodesSeen: 2,
@@ -349,7 +349,7 @@ describe('the Mission Control dashboard', () => {
       executionId,
       sessionId,
       workflowId,
-      startedAt: now,
+      startedAtEpochMs: now,
       elapsedMs: 1000,
       nodesDone: 0,
       nodesSeen: 1,
@@ -371,7 +371,7 @@ describe('the Mission Control dashboard', () => {
         executionId: 'r1',
         sessionId: 's1',
         workflowId: 'wf-a',
-        startedAt: now,
+        startedAtEpochMs: now,
         elapsedMs: 1000,
         nodesDone: 0,
         nodesSeen: 1,
@@ -459,7 +459,7 @@ describe('the Mission Control dashboard', () => {
         executionId: 'r1',
         sessionId: 's1',
         workflowId: 'wf-a',
-        startedAt: now,
+        startedAtEpochMs: now,
         elapsedMs: 1000,
         nodesDone: 0,
         nodesSeen: 1,
@@ -481,7 +481,7 @@ describe('the Mission Control dashboard', () => {
   it('opens the audit for a marked command that names no run', async () => {
     marks = [
       {
-        time: now - 60_000,
+        timeEpochMs: now - 60_000,
         executionId: '',
         sessionId: null,
         workflowId: null,

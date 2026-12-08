@@ -34,7 +34,7 @@
           "sessionId" : {
             "type" : "string"
           },
-          "time" : {
+          "timeEpochMs" : {
             "format" : "int64",
             "type" : "integer"
           },
@@ -110,6 +110,32 @@
         "properties" : {
           "data" : {
             "$ref" : "#/components/schemas/ContractView",
+            "description" : "The response data"
+          },
+          "message" : {
+            "description" : "A human-readable message",
+            "example" : "Operation successful",
+            "type" : "string"
+          },
+          "status" : {
+            "description" : "The HTTP status code",
+            "example" : 200,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "timestamp" : {
+            "description" : "The time the response was generated",
+            "format" : "date-time",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "ApiResponseControlResult" : {
+        "description" : "The envelope of a successful answer",
+        "properties" : {
+          "data" : {
+            "$ref" : "#/components/schemas/ControlResult",
             "description" : "The response data"
           },
           "message" : {
@@ -2714,7 +2740,7 @@
             "example" : "session-123",
             "maxLength" : 256,
             "minLength" : 0,
-            "pattern" : "^(?!.*\\.\\.)[^/\\\\\\p{Cntrl}\\p{Cs}]*$",
+            "pattern" : "^(?!(?:summaries|validate)$)(?!.*\\.\\.)[A-Za-z0-9][A-Za-z0-9._-]{0,127}$",
             "type" : "string"
           },
           "tags" : {
@@ -2803,6 +2829,25 @@
             "type" : "string"
           },
           "workflowId" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "ControlResult" : {
+        "description" : "What became of a control command",
+        "properties" : {
+          "approvalRequestId" : {
+            "description" : "The input request that decides, while the command waits",
+            "type" : "string"
+          },
+          "executionId" : {
+            "description" : "The run the command acts on; for an applied restart, retry or recover the new run",
+            "type" : "string"
+          },
+          "state" : {
+            "description" : "Whether it was applied, or waits for approval (status 202)",
+            "enum" : [ "APPLIED", "AWAITING_APPROVAL" ],
             "type" : "string"
           }
         },
@@ -3444,7 +3489,7 @@
             "format" : "int32",
             "type" : "integer"
           },
-          "time" : {
+          "timeEpochMs" : {
             "format" : "int64",
             "type" : "integer"
           }
@@ -3939,7 +3984,7 @@
           "sessionId" : {
             "type" : "string"
           },
-          "startedAt" : {
+          "startedAtEpochMs" : {
             "format" : "int64",
             "type" : "integer"
           },
@@ -4018,7 +4063,7 @@
       },
       "MetricSample" : {
         "properties" : {
-          "time" : {
+          "timeEpochMs" : {
             "format" : "int64",
             "type" : "integer"
           },
@@ -4714,7 +4759,7 @@
       },
       "Point" : {
         "properties" : {
-          "time" : {
+          "timeEpochMs" : {
             "format" : "int64",
             "type" : "integer"
           },
@@ -8035,7 +8080,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/ApiResponseWorkflowStartResponse"
+                  "$ref" : "#/components/schemas/ApiResponseControlResult"
                 }
               }
             },
@@ -8086,7 +8131,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/ApiResponseWorkflowStartResponse"
+                  "$ref" : "#/components/schemas/ApiResponseControlResult"
                 }
               }
             },
@@ -8222,7 +8267,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/ApiResponseWorkflowStartResponse"
+                  "$ref" : "#/components/schemas/ApiResponseControlResult"
                 }
               }
             },
@@ -8259,7 +8304,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/ApiResponseWorkflowStartResponse"
+                  "$ref" : "#/components/schemas/ApiResponseControlResult"
                 }
               }
             },
@@ -8296,7 +8341,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/ApiResponseWorkflowStartResponse"
+                  "$ref" : "#/components/schemas/ApiResponseControlResult"
                 }
               }
             },
@@ -8333,7 +8378,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/ApiResponseWorkflowStartResponse"
+                  "$ref" : "#/components/schemas/ApiResponseControlResult"
                 }
               }
             },
@@ -8368,7 +8413,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/ApiResponseWorkflowStartResponse"
+                  "$ref" : "#/components/schemas/ApiResponseControlResult"
                 }
               }
             },
@@ -8405,7 +8450,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/ApiResponseWorkflowStartResponse"
+                  "$ref" : "#/components/schemas/ApiResponseControlResult"
                 }
               }
             },
@@ -8440,7 +8485,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/ApiResponseWorkflowStartResponse"
+                  "$ref" : "#/components/schemas/ApiResponseControlResult"
                 }
               }
             },
@@ -8477,7 +8522,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/ApiResponseWorkflowStartResponse"
+                  "$ref" : "#/components/schemas/ApiResponseControlResult"
                 }
               }
             },
@@ -8532,7 +8577,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/ApiResponseWorkflowStartResponse"
+                  "$ref" : "#/components/schemas/ApiResponseControlResult"
                 }
               }
             },
@@ -8570,7 +8615,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/ApiResponseWorkflowStartResponse"
+                  "$ref" : "#/components/schemas/ApiResponseControlResult"
                 }
               }
             },
@@ -8608,7 +8653,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/ApiResponseWorkflowStartResponse"
+                  "$ref" : "#/components/schemas/ApiResponseControlResult"
                 }
               }
             },
@@ -8637,7 +8682,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/ApiResponseWorkflowStartResponse"
+                  "$ref" : "#/components/schemas/ApiResponseControlResult"
                 }
               }
             },
@@ -8666,7 +8711,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/ApiResponseWorkflowStartResponse"
+                  "$ref" : "#/components/schemas/ApiResponseControlResult"
                 }
               }
             },
@@ -8703,7 +8748,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/ApiResponseWorkflowStartResponse"
+                  "$ref" : "#/components/schemas/ApiResponseControlResult"
                 }
               }
             },
@@ -8819,7 +8864,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/ApiResponseWorkflowStartResponse"
+                  "$ref" : "#/components/schemas/ApiResponseControlResult"
                 }
               }
             },
@@ -8944,7 +8989,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/ApiResponseWorkflowStartResponse"
+                  "$ref" : "#/components/schemas/ApiResponseControlResult"
                 }
               }
             },

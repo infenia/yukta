@@ -187,6 +187,39 @@ class WorkflowControlProviderTest {
   }
 
   @Test
+  void heldCommandSaysWhichRequestDecides() {
+    final var held =
+        new com.infenia.yukta.service.review.ControlAwaitingApprovalException(
+            "r-1", "production", EXECUTION);
+    when(controlBus.restartWorkflow(EXECUTION)).thenReturn(Mono.error(held));
+    when(controlBus.retryNode(EXECUTION, "n1")).thenReturn(Mono.error(held));
+    when(controlBus.addBreakpoint(EXECUTION, "n1", "f", "v")).thenReturn(Mono.error(held));
+    when(controlBus.stopWorkflow(
+            org.mockito.ArgumentMatchers.eq(SESSION),
+            org.mockito.ArgumentMatchers.eq("wf"),
+            org.mockito.ArgumentMatchers.any(),
+            org.mockito.ArgumentMatchers.any()))
+        .thenReturn(Mono.error(held));
+
+    for (final var call :
+        java.util.List.of(
+            provider.controlWorkflow(
+                SESSION, WorkflowControlAction.RESTART, EXECUTION, null, null, null),
+            provider.controlWorkflow(
+                SESSION, WorkflowControlAction.STOP_ALL, null, "wf", null, null),
+            provider.controlNode(SESSION, EXECUTION, "n1", NodeControlAction.RETRY, null, null),
+            provider.addBreakpoint(SESSION, EXECUTION, "n1", "f", "v"))) {
+      StepVerifier.create(call)
+          .assertNext(result -> {
+            org.assertj.core.api.Assertions.assertThat(result.state())
+                .isEqualTo("AWAITING_APPROVAL");
+            org.assertj.core.api.Assertions.assertThat(result.approvalRequestId()).isEqualTo("r-1");
+          })
+          .verifyComplete();
+    }
+  }
+
+  @Test
   void testRestartReturnsNewExecutionId() {
     when(controlBus.restartWorkflow(EXECUTION)).thenReturn(Mono.just("exec-2"));
 

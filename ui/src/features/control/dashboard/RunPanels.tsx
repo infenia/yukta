@@ -48,7 +48,7 @@ export function DayHeat({ scope, live }: { scope: Scope; live: boolean }) {
   }
   const byBucket = new Map<number, { runs: number; failed: number }>();
   for (const c of heat.data ?? []) {
-    const key = Math.floor(c.time / BUCKET);
+    const key = Math.floor(c.timeEpochMs / BUCKET);
     const now = byBucket.get(key) ?? { runs: 0, failed: 0 };
     byBucket.set(key, {
       runs: now.runs + c.runs,

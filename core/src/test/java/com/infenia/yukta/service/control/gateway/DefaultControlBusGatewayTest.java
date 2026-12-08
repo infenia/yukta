@@ -153,7 +153,7 @@ class DefaultControlBusGatewayTest {
         .thenReturn(
             Mono.error(
                 new com.infenia.yukta.service.review.ControlAwaitingApprovalException(
-                    "r1", "why")));
+                    "r1", "why", null)));
 
     StepVerifier.create(gateway.emit(signal))
         .verifyError(com.infenia.yukta.service.review.ControlAwaitingApprovalException.class);

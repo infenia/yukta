@@ -2,10 +2,10 @@
 // SPDX-FileCopyrightText: 2026 Infenia Private Limited
 package com.infenia.yukta.controller;
 
+import com.infenia.yukta.dto.response.ControlResult;
 import com.infenia.yukta.dto.response.ExecutionResponse;
 import com.infenia.yukta.dto.response.ExecutionSummaryResponse;
 import com.infenia.yukta.dto.response.StartPayloadResponse;
-import com.infenia.yukta.dto.response.WorkflowStartResponse;
 import com.infenia.yukta.model.api.ApiResponse;
 import com.infenia.yukta.model.execution.WorkflowProgress;
 import com.infenia.yukta.plugin.control.StopMode;
@@ -71,7 +71,7 @@ public class ExecutionController {
   @Operation(
       summary = "Stop a specific execution",
       description = "With tree=true also every unfinished run it started as a sub-workflow.")
-  public Mono<ApiResponse<WorkflowStartResponse>> stopExecution(
+  public Mono<ApiResponse<ControlResult>> stopExecution(
       @Parameter(description = EXECUTION_ID) @PathVariable final String executionId,
       @Parameter(description = "Also the runs it started as sub-workflows, at any depth")
           @RequestParam(defaultValue = "false")
@@ -146,7 +146,7 @@ public class ExecutionController {
       summary = "Restart a workflow execution",
       description =
           "Stops the execution and restarts the workflow with the original trigger payload.")
-  public Mono<ApiResponse<WorkflowStartResponse>> restartWorkflow(
+  public Mono<ApiResponse<ControlResult>> restartWorkflow(
       @Parameter(description = EXECUTION_ID) @PathVariable final String executionId) {
     return control.restartWorkflow(executionId).map(id -> started("Workflow restart accepted", id));
   }
@@ -162,7 +162,7 @@ public class ExecutionController {
   @Operation(
       summary = "Restart a workflow execution from a node",
       description = "Restarts from a node, replaying the last checkpoints of its parents.")
-  public Mono<ApiResponse<WorkflowStartResponse>> restartFromNode(
+  public Mono<ApiResponse<ControlResult>> restartFromNode(
       @Parameter(description = EXECUTION_ID) @PathVariable final String executionId,
       @Parameter(description = "Node ID to restart from") @PathVariable final String fromNodeId) {
     return control
@@ -240,8 +240,8 @@ public class ExecutionController {
         });
   }
 
-  private static ApiResponse<WorkflowStartResponse> started(
+  private static ApiResponse<ControlResult> started(
       final String message, final String executionId) {
-    return ApiResponse.success(200, message, new WorkflowStartResponse(executionId));
+    return ApiResponse.success(200, message, ControlResult.applied(executionId));
   }
 }

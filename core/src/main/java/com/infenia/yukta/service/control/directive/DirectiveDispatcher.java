@@ -300,7 +300,9 @@ public class DirectiveDispatcher {
     }
     return gate.park(command, run, context, needs)
         .flatMap(requestId ->
-            Mono.error(new ControlAwaitingApprovalException(requestId, needs.reason())));
+            Mono.error(
+                new ControlAwaitingApprovalException(
+                    requestId, needs.reason(), command.executionId())));
   }
 
   /** A command whose caller went away before it finished is neither applied nor lost. */

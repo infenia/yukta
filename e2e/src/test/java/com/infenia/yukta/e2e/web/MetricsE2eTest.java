@@ -46,7 +46,7 @@ class MetricsE2eTest {
   void snapshotHasTimeAndValues() {
     final JsonNode snapshot = get("/api/v1/metrics/snapshot");
 
-    assertThat(snapshot.has("time")).isTrue();
+    assertThat(snapshot.has("timeEpochMs")).isTrue();
     assertThat(snapshot.path("values").isObject()).isTrue();
   }
 

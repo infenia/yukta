@@ -115,7 +115,7 @@ We will not write a workflow ourselves this time. We connect an assistant to Yuk
     {"service":"billing","verdict":"fail","why":"coverage 72 is below 80"}
     ```
 
-    > **Stuck?** `start_workflow` takes no payload, which is why the prompt put the facts inside the workflow. If a status call is refused with `output validation failed` while the run is still going, ask the assistant to wait a few seconds and read it again. And if you start the same workflow twice within 30 seconds, you get the earlier run back (`reusedExecution: true`), not a new one.
+    > **Stuck?** `start_workflow` also takes a `payload`; this prompt puts the facts inside the workflow to keep it simple. If a status call is refused with `output validation failed` while the run is still going, ask the assistant to wait a few seconds and read it again. And if you start the same workflow twice within 30 seconds, you get the earlier run back (`reusedExecution: true`), not a new one.
   </Step>
 
   <Step title="Check it yourself">

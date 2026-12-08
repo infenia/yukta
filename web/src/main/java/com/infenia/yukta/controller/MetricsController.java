@@ -142,7 +142,7 @@ public class MetricsController {
       final Map<String, Double> values = new ConcurrentHashMap<>(sample.values());
       values.putAll(analytics.snapshot(scope));
       return ApiResponse.success(
-          200, "Metric snapshot retrieved", new MetricSample(sample.time(), values));
+          200, "Metric snapshot retrieved", new MetricSample(sample.timeEpochMs(), values));
     });
   }
 
@@ -264,7 +264,7 @@ public class MetricsController {
       @RequestHeader(name = "Last-Event-ID", required = false) final String lastEventId) {
     return SseStreams.named(
         sampler.stream(SseStreams.parse(lastEventId))
-            .map(sample -> SseStreams.event(String.valueOf(sample.time()), null, sample)),
+            .map(sample -> SseStreams.event(String.valueOf(sample.timeEpochMs()), null, sample)),
         SseStreams.HEARTBEAT,
         SseStreams.DEFAULT_MAX_PER_KEY);
   }

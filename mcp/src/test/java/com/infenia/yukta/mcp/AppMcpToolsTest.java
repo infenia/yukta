@@ -196,11 +196,11 @@ class AppMcpToolsTest {
 
   @Test
   void testStartWorkflow() {
-    var result = new WorkflowStartResult("exec-1", false);
-    when(workflowExecutionProvider.startWorkflow("s1", "w1", "k1", null))
+    var result = new WorkflowStartResult("exec-1", null);
+    when(workflowExecutionProvider.startWorkflow("s1", "w1", "k1", null, null))
         .thenReturn(Mono.just(result));
 
-    StepVerifier.create(mcpTools.startWorkflow("s1", "w1", "k1", null))
+    StepVerifier.create(mcpTools.startWorkflow("s1", "w1", "k1", null, null))
         .expectNext(result)
         .verifyComplete();
   }

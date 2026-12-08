@@ -277,7 +277,7 @@ class SupervisorHostTest {
   @Test
   void start_commandParkedForApproval_isCountedAsAwaitingApproval() {
     when(dispatcher.dispatchOrdered(any()))
-        .thenReturn(Mono.error(new ControlAwaitingApprovalException("r1", "why")));
+        .thenReturn(Mono.error(new ControlAwaitingApprovalException("r1", "why", null)));
     start(supervisor("rules", SupervisorHostTest::pauseOnFailure), false, 10);
 
     await()

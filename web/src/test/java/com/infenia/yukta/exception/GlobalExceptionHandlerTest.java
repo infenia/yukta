@@ -726,14 +726,17 @@ class GlobalExceptionHandlerTest {
     final var resp =
         handler.handleAwaitingApproval(
             new com.infenia.yukta.service.review.ControlAwaitingApprovalException(
-                "req-7", "needs a human"),
+                "req-7", "needs a human", null),
             request);
 
     assertThat(resp.getStatusCode()).isEqualTo(HttpStatus.ACCEPTED);
     assertThat(resp.getBody().message()).isEqualTo("Command awaits approval");
     assertThat(resp.getBody().data())
-        .containsEntry("status", "AWAITING_APPROVAL")
-        .containsEntry("requestId", "req-7");
+        .isEqualTo(
+            new com.infenia.yukta.dto.response.ControlResult(
+                null,
+                com.infenia.yukta.dto.response.ControlResult.State.AWAITING_APPROVAL,
+                "req-7"));
   }
 
   @Test

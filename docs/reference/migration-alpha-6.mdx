@@ -90,6 +90,22 @@ See [API overview](/api/overview#repeat-a-post-safely).
 
 An `OPERATOR` key limited to sessions can now start workflows in its sessions. An `ADMIN` key limited to sessions can now send node commands in its sessions. Both were refused before.
 
+## Session ids
+
+A session you save needs an id of 1 to 128 letters, digits, `.`, `_` or `-`. It starts with a letter or digit, has no `..` and is not `summaries` or `validate`. A stored session with another id still runs and can be read and deleted. To change it, export it and save it under a new id.
+
+## Control commands say what happened
+
+Pause, resume, stop, restart, retry and the other run and node commands answer with `{executionId, state, approvalRequestId?}`. `state` is `APPLIED`, or `AWAITING_APPROVAL` with status `202` while a supervisor holds the command. Before, a held command answered `{status, requestId}`.
+
+## Metric times
+
+Times in epoch milliseconds say so in their name: `time` is now `timeEpochMs` in metric samples, series, heatmap cells and annotations, and `startedAt` of a live run is `startedAtEpochMs`.
+
+## MCP starts
+
+`start_workflow` without an `idempotencyKey` now always starts a new run. `reusedExecution` and the setting `yukta.mcp.start-dedupe-window` are gone. The new `waitSeconds` waits for the workflow's `REPLY`.
+
 ## Renamed MCP tools
 
 | Before | Now |

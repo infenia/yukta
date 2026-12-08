@@ -152,7 +152,7 @@ export async function mockMetricsApi(
   });
   const now = Date.now();
   await page.route('**/api/v1/metrics/snapshot*', (route) =>
-    route.fulfill(ok({ time: now, values }))
+    route.fulfill(ok({ timeEpochMs: now, values }))
   );
   await page.route('**/api/v1/metrics/catalog', (route) =>
     route.fulfill(ok({ series: Object.keys(values).sort() }))
@@ -166,7 +166,7 @@ export async function mockMetricsApi(
         .map(([key, value]) => [
           key,
           Array.from({ length: 12 }, (_, i) => ({
-            time: now - (11 - i) * 5000,
+            timeEpochMs: now - (11 - i) * 5000,
             value: (value * (i + 1)) / 12,
           })),
         ])
@@ -176,7 +176,7 @@ export async function mockMetricsApi(
   await page.route('**/api/v1/metrics/stream', (route) =>
     route.fulfill({
       contentType: 'text/event-stream',
-      body: `id: 0\ndata: ${JSON.stringify({ time: now, values })}\n\n`,
+      body: `id: 0\ndata: ${JSON.stringify({ timeEpochMs: now, values })}\n\n`,
     })
   );
 }

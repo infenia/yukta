@@ -7,7 +7,7 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import com.infenia.yukta.model.supervisor.SupervisorRef;
 import com.infenia.yukta.model.workflow.WorkflowDefinition;
 import com.infenia.yukta.validation.ProjectPath;
-import com.infenia.yukta.validation.SessionId;
+import com.infenia.yukta.validation.SavedSessionId;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
@@ -29,7 +29,7 @@ import java.util.Map;
  * @param supervisors the supervisors declared for the whole session, attached when it is saved
  */
 public record SessionConfigData(
-    @SessionId String sessionId,
+    @SavedSessionId String sessionId,
     @NotBlank(message = "Session name is mandatory")
         @Size(max = 256, message = "Session name must be at most 256 characters")
         String name,

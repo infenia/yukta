@@ -3,14 +3,13 @@
 package com.infenia.yukta.mcp.dto;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Result of starting a workflow execution via MCP.
  *
  * @param executionId the unique identifier of the execution
- * @param reusedExecution true when a start without an idempotencyKey was merged into an earlier
- *     start of the same workflow and {@code executionId} is that earlier run; start again with a
- *     fresh idempotencyKey to force a new run
+ * @param reply what the run's REPLY terminal answered, when the call waited and it came in time
  */
 @JsonInclude(JsonInclude.Include.NON_NULL)
-public record WorkflowStartResult(String executionId, boolean reusedExecution) {}
+public record WorkflowStartResult(String executionId, @Nullable Object reply) {}

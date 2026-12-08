@@ -851,6 +851,7 @@ public class AppMcpTools {
    * @param workflowId the workflow identifier
    * @param idempotencyKey optional key that makes a repeated start return the first execution
    * @param payload optional payload the trigger emits
+   * @param waitSeconds how long to wait for the run's reply
    * @return Mono containing the start result with the new execution ID
    */
   @McpTool(
@@ -861,12 +862,10 @@ public class AppMcpTools {
               + "get_execution_status and get_execution_logs. Pass the same idempotencyKey when "
               + "you repeat a start whose answer you did not get: the first execution is returned "
               + "instead of a second run being started; the key is remembered for the server's "
-              + "yukta.start.idempotency-ttl (10 minutes unless configured). Without a key, a "
-              + "repeat start of the same workflow within yukta.mcp.start-dedupe-window (30 "
-              + "seconds unless configured) with the same payload also returns the earlier run, "
-              + "with reusedExecution "
-              + "true, so a deliberate second run inside that window needs a fresh "
-              + "idempotencyKey, and a retry after it starts a new run.",
+              + "yukta.start.idempotency-ttl (10 minutes unless configured). Without a key, "
+              + "every call starts a new run. With waitSeconds the call waits for the workflow's "
+              + "REPLY terminal and returns its answer in reply; when none comes in time you get "
+              + "only the execution ID.",
       generateOutputSchema = true,
       annotations =
           @McpTool.McpAnnotations(
@@ -889,9 +888,16 @@ public class AppMcpTools {
               description =
                   "Optional JSON object the workflow's trigger emits as its first message, the "
                       + "same payload a REST start takes")
-          final Map<String, Object> payload) {
+          final Map<String, Object> payload,
+      @McpToolParam(
+              required = false,
+              description =
+                  "Seconds to wait for the workflow's REPLY terminal (capped by "
+                      + "yukta.reply.max-wait, 30 by default); leave out to return at once")
+          final Integer waitSeconds) {
     return Refusals.named(
-        workflowExecutionProvider.startWorkflow(sessionId, workflowId, idempotencyKey, payload));
+        workflowExecutionProvider.startWorkflow(
+            sessionId, workflowId, idempotencyKey, payload, waitSeconds));
   }
 
   /**

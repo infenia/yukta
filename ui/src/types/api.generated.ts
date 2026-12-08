@@ -2538,7 +2538,7 @@ export interface components {
             reason?: string;
             sessionId?: string;
             /** Format: int64 */
-            time?: number;
+            timeEpochMs?: number;
             workflowId?: string;
         };
         AnswerBody: {
@@ -2592,6 +2592,27 @@ export interface components {
         ApiResponseContractView: {
             /** @description The response data */
             data?: components["schemas"]["ContractView"];
+            /**
+             * @description A human-readable message
+             * @example Operation successful
+             */
+            message?: string;
+            /**
+             * Format: int32
+             * @description The HTTP status code
+             * @example 200
+             */
+            status?: number;
+            /**
+             * Format: date-time
+             * @description The time the response was generated
+             */
+            timestamp?: string;
+        };
+        /** @description The envelope of a successful answer */
+        ApiResponseControlResult: {
+            /** @description The response data */
+            data?: components["schemas"]["ControlResult"];
             /**
              * @description A human-readable message
              * @example Operation successful
@@ -4599,6 +4620,18 @@ export interface components {
             time?: string;
             workflowId?: string;
         };
+        /** @description What became of a control command */
+        ControlResult: {
+            /** @description The input request that decides, while the command waits */
+            approvalRequestId?: string;
+            /** @description The run the command acts on; for an applied restart, retry or recover the new run */
+            executionId?: string;
+            /**
+             * @description Whether it was applied, or waits for approval (status 202)
+             * @enum {string}
+             */
+            state?: "APPLIED" | "AWAITING_APPROVAL";
+        };
         /** @description One thing that happened in a conversation */
         ConversationEventResponse: {
             /** @description The conversation */
@@ -4907,7 +4940,7 @@ export interface components {
             /** Format: int32 */
             runs?: number;
             /** Format: int64 */
-            time?: number;
+            timeEpochMs?: number;
         };
         HistoryFilter: {
             /** Format: date-time */
@@ -5110,7 +5143,7 @@ export interface components {
             paused?: boolean;
             sessionId?: string;
             /** Format: int64 */
-            startedAt?: number;
+            startedAtEpochMs?: number;
             workflowId?: string;
         };
         /** @description How many notifications were marked read */
@@ -5140,7 +5173,7 @@ export interface components {
         };
         MetricSample: {
             /** Format: int64 */
-            time?: number;
+            timeEpochMs?: number;
             values?: {
                 [key: string]: number;
             };
@@ -5456,7 +5489,7 @@ export interface components {
         };
         Point: {
             /** Format: int64 */
-            time?: number;
+            timeEpochMs?: number;
             /** Format: double */
             value?: number;
         };
@@ -7277,7 +7310,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["ApiResponseWorkflowStartResponse"];
+                    "*/*": components["schemas"]["ApiResponseControlResult"];
                 };
             };
         };
@@ -7302,7 +7335,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["ApiResponseWorkflowStartResponse"];
+                    "*/*": components["schemas"]["ApiResponseControlResult"];
                 };
             };
         };
@@ -7367,7 +7400,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["ApiResponseWorkflowStartResponse"];
+                    "*/*": components["schemas"]["ApiResponseControlResult"];
                 };
             };
         };
@@ -7392,7 +7425,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["ApiResponseWorkflowStartResponse"];
+                    "*/*": components["schemas"]["ApiResponseControlResult"];
                 };
             };
         };
@@ -7417,7 +7450,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["ApiResponseWorkflowStartResponse"];
+                    "*/*": components["schemas"]["ApiResponseControlResult"];
                 };
             };
         };
@@ -7442,7 +7475,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["ApiResponseWorkflowStartResponse"];
+                    "*/*": components["schemas"]["ApiResponseControlResult"];
                 };
             };
         };
@@ -7467,7 +7500,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["ApiResponseWorkflowStartResponse"];
+                    "*/*": components["schemas"]["ApiResponseControlResult"];
                 };
             };
         };
@@ -7492,7 +7525,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["ApiResponseWorkflowStartResponse"];
+                    "*/*": components["schemas"]["ApiResponseControlResult"];
                 };
             };
         };
@@ -7517,7 +7550,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["ApiResponseWorkflowStartResponse"];
+                    "*/*": components["schemas"]["ApiResponseControlResult"];
                 };
             };
         };
@@ -7542,7 +7575,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["ApiResponseWorkflowStartResponse"];
+                    "*/*": components["schemas"]["ApiResponseControlResult"];
                 };
             };
         };
@@ -7572,7 +7605,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["ApiResponseWorkflowStartResponse"];
+                    "*/*": components["schemas"]["ApiResponseControlResult"];
                 };
             };
         };
@@ -7598,7 +7631,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["ApiResponseWorkflowStartResponse"];
+                    "*/*": components["schemas"]["ApiResponseControlResult"];
                 };
             };
         };
@@ -7624,7 +7657,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["ApiResponseWorkflowStartResponse"];
+                    "*/*": components["schemas"]["ApiResponseControlResult"];
                 };
             };
         };
@@ -7647,7 +7680,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["ApiResponseWorkflowStartResponse"];
+                    "*/*": components["schemas"]["ApiResponseControlResult"];
                 };
             };
         };
@@ -7670,7 +7703,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["ApiResponseWorkflowStartResponse"];
+                    "*/*": components["schemas"]["ApiResponseControlResult"];
                 };
             };
         };
@@ -7695,7 +7728,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["ApiResponseWorkflowStartResponse"];
+                    "*/*": components["schemas"]["ApiResponseControlResult"];
                 };
             };
         };
@@ -7756,7 +7789,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["ApiResponseWorkflowStartResponse"];
+                    "*/*": components["schemas"]["ApiResponseControlResult"];
                 };
             };
         };
@@ -7835,7 +7868,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["ApiResponseWorkflowStartResponse"];
+                    "*/*": components["schemas"]["ApiResponseControlResult"];
                 };
             };
         };

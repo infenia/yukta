@@ -53,7 +53,7 @@ The schema is in alpha and may change.
 ### `sessionId`
 - **Type:** `string`
 - **Required:** yes
-- **Description:** Identifier of the session; at most 256 characters, no `/`, no `\`, no `..`.
+- **Description:** Identifier of the session: 1 to 128 letters, digits, `.`, `_` or `-`, starting with a letter or digit; no `..`; not `summaries` or `validate`.
 
 ### `name`
 - **Type:** `string`
@@ -103,7 +103,7 @@ The schema is in alpha and may change.
 ### `workflowId`
 - **Type:** `string`
 - **Required:** yes
-- **Description:** Identifier inside the session; same rules as `sessionId`.
+- **Description:** Identifier inside the session; at most 256 characters, no `/`, no `\`, no `..`.
 
 ### `description`
 - **Type:** `string`

@@ -14,7 +14,7 @@ public class MetricsRows {
   /**
    * A control command, for marking charts.
    *
-   * @param time epoch milliseconds
+   * @param timeEpochMs epoch milliseconds
    * @param executionId the run it addressed
    * @param sessionId its session, or null
    * @param workflowId its workflow, or null
@@ -24,7 +24,7 @@ public class MetricsRows {
    * @param reason why it was rejected, or null
    */
   public record Annotation(
-      long time,
+      long timeEpochMs,
       String executionId,
       String sessionId,
       String workflowId,
@@ -55,12 +55,12 @@ public class MetricsRows {
   /**
    * One minute of the run heat strip.
    *
-   * @param time epoch milliseconds of the minute
+   * @param timeEpochMs epoch milliseconds of the minute
    * @param runs runs that ended in it
    * @param failed how many of them failed
    * @param failedRuns ids of some of the failed runs, so a click can open one
    */
-  public record HeatCell(long time, int runs, int failed, List<String> failedRuns) {
+  public record HeatCell(long timeEpochMs, int runs, int failed, List<String> failedRuns) {
 
     /** Keeps an immutable copy of the ids. */
     public HeatCell {
@@ -174,7 +174,7 @@ public class MetricsRows {
    * @param executionId the run
    * @param sessionId its session
    * @param workflowId its workflow
-   * @param startedAt epoch milliseconds
+   * @param startedAtEpochMs epoch milliseconds
    * @param elapsedMs time since it started
    * @param nodesDone nodes that ended
    * @param nodesSeen nodes that have started or ended
@@ -187,7 +187,7 @@ public class MetricsRows {
       String executionId,
       String sessionId,
       String workflowId,
-      long startedAt,
+      long startedAtEpochMs,
       long elapsedMs,
       int nodesDone,
       int nodesSeen,

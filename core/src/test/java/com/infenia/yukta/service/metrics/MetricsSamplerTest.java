@@ -145,9 +145,9 @@ class MetricsSamplerTest {
     sampler.sample(T0);
 
     StepVerifier.create(sampler.stream(-1).take(2))
-        .assertNext(s -> assertThat(s.time()).isEqualTo(T0))
+        .assertNext(s -> assertThat(s.timeEpochMs()).isEqualTo(T0))
         .then(() -> sampler.sample(T0 + 5_000))
-        .assertNext(s -> assertThat(s.time()).isEqualTo(T0 + 5_000))
+        .assertNext(s -> assertThat(s.timeEpochMs()).isEqualTo(T0 + 5_000))
         .verifyComplete();
   }
 
@@ -158,7 +158,7 @@ class MetricsSamplerTest {
     sampler.sample(T0 + 5_000);
     sampler.sample(T0 + 10_000);
 
-    StepVerifier.create(sampler.stream(T0).take(2).map(MetricSample::time))
+    StepVerifier.create(sampler.stream(T0).take(2).map(MetricSample::timeEpochMs))
         .expectNext(T0 + 5_000, T0 + 10_000)
         .verifyComplete();
   }
