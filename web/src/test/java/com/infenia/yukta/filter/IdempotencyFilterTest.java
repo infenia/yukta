@@ -24,6 +24,7 @@ import reactor.core.Disposable;
 import reactor.core.publisher.Mono;
 
 /** Tests for {@link IdempotencyFilter}. */
+@SuppressWarnings("PMD.TooManyMethods")
 class IdempotencyFilterTest {
 
   private static final String PATH = "/api/v1/supervisors";

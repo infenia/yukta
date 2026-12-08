@@ -70,6 +70,16 @@ public class EventsController implements DisposableBean {
   /** Knows which runs a run started, for {@code tree}. */
   private final TaskTrackerService tracker;
 
+  /** The newest events, with their sequence numbers, so a dropped reader can catch up. */
+  private final Sinks.Many<Numbered> recent = Sinks.many().replay().limit(KEPT);
+
+  private final AtomicLong latest = new AtomicLong();
+
+  /** Sequence numbers start again with the server, so ids carry when it started. */
+  private final String epoch = String.valueOf(System.currentTimeMillis());
+
+  private final Disposable subscription;
+
   /**
    * One event on the wire.
    *
@@ -86,16 +96,6 @@ public class EventsController implements DisposableBean {
       String rootExecutionId,
       int depth,
       ExecutionEvent event) {}
-
-  /** The newest events, with their sequence numbers, so a dropped reader can catch up. */
-  private final Sinks.Many<Numbered> recent = Sinks.many().replay().limit(KEPT);
-
-  private final AtomicLong latest = new AtomicLong();
-
-  /** Sequence numbers start again with the server, so ids carry when it started. */
-  private final String epoch = String.valueOf(System.currentTimeMillis());
-
-  private final Disposable subscription;
 
   private record Numbered(long seq, boolean gap, Envelope envelope) {}
 
@@ -190,6 +190,7 @@ public class EventsController implements DisposableBean {
               + " takes a comma-separated list of kinds; an unknown kind is a 400 that lists the"
               + " valid ones. Each event is named after its type. Last-Event-ID resumes while the"
               + " server still keeps the events; otherwise an EventsMissed comes first.")
+  @SuppressWarnings("PMD.UseObjectForClearerAPI") // one parameter per query parameter
   public Flux<ServerSentEvent<Envelope>> stream(
       @Parameter(description = "Only events of this execution") @RequestParam(required = false)
           final String executionId,

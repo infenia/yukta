@@ -47,7 +47,8 @@ public class ConditionalWrites {
     return SEQUENCE.sequence(
         key,
         Mono.deferContextual(context -> {
-          final List<String> accepted = context.getOrDefault(CONTEXT_KEY, List.of());
+          final List<String> accepted =
+              context.<List<String>>getOrEmpty(CONTEXT_KEY).orElse(List.of());
           return accepted.isEmpty()
               ? write
               : etag.filter(now -> accepted.contains(ANY) || accepted.contains(now))

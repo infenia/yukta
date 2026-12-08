@@ -18,17 +18,18 @@ import reactor.test.StepVerifier;
 class ConditionalWritesTest {
 
   private static final String TAG = "\"a\"";
+  private static final String DONE = "done";
 
   private static Mono<String> write(final Mono<String> etag, final String... accepted) {
-    return ConditionalWrites.run("k", etag, Mono.just("done"))
+    return ConditionalWrites.run("k", etag, Mono.just(DONE))
         .contextWrite(c -> c.put(ConditionalWrites.CONTEXT_KEY, List.of(accepted)));
   }
 
   @Test
   void writesWithoutConditionOrWithOneThatHolds() {
-    StepVerifier.create(write(Mono.never())).expectNext("done").verifyComplete();
-    StepVerifier.create(write(Mono.just(TAG), "\"old\"", TAG)).expectNext("done").verifyComplete();
-    StepVerifier.create(write(Mono.just(TAG), "*")).expectNext("done").verifyComplete();
+    StepVerifier.create(write(Mono.never())).expectNext(DONE).verifyComplete();
+    StepVerifier.create(write(Mono.just(TAG), "\"old\"", TAG)).expectNext(DONE).verifyComplete();
+    StepVerifier.create(write(Mono.just(TAG), "*")).expectNext(DONE).verifyComplete();
   }
 
   @Test
@@ -58,6 +59,7 @@ class ConditionalWritesTest {
   }
 
   @Test
+  @SuppressWarnings("PMD.UseConcurrentHashMap") // the order of the entries is the point
   void tagDependsOnContentNotOnMapOrder() {
     final Map<String, Integer> one = new LinkedHashMap<>();
     one.put("a", 1);

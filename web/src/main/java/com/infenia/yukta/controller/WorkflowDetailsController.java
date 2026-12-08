@@ -129,6 +129,7 @@ public class WorkflowDetailsController {
     final List<WorkflowGraphNode> nodes =
         definition.nodes().stream()
             .map(node -> {
+              final var ui = node.ui();
               final var enriched = workflowGraphService.enrichNode(node);
               return new WorkflowGraphNode(
                   enriched.nodeId(),
@@ -139,15 +140,16 @@ public class WorkflowDetailsController {
                   enriched.outputPorts(),
                   node.group(),
                   subWorkflowId(node),
-                  node.ui() == null ? null : node.ui().color());
+                  ui == null ? null : ui.color());
             })
             .toList();
+    final var ui = definition.ui();
     return new WorkflowGraph(
         definition.workflowId(),
         definition.description(),
         nodes,
         workflowMapper.toGraphEdges(definition.edges()),
         workflowGraphService.computeTopologicalOrder(definition),
-        definition.ui() == null ? null : definition.ui().groupColors());
+        ui == null ? null : ui.groupColors());
   }
 }

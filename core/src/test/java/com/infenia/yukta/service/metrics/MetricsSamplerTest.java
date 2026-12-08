@@ -152,7 +152,7 @@ class MetricsSamplerTest {
   }
 
   @Test
-  void aResumedStreamStartsWithTheSamplesItMissed() {
+  void resumedStreamStartsWithTheSamplesItMissed() {
     final MetricsSampler sampler = sampler(10);
     sampler.sample(T0);
     sampler.sample(T0 + 5_000);

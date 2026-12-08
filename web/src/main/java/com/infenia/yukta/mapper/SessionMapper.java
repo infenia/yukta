@@ -20,6 +20,7 @@ import org.mapstruct.Mapping;
 
 /** MapStruct mapper for converting between web DTOs and core domain session models. */
 @Mapper(componentModel = "spring")
+@SuppressWarnings("PMD.AvoidDuplicateLiterals") // mapping targets
 public interface SessionMapper {
 
   /**

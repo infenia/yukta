@@ -5,6 +5,7 @@ package com.infenia.yukta.controller;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -108,9 +109,7 @@ class SessionConfigControllerTest {
 
   @Test
   void oneWorkflowIsSaved_underTheIdOfThePath() {
-    when(sessionService.saveWorkflow(
-            org.mockito.ArgumentMatchers.eq("s1"), org.mockito.ArgumentMatchers.any()))
-        .thenReturn(Mono.empty());
+    when(sessionService.saveWorkflow(eq("s1"), any())).thenReturn(Mono.empty());
     final String body =
         "{\"workflowId\":\"wf\",\"description\":\"d\",\"edges\":[],"
             + "\"nodes\":[{\"nodeId\":\"a\",\"type\":\"T\"}]}";
@@ -125,8 +124,7 @@ class SessionConfigControllerTest {
           .expectStatus()
           .isEqualTo(expected.getValue());
     }
-    verify(sessionService)
-        .saveWorkflow(org.mockito.ArgumentMatchers.eq("s1"), org.mockito.ArgumentMatchers.any());
+    verify(sessionService).saveWorkflow(eq("s1"), any());
   }
 
   @Test
@@ -386,7 +384,7 @@ class SessionConfigControllerTest {
   }
 
   @Test
-  void testApplyConfigRefusesAKeyThatIsNotTheWorkflowId() {
+  void testApplyConfigRefusesKeyThatIsNotTheWorkflowId() {
     postSession(sessionBody("", "").replace("{\"wf\":{", "{\"other\":{"))
         .expectStatus()
         .isBadRequest();

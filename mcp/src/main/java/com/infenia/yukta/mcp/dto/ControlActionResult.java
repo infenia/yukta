@@ -50,6 +50,11 @@ public record ControlActionResult(
     this(action, executionId, nodeId, resultExecutionIds, message, APPLIED, null);
   }
 
+  /** Compact constructor to ensure immutability. */
+  public ControlActionResult {
+    resultExecutionIds = resultExecutionIds == null ? List.of() : List.copyOf(resultExecutionIds);
+  }
+
   /**
    * An action held until its input request is approved.
    *
@@ -70,10 +75,5 @@ public record ControlActionResult(
         String.valueOf(held.getMessage()),
         "AWAITING_APPROVAL",
         held.getRequestId());
-  }
-
-  /** Compact constructor to ensure immutability. */
-  public ControlActionResult {
-    resultExecutionIds = resultExecutionIds == null ? List.of() : List.copyOf(resultExecutionIds);
   }
 }

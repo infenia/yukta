@@ -22,6 +22,7 @@ import tools.jackson.databind.node.ObjectNode;
 /** Unknown fields, {@code If-Match}, saving one workflow and {@code Idempotency-Key}. */
 @E2eTest
 @NoArgsConstructor
+@SuppressWarnings("PMD.AvoidDuplicateLiterals")
 class RequestRulesE2eTest {
 
   private static final ObjectMapper JSON = new ObjectMapper();

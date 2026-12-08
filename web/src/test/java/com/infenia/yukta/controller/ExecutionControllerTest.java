@@ -29,6 +29,7 @@ import java.util.Map;
 import lombok.NoArgsConstructor;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.http.codec.ServerSentEvent;
 import org.springframework.test.web.reactive.server.WebTestClient;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
@@ -37,6 +38,7 @@ import reactor.core.publisher.Mono;
 @NoArgsConstructor
 @SuppressWarnings({
   "PMD.UnitTestShouldIncludeAssert",
+  "PMD.ExcessiveImports",
   "PMD.TooManyStaticImports",
   "PMD.TooManyMethods"
 })
@@ -308,8 +310,7 @@ class ExecutionControllerTest {
     verify(controlBus, never()).watchExecution("e1", false);
   }
 
-  private List<org.springframework.http.codec.ServerSentEvent<java.util.Map<String, Object>>>
-      resumedStatusStream() {
+  private List<ServerSentEvent<Map<String, Object>>> resumedStatusStream() {
     return client
         .get()
         .uri("/api/v1/executions/e1/status/stream")
@@ -319,7 +320,7 @@ class ExecutionControllerTest {
         .isOk()
         .returnResult(
             new org.springframework.core.ParameterizedTypeReference<
-                org.springframework.http.codec.ServerSentEvent<java.util.Map<String, Object>>>() {})
+                ServerSentEvent<Map<String, Object>>>() {})
         .getResponseBody()
         .collectList()
         .blockOptional()
@@ -327,7 +328,7 @@ class ExecutionControllerTest {
   }
 
   @Test
-  void aResumedStatusStreamStartsAtTheCurrentStateAndEndsWithTheRun() {
+  void resumedStatusStreamStartsAtTheCurrentStateAndEndsWithTheRun() {
     when(controlBus.getCurrentProgress("e1"))
         .thenReturn(progress("s1", TaskStatus.RUNNING), progress("s1", TaskStatus.SUCCESS));
     when(controlBus.watchExecution("e1", false))
@@ -335,15 +336,15 @@ class ExecutionControllerTest {
 
     final var events = resumedStatusStream();
 
-    assertThat(events).extracting(e -> e.id()).containsExactly("42", "43", null);
-    assertThat(events).extracting(e -> e.event()).containsExactly(null, null, "end");
+    assertThat(events).extracting(ServerSentEvent::id).containsExactly("42", "43", null);
+    assertThat(events).extracting(ServerSentEvent::event).containsExactly(null, null, "end");
   }
 
   @Test
-  void aResumedStatusStreamOfAFinishedRunSendsItsStateOnce() {
+  void resumedStatusStreamOfFinishedRunSendsItsStateOnce() {
     when(controlBus.getCurrentProgress("e1")).thenReturn(progress("s1", TaskStatus.SUCCESS));
 
-    assertThat(resumedStatusStream()).extracting(e -> e.id()).containsExactly("42", null);
+    assertThat(resumedStatusStream()).extracting(ServerSentEvent::id).containsExactly("42", null);
     verify(controlBus, never()).watchExecution("e1", false);
   }
 }

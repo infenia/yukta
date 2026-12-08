@@ -283,7 +283,7 @@ class WorkflowDefinitionTest {
   }
 
   @Test
-  void aWorkflowWithoutColorsHasNoUi() {
+  void workflowWithoutColorsHasNoUi() {
     final var definition = new WorkflowDefinition("w", "d", List.of(), List.of(), List.of(), null);
     assertThat(definition.ui()).isNull();
     assertThat(WorkflowDefinition.WorkflowUi.of(Map.of())).isNull();
@@ -311,7 +311,7 @@ class WorkflowDefinitionTest {
   }
 
   @Test
-  void colorsOfARowSavedBeforeUi_areReadAndWrittenUnderUi() {
+  void colorsOfRowSavedBeforeUi_areReadAndWrittenUnderUi() {
     final JsonMapper json = JsonMapper.builder().build();
     final String old =
         "{\"workflowId\":\"w\",\"nodes\":[{\"nodeId\":\"a\",\"type\":\"B\",\"color\":\"teal\"}],"

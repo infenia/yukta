@@ -106,6 +106,7 @@ class ValidationTest {
   @Test
   void testReadingStillAcceptsUnicodeAndSurrogatePairs() {
     record Holder(@com.infenia.yukta.validation.SessionId String id) {}
+
     assertThat(validator.validate(new Holder("sess-é-" + new String(Character.toChars(0x1F600)))))
         .isEmpty();
   }

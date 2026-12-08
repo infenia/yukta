@@ -19,6 +19,7 @@ import reactor.test.StepVerifier;
 
 /** Tests for the behaviour described by {@link Pagination}. */
 @NoArgsConstructor
+@SuppressWarnings("PMD.TooManyMethods")
 class SseStreamsAndPaginationTest {
 
   @Test
@@ -127,7 +128,7 @@ class SseStreamsAndPaginationTest {
   }
 
   @Test
-  void aFinishedRunEndsItsStreamWithAnEndEvent() {
+  void finishedRunEndsItsStreamWithEndEvent() {
     StepVerifier.create(
             SseStreams.events(
                 Flux.just("a"),

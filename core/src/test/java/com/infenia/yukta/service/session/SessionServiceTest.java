@@ -143,7 +143,7 @@ class SessionServiceTest {
 
     StepVerifier.create(sessionService.saveWorkflow(SESSION_ID_1, workflow)).verifyComplete();
 
-    final DefinitionSupervisors declared = org.mockito.Mockito.mock(DefinitionSupervisors.class);
+    final DefinitionSupervisors declared = mock(DefinitionSupervisors.class);
     when(declared.require(SESSION_ID_1, workflow)).thenReturn(Mono.empty());
     when(declared.reconcile(SESSION_ID_1)).thenReturn(Mono.empty());
     sessionService.setDefinitionSupervisors(declared);
@@ -193,7 +193,7 @@ class SessionServiceTest {
     final String hiddenTag = sessionService.etag(hidden);
     final String maskedTag = sessionService.etag(masked);
     final com.infenia.yukta.service.workflow.ConfigRedactor redactor =
-        org.mockito.Mockito.mock(com.infenia.yukta.service.workflow.ConfigRedactor.class);
+        mock(com.infenia.yukta.service.workflow.ConfigRedactor.class);
     when(redactor.redact(plain)).thenReturn(hidden);
     when(redactor.redact(session)).thenReturn(masked);
     sessionService.setRedactor(redactor);
@@ -1133,8 +1133,7 @@ class SessionServiceTest {
 
   @Test
   void applyConfig_checksTheDeclaredSupervisorsBeforeSavingAndAttachesThemAfter() {
-    final com.infenia.yukta.service.supervisor.DefinitionSupervisors declared =
-        mock(com.infenia.yukta.service.supervisor.DefinitionSupervisors.class);
+    final DefinitionSupervisors declared = mock(DefinitionSupervisors.class);
     sessionService.setDefinitionSupervisors(declared);
     final SessionConfigData data =
         new SessionConfigData(
@@ -1154,8 +1153,7 @@ class SessionServiceTest {
 
   @Test
   void applyConfig_attachesTheDeclaredSupervisorsEvenWhenLaterStepFails() {
-    final com.infenia.yukta.service.supervisor.DefinitionSupervisors declared =
-        mock(com.infenia.yukta.service.supervisor.DefinitionSupervisors.class);
+    final DefinitionSupervisors declared = mock(DefinitionSupervisors.class);
     sessionService.setDefinitionSupervisors(declared);
     final WorkflowDefinition workflow =
         Fixtures.workflow(TEST_WORKFLOW, DESC, List.of(), List.of());
@@ -1181,8 +1179,7 @@ class SessionServiceTest {
 
   @Test
   void applyConfig_refusesDeclaredSupervisorsThatDoNotCheckOutAndSavesNothing() {
-    final com.infenia.yukta.service.supervisor.DefinitionSupervisors declared =
-        mock(com.infenia.yukta.service.supervisor.DefinitionSupervisors.class);
+    final DefinitionSupervisors declared = mock(DefinitionSupervisors.class);
     sessionService.setDefinitionSupervisors(declared);
     final SessionConfigData data =
         new SessionConfigData(
@@ -1207,8 +1204,7 @@ class SessionServiceTest {
 
   @Test
   void deleteWorkflow_bringsTheDeclaredSupervisorsInStepWithTheSessionsOtherWorkflows() {
-    final com.infenia.yukta.service.supervisor.DefinitionSupervisors declared =
-        mock(com.infenia.yukta.service.supervisor.DefinitionSupervisors.class);
+    final DefinitionSupervisors declared = mock(DefinitionSupervisors.class);
     sessionService.setDefinitionSupervisors(declared);
     when(declared.reconcile("s")).thenReturn(Mono.empty());
     when(workflowDefinitionStore.find("s", "w"))
@@ -1224,8 +1220,7 @@ class SessionServiceTest {
 
   @Test
   void deleteSession_makesTheSessionForgetWhatItDeclared() {
-    final com.infenia.yukta.service.supervisor.DefinitionSupervisors declared =
-        mock(com.infenia.yukta.service.supervisor.DefinitionSupervisors.class);
+    final DefinitionSupervisors declared = mock(DefinitionSupervisors.class);
     sessionService.setDefinitionSupervisors(declared);
     when(declared.forget("s")).thenReturn(Mono.empty());
     when(configService.getSessionIds()).thenReturn(Flux.just("s"));
@@ -1241,8 +1236,7 @@ class SessionServiceTest {
 
   @Test
   void sessionConfigCarriesWhatTheSessionDeclares() {
-    final com.infenia.yukta.service.supervisor.DefinitionSupervisors declared =
-        mock(com.infenia.yukta.service.supervisor.DefinitionSupervisors.class);
+    final DefinitionSupervisors declared = mock(DefinitionSupervisors.class);
     sessionService.setDefinitionSupervisors(declared);
     when(declared.sessionRefs("s1")).thenReturn(Mono.just(List.of(ref("guard"))));
     final Map<String, Object> config = new java.util.HashMap<>();

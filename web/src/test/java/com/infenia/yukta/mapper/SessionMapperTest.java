@@ -19,7 +19,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import lombok.NoArgsConstructor;
-import org.jspecify.annotations.NonNull;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mapstruct.factory.Mappers;
@@ -368,26 +367,6 @@ class SessionMapperTest {
     final WorkflowDefinition.Node nodeResult = (WorkflowDefinition.Node) result;
     assertThat(nodeResult.nodeId()).isEqualTo(NODE_ID_1);
     assertThat(nodeResult.type()).isEqualTo(PROCESSOR_PLUGIN);
-  }
-
-  private static @NonNull Map<String, WorkflowDefinitionRequest>
-      getStringWorkflowDefinitionRequestMap() {
-    final Map<String, WorkflowDefinitionRequest> input = new ConcurrentHashMap<>();
-    input.put(
-        "w1",
-        new WorkflowDefinitionRequest(
-            "w1",
-            "Workflow 1",
-            List.of(new NodeRequest("n1", PROCESSOR_PLUGIN, Map.of())),
-            List.of()));
-    input.put(
-        "w2",
-        new WorkflowDefinitionRequest(
-            "w2",
-            "Workflow 2",
-            List.of(new NodeRequest("n2", PROCESSOR_PLUGIN, Map.of())),
-            List.of()));
-    return input;
   }
 
   @Test

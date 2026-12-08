@@ -19,10 +19,10 @@ public class WorkflowsDeserializer extends ValueDeserializer<List<WorkflowDefini
   public List<WorkflowDefinitionRequest> deserialize(
       final JsonParser parser, final DeserializationContext context) {
     if (!parser.hasToken(JsonToken.START_OBJECT)) {
-      return parser.readValueAs(new TypeReference<List<WorkflowDefinitionRequest>>() {});
+      return parser.readValueAs(new TypeReference<>() {});
     }
     final Map<String, WorkflowDefinitionRequest> byId =
-        parser.readValueAs(new TypeReference<Map<String, WorkflowDefinitionRequest>>() {});
+        parser.readValueAs(new TypeReference<>() {});
     byId.forEach((id, workflow) -> {
       if (workflow == null || !id.equals(workflow.workflowId())) {
         context.reportInputMismatch(

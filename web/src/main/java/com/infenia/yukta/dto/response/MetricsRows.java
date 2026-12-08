@@ -9,6 +9,7 @@ import org.jspecify.annotations.Nullable;
 
 /** The rows of the metrics endpoints. */
 @UtilityClass
+@SuppressWarnings("PMD.MissingStaticMethodInNonInstantiatableClass") // it holds the records
 public class MetricsRows {
 
   /**

@@ -125,7 +125,7 @@ class ExecutionEventInputTest {
       final ExecutionEvent event =
           (ExecutionEvent) org.mockito.Mockito.mock(kind, org.mockito.Mockito.CALLS_REAL_METHODS);
       // renaming a class must not rename it on the wire: then pin the old name here
-      org.assertj.core.api.Assertions.assertThat(event.typeName()).isEqualTo(kind.getSimpleName());
+      assertThat(event.typeName()).isEqualTo(kind.getSimpleName());
     }
   }
 }

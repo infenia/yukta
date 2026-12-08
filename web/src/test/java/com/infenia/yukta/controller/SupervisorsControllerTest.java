@@ -50,6 +50,7 @@ import reactor.util.context.Context;
 @SuppressWarnings({
   "PMD.TooManyMethods",
   "PMD.AvoidDuplicateLiterals",
+  "PMD.CouplingBetweenObjects",
   "PMD.ExcessiveImports",
   "PMD.UseConcurrentHashMap"
 })
@@ -261,7 +262,7 @@ class SupervisorsControllerTest {
     draft.put("url", null);
     final SupervisorsController.ReplayBody body = new SupervisorsController.ReplayBody("e", draft);
     draft.put("other", "x");
-    final Map<String, Object> kept = java.util.Objects.requireNonNull(body.settings());
+    final Map<String, Object> kept = Objects.requireNonNull(body.settings());
     assertThat(kept).containsOnlyKeys("url");
     assertThatThrownBy(() -> kept.put("y", 1)).isInstanceOf(UnsupportedOperationException.class);
   }
@@ -482,7 +483,7 @@ class SupervisorsControllerTest {
 
   private static List<String> ids(
       final Mono<com.infenia.yukta.model.api.ApiResponse<List<AssignmentView>>> response) {
-    return java.util.Objects.requireNonNull(response.block()).data().stream()
+    return Objects.requireNonNull(response.block()).data().stream()
         .map(AssignmentView::id)
         .toList();
   }

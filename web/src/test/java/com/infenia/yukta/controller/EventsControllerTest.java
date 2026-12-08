@@ -36,7 +36,12 @@ import reactor.core.publisher.Flux;
 
 /** Tests for the behaviour described by {@link EventsController}. */
 @NoArgsConstructor
-@SuppressWarnings({"PMD.ExcessiveImports", "PMD.TooManyMethods", "PMD.TooManyStaticImports"})
+@SuppressWarnings({
+  "PMD.AvoidDuplicateLiterals",
+  "PMD.ExcessiveImports",
+  "PMD.TooManyMethods",
+  "PMD.TooManyStaticImports"
+})
 class EventsControllerTest {
 
   /** Answers which runs lie within a tree, for the tree filter. */
@@ -322,7 +327,7 @@ class EventsControllerTest {
   }
 
   @Test
-  void stream_resumesAfterTheLastEventAndTellsOfAGap() {
+  void stream_resumesAfterTheLastEventAndTellsOfGap() {
     final var feed = new ExecutionEventFeed();
     final var controller = new EventsController(feed, tracker);
     final var first =
@@ -337,7 +342,7 @@ class EventsControllerTest {
 
     final var missed = resume(controller, null, seen.id());
     assertThat(missed)
-        .extracting(event -> event.data().event().executionId())
+        .extracting(event -> java.util.Objects.requireNonNull(event.data()).event().executionId())
         .containsExactly("r2");
 
     // an id of another server run: how many were missed is not known
