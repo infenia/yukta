@@ -7,6 +7,7 @@ import com.infenia.yukta.edition.EditionInfo;
 import com.infenia.yukta.model.api.ApiResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.info.BuildProperties;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -18,6 +19,7 @@ import reactor.core.publisher.Mono;
 @RestController
 @RequestMapping("/api/v1")
 @Tag(name = "Edition API", description = "Edition, licence and features of this build")
+@RequiredArgsConstructor
 public class MetaController {
 
   /** The major version of the REST API. */
@@ -26,23 +28,11 @@ public class MetaController {
   /** The first release whose CLI calls {@code /api/v1}. */
   private static final String MIN_CLIENT = "0.1.0-alpha.6";
 
-  private final ServerMeta meta;
+  /** The features of this build. */
+  private final EditionInfo edition;
 
-  /**
-   * Reads the version and the features once.
-   *
-   * @param edition the features of this build
-   * @param build the build's version, when the build provides build information
-   */
-  public MetaController(final EditionInfo edition, final ObjectProvider<BuildProperties> build) {
-    final BuildProperties info = build.getIfAvailable();
-    this.meta =
-        new ServerMeta(
-            info == null ? "unknown" : info.getVersion(),
-            API_VERSION,
-            MIN_CLIENT,
-            edition.features());
-  }
+  /** The build's version, when the build provides build information. */
+  private final ObjectProvider<BuildProperties> build;
 
   /**
    * Show the versions.
@@ -56,6 +46,12 @@ public class MetaController {
           "Returns the release of the server, the major version of the REST API, the oldest"
               + " yukta-cli release that works with it and its optional features. Needs no key.")
   public Mono<ApiResponse<ServerMeta>> show() {
-    return Mono.just(ApiResponse.success(200, "Versions retrieved", meta));
+    final BuildProperties info = build.getIfAvailable();
+    final String version = info == null ? "unknown" : info.getVersion();
+    return Mono.just(
+        ApiResponse.success(
+            200,
+            "Versions retrieved",
+            new ServerMeta(version, API_VERSION, MIN_CLIENT, edition.features())));
   }
 }
