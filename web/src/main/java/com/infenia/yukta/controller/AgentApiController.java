@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Infenia Private Limited
 package com.infenia.yukta.controller;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.infenia.yukta.dto.response.InputRequestView;
 import com.infenia.yukta.filter.AgentCredentialFilter;
 import com.infenia.yukta.model.api.ApiResponse;
@@ -137,6 +138,7 @@ public class AgentApiController {
    *     executions, each applied and audited alone) and its own fields
    */
   @SuppressFBWarnings(value = EXPOSE_REP, justification = COPIED)
+  @JsonIgnoreProperties(ignoreUnknown = true)
   public record DirectiveBody(
       String key,
       @Nullable String cause,
@@ -161,6 +163,7 @@ public class AgentApiController {
    *     {@code ttlSeconds}, {@code onTimeout}, {@code defaultDecision}; or {@code null}
    */
   @SuppressFBWarnings(value = EXPOSE_REP, justification = COPIED)
+  @JsonIgnoreProperties(ignoreUnknown = true)
   public record VerdictBody(
       String verdict, @Nullable String reason, @Nullable Map<String, Object> approval) {
 
@@ -178,6 +181,7 @@ public class AgentApiController {
    * @param answer the answer
    */
   @SuppressFBWarnings(value = EXPOSE_REP, justification = COPIED)
+  @JsonIgnoreProperties(ignoreUnknown = true)
   public record AnswerBody(Map<String, Object> answer) {
 
     /** Keeps an unmodifiable copy of the answer; a field of it may be null. */

@@ -9857,7 +9857,7 @@
         "tags" : [ "Session API" ]
       },
       "post" : {
-        "description" : "Initializes a new session or updates an existing session's configuration at runtime, including its workflow definitions",
+        "description" : "Initializes a new session or updates an existing session's configuration at runtime, including its workflow definitions. With If-Match (the ETag of GET /api/v1/sessions/{sessionId}/config) it answers 412 when the session changed since.",
         "operationId" : "applyConfig",
         "requestBody" : {
           "content" : {
@@ -10338,6 +10338,51 @@
           }
         },
         "summary" : "Get workflow",
+        "tags" : [ "Session API" ]
+      },
+      "put" : {
+        "description" : "Creates or replaces one workflow of a session; the others stay as they are. With If-Match (the ETag of GET) it answers 412 when the workflow changed since. ADMIN keys only.",
+        "operationId" : "saveWorkflow",
+        "parameters" : [ {
+          "description" : "The unique identifier of the session",
+          "in" : "path",
+          "name" : "sessionId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "The unique identifier of the workflow",
+          "in" : "path",
+          "name" : "workflowId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/WorkflowDefinitionRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseVoid"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Save a workflow",
         "tags" : [ "Session API" ]
       }
     },

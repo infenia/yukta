@@ -107,6 +107,16 @@ Content-Type: application/json
 }
 ```
 
+## Save one workflow
+
+`PUT /api/v1/sessions/{sessionId}/workflows/{workflowId}` creates or replaces one workflow; the others stay as they are. Needs an `ADMIN` key.
+
+**Request body**: one workflow definition, whose `workflowId` is the one in the path.
+
+**Response** `200`: no `data`.
+
+**Errors**: `400` for an invalid workflow or another `workflowId`, `404` for an unknown session, `412` when `If-Match` no longer holds (see [Change only what you read](/api/overview#change-only-what-you-read)).
+
 ## Validate a draft workflow
 
 `POST /api/v1/sessions/validate`

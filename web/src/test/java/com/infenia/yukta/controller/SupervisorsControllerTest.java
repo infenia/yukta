@@ -18,8 +18,10 @@ import com.infenia.yukta.plugin.control.SupervisorAttachment;
 import com.infenia.yukta.plugin.control.SupervisorScope;
 import com.infenia.yukta.plugin.control.SupervisorSource;
 import com.infenia.yukta.plugin.core.ConfigField;
+import com.infenia.yukta.service.ConditionalWrites;
 import com.infenia.yukta.service.ConflictException;
 import com.infenia.yukta.service.NotFoundException;
+import com.infenia.yukta.service.PreconditionFailedException;
 import com.infenia.yukta.service.log.InMemoryExecutionLogStore;
 import com.infenia.yukta.service.review.TestSupervisor;
 import com.infenia.yukta.service.supervisor.InMemorySupervisorStore;
@@ -34,11 +36,14 @@ import com.infenia.yukta.service.supervisor.ownership.OwnershipConflictException
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+import java.util.function.Function;
 import lombok.NoArgsConstructor;
 import org.junit.jupiter.api.Test;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 import reactor.test.StepVerifier;
+import reactor.util.context.Context;
 
 /** The supervisor endpoints, run against a real service and an in-memory store. */
 @NoArgsConstructor
@@ -323,9 +328,32 @@ class SupervisorsControllerTest {
     created("s1");
 
     StepVerifier.create(controller.get("s1"))
-        .assertNext(r -> assertThat(r.data().id()).isEqualTo("s1"))
+        .assertNext(r -> {
+          assertThat(Objects.requireNonNull(r.getBody()).data().id()).isEqualTo("s1");
+          assertThat(r.getHeaders().getETag()).isNotBlank();
+        })
         .verifyComplete();
     StepVerifier.create(controller.get("nope")).expectError(NotFoundException.class).verify();
+  }
+
+  @Test
+  void writeThatNamesAnOldTagIsRefused() {
+    created("s1");
+    final String tag =
+        Objects.requireNonNull(
+            Objects.requireNonNull(controller.get("s1").block()).getHeaders().getETag());
+    final Function<Context, Context> ifMatch =
+        c -> c.put(ConditionalWrites.CONTEXT_KEY, List.of(tag));
+
+    StepVerifier.create(
+            controller.replace("s1", body("s1", Map.of("url", "new"))).contextWrite(ifMatch))
+        .expectNextCount(1)
+        .verifyComplete();
+    StepVerifier.create(
+            controller.replace("s1", body("s1", Map.of("url", "late"))).contextWrite(ifMatch))
+        .verifyError(PreconditionFailedException.class);
+    StepVerifier.create(controller.delete("s1").contextWrite(ifMatch))
+        .verifyError(PreconditionFailedException.class);
   }
 
   @Test
@@ -642,7 +670,8 @@ class SupervisorsControllerTest {
     created("dup");
 
     StepVerifier.create(controller.get("dup"))
-        .assertNext(r -> assertThat(r.data().id()).isEqualTo("dup"))
+        .assertNext(
+            r -> assertThat(Objects.requireNonNull(r.getBody()).data().id()).isEqualTo("dup"))
         .verifyComplete();
   }
 

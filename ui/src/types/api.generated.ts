@@ -1622,7 +1622,7 @@ export interface paths {
         put?: never;
         /**
          * Apply session configuration
-         * @description Initializes a new session or updates an existing session's configuration at runtime, including its workflow definitions
+         * @description Initializes a new session or updates an existing session's configuration at runtime, including its workflow definitions. With If-Match (the ETag of GET /api/v1/sessions/{sessionId}/config) it answers 412 when the session changed since.
          */
         post: operations["applyConfig"];
         delete?: never;
@@ -1827,7 +1827,11 @@ export interface paths {
          * @description Retrieves the definition of a workflow
          */
         get: operations["getWorkflow"];
-        put?: never;
+        /**
+         * Save a workflow
+         * @description Creates or replaces one workflow of a session; the others stay as they are. With If-Match (the ETag of GET) it answers 412 when the workflow changed since. ADMIN keys only.
+         */
+        put: operations["saveWorkflow"];
         post?: never;
         /**
          * Delete a workflow
@@ -8799,6 +8803,35 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ApiResponseWorkflowDefinitionRequest"];
+                };
+            };
+        };
+    };
+    saveWorkflow: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The unique identifier of the session */
+                sessionId: string;
+                /** @description The unique identifier of the workflow */
+                workflowId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WorkflowDefinitionRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseVoid"];
                 };
             };
         };

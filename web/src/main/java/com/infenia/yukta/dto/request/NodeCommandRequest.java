@@ -3,6 +3,7 @@
 package com.infenia.yukta.dto.request;
 
 import com.fasterxml.jackson.annotation.JsonCreator;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonValue;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotEmpty;
@@ -16,6 +17,7 @@ import java.util.Map;
  * @param payload the command fields, at most 100 entries
  */
 @Schema(description = "Command payload as a JSON object", example = "{\"action\": \"flush\"}")
+@JsonIgnoreProperties(ignoreUnknown = true)
 public record NodeCommandRequest(
     @NotEmpty(message = "Command payload must not be empty")
         @Size(max = 100, message = "Command payload may have at most 100 entries")

@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Infenia Private Limited
 package com.infenia.yukta.dto.request;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
@@ -14,6 +15,7 @@ import org.jspecify.annotations.Nullable;
  * @param advice what the caller suggests to whoever answers next, at most 8 KB
  */
 @Schema(description = "Hands an input request up to the next tier")
+@JsonIgnoreProperties(ignoreUnknown = true)
 public record InputEscalateRequest(
     @Schema(description = "Why it is handed up", example = "Needs a person who owns the budget")
         @NotBlank(message = "reason is required")

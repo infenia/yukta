@@ -10,9 +10,14 @@ import static org.mockito.Mockito.when;
 
 import com.infenia.yukta.exception.GlobalExceptionHandler;
 import com.infenia.yukta.model.workflow.WorkflowDefinition;
+import com.infenia.yukta.service.control.SupervisedControl;
 import com.infenia.yukta.service.control.gateway.ControlBusGateway;
+import com.infenia.yukta.service.orchestrator.preparator.WorkflowPreparator;
+import com.infenia.yukta.service.session.SessionService;
+import com.infenia.yukta.service.sessionstore.SessionConfigStore;
 import com.infenia.yukta.service.supervisor.DefinitionSupervisors;
 import com.infenia.yukta.service.workflow.store.DefinitionRevision;
+import com.infenia.yukta.service.workflow.store.PreparedWorkflowCache;
 import com.infenia.yukta.service.workflow.store.WorkflowDefinitionStore;
 import com.infenia.yukta.testing.Fixtures;
 import java.time.Instant;
@@ -41,15 +46,27 @@ class WorkflowVersionControllerTest {
   private final WorkflowDefinitionStore definitions = mock(WorkflowDefinitionStore.class);
   private final ControlBusGateway controlBus = mock(ControlBusGateway.class);
   private final DefinitionSupervisors declared = mock(DefinitionSupervisors.class);
+  private final SessionConfigStore stored = mock(SessionConfigStore.class);
+  private final WorkflowPreparator preparator = mock(WorkflowPreparator.class);
+  private final SessionService sessions =
+      new SessionService(
+          stored,
+          controlBus,
+          mock(SupervisedControl.class),
+          definitions,
+          mock(PreparedWorkflowCache.class),
+          preparator);
   private WebTestClient client;
 
   @BeforeEach
   void setUp() {
     when(declared.reconcile(any())).thenReturn(Mono.empty());
+    when(stored.getSessionIds()).thenReturn(Flux.just("s1"));
+    when(preparator.prepareWorkflow(any())).thenReturn(Mono.empty());
+    sessions.setDefinitionSupervisors(declared);
     when(declared.require(any(), any())).thenReturn(Mono.empty());
     client =
-        WebTestClient.bindToController(
-                new WorkflowVersionController(definitions, controlBus, declared))
+        WebTestClient.bindToController(new WorkflowVersionController(definitions, sessions))
             .controllerAdvice(new GlobalExceptionHandler())
             .build();
   }
@@ -138,6 +155,7 @@ class WorkflowVersionControllerTest {
         Fixtures.workflow(
             "w1", "old", List.of(Fixtures.node("n", "CONSTANT_SOURCE", Map.of())), List.of());
     when(definitions.findRevision("s1", "w1", "0001-a")).thenReturn(Mono.just(old));
+    when(definitions.find("s1", "w1")).thenReturn(Mono.empty());
     when(declared.require(any(), eq(old)))
         .thenReturn(
             Mono.error(

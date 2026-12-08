@@ -38,6 +38,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mapstruct.factory.Mappers;
 import org.mockito.ArgumentCaptor;
+import org.springframework.http.MediaType;
 import org.springframework.test.web.reactive.server.WebTestClient;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
@@ -103,6 +104,29 @@ class SessionConfigControllerTest {
             // the default 5 s is too short for the first request on a loaded CI runner
             .responseTimeout(Duration.ofSeconds(30))
             .build();
+  }
+
+  @Test
+  void oneWorkflowIsSaved_underTheIdOfThePath() {
+    when(sessionService.saveWorkflow(
+            org.mockito.ArgumentMatchers.eq("s1"), org.mockito.ArgumentMatchers.any()))
+        .thenReturn(Mono.empty());
+    final String body =
+        "{\"workflowId\":\"wf\",\"description\":\"d\",\"edges\":[],"
+            + "\"nodes\":[{\"nodeId\":\"a\",\"type\":\"T\"}]}";
+
+    for (final Map.Entry<String, Integer> expected : Map.of("wf", 200, "other", 400).entrySet()) {
+      client
+          .put()
+          .uri("/api/v1/sessions/s1/workflows/" + expected.getKey())
+          .contentType(MediaType.APPLICATION_JSON)
+          .bodyValue(body)
+          .exchange()
+          .expectStatus()
+          .isEqualTo(expected.getValue());
+    }
+    verify(sessionService)
+        .saveWorkflow(org.mockito.ArgumentMatchers.eq("s1"), org.mockito.ArgumentMatchers.any());
   }
 
   @Test

@@ -9,6 +9,7 @@ import com.infenia.yukta.model.session.SessionSnapshot;
 import com.infenia.yukta.model.session.SessionSummary;
 import com.infenia.yukta.model.supervisor.SupervisorRef;
 import com.infenia.yukta.model.workflow.WorkflowDefinition;
+import com.infenia.yukta.service.ConditionalWrites;
 import com.infenia.yukta.service.NotFoundException;
 import com.infenia.yukta.service.control.SupervisedControl;
 import com.infenia.yukta.service.control.gateway.ControlBusGateway;
@@ -18,7 +19,9 @@ import com.infenia.yukta.service.sessionstore.SessionConfigStore;
 import com.infenia.yukta.service.supervisor.DefinitionSupervisors;
 import com.infenia.yukta.service.supervisor.SettingsValidationException;
 import com.infenia.yukta.service.supervisor.SupervisorService;
+import com.infenia.yukta.service.workflow.ConfigRedactor;
 import com.infenia.yukta.service.workflow.store.PreparedWorkflowCache;
+import com.infenia.yukta.service.workflow.store.SaveAndPrepare;
 import com.infenia.yukta.service.workflow.store.WorkflowDefinitionStore;
 import com.infenia.yukta.validation.SessionId;
 import com.infenia.yukta.validation.WorkflowId;
@@ -73,6 +76,101 @@ public class SessionService {
 
   /** Tells which sessions are internal; absent where nothing is hidden. */
   @Nullable private InternalSessions internalSessions;
+
+  /** Keeps secrets out of the entity tags; absent where no plugin is known. */
+  @Nullable private ConfigRedactor redactor;
+
+  /**
+   * Keeps secrets out of the entity tags.
+   *
+   * @param configRedactor hides literal secrets
+   */
+  @Autowired(required = false)
+  public void setRedactor(final ConfigRedactor configRedactor) {
+    this.redactor = configRedactor;
+  }
+
+  /**
+   * The entity tag of a session with its workflows.
+   *
+   * @param session the session
+   * @return the tag a write of the session can ask for
+   */
+  public String etag(final SessionConfigResponse session) {
+    return ConditionalWrites.etag(redactor == null ? session : redactor.redact(session));
+  }
+
+  /**
+   * The entity tag of a workflow.
+   *
+   * @param workflow the workflow
+   * @return the tag a write of the workflow can ask for
+   */
+  public String etag(final WorkflowDefinition workflow) {
+    return ConditionalWrites.etag(redactor == null ? workflow : redactor.redact(workflow));
+  }
+
+  /** Runs a write of the whole session in its turn, as far as the caller's If-Match allows. */
+  private Mono<Void> sessionWrite(final String sessionId, final Mono<Void> write) {
+    return ConditionalWrites.run(
+        sessionId, Mono.defer(() -> getSessionConfig(sessionId)).map(this::etag), write);
+  }
+
+  /**
+   * Runs a write of one workflow in its turn among the writes of its session, as far as the
+   * caller's If-Match allows.
+   *
+   * @param sessionId the session
+   * @param workflowId the workflow
+   * @param write the write
+   * @return completes with the write
+   */
+  private Mono<Void> workflowWrite(
+      final String sessionId, final String workflowId, final Mono<Void> write) {
+    return ConditionalWrites.run(
+        sessionId,
+        Mono.defer(() -> workflowDefinitionStore.find(sessionId, workflowId)).map(this::etag),
+        write);
+  }
+
+  /**
+   * Create or replace one workflow of a session; the other workflows stay as they are.
+   *
+   * @param sessionId the session
+   * @param workflow the workflow
+   * @return completes when it is saved and prepared; errors with {@link NotFoundException} for an
+   *     unknown session
+   */
+  public Mono<Void> saveWorkflow(
+      @SessionId final String sessionId, @Valid final WorkflowDefinition workflow) {
+    final DefinitionSupervisors declared = definitionSupervisors;
+    final Mono<Void> save =
+        requireSession(sessionId)
+            .then(Mono.defer(() -> preparator.prepareWorkflow(workflow)))
+            .then(
+                Mono.defer(() ->
+                    declared == null ? Mono.<Void>empty() : declared.require(sessionId, workflow)))
+            .then(
+                Mono.defer(() ->
+                    SaveAndPrepare.run(
+                        workflowDefinitionStore,
+                        sessionId,
+                        workflow,
+                        saved -> controlBus.compileAndCacheWorkflow(sessionId, saved))))
+            .then(Mono.defer(() -> reconcileDeclared(sessionId)));
+    return workflowWrite(sessionId, workflow.workflowId(), save);
+  }
+
+  private Mono<Void> requireSession(final String sessionId) {
+    return configService
+        .getSessionIds()
+        .filter(sessionId::equals)
+        .hasElements()
+        .flatMap(known ->
+            known
+                ? Mono.<Void>empty()
+                : Mono.error(new NotFoundException("Session not found: " + sessionId)));
+  }
 
   /**
    * Lets the service hide internal sessions from lists and forget what it knew when one changes.
@@ -199,39 +297,42 @@ public class SessionService {
     // One bad workflow must not replace the stored good one: prepare all of them first.
     final Mono<Void> validateAll =
         Flux.fromIterable(data.workflows().values()).concatMap(preparator::prepareWorkflow).then();
-    return validateAll
-        .then(Mono.defer(() -> checkDeclared(data)))
-        .then(Mono.defer(() -> configService.applySessionConfig(data)))
-        .doOnSubscribe(
-            _ -> log.atDebug().log("Applying configuration for session: {}", data.sessionId()))
-        // A workflow that could not be removed fails the apply, after the rest of it has run: the
-        // store
-        // would otherwise differ from the declared config while the caller is told it worked.
-        .then(
-            Mono.defer(() ->
-                staleWorkflowCleanup
-                    .onErrorResume(err -> applyRest.then(Mono.error(err)))
-                    .then(applyRest)
-                    // The session is stored by now: what it declares must be attached even if
-                    // a later step failed, or the stored definition and the supervisors differ.
-                    .onErrorResume(err ->
-                        Mono.defer(() -> reconcileDeclared(data))
-                            .onErrorComplete()
-                            .then(Mono.<Void>error(err)))))
-        .then(Mono.defer(() -> reconcileDeclared(data)))
-        .doOnSuccess(_ ->
-            log.atDebug().log(
-                "Configuration applied successfully for session: {}", data.sessionId()))
-        .doOnError(err ->
-            log.atError()
-                .addArgument(data.sessionId())
-                .setCause(err)
-                .log("Failed to apply configuration for session: {}"))
-        .doFinally(_ -> {
-          if (internalSessions != null) {
-            internalSessions.invalidate(data.sessionId());
-          }
-        });
+    final Mono<Void> apply =
+        validateAll
+            .then(Mono.defer(() -> checkDeclared(data)))
+            .then(Mono.defer(() -> configService.applySessionConfig(data)))
+            .doOnSubscribe(
+                _ -> log.atDebug().log("Applying configuration for session: {}", data.sessionId()))
+            // A workflow that could not be removed fails the apply, after the rest of it has run:
+            // the
+            // store
+            // would otherwise differ from the declared config while the caller is told it worked.
+            .then(
+                Mono.defer(() ->
+                    staleWorkflowCleanup
+                        .onErrorResume(err -> applyRest.then(Mono.error(err)))
+                        .then(applyRest)
+                        // The session is stored by now: what it declares must be attached even if
+                        // a later step failed, or the stored definition and the supervisors differ.
+                        .onErrorResume(err ->
+                            Mono.defer(() -> reconcileDeclared(data))
+                                .onErrorComplete()
+                                .then(Mono.<Void>error(err)))))
+            .then(Mono.defer(() -> reconcileDeclared(data)))
+            .doOnSuccess(_ ->
+                log.atDebug().log(
+                    "Configuration applied successfully for session: {}", data.sessionId()))
+            .doOnError(err ->
+                log.atError()
+                    .addArgument(data.sessionId())
+                    .setCause(err)
+                    .log("Failed to apply configuration for session: {}"))
+            .doFinally(_ -> {
+              if (internalSessions != null) {
+                internalSessions.invalidate(data.sessionId());
+              }
+            });
+    return sessionWrite(data.sessionId(), apply);
   }
 
   /**
@@ -248,20 +349,24 @@ public class SessionService {
       @SessionId final String sessionId, final String workflowId, final boolean force) {
     final String command =
         "DeleteWorkflow(" + sessionId + ", " + workflowId + ", force=" + force + ")";
-    return workflowDefinitionStore
-        .find(sessionId, workflowId)
-        .switchIfEmpty(
-            Mono.error(
-                new NotFoundException(
-                    "Workflow not found: " + workflowId + " in session " + sessionId)))
-        .doFirst(() -> preparedWorkflowCache.beginDelete(sessionId, workflowId))
-        .then(Mono.defer(() -> ActiveRuns.clear(controlBus, control, sessionId, workflowId, force)))
-        .then(Mono.defer(() -> workflowDefinitionStore.remove(sessionId, workflowId)))
-        .doOnSuccess(_ -> preparedWorkflowCache.invalidate(sessionId, workflowId))
-        .then(Mono.defer(() -> reconcileDeclared(sessionId)))
-        .then(Mono.defer(() -> audited(command, sessionId + "/" + workflowId)))
-        .onErrorResume(error -> auditedFailure(error, command, sessionId + "/" + workflowId))
-        .doFinally(_ -> preparedWorkflowCache.endDelete(sessionId, workflowId));
+    final Mono<Void> delete =
+        workflowDefinitionStore
+            .find(sessionId, workflowId)
+            .switchIfEmpty(
+                Mono.error(
+                    new NotFoundException(
+                        "Workflow not found: " + workflowId + " in session " + sessionId)))
+            .doFirst(() -> preparedWorkflowCache.beginDelete(sessionId, workflowId))
+            .then(
+                Mono.defer(
+                    () -> ActiveRuns.clear(controlBus, control, sessionId, workflowId, force)))
+            .then(Mono.defer(() -> workflowDefinitionStore.remove(sessionId, workflowId)))
+            .doOnSuccess(_ -> preparedWorkflowCache.invalidate(sessionId, workflowId))
+            .then(Mono.defer(() -> reconcileDeclared(sessionId)))
+            .then(Mono.defer(() -> audited(command, sessionId + "/" + workflowId)))
+            .onErrorResume(error -> auditedFailure(error, command, sessionId + "/" + workflowId))
+            .doFinally(_ -> preparedWorkflowCache.endDelete(sessionId, workflowId));
+    return workflowWrite(sessionId, workflowId, delete);
   }
 
   /**
@@ -275,35 +380,30 @@ public class SessionService {
    */
   public Mono<Void> deleteSession(@SessionId final String sessionId, final boolean force) {
     final String command = "DeleteSession(" + sessionId + ", force=" + force + ")";
-    return configService
-        .getSessionIds()
-        .filter(sessionId::equals)
-        .hasElements()
-        .flatMap(known ->
-            known
-                ? Mono.<Void>empty()
-                : Mono.error(new NotFoundException("Session not found: " + sessionId)))
-        .doFirst(() -> preparedWorkflowCache.beginDelete(sessionId, null))
-        .then(Mono.defer(() -> ActiveRuns.clear(controlBus, control, sessionId, null, force)))
-        .then(Mono.defer(() -> workflowDefinitionStore.removeAll(sessionId)))
-        .then(Mono.defer(() -> configService.removeSession(sessionId)))
-        .then(
-            Mono.defer(() ->
-                definitionSupervisors == null
-                    ? Mono.empty()
-                    : definitionSupervisors.forget(sessionId)))
-        .then(
-            Mono.defer(
-                () -> supervisors == null ? Mono.empty() : supervisors.removeForSession(sessionId)))
-        .doOnSuccess(_ -> {
-          preparedWorkflowCache.invalidateAll(sessionId);
-          if (internalSessions != null) {
-            internalSessions.invalidate(sessionId);
-          }
-        })
-        .then(Mono.defer(() -> audited(command, sessionId)))
-        .onErrorResume(error -> auditedFailure(error, command, sessionId))
-        .doFinally(_ -> preparedWorkflowCache.endDelete(sessionId, null));
+    final Mono<Void> delete =
+        requireSession(sessionId)
+            .doFirst(() -> preparedWorkflowCache.beginDelete(sessionId, null))
+            .then(Mono.defer(() -> ActiveRuns.clear(controlBus, control, sessionId, null, force)))
+            .then(Mono.defer(() -> workflowDefinitionStore.removeAll(sessionId)))
+            .then(Mono.defer(() -> configService.removeSession(sessionId)))
+            .then(
+                Mono.defer(() ->
+                    definitionSupervisors == null
+                        ? Mono.empty()
+                        : definitionSupervisors.forget(sessionId)))
+            .then(
+                Mono.defer(() ->
+                    supervisors == null ? Mono.empty() : supervisors.removeForSession(sessionId)))
+            .doOnSuccess(_ -> {
+              preparedWorkflowCache.invalidateAll(sessionId);
+              if (internalSessions != null) {
+                internalSessions.invalidate(sessionId);
+              }
+            })
+            .then(Mono.defer(() -> audited(command, sessionId)))
+            .onErrorResume(error -> auditedFailure(error, command, sessionId))
+            .doFinally(_ -> preparedWorkflowCache.endDelete(sessionId, null));
+    return sessionWrite(sessionId, delete);
   }
 
   /** Records that the delete happened. */

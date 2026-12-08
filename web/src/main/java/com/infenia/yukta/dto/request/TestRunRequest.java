@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Infenia Private Limited
 package com.infenia.yukta.dto.request;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
@@ -16,6 +17,7 @@ import java.util.Map;
  * @param payload the start payload the trigger emits; absent is empty
  */
 @Schema(description = "A test run of a draft workflow that is not saved")
+@JsonIgnoreProperties(ignoreUnknown = true)
 public record TestRunRequest(
     @Schema(description = "The draft workflow") @NotNull @Valid WorkflowDefinitionRequest workflow,
     @Schema(

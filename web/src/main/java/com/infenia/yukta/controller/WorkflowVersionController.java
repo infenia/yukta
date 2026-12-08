@@ -6,10 +6,8 @@ import com.infenia.yukta.dto.response.WorkflowVersionResponse;
 import com.infenia.yukta.model.api.ApiResponse;
 import com.infenia.yukta.model.workflow.WorkflowDefinition;
 import com.infenia.yukta.service.NotFoundException;
-import com.infenia.yukta.service.control.gateway.ControlBusGateway;
-import com.infenia.yukta.service.supervisor.DefinitionSupervisors;
+import com.infenia.yukta.service.session.SessionService;
 import com.infenia.yukta.service.workflow.store.DefinitionRevision;
-import com.infenia.yukta.service.workflow.store.SaveAndPrepare;
 import com.infenia.yukta.service.workflow.store.WorkflowDefinitionStore;
 import com.infenia.yukta.service.workflow.store.WorkflowDiff;
 import io.swagger.v3.oas.annotations.Operation;
@@ -45,11 +43,8 @@ public class WorkflowVersionController {
   /** Keeps the saved versions. */
   private final WorkflowDefinitionStore definitions;
 
-  /** Prepares the workflow again after a rollback. */
-  private final ControlBusGateway controlBus;
-
-  /** Attaches the supervisors the restored version declares and detaches the others. */
-  private final DefinitionSupervisors declared;
+  /** Saves the restored version. */
+  private final SessionService sessions;
 
   /**
    * List the saved versions of a workflow.
@@ -130,17 +125,8 @@ public class WorkflowVersionController {
                 new NotFoundException(
                     "Version " + version + " of workflow " + workflowId + " not found")))
         .flatMap(definition ->
-            // the revision may declare a supervisor deleted since: refuse it as a save would
-            declared
-                .require(sessionId, definition)
-                .then(
-                    Mono.defer(() ->
-                        SaveAndPrepare.run(
-                            definitions,
-                            sessionId,
-                            definition,
-                            saved -> controlBus.compileAndCacheWorkflow(sessionId, saved))))
-                .then(Mono.defer(() -> declared.reconcile(sessionId)))
+            sessions
+                .saveWorkflow(sessionId, definition)
                 .thenReturn(
                     ApiResponse.success(
                         200,

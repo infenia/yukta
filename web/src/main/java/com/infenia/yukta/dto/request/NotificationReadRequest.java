@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Infenia Private Limited
 package com.infenia.yukta.dto.request;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.util.List;
 import org.jspecify.annotations.Nullable;
@@ -15,6 +16,7 @@ import org.jspecify.annotations.Nullable;
  *     one
  */
 @Schema(description = "Mark notifications read: by ids, or all up to a sequence")
+@JsonIgnoreProperties(ignoreUnknown = true)
 public record NotificationReadRequest(
     @Nullable List<String> ids, @Nullable Boolean all, @Nullable Long upToSeq) {
 

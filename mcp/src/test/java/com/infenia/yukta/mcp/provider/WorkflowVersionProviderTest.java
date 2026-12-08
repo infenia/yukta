@@ -11,9 +11,14 @@ import static org.mockito.Mockito.when;
 
 import com.infenia.yukta.model.workflow.WorkflowDefinition;
 import com.infenia.yukta.service.NotFoundException;
+import com.infenia.yukta.service.control.SupervisedControl;
 import com.infenia.yukta.service.control.gateway.ControlBusGateway;
+import com.infenia.yukta.service.orchestrator.preparator.WorkflowPreparator;
+import com.infenia.yukta.service.session.SessionService;
+import com.infenia.yukta.service.sessionstore.SessionConfigStore;
 import com.infenia.yukta.service.supervisor.DefinitionSupervisors;
 import com.infenia.yukta.service.workflow.store.DefinitionRevision;
+import com.infenia.yukta.service.workflow.store.PreparedWorkflowCache;
 import com.infenia.yukta.service.workflow.store.WorkflowDefinitionStore;
 import com.infenia.yukta.testing.Fixtures;
 import java.time.Instant;
@@ -33,11 +38,24 @@ class WorkflowVersionProviderTest {
   private final WorkflowDefinitionStore definitions = mock(WorkflowDefinitionStore.class);
   private final ControlBusGateway controlBus = mock(ControlBusGateway.class);
   private final DefinitionSupervisors declared = mock(DefinitionSupervisors.class);
+  private final SessionConfigStore stored = mock(SessionConfigStore.class);
+  private final WorkflowPreparator preparator = mock(WorkflowPreparator.class);
+  private final SessionService sessions =
+      new SessionService(
+          stored,
+          controlBus,
+          mock(SupervisedControl.class),
+          definitions,
+          mock(PreparedWorkflowCache.class),
+          preparator);
   private final WorkflowVersionProvider provider =
-      new WorkflowVersionProvider(definitions, controlBus, declared);
+      new WorkflowVersionProvider(definitions, sessions);
 
   {
     when(declared.reconcile(any())).thenReturn(Mono.empty());
+    when(stored.getSessionIds()).thenReturn(Flux.just("s"));
+    when(preparator.prepareWorkflow(any())).thenReturn(Mono.empty());
+    sessions.setDefinitionSupervisors(declared);
     when(declared.require(any(), any())).thenReturn(Mono.empty());
   }
 
@@ -107,6 +125,7 @@ class WorkflowVersionProviderTest {
   void rollback_refusesVersionWhoseSupervisorIsGone_andSavesNothing() {
     final WorkflowDefinition old = definition("a");
     when(definitions.findRevision("s", "w1", "0001-a")).thenReturn(Mono.just(old));
+    when(definitions.find("s", "w1")).thenReturn(Mono.empty());
     when(declared.require(any(), eq(old)))
         .thenReturn(Mono.error(new IllegalStateException("no supervisor 'audit'")));
 

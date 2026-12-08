@@ -77,7 +77,7 @@ The server does not send CORS headers. A browser application must be served from
 
 - Request bodies are JSON with `Content-Type: application/json`.
 - Responses are JSON, except the [event streams](/api/streams), which use `text/event-stream`.
-- Unknown fields in a request body are rejected with `400` and the field name, so a misspelt option never passes silently.
+- Unknown fields in a request body are ignored, so a newer client can talk to an older server. Inside a workflow definition (workflow, nodes, edges and plugin `config`) they are rejected with `400` and the field name.
 - Timestamps are ISO-8601 strings without a zone offset for run times, and with `Z` for instants such as `savedAt`.
 - Identifiers in path segments must be URL-encoded.
 
@@ -164,6 +164,32 @@ Content-Type: application/json
 ```
 
 The window is `yukta.start.idempotency-ttl` (default `10m`) and the server remembers at most `yukta.start.idempotency-max-keys` keys (default `100000`). Keys survive a restart only when the execution log is kept in PostgreSQL.
+
+## Repeat a POST safely
+
+Every other `POST` under `/api/v1` and `/api/agent/v1` accepts `Idempotency-Key` too (at most 255 characters). A repeat with the same key, from the same caller to the same URL, gets the first answer and changes nothing.
+
+- The request body is not compared. Use a new key for a new request.
+- Only a successful answer is kept, in memory, for `yukta.start.idempotency-ttl`. After a restart the request runs again.
+- A repeat while the first request still runs answers `409` with the code `IDEMPOTENCY_IN_PROGRESS`. Try again shortly.
+- If the connection drops before the server has finished, a repeat runs the request again.
+- The model relay (`/api/v1/assistant/`), `/api/agent/v1/mcp` and `/api/v1/inputs/token-answer` ignore the header.
+
+## Change only what you read
+
+`GET` of a session's `/config`, of a workflow and of a supervisor answers with an `ETag`. Send it back as `If-Match` when you save or delete, and the server refuses the write with `412` and the code `PRECONDITION_FAILED` if someone changed it in between. Without `If-Match` the last write wins.
+
+| Read | Writes that check its `ETag` |
+|---|---|
+| `GET /api/v1/sessions/{sessionId}/config` | `POST /api/v1/sessions`, `DELETE /api/v1/sessions/{sessionId}` |
+| `GET /api/v1/sessions/{sessionId}/workflows/{workflowId}` | `PUT` and `DELETE` of the same path, `POST .../rollback` |
+| `GET /api/v1/supervisors/{id}` | `PUT` and `DELETE` of the same path, `PUT .../engine/rules`, `POST .../rollback` |
+
+```http
+PUT /api/v1/sessions/demo/workflows/greet
+If-Match: "3f0c9a4be1d25c7788aa01f2c4d5e6b7"
+Content-Type: application/json
+```
 
 ## Server-sent event streams
 

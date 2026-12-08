@@ -13,6 +13,7 @@ import com.infenia.yukta.service.ConflictException;
 import com.infenia.yukta.service.ErrorCodes;
 import com.infenia.yukta.service.ExecutionRejectedException;
 import com.infenia.yukta.service.NotFoundException;
+import com.infenia.yukta.service.PreconditionFailedException;
 import com.infenia.yukta.service.agent.AgentSteeringException;
 import com.infenia.yukta.service.input.InputAnsweredException;
 import com.infenia.yukta.service.input.token.InvalidAnswerTokenException;
@@ -481,6 +482,19 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
   public ResponseEntity<Problem> handleConflict(
       final ConflictException exception, final ServerHttpRequest request) {
     return problem(HttpStatus.CONFLICT, exception, request, List.of());
+  }
+
+  /**
+   * Handles a write whose {@code If-Match} no longer holds as 412.
+   *
+   * @param exception the exception
+   * @param request the current request
+   * @return structured 412 response
+   */
+  @ExceptionHandler(PreconditionFailedException.class)
+  public ResponseEntity<Problem> handlePreconditionFailed(
+      final PreconditionFailedException exception, final ServerHttpRequest request) {
+    return problem(HttpStatus.PRECONDITION_FAILED, exception, request, List.of());
   }
 
   /**

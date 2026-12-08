@@ -622,6 +622,18 @@ class GlobalExceptionHandlerTest {
   }
 
   @Test
+  void failedPreconditionIs412() {
+    final ServerHttpRequest request = mock(ServerHttpRequest.class);
+    when(request.getPath()).thenReturn(RequestPath.parse(API_PATH, "/"));
+
+    final var resp =
+        handler.handlePreconditionFailed(
+            new com.infenia.yukta.service.PreconditionFailedException(), request);
+
+    assertThat(resp.getStatusCode()).isEqualTo(HttpStatus.PRECONDITION_FAILED);
+  }
+
+  @Test
   void conflictIs409WithTheMessage() {
     final ServerHttpRequest request = mock(ServerHttpRequest.class);
     when(request.getPath()).thenReturn(RequestPath.parse(API_PATH, "/"));

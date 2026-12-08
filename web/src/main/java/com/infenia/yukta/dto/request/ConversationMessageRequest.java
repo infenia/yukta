@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Infenia Private Limited
 package com.infenia.yukta.dto.request;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotBlank;
 import org.jspecify.annotations.Nullable;
@@ -13,6 +14,7 @@ import org.jspecify.annotations.Nullable;
  * @param interrupt true to stop the agent's turn first
  */
 @Schema(description = "A message to an agent")
+@JsonIgnoreProperties(ignoreUnknown = true)
 public record ConversationMessageRequest(
     @Schema(description = "The message", example = "Also update the README")
         @NotBlank(message = "text is required")

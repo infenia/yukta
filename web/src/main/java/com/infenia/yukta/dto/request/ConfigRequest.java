@@ -4,6 +4,7 @@ package com.infenia.yukta.dto.request;
 
 import com.fasterxml.jackson.annotation.JsonAlias;
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.infenia.yukta.model.supervisor.SupervisorRef;
 import com.infenia.yukta.validation.SessionId;
@@ -37,6 +38,7 @@ import tools.jackson.databind.annotation.JsonDeserialize;
     description =
         "Request object for session configuration, supporting both initialization and runtime"
             + " updates")
+@JsonIgnoreProperties(ignoreUnknown = true)
 public record ConfigRequest(
     @Schema(
             description = "The unique session identifier used to track this context",

@@ -78,6 +78,14 @@ See [Streams API](/api/streams).
 
 See [Workflow JSON reference](/reference/workflow-json).
 
+## Requests
+
+- Unknown fields in a request are ignored, except inside a workflow definition. A misspelt option such as `dryrun` no longer fails.
+- `If-Match` is now checked when you write a session, workflow or supervisor. `PUT /api/v1/sessions/{sessionId}/workflows/{workflowId}` saves one workflow.
+- `Idempotency-Key` works on nearly every `POST`.
+
+See [API overview](/api/overview#repeat-a-post-safely).
+
 ## Keys limited to sessions can do more
 
 An `OPERATOR` key limited to sessions can now start workflows in its sessions. An `ADMIN` key limited to sessions can now send node commands in its sessions. Both were refused before.

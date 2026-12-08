@@ -30,6 +30,7 @@ import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -159,16 +160,19 @@ public class SessionConfigController {
       description =
           "The full configuration of a session including tag values and workflow definitions,"
               + " so an editor can change it and send it back with POST /api/v1/sessions")
-  public Mono<ApiResponse<ConfigRequest>> getSessionConfig(
+  public Mono<ResponseEntity<ApiResponse<ConfigRequest>>> getSessionConfig(
       @Parameter(description = SESSION_ID) @PathVariable final String sessionId) {
     return sessionService
         .getSessionConfig(sessionId)
         .switchIfEmpty(sessionNotFound(sessionId))
         .map(config ->
-            ApiResponse.success(
-                200,
-                "Session configuration retrieved",
-                sessionMapper.toConfig(configRedactor.redact(config))));
+            ResponseEntity.ok()
+                .eTag(sessionService.etag(config))
+                .body(
+                    ApiResponse.success(
+                        200,
+                        "Session configuration retrieved",
+                        sessionMapper.toConfig(configRedactor.redact(config)))));
   }
 
   /**
@@ -267,7 +271,7 @@ public class SessionConfigController {
    */
   @GetMapping("/{sessionId}/workflows/{workflowId}")
   @Operation(summary = "Get workflow", description = "Retrieves the definition of a workflow")
-  public Mono<ApiResponse<WorkflowDefinitionRequest>> getWorkflow(
+  public Mono<ResponseEntity<ApiResponse<WorkflowDefinitionRequest>>> getWorkflow(
       @Parameter(description = SESSION_ID) @PathVariable final String sessionId,
       @Parameter(description = WORKFLOW_ID) @PathVariable final String workflowId) {
     return sessionService
@@ -277,8 +281,42 @@ public class SessionConfigController {
                 new NotFoundException(
                     "Workflow not found: '" + workflowId + "' in session: '" + sessionId + "'")))
         .map(def ->
-            ApiResponse.success(
-                200, "Workflow retrieved", sessionMapper.toWorkflow(configRedactor.redact(def))));
+            ResponseEntity.ok()
+                .eTag(sessionService.etag(def))
+                .body(
+                    ApiResponse.success(
+                        200,
+                        "Workflow retrieved",
+                        sessionMapper.toWorkflow(configRedactor.redact(def)))));
+  }
+
+  /**
+   * Create or replace one workflow.
+   *
+   * @param sessionId the session
+   * @param workflowId the workflow
+   * @param request its definition
+   * @return an empty success response
+   */
+  @PutMapping("/{sessionId}/workflows/{workflowId}")
+  @Operation(
+      summary = "Save a workflow",
+      description =
+          "Creates or replaces one workflow of a session; the others stay as they are. With"
+              + " If-Match (the ETag of GET) it answers 412 when the workflow changed since."
+              + " ADMIN keys only.")
+  public Mono<ApiResponse<Void>> saveWorkflow(
+      @Parameter(description = SESSION_ID) @PathVariable final String sessionId,
+      @Parameter(description = WORKFLOW_ID) @PathVariable final String workflowId,
+      @Valid @RequestBody final WorkflowDefinitionRequest request) {
+    if (!workflowId.equals(request.workflowId())) {
+      throw new IllegalArgumentException(
+          "workflowId in the body must be '" + workflowId + "', as in the path");
+    }
+    return sessionService
+        .saveWorkflow(
+            sessionId, sessionMapper.workflowDefinitionRequestToWorkflowDefinition(request))
+        .thenReturn(ApiResponse.success(200, "Workflow saved", null));
   }
 
   /**
@@ -326,7 +364,9 @@ public class SessionConfigController {
       summary = "Apply session configuration",
       description =
           "Initializes a new session or updates an existing session's configuration at runtime,"
-              + " including its workflow definitions")
+              + " including its workflow definitions. With If-Match (the ETag of GET"
+              + " /api/v1/sessions/{sessionId}/config) it answers 412 when the session changed"
+              + " since.")
   public Mono<ApiResponse<Void>> applyConfig(@Valid @RequestBody final ConfigRequest request) {
     return sessionService
         .applyConfig(sessionMapper.configRequestToSessionConfigData(request))
