@@ -1759,3 +1759,13 @@ func TestMutatingCalls_refuseAnExecutionOfAnotherSession(t *testing.T) {
 		t.Errorf("%d mutating requests were sent", posts)
 	}
 }
+
+func TestHeldNamesTheRequestThatDecides(t *testing.T) {
+	if got := (WorkflowStartResponse{}).Held(); got != "" {
+		t.Errorf("applied: %q", got)
+	}
+	want := "Not applied yet: waits for approval in input request r1"
+	if got := (WorkflowStartResponse{ApprovalRequestID: "r1"}).Held(); got != want {
+		t.Errorf("held: %q", got)
+	}
+}
