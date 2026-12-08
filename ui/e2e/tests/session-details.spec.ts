@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // SPDX-FileCopyrightText: 2026 Infenia Private Limited
 
-import type { Page } from '@playwright/test';
+import type { Page, Route } from '@playwright/test';
 import { test, expect } from '../fixtures';
 import { envelope } from '../api-envelope';
 
@@ -108,7 +108,13 @@ async function mockSession(
 const row = (page: Page, workflowId: string) =>
   page.getByTestId(`workflow-row-${workflowId}`);
 
-const START_ROUTE = '**/api/v1/sessions/dogfood/workflows/check/executions';
+/** Mocks only the POST: a GET of the same path lists the runs. */
+const onStart = (page: Page, handler: (route: Route) => Promise<void>) =>
+  page.route(
+    '**/api/v1/sessions/dogfood/workflows/check/executions',
+    (route) =>
+      route.request().method() === 'POST' ? handler(route) : route.fallback()
+  );
 
 test.describe('Session details - header panel', () => {
   test.beforeEach(async ({ page }) => {
@@ -362,7 +368,7 @@ test.describe('Session details - running a workflow', () => {
     page,
   }) => {
     const started: { body: unknown; key: string | undefined }[] = [];
-    await page.route(START_ROUTE, (route) => {
+    await onStart(page, (route) => {
       started.push({
         body: route.request().postDataJSON(),
         key: route.request().headers()['idempotency-key'],
@@ -388,7 +394,7 @@ test.describe('Session details - running a workflow', () => {
 
   test('fills the payload from the form field', async ({ page }) => {
     let body: unknown;
-    await page.route(START_ROUTE, (route) => {
+    await onStart(page, (route) => {
       body = route.request().postDataJSON();
       return route.fulfill(
         envelope('/executions', { executionId: 'exec-new-3' })
@@ -408,7 +414,7 @@ test.describe('Session details - running a workflow', () => {
     page,
   }) => {
     let body: unknown;
-    await page.route(START_ROUTE, (route) => {
+    await onStart(page, (route) => {
       body = route.request().postDataJSON();
       return route.fulfill(
         envelope('/executions', { executionId: 'exec-new-2' })
@@ -427,7 +433,7 @@ test.describe('Session details - running a workflow', () => {
     page,
   }) => {
     let called = false;
-    await page.route(START_ROUTE, (route) => {
+    await onStart(page, (route) => {
       called = true;
       return route.fallback();
     });
@@ -442,7 +448,7 @@ test.describe('Session details - running a workflow', () => {
   });
 
   test('a server refusal is shown in the dialog', async ({ page }) => {
-    await page.route(START_ROUTE, (route) =>
+    await onStart(page, (route) =>
       route.fulfill({
         status: 409,
         contentType: 'application/json',
@@ -460,7 +466,7 @@ test.describe('Session details - running a workflow', () => {
     page,
   }) => {
     let called = false;
-    await page.route(START_ROUTE, (route) => {
+    await onStart(page, (route) => {
       called = true;
       return route.fallback();
     });

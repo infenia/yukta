@@ -418,7 +418,7 @@ test.describe('Run page - node actions and the node sheet', () => {
   async function recordNodeCalls(page: Page): Promise<string[]> {
     const calls: string[] = [];
     await page.route(/\/api\/v1\/executions\/[^/]+\/nodes\//, (route) => {
-      if (route.request().method() !== 'POST') return route.fallback();
+      if (route.request().method() === 'GET') return route.fallback();
       const url = new URL(route.request().url());
       calls.push(`${url.pathname}${url.search}`);
       return route.fulfill(envelope('/node', { executionId: EXEC }));

@@ -48,7 +48,7 @@ async function mockPalette(
     r.fulfill(envelope('/s', sessions))
   );
   await page.route(/\/api\/v1\/sessions\/[^/]+\/workflows$/, (r) => {
-    const id = new URL(r.request().url()).pathname.split('/')[3];
+    const id = new URL(r.request().url()).pathname.split('/')[4];
     return r.fulfill(
       envelope('/w', [
         {
