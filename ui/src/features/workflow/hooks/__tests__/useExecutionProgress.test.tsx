@@ -26,7 +26,7 @@ const server = setupServer(
         params.executionId === 'exec-done'
           ? {
               executionId: 'exec-done',
-              status: 'COMPLETED',
+              status: 'SUCCEEDED',
               endTime: '2026-07-26T14:25:00',
             }
           : {}
@@ -81,7 +81,7 @@ describe('useExecutionProgress', () => {
     );
 
     await waitFor(() => expect(result.current.progress).not.toBeNull());
-    expect(result.current.progress?.status).toBe('COMPLETED');
+    expect(result.current.progress?.status).toBe('SUCCEEDED');
     expect(MockEventSource.instances).toHaveLength(0);
     expect(result.current.isStreaming).toBe(false);
   });
@@ -102,26 +102,28 @@ describe('useExecutionProgress', () => {
         createMockProgress({
           tasks: createMockProgress().tasks.map((task) => ({
             ...task,
-            status: 'SUCCESS',
+            status: 'SUCCEEDED',
           })),
         })
       )
     );
     expect(
-      result.current.progress?.tasks.every((task) => task.status === 'SUCCESS')
+      result.current.progress?.tasks.every(
+        (task) => task.status === 'SUCCEEDED'
+      )
     ).toBe(true);
 
     act(() =>
       MockEventSource.latest().emit(
         createMockProgress({
-          status: 'COMPLETED',
+          status: 'SUCCEEDED',
           endTime: '2026-07-26T14:25:00',
         })
       )
     );
 
     await waitFor(() => expect(result.current.isStreaming).toBe(false));
-    expect(result.current.progress?.status).toBe('COMPLETED');
+    expect(result.current.progress?.status).toBe('SUCCEEDED');
     expect(MockEventSource.latest().readyState).toBe(MockEventSource.CLOSED);
   });
 
@@ -137,7 +139,7 @@ describe('useExecutionProgress', () => {
 
     act(() =>
       MockEventSource.latest().emit(
-        createMockProgress({ executionId: 'exec-other', status: 'COMPLETED' })
+        createMockProgress({ executionId: 'exec-other', status: 'SUCCEEDED' })
       )
     );
     expect(result.current.progress?.executionId).toBe('exec-091-qp-55');
@@ -163,6 +165,6 @@ describe('useExecutionProgress', () => {
     await waitFor(() =>
       expect(result.current.progress?.executionId).toBe('exec-done')
     );
-    expect(result.current.progress?.status).toBe('COMPLETED');
+    expect(result.current.progress?.status).toBe('SUCCEEDED');
   });
 });

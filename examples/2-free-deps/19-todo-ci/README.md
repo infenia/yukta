@@ -38,16 +38,16 @@ YUKTA_PLUGINS_ENABLED=all YUKTA_VARIABLES_ALLOWED=java.io.tmpdir YUKTA_PROCESS_A
 
 ```
     stages:
-      SUCCESS	check-python
-      SUCCESS	clone
-      SUCCESS	backend-lint
+      SUCCEEDED	check-python
+      SUCCEEDED	clone
+      SUCCEEDED	backend-lint
       ...
-      SUCCESS	passed-bun
+      SUCCEEDED	passed-bun
     PASS ci: every stage passed
 ```
 
 If a tool is missing, the run puts a message in the inbox and `run.sh` prints it and ends with `SKIP` (exit 3), not with a pass.
 
-**Try a failure:** clone a branch with a lint error. Fork the todo app, break a file, and put your fork's URL in the `clone` node: the run ends `FAILURE` at the first stage that notices, and the logs show the tool's own message.
+**Try a failure:** clone a branch with a lint error. Fork the todo app, break a file, and put your fork's URL in the `clone` node: the run ends `FAILED` at the first stage that notices, and the logs show the tool's own message.
 
 **Make it yours:** swap the URL in the `clone` node and the commands of the stages for your own. To run it on every push, start it from your Git host with `POST /api/v1/sessions/{sessionId}/workflows/{workflowId}/executions`, or from a `SCHEDULE_TRIGGER`.

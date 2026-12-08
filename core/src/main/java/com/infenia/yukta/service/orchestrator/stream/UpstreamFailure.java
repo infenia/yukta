@@ -5,7 +5,7 @@ package com.infenia.yukta.service.orchestrator.stream;
 /**
  * An error that reached a node on its input: the node did not fail, a node before it did.
  *
- * <p>It lets the tracker show only the node that actually failed as {@code FAILURE}, and the nodes
+ * <p>It lets the tracker show only the node that actually failed as {@code FAILED}, and the nodes
  * behind it as {@code UPSTREAM_FAILED}.
  */
 public final class UpstreamFailure extends RuntimeException {

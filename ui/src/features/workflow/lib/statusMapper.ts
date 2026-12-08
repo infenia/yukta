@@ -1,23 +1,17 @@
 // SPDX-License-Identifier: Apache-2.0
 // SPDX-FileCopyrightText: 2026 Infenia Private Limited
 
-import type { ExecStatusCategory, NodeUiStatus } from '../types/workflow';
+import type {
+  ExecStatusCategory,
+  NodeUiStatus,
+  WorkflowProgress,
+} from '../types/workflow';
 
 const NODE_STATUS_MAP: Record<string, NodeUiStatus> = {
-  SUCCESS: 'completed',
-  COMPLETED: 'completed',
+  SUCCEEDED: 'completed',
   RUNNING: 'running',
-  NODE_RESUMED: 'running',
-  NODE_STEPPED: 'running',
-  NODE_UNSKIPPED: 'running',
-  FAILURE: 'failed',
   FAILED: 'failed',
-  ERROR: 'failed',
   PAUSED: 'paused',
-  NODE_PAUSED: 'paused',
-  NODE_SKIPPED: 'skipped',
-  NODE_STOPPED: 'skipped',
-  STOPPED: 'skipped',
   CANCELLED: 'skipped',
   SKIPPED: 'skipped',
   UPSTREAM_FAILED: 'skipped',
@@ -28,42 +22,27 @@ const NODE_STATUS_MAP: Record<string, NodeUiStatus> = {
 
 const EXEC_STATUS_MAP: Record<string, ExecStatusCategory> = {
   RUNNING: 'running',
-  NODE_RESUMED: 'running',
-  NODE_STEPPED: 'running',
-  COMPLETED: 'success',
-  SUCCESS: 'success',
+  SUCCEEDED: 'success',
   FAILED: 'failure',
-  FAILURE: 'failure',
-  ERROR: 'failure',
   CANCELLED: 'stopped',
-  WORKFLOW_STOPPED: 'stopped',
-  // Core writes NODE_STOPPED as the workflow status when one node is stopped; the run goes on.
-  NODE_STOPPED: 'running',
-  STOPPED: 'stopped',
   TIMED_OUT: 'failure',
   ABORTED: 'failure',
   PAUSED: 'paused',
-  NODE_PAUSED: 'paused',
   // Control state while a stop drains in-flight work; the run is not terminal yet.
   STOPPING: 'stopped',
   PENDING: 'pending',
   QUEUED: 'pending',
 };
 
-/** Terminal execution statuses, mirroring the backend LogManagementController vocabulary. */
+/** Terminal execution statuses, as in the backend RunStatus. */
 const TERMINAL_EXEC_STATUSES = new Set([
-  'COMPLETED',
+  'SUCCEEDED',
   'FAILED',
   'CANCELLED',
-  'WORKFLOW_STOPPED',
-  'STOPPED',
   'TIMED_OUT',
   'ABORTED',
   'SKIPPED',
   'UPSTREAM_FAILED',
-  'SUCCESS',
-  'FAILURE',
-  'ERROR',
 ]);
 
 /** Map a raw backend task status onto a node rendering status; unknown values render as pending. */
@@ -104,13 +83,25 @@ export function toDisplayExecStatus(
   status: string | null | undefined,
   controlState: string | null | undefined
 ): string | null {
-  const shown =
-    controlState === 'PAUSED' ||
-    controlState === 'NODE_PAUSED' ||
-    controlState === 'STOPPING';
+  const shown = controlState === 'PAUSED' || controlState === 'STOPPING';
   return shown && !isTerminalExecStatus(status)
     ? controlState
     : (status ?? null);
+}
+
+/** Node control states in which the node holds its messages back. */
+const HELD = new Set(['PAUSED', 'STEP_MODE_ENABLED', 'STEPPED']);
+
+/** The progress with every node an operator holds back (paused or in step mode) as PAUSED. */
+export function withHeldNodes(progress: WorkflowProgress): WorkflowProgress {
+  return {
+    ...progress,
+    tasks: progress.tasks.map((task) =>
+      HELD.has(task.controlState ?? '') && !isTerminalExecStatus(task.status)
+        ? { ...task, status: 'PAUSED' }
+        : task
+    ),
+  };
 }
 
 /** Label of a node rendering status, in the design system's status vocabulary. */
@@ -171,30 +162,14 @@ const STATUS_DISPLAY: Record<string, StatusDisplay> = {
   PENDING: { label: 'Waiting', tone: 'muted', icon: 'hourglass_empty' },
   QUEUED: { label: 'Queued', tone: 'muted', icon: 'schedule' },
   RUNNING: RUNNING_DISPLAY,
-  NODE_RESUMED: RUNNING_DISPLAY,
-  NODE_STEPPED: RUNNING_DISPLAY,
-  NODE_UNSKIPPED: RUNNING_DISPLAY,
   PAUSED: PAUSED_DISPLAY,
-  NODE_PAUSED: PAUSED_DISPLAY,
   STOPPING: { label: 'Stopping', tone: 'attention', icon: null },
-  SUCCESS: SUCCEEDED_DISPLAY,
-  COMPLETED: SUCCEEDED_DISPLAY,
-  FAILURE: FAILED_DISPLAY,
+  SUCCEEDED: SUCCEEDED_DISPLAY,
   FAILED: FAILED_DISPLAY,
-  ERROR: FAILED_DISPLAY,
   TIMED_OUT: { label: 'Timed out', tone: 'destructive', icon: 'timer_off' },
   ABORTED: { label: 'Interrupted', tone: 'destructive', icon: 'power_off' },
-  STOPPED: STOPPED_DISPLAY,
   CANCELLED: STOPPED_DISPLAY,
-  WORKFLOW_STOPPED: STOPPED_DISPLAY,
-  NODE_STOPPED: STOPPED_DISPLAY,
   SKIPPED: { label: 'Skipped', tone: 'muted', icon: 'redo', dashed: true },
-  NODE_SKIPPED: {
-    label: 'Skipped',
-    tone: 'muted',
-    icon: 'redo',
-    dashed: true,
-  },
   // Input request states (not run statuses)
   OPEN: {
     label: 'Waiting for an answer',
@@ -218,19 +193,10 @@ const NOT_RUN_DISPLAY: StatusDisplay = {
   icon: 'schedule',
 };
 
-/**
- * Display of a raw status. `run` scope reads node control events the way core writes them as a
- * workflow status: a stopped or skipped node leaves the run going. Unknown values show humanized.
- */
-export function toStatusDisplay(
-  raw: string | null | undefined,
-  scope: 'run' | 'node' = 'run'
-): StatusDisplay {
+/** Display of a raw status. Unknown values show humanized. */
+export function toStatusDisplay(raw: string | null | undefined): StatusDisplay {
   if (!raw) {
     return NOT_RUN_DISPLAY;
-  }
-  if (scope === 'run' && (raw === 'NODE_STOPPED' || raw === 'NODE_SKIPPED')) {
-    return RUNNING_DISPLAY;
   }
   const known = STATUS_DISPLAY[raw];
   if (known) {

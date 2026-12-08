@@ -130,7 +130,7 @@ Give a CI job a key that can start and watch runs (`OPERATOR`) and limit it to o
 ```bash
 EXEC=$(yukta-cli workflow start demo build -o json | jq -r .executionId)
 yukta-cli controlbus watch --execution "$EXEC" --quiet --until-done
-test "$(yukta-cli workflow status demo "$EXEC" -o json | jq -r .status)" = SUCCESS
+test "$(yukta-cli workflow status demo "$EXEC" -o json | jq -r .status)" = SUCCEEDED
 ```
 
 `--until-done` exits `0` whatever the outcome, so the last line is the one that fails the job: read the status of the run. It uses the exit codes below.

@@ -61,7 +61,7 @@ const server = setupServer(
         tasks: [
           createMockTask({
             nodeId: 'anomaly-detection',
-            status: 'NODE_SKIPPED',
+            status: 'SKIPPED',
           }),
         ],
       }),

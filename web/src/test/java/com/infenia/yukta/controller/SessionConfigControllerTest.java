@@ -18,7 +18,7 @@ import com.infenia.yukta.model.session.SessionConfigData;
 import com.infenia.yukta.model.session.SessionConfigResponse;
 import com.infenia.yukta.model.workflow.UnsupportedSchemaVersionException;
 import com.infenia.yukta.model.workflow.WorkflowDefinition;
-import com.infenia.yukta.plugin.control.TaskStatus;
+import com.infenia.yukta.plugin.control.RunStatus;
 import com.infenia.yukta.service.NotFoundException;
 import com.infenia.yukta.service.control.gateway.ControlBusGateway;
 import com.infenia.yukta.service.plugin.PluginRegistry;
@@ -271,7 +271,7 @@ class SessionConfigControllerTest {
   }
 
   private static WorkflowExecutionSummary run(final String id, final Instant start) {
-    return Fixtures.summary(id, "wf", TaskStatus.SUCCESS, start, null);
+    return Fixtures.summary(id, "wf", RunStatus.SUCCEEDED, start, null);
   }
 
   @Test
@@ -290,7 +290,7 @@ class SessionConfigControllerTest {
         .thenReturn(
             Mono.just(
                 Map.of(
-                    "wf", Fixtures.summary("e1", "wf", TaskStatus.SUCCESS, Instant.now(), null))));
+                    "wf", Fixtures.summary("e1", "wf", RunStatus.SUCCEEDED, Instant.now(), null))));
     when(sessionService.getSessionConfig(NOPE)).thenReturn(Mono.empty());
 
     client
@@ -303,7 +303,7 @@ class SessionConfigControllerTest {
         .jsonPath("$.data[0].workflowId")
         .isEqualTo("wf")
         .jsonPath("$.data[0].status")
-        .isEqualTo("SUCCESS");
+        .isEqualTo("SUCCEEDED");
     client.get().uri("/api/v1/sessions/nope/workflows").exchange().expectStatus().isNotFound();
   }
 

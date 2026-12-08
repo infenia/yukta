@@ -101,7 +101,7 @@ Anything the assistant writes below is labelled as an example, because its wordi
     Then tell me what release-guard did, if anything.
     ```
 
-    You should see `start_workflow`, then `get_execution_status` until the run ends. The `gate` workflow finishes with status `SUCCESS` and no node fails, so the failure-guard has nothing to react to.
+    You should see `start_workflow`, then `get_execution_status` until the run ends. The `gate` workflow finishes with status `SUCCEEDED` and no node fails, so the failure-guard has nothing to react to.
 
     The assistant has no tool that lists a supervisor's decisions, so check them yourself:
 
@@ -112,7 +112,7 @@ Anything the assistant writes below is labelled as an example, because its wordi
     You should see no decision for this run. That is the right result: the guard acts only when three nodes fail within 60 seconds. An example of what the assistant may say:
 
     ```text
-    The run finished SUCCESS. I cannot list supervisor decisions with my
+    The run finished SUCCEEDED. I cannot list supervisor decisions with my
     tools, so I looked at the run: no node failed, so release-guard has
     nothing to react to.
     ```
@@ -135,7 +135,7 @@ Anything the assistant writes below is labelled as an example, because its wordi
     You should see `list_executions` (to find the run's `executionId`), `replay_supervisor` with `supervisorId` and `executionId`, then `get_rules` and `replay_rules` with a draft in `rules`, for example:
 
     ```json
-    {"schemaVersion":1,"rules":[{"id":"pause-on-success","when":{"event":"NodeStatusChanged","status":"SUCCESS"},"then":[{"command":"run.pause","reason":"a node succeeded"}]}]}
+    {"schemaVersion":1,"rules":[{"id":"pause-on-success","when":{"event":"NodeStatusChanged","status":"SUCCEEDED"},"then":[{"command":"run.pause","reason":"a node succeeded"}]}]}
     ```
 
     A replay feeds the recorded events of the run to the supervisor in dry run; nothing is sent to any run. Each decision it returns has `command`, `executionId`, `cause`, `reason` and `allowed`. The stored guard returns an empty list, because no node failed. The draft should return decisions with your `reason`, one for each node that succeeded. `allowed` says whether the supervisor's `allowedCommands` and ownership would let the command through.

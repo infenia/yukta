@@ -14,7 +14,7 @@ import static org.mockito.Mockito.when;
 
 import com.infenia.yukta.message.DefaultMessage;
 import com.infenia.yukta.message.Message;
-import com.infenia.yukta.plugin.control.TaskStatus;
+import com.infenia.yukta.plugin.control.RunStatus;
 import com.infenia.yukta.plugin.core.NodeConfig;
 import com.infenia.yukta.plugin.gateway.SubWorkflowGateway;
 import com.infenia.yukta.plugin.util.VariableResolver;
@@ -75,7 +75,7 @@ class SubWorkflowProcessorTest {
                         "results",
                         List.of("a", "b"),
                         "status",
-                        "SUCCESS")))
+                        "SUCCEEDED")))
         .verifyComplete();
 
     final ArgumentCaptor<Map<String, Object>> start = ArgumentCaptor.forClass(Map.class);
@@ -170,7 +170,8 @@ class SubWorkflowProcessorTest {
     when(runner.run(anyString(), anyString(), anyMap(), anyString(), anyInt()))
         .thenReturn(
             Mono.just(
-                new SubWorkflowGateway.Result("c", List.of(), TaskStatus.SUCCESS, outcome, "why")));
+                new SubWorkflowGateway.Result(
+                    "c", List.of(), RunStatus.SUCCEEDED, outcome, "why")));
   }
 
   @Test
@@ -188,7 +189,7 @@ class SubWorkflowProcessorTest {
             assertThat((Map<String, Object>) out.payload())
                 .containsEntry("outcome", outcome)
                 .containsEntry("reason", "why")
-                .containsEntry("status", "SUCCESS");
+                .containsEntry("status", "SUCCEEDED");
           })
           .verifyComplete();
     });
@@ -208,7 +209,7 @@ class SubWorkflowProcessorTest {
         .thenReturn(
             Mono.error(
                 new SubWorkflowGateway.ChildFailed(
-                    "c9", TaskStatus.TIMED_OUT, new IllegalStateException("too slow"))));
+                    "c9", RunStatus.TIMED_OUT, new IllegalStateException("too slow"))));
 
     StepVerifier.create(run("x", Map.of("workflowId", "child", "routeByOutcome", "true")))
         .assertNext(out -> {
@@ -228,7 +229,7 @@ class SubWorkflowProcessorTest {
         .thenReturn(
             Mono.error(
                 new SubWorkflowGateway.ChildFailed(
-                    "c9", TaskStatus.FAILURE, new IllegalStateException("child broke"))));
+                    "c9", RunStatus.FAILED, new IllegalStateException("child broke"))));
 
     StepVerifier.create(run("x", Map.of("workflowId", "child")))
         .verifyErrorSatisfies(e ->

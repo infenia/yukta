@@ -30,7 +30,7 @@ Prompt the agent with something like:
 ```
 
 It creates the session from `01-hello-world`, starts `hello`, waits for a terminal status,
-reads the result through `list_executions`, and fails unless the status is `SUCCESS`.
+reads the result through `list_executions`, and fails unless the status is `SUCCEEDED`.
 
 > Known issue: MCP output validation rejects executions that are still running (null
 > `endTime` / `controlState`), so `get_execution_status` and `list_executions` only

@@ -6,7 +6,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 
 import com.infenia.yukta.model.execution.WorkflowProgress;
-import com.infenia.yukta.plugin.control.TaskStatus;
+import com.infenia.yukta.plugin.control.RunStatus;
 import com.infenia.yukta.testing.Fixtures;
 import com.infenia.yukta.testsupport.YuktaSettings;
 import java.time.Instant;
@@ -32,16 +32,16 @@ class DefaultStatusHistoryCacheTest {
   private static final String EXEC_CONCURRENT = "exec-concurrent";
 
   /** Status constant for running state. */
-  private static final TaskStatus STATUS_RUNNING = TaskStatus.RUNNING;
+  private static final RunStatus STATUS_RUNNING = RunStatus.RUNNING;
 
   /** Status constant for pending state. */
-  private static final TaskStatus STATUS_PENDING = TaskStatus.PENDING;
+  private static final RunStatus STATUS_PENDING = RunStatus.PENDING;
 
   /** Status constant for completed state. */
-  private static final TaskStatus STATUS_COMPLETED = TaskStatus.SUCCESS;
+  private static final RunStatus STATUS_COMPLETED = RunStatus.SUCCEEDED;
 
   /** Status constant for failed state. */
-  private static final TaskStatus STATUS_FAILED = TaskStatus.FAILURE;
+  private static final RunStatus STATUS_FAILED = RunStatus.FAILED;
 
   /** Default cache TTL in minutes. */
   private static final int CACHE_TTL_MINUTES = 5;
@@ -312,7 +312,7 @@ class DefaultStatusHistoryCacheTest {
   }
 
   private WorkflowProgress createWorkflowProgress(
-      final String executionId, final TaskStatus status) {
+      final String executionId, final RunStatus status) {
     return Fixtures.workflowProgress(
         executionId, "session-1", "workflow-1", status, List.of(), Instant.now(), null);
   }

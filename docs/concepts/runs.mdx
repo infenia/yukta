@@ -24,7 +24,7 @@ The order is deliberate. If ids were handed out first, two requests racing for t
 
 ## Statuses only move forward
 
-A run and each of its nodes move through states in one direction: created, queued if it had to wait, running, then a final state. The final states are `SUCCESS`, `FAILURE`, `STOPPED` or `CANCELLED`, and `TIMED_OUT`. There are also two that describe a node that never ran: `SKIPPED` (nothing reached it) and `UPSTREAM_FAILED` (it sat behind a failure). `ABORTED` is assigned on the next boot to a run the server was running when it stopped.
+A run and each of its nodes move through states in one direction: created, queued if it had to wait, running, then a final state. The final states are `SUCCEEDED`, `FAILED`, `CANCELLED` and `TIMED_OUT`. There are also two that describe a node that never ran: `SKIPPED` (nothing reached it) and `UPSTREAM_FAILED` (it sat behind a failure). `ABORTED` is assigned on the next boot to a run the server was running when it stopped.
 
 ```mermaid
 flowchart LR
@@ -40,12 +40,12 @@ flowchart LR
 
 ## One failure, several statuses
 
-When a node fails, the run does not show a wall of red. Only the node that failed shows `FAILURE`. Nodes behind it end as `UPSTREAM_FAILED`, which means "I never ran, because of that failure". A node on a healthy branch that had not started yet ends the same way, which can surprise you: the status says what happened to the node, not whether its branch was healthy.
+When a node fails, the run does not show a wall of red. Only the node that failed shows `FAILED`. Nodes behind it end as `UPSTREAM_FAILED`, which means "I never ran, because of that failure". A node on a healthy branch that had not started yet ends the same way, which can surprise you: the status says what happened to the node, not whether its branch was healthy.
 
 Two rules explain the rest:
 
 - **The first failing terminal ends the run at once** and cancels the other branches.
-- **A join rule can contain a failure.** A node set to carry on when some parents fail lets the run end `SUCCESS` even though a branch failed. So a successful run does not by itself mean every branch delivered; check the node statuses.
+- **A join rule can contain a failure.** A node set to carry on when some parents fail lets the run end `SUCCEEDED` even though a branch failed. So a successful run does not by itself mean every branch delivered; check the node statuses.
 
 [The failure model](/concepts/failure-model) explains how to decide what a failure should mean.
 

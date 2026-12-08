@@ -30,7 +30,7 @@ export function runEvents(progress: WorkflowProgress): RunEvent[] {
     if (time) events.push({ time, nodeId, label, tone });
   };
   const end = (time: string | null, nodeId: string | null, raw: string) => {
-    const { label, tone } = toStatusDisplay(raw, nodeId ? 'node' : 'run');
+    const { label, tone } = toStatusDisplay(raw);
     add(time, nodeId, label, tone);
   };
   add(progress.startTime, null, 'Started', 'primary');

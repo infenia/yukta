@@ -148,7 +148,7 @@ async function mockSupervisors(page: Page) {
                 id: 'pause-on-failures',
                 when: {
                   event: 'NodeStatusChanged',
-                  status: 'FAILURE',
+                  status: 'FAILED',
                   count: 3,
                   withinSeconds: 60,
                 },
@@ -217,7 +217,7 @@ test.describe('Supervisors', () => {
 
     // Settings and Decisions are sections of the same page
     await expect(
-      page.getByText('a node turns FAILURE at least 3 times within 60 s', {
+      page.getByText('a node turns FAILED at least 3 times within 60 s', {
         exact: false,
       })
     ).toBeVisible();

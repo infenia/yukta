@@ -9,7 +9,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import com.infenia.yukta.message.DefaultMessage;
 import com.infenia.yukta.message.Message;
 import com.infenia.yukta.model.workflow.WorkflowNode;
-import com.infenia.yukta.plugin.control.TaskStatus;
+import com.infenia.yukta.plugin.control.RunStatus;
 import com.infenia.yukta.service.orchestrator.assembly.ExecutionContextBuilder;
 import com.infenia.yukta.service.orchestrator.tracker.TaskTrackerService;
 import java.util.List;
@@ -50,7 +50,7 @@ class NodeInputsTest {
             eq(EXEC),
             eq(NODE_ID),
             eq(NODE_TYPE),
-            eq(TaskStatus.RUNNING),
+            eq(RunStatus.RUNNING),
             argThat((Map<String, Object> metadata) ->
                 metadata.get(NodeInputs.INPUT_KEY) instanceof final String text
                     && text.contains("\"user\":\"ada\"")
@@ -74,7 +74,7 @@ class NodeInputsTest {
             eq(EXEC),
             eq(NODE_ID),
             eq(NODE_TYPE),
-            eq(TaskStatus.RUNNING),
+            eq(RunStatus.RUNNING),
             argThat((Map<String, Object> metadata) ->
                 "{\"branch\":\"main\"}".equals(metadata.get(NodeInputs.INPUT_KEY))));
   }
@@ -87,7 +87,7 @@ class NodeInputsTest {
 
     Mockito.verify(tracker, Mockito.never())
         .emitTaskStatusEvent(
-            eq(EXEC), eq(NODE_ID), eq(NODE_TYPE), eq(TaskStatus.RUNNING), argThat(m -> true));
+            eq(EXEC), eq(NODE_ID), eq(NODE_TYPE), eq(RunStatus.RUNNING), argThat(m -> true));
   }
 
   @Test

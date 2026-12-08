@@ -3,6 +3,7 @@
 package com.infenia.yukta.mcp.dto;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
+import com.infenia.yukta.plugin.control.RunStatus;
 
 /**
  * A single execution known to the control bus, part of {@link ControlBusStatus}.
@@ -14,4 +15,4 @@ import com.fasterxml.jackson.annotation.JsonInclude;
  */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public record ExecutionRecord(
-    String sessionId, String executionId, String status, String duration) {}
+    String sessionId, String executionId, RunStatus status, String duration) {}

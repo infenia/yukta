@@ -23,7 +23,7 @@ const mockWorkflows: WorkflowSummary[] = [
     description: 'First Workflow',
     nodeCount: 5,
     edgeCount: 4,
-    status: 'SUCCESS',
+    status: 'SUCCEEDED',
   },
   {
     workflowId: 'wf2',

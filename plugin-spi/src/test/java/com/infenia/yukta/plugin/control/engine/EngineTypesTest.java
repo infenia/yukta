@@ -7,7 +7,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.infenia.yukta.plugin.control.DelegationKind;
 import com.infenia.yukta.plugin.control.ExecutionControlCommand;
-import com.infenia.yukta.plugin.control.TaskStatus;
+import com.infenia.yukta.plugin.control.RunStatus;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
@@ -126,11 +126,11 @@ class EngineTypesTest {
 
   @Test
   void theReadViewsKeepImmutableCopies() {
-    final var run = new EngineReads.RunView("s", "e1", "w", TaskStatus.RUNNING, null);
-    final Map<String, TaskStatus> nodes =
-        new java.util.concurrent.ConcurrentHashMap<>(Map.of("n", TaskStatus.RUNNING));
+    final var run = new EngineReads.RunView("s", "e1", "w", RunStatus.RUNNING, null);
+    final Map<String, RunStatus> nodes =
+        new java.util.concurrent.ConcurrentHashMap<>(Map.of("n", RunStatus.RUNNING));
     final var detail = new EngineReads.RunDetail(run, nodes);
-    nodes.put("later", TaskStatus.SUCCESS);
+    nodes.put("later", RunStatus.SUCCEEDED);
     assertThat(detail.nodes()).containsOnlyKeys("n");
 
     final List<EngineReads.NodeView> shapeNodes =

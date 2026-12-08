@@ -4,7 +4,7 @@ package com.infenia.yukta.service.control.gateway;
 
 import com.infenia.yukta.model.execution.WorkflowExecutionSummary;
 import com.infenia.yukta.model.execution.WorkflowProgress;
-import com.infenia.yukta.plugin.control.TaskStatus;
+import com.infenia.yukta.plugin.control.RunStatus;
 import com.infenia.yukta.service.NotFoundException;
 import com.infenia.yukta.service.orchestrator.tracker.TaskTrackerService;
 import java.util.List;
@@ -132,7 +132,7 @@ final class ExecutionQueries {
       log.atWarn().addKeyValue("executionId", executionId).log("Stopping orphaned execution");
     }
     return orphan
-        ? taskTracker.finishWorkflow(executionId, TaskStatus.STOPPED).thenReturn(executionId)
+        ? taskTracker.finishWorkflow(executionId, RunStatus.CANCELLED).thenReturn(executionId)
         : Mono.error(new NotFoundException("Execution not found: " + executionId));
   }
 }

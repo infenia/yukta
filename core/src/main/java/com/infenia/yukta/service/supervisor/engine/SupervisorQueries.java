@@ -4,9 +4,10 @@ package com.infenia.yukta.service.supervisor.engine;
 
 import com.infenia.yukta.logging.api.PluginLogEntry;
 import com.infenia.yukta.logging.api.PluginLogStore;
+import com.infenia.yukta.model.execution.WorkflowExecutionSummary;
 import com.infenia.yukta.model.execution.WorkflowProgress;
+import com.infenia.yukta.plugin.control.RunStatus;
 import com.infenia.yukta.plugin.control.SupervisorScope;
-import com.infenia.yukta.plugin.control.TaskStatus;
 import com.infenia.yukta.plugin.control.engine.EngineReads;
 import com.infenia.yukta.plugin.input.InputRequest;
 import com.infenia.yukta.service.control.gateway.ControlBusGateway;
@@ -88,7 +89,7 @@ public class SupervisorQueries {
       }
 
       @Override
-      public Flux<RunView> executions(final @Nullable TaskStatus status, final int limit) {
+      public Flux<RunView> executions(final @Nullable RunStatus status, final int limit) {
         return SupervisorQueries.this
             .executions(scope, status, limit)
             .map(run ->
@@ -149,7 +150,7 @@ public class SupervisorQueries {
       String sessionId,
       String executionId,
       String workflowId,
-      TaskStatus status,
+      RunStatus status,
       @Nullable Instant startTime) {}
 
   /**
@@ -159,16 +160,8 @@ public class SupervisorQueries {
    * @return the status, or {@code null} for none
    * @throws IllegalArgumentException if the name is unknown; the message lists the names
    */
-  public static @Nullable TaskStatus statusNamed(final @Nullable String status) {
-    if (status == null) {
-      return null;
-    }
-    try {
-      return TaskStatus.valueOf(status.strip().toUpperCase(java.util.Locale.ROOT));
-    } catch (IllegalArgumentException e) {
-      throw new IllegalArgumentException(
-          "Unknown status '" + status + "'; use one of " + List.of(TaskStatus.values()), e);
-    }
+  public static @Nullable RunStatus statusNamed(final @Nullable String status) {
+    return status == null ? null : RunStatus.named(status);
   }
 
   /**
@@ -194,13 +187,13 @@ public class SupervisorQueries {
    * @param executionId its id
    * @return the status name, or empty if the run is not in the history
    */
-  public Mono<String> statusOf(final String sessionId, final String executionId) {
+  public Mono<RunStatus> statusOf(final String sessionId, final String executionId) {
     return controlBus
         .getHistory(sessionId)
         .flatMapIterable(history -> history)
         .filter(run -> executionId.equals(run.executionId()))
         .next()
-        .map(run -> run.status().name());
+        .map(WorkflowExecutionSummary::status);
   }
 
   /**
@@ -212,7 +205,7 @@ public class SupervisorQueries {
    * @return the executions
    */
   public Flux<Run> executions(
-      final SupervisorScope scope, final @Nullable TaskStatus status, final int limit) {
+      final SupervisorScope scope, final @Nullable RunStatus status, final int limit) {
     // a scope that names its session reads only that one; the others look through every session
     final Flux<String> sessionIds =
         scope.sessionId() != null ? Flux.just(scope.sessionId()) : sessions.getSessionIds(false);
@@ -272,9 +265,9 @@ public class SupervisorQueries {
                         nodeStatuses(scope, progress))));
   }
 
-  private static Map<String, TaskStatus> nodeStatuses(
+  private static Map<String, RunStatus> nodeStatuses(
       final SupervisorScope scope, final WorkflowProgress progress) {
-    final Map<String, TaskStatus> out = new LinkedHashMap<>();
+    final Map<String, RunStatus> out = new LinkedHashMap<>();
     progress.tasks().stream()
         .filter(task -> scope.matches(progress.sessionId(), progress.workflowId(), task.nodeId()))
         .forEach(task -> out.put(task.nodeId(), task.status()));

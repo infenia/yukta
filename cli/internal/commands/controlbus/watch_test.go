@@ -16,10 +16,10 @@ import (
 	"com.infenia.yukta/go-cli/internal/testutil"
 )
 
-const watchStream = "data: " + `{"type":"NodeStatusChanged","event":{"executionId":"e","nodeId":"spotless","status":"SUCCESS"}}` + "\n\n" +
+const watchStream = "data: " + `{"type":"NodeStatusChanged","event":{"executionId":"e","nodeId":"spotless","status":"SUCCEEDED"}}` + "\n\n" +
 	"data: " + `{"type":"LogLine","event":{"executionId":"e","nodeId":"spotless","line":"all good"}}` + "\n\n" +
 	"data: " + `{"type":"ControlOutcome","event":{"executionId":"e","command":"Pause","applied":false,"reason":"denied"}}` + "\n\n" +
-	"data: " + `{"type":"WorkflowStatusChanged","event":{"executionId":"e","status":"FAILURE"}}` + "\n\n" +
+	"data: " + `{"type":"WorkflowStatusChanged","event":{"executionId":"e","status":"FAILED"}}` + "\n\n" +
 	"data: " + `{"type":"LogLine","event":{"executionId":"e","nodeId":"late","line":"after the end"}}` + "\n\n"
 
 func TestWatchCmd_formatsEvents(t *testing.T) {
@@ -27,7 +27,7 @@ func TestWatchCmd_formatsEvents(t *testing.T) {
 	if err != nil && !feedEnded(err) {
 		t.Fatal(err)
 	}
-	want := "NODE spotless SUCCESS\nLOG spotless: all good\nCONTROL Pause applied=false denied\nWORKFLOW FAILURE\nLOG late: after the end\n"
+	want := "NODE spotless SUCCEEDED\nLOG spotless: all good\nCONTROL Pause applied=false denied\nWORKFLOW FAILED\nLOG late: after the end\n"
 	if out != want {
 		t.Errorf("output:\n%q\nwant:\n%q", out, want)
 	}
@@ -38,7 +38,7 @@ func TestWatchCmd_untilDoneStopsAtTerminalWorkflowEvent(t *testing.T) {
 	if err != nil && !feedEnded(err) {
 		t.Fatal(err)
 	}
-	want := "NODE spotless SUCCESS\nCONTROL Pause applied=false denied\nWORKFLOW FAILURE\n"
+	want := "NODE spotless SUCCEEDED\nCONTROL Pause applied=false denied\nWORKFLOW FAILED\n"
 	if out != want {
 		t.Errorf("output:\n%q\nwant:\n%q", out, want)
 	}
@@ -47,14 +47,14 @@ func TestWatchCmd_untilDoneStopsAtTerminalWorkflowEvent(t *testing.T) {
 func TestWatchCmd_quietShowsOnlyProblemsAndTheEnd(t *testing.T) {
 	stream := watchStream +
 		"data: " + `{"type":"NodeStatusChanged","event":{"executionId":"e","nodeId":"tests","status":"RUNNING"}}` + "\n\n" +
-		"data: " + `{"type":"NodeStatusChanged","event":{"executionId":"e","nodeId":"tests","status":"FAILURE"}}` + "\n\n" +
+		"data: " + `{"type":"NodeStatusChanged","event":{"executionId":"e","nodeId":"tests","status":"FAILED"}}` + "\n\n" +
 		"data: " + `{"type":"ControlOutcome","event":{"executionId":"e","command":"Stop","applied":true}}` + "\n\n" +
 		"data: " + `{"type":"Unknown","event":{}}` + "\n\n"
 	out, err := testutil.Run(t, WatchCmd(testutil.Stream(t, stream)), "--quiet")
 	if err != nil && !feedEnded(err) {
 		t.Fatal(err)
 	}
-	want := "CONTROL Pause applied=false denied\nWORKFLOW FAILURE\nNODE tests FAILURE\n"
+	want := "CONTROL Pause applied=false denied\nWORKFLOW FAILED\nNODE tests FAILED\n"
 	if out != want {
 		t.Errorf("output:\n%q\nwant:\n%q", out, want)
 	}
@@ -110,7 +110,7 @@ func TestWatchCmd_untilDoneReportsAlreadyFinishedRun(t *testing.T) {
 			}
 		case "/api/v1/executions/e":
 			w.Header().Set("Content-Type", "application/json")
-			_, _ = io.WriteString(w, `{"data":{"executionId":"e","workflowId":"w","status":"SUCCESS"}}`)
+			_, _ = io.WriteString(w, `{"data":{"executionId":"e","workflowId":"w","status":"SUCCEEDED"}}`)
 		default:
 			t.Errorf("unexpected path %s", r.URL.Path)
 		}
@@ -133,7 +133,7 @@ func TestWatchCmd_untilDoneReportsAlreadyFinishedRun(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if out != "WORKFLOW SUCCESS\n" {
+	if out != "WORKFLOW SUCCEEDED\n" {
 		t.Errorf("output %q", out)
 	}
 }
@@ -155,8 +155,8 @@ func TestWatchCmd_untilDoneReplaysEndedNodes(t *testing.T) {
 			}
 		case "/api/v1/executions/e":
 			w.Header().Set("Content-Type", "application/json")
-			_, _ = io.WriteString(w, `{"data":{"executionId":"e","status":"FAILURE","tasks":[`+
-				`{"nodeId":"spotless","status":"SUCCESS"},{"nodeId":"tests","status":"FAILURE"},{"nodeId":"cli","status":"PENDING"}]}}`)
+			_, _ = io.WriteString(w, `{"data":{"executionId":"e","status":"FAILED","tasks":[`+
+				`{"nodeId":"spotless","status":"SUCCEEDED"},{"nodeId":"tests","status":"FAILED"},{"nodeId":"cli","status":"PENDING"}]}}`)
 		}
 	}))
 	defer srv.Close()
@@ -166,7 +166,7 @@ func TestWatchCmd_untilDoneReplaysEndedNodes(t *testing.T) {
 	if err != nil && !feedEnded(err) {
 		t.Fatal(err)
 	}
-	want := "NODE spotless SUCCESS\nNODE tests FAILURE\nWORKFLOW FAILURE\n"
+	want := "NODE spotless SUCCEEDED\nNODE tests FAILED\nWORKFLOW FAILED\n"
 	if out != want {
 		t.Errorf("output %q, want %q", out, want)
 	}
@@ -189,8 +189,8 @@ func TestWatchCmd_quietUntilDoneShowsTheReasonOfAMissedFailure(t *testing.T) {
 			}
 		case "/api/v1/executions/e":
 			w.Header().Set("Content-Type", "application/json")
-			_, _ = io.WriteString(w, `{"data":{"executionId":"e","status":"FAILURE","tasks":[`+
-				`{"nodeId":"tests","status":"FAILURE","metadata":{"error":"Process timed out after 300s"}}]}}`)
+			_, _ = io.WriteString(w, `{"data":{"executionId":"e","status":"FAILED","tasks":[`+
+				`{"nodeId":"tests","status":"FAILED","metadata":{"error":"Process timed out after 300s"}}]}}`)
 		}
 	}))
 	defer srv.Close()
@@ -200,7 +200,7 @@ func TestWatchCmd_quietUntilDoneShowsTheReasonOfAMissedFailure(t *testing.T) {
 	if err != nil && !feedEnded(err) {
 		t.Fatal(err)
 	}
-	want := "NODE tests FAILURE\nERROR tests: Process timed out after 300s\nWORKFLOW FAILURE\n"
+	want := "NODE tests FAILED\nERROR tests: Process timed out after 300s\nWORKFLOW FAILED\n"
 	if out != want {
 		t.Errorf("output %q, want %q", out, want)
 	}
@@ -208,9 +208,9 @@ func TestWatchCmd_quietUntilDoneShowsTheReasonOfAMissedFailure(t *testing.T) {
 
 func TestWatcher_dropsRepeatedNodeStatus(t *testing.T) {
 	w := &watcher{}
-	ev := client.ExecutionEvent{Type: client.EventNodeStatusChanged, NodeID: "n", Status: "SUCCESS"}
+	ev := client.ExecutionEvent{Type: client.EventNodeStatusChanged, NodeID: "n", Status: "SUCCEEDED"}
 	out := testutil.Capture(t, func() { _ = w.handle(ev); _ = w.handle(ev) })
-	if out != "NODE n SUCCESS\n" {
+	if out != "NODE n SUCCEEDED\n" {
 		t.Errorf("output %q", out)
 	}
 }
@@ -230,7 +230,7 @@ func TestWatchCmd_runsWithoutCommandContext(t *testing.T) {
 	cmd := WatchCmd(testutil.Stream(t, watchStream))
 	var err error
 	out := testutil.Capture(t, func() { err = cmd.RunE(cmd, nil) })
-	if (err != nil && !feedEnded(err)) || !strings.HasPrefix(out, "NODE spotless SUCCESS\n") {
+	if (err != nil && !feedEnded(err)) || !strings.HasPrefix(out, "NODE spotless SUCCEEDED\n") {
 		t.Errorf("out=%q err=%v", out, err)
 	}
 }

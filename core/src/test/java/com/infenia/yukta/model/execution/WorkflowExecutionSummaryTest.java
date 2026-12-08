@@ -4,7 +4,7 @@ package com.infenia.yukta.model.execution;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.infenia.yukta.plugin.control.TaskStatus;
+import com.infenia.yukta.plugin.control.RunStatus;
 import com.infenia.yukta.testing.Fixtures;
 import java.time.Instant;
 import java.time.LocalDateTime;
@@ -22,11 +22,11 @@ class WorkflowExecutionSummaryTest {
     final Instant startTime = LocalDateTime.of(2026, 6, 25, 10, 0, 0).toInstant(ZoneOffset.UTC);
     final Instant endTime = LocalDateTime.of(2026, 6, 25, 10, 5, 30).toInstant(ZoneOffset.UTC);
     final WorkflowExecutionSummary summary =
-        Fixtures.summary("exec-1", "workflow-1", TaskStatus.SUCCESS, startTime, endTime);
+        Fixtures.summary("exec-1", "workflow-1", RunStatus.SUCCEEDED, startTime, endTime);
 
     assertThat(summary.executionId()).isEqualTo("exec-1");
     assertThat(summary.workflowId()).isEqualTo("workflow-1");
-    assertThat(summary.status()).isEqualTo(TaskStatus.SUCCESS);
+    assertThat(summary.status()).isEqualTo(RunStatus.SUCCEEDED);
     assertThat(summary.startTime()).isEqualTo(startTime);
     assertThat(summary.endTime()).isEqualTo(endTime);
   }
@@ -35,11 +35,11 @@ class WorkflowExecutionSummaryTest {
   void recordInstantiation_withNullEndTime_storesNullCorrectly() {
     final Instant startTime = LocalDateTime.of(2026, 6, 25, 10, 0, 0).toInstant(ZoneOffset.UTC);
     final WorkflowExecutionSummary summary =
-        Fixtures.summary("exec-1", "workflow-1", TaskStatus.RUNNING, startTime, null);
+        Fixtures.summary("exec-1", "workflow-1", RunStatus.RUNNING, startTime, null);
 
     assertThat(summary.executionId()).isEqualTo("exec-1");
     assertThat(summary.workflowId()).isEqualTo("workflow-1");
-    assertThat(summary.status()).isEqualTo(TaskStatus.RUNNING);
+    assertThat(summary.status()).isEqualTo(RunStatus.RUNNING);
     assertThat(summary.startTime()).isEqualTo(startTime);
     assertThat(summary.endTime()).isNull();
   }
@@ -50,10 +50,10 @@ class WorkflowExecutionSummaryTest {
     final Instant endTime = LocalDateTime.of(2026, 6, 25, 10, 5, 30).toInstant(ZoneOffset.UTC);
 
     final WorkflowExecutionSummary summary1 =
-        Fixtures.summary("exec-1", "workflow-1", TaskStatus.SUCCESS, startTime, endTime);
+        Fixtures.summary("exec-1", "workflow-1", RunStatus.SUCCEEDED, startTime, endTime);
 
     final WorkflowExecutionSummary summary2 =
-        Fixtures.summary("exec-1", "workflow-1", TaskStatus.SUCCESS, startTime, endTime);
+        Fixtures.summary("exec-1", "workflow-1", RunStatus.SUCCEEDED, startTime, endTime);
 
     assertThat(summary1).isEqualTo(summary2);
   }
@@ -64,10 +64,10 @@ class WorkflowExecutionSummaryTest {
     final Instant endTime = LocalDateTime.of(2026, 6, 25, 10, 5, 30).toInstant(ZoneOffset.UTC);
 
     final WorkflowExecutionSummary summary1 =
-        Fixtures.summary("exec-1", "workflow-1", TaskStatus.SUCCESS, startTime, endTime);
+        Fixtures.summary("exec-1", "workflow-1", RunStatus.SUCCEEDED, startTime, endTime);
 
     final WorkflowExecutionSummary summary2 =
-        Fixtures.summary("exec-2", "workflow-1", TaskStatus.SUCCESS, startTime, endTime);
+        Fixtures.summary("exec-2", "workflow-1", RunStatus.SUCCEEDED, startTime, endTime);
 
     assertThat(summary1).isNotEqualTo(summary2);
   }
@@ -78,10 +78,10 @@ class WorkflowExecutionSummaryTest {
     final Instant endTime = LocalDateTime.of(2026, 6, 25, 10, 5, 30).toInstant(ZoneOffset.UTC);
 
     final WorkflowExecutionSummary summary1 =
-        Fixtures.summary("exec-1", "workflow-1", TaskStatus.SUCCESS, startTime, endTime);
+        Fixtures.summary("exec-1", "workflow-1", RunStatus.SUCCEEDED, startTime, endTime);
 
     final WorkflowExecutionSummary summary2 =
-        Fixtures.summary("exec-1", "workflow-2", TaskStatus.SUCCESS, startTime, endTime);
+        Fixtures.summary("exec-1", "workflow-2", RunStatus.SUCCEEDED, startTime, endTime);
 
     assertThat(summary1).isNotEqualTo(summary2);
   }
@@ -92,10 +92,10 @@ class WorkflowExecutionSummaryTest {
     final Instant endTime = LocalDateTime.of(2026, 6, 25, 10, 5, 30).toInstant(ZoneOffset.UTC);
 
     final WorkflowExecutionSummary summary1 =
-        Fixtures.summary("exec-1", "workflow-1", TaskStatus.SUCCESS, startTime, endTime);
+        Fixtures.summary("exec-1", "workflow-1", RunStatus.SUCCEEDED, startTime, endTime);
 
     final WorkflowExecutionSummary summary2 =
-        Fixtures.summary("exec-1", "workflow-1", TaskStatus.FAILURE, startTime, endTime);
+        Fixtures.summary("exec-1", "workflow-1", RunStatus.FAILED, startTime, endTime);
 
     assertThat(summary1).isNotEqualTo(summary2);
   }
@@ -107,10 +107,10 @@ class WorkflowExecutionSummaryTest {
     final Instant endTime = LocalDateTime.of(2026, 6, 25, 10, 5, 30).toInstant(ZoneOffset.UTC);
 
     final WorkflowExecutionSummary summary1 =
-        Fixtures.summary("exec-1", "workflow-1", TaskStatus.SUCCESS, startTime1, endTime);
+        Fixtures.summary("exec-1", "workflow-1", RunStatus.SUCCEEDED, startTime1, endTime);
 
     final WorkflowExecutionSummary summary2 =
-        Fixtures.summary("exec-1", "workflow-1", TaskStatus.SUCCESS, startTime2, endTime);
+        Fixtures.summary("exec-1", "workflow-1", RunStatus.SUCCEEDED, startTime2, endTime);
 
     assertThat(summary1).isNotEqualTo(summary2);
   }
@@ -122,10 +122,10 @@ class WorkflowExecutionSummaryTest {
     final Instant endTime2 = LocalDateTime.of(2026, 6, 25, 10, 6, 0).toInstant(ZoneOffset.UTC);
 
     final WorkflowExecutionSummary summary1 =
-        Fixtures.summary("exec-1", "workflow-1", TaskStatus.SUCCESS, startTime, endTime1);
+        Fixtures.summary("exec-1", "workflow-1", RunStatus.SUCCEEDED, startTime, endTime1);
 
     final WorkflowExecutionSummary summary2 =
-        Fixtures.summary("exec-1", "workflow-1", TaskStatus.SUCCESS, startTime, endTime2);
+        Fixtures.summary("exec-1", "workflow-1", RunStatus.SUCCEEDED, startTime, endTime2);
 
     assertThat(summary1).isNotEqualTo(summary2);
   }
@@ -136,10 +136,10 @@ class WorkflowExecutionSummaryTest {
     final Instant endTime = LocalDateTime.of(2026, 6, 25, 10, 5, 30).toInstant(ZoneOffset.UTC);
 
     final WorkflowExecutionSummary summary1 =
-        Fixtures.summary("exec-1", "workflow-1", TaskStatus.SUCCESS, startTime, endTime);
+        Fixtures.summary("exec-1", "workflow-1", RunStatus.SUCCEEDED, startTime, endTime);
 
     final WorkflowExecutionSummary summary2 =
-        Fixtures.summary("exec-1", "workflow-1", TaskStatus.SUCCESS, startTime, endTime);
+        Fixtures.summary("exec-1", "workflow-1", RunStatus.SUCCEEDED, startTime, endTime);
 
     assertThat(summary1.hashCode()).isEqualTo(summary2.hashCode());
   }
@@ -150,10 +150,10 @@ class WorkflowExecutionSummaryTest {
     final Instant endTime = LocalDateTime.of(2026, 6, 25, 10, 5, 30).toInstant(ZoneOffset.UTC);
 
     final WorkflowExecutionSummary summary1 =
-        Fixtures.summary("exec-1", "workflow-1", TaskStatus.SUCCESS, startTime, endTime);
+        Fixtures.summary("exec-1", "workflow-1", RunStatus.SUCCEEDED, startTime, endTime);
 
     final WorkflowExecutionSummary summary2 =
-        Fixtures.summary("exec-2", "workflow-2", TaskStatus.FAILURE, startTime, endTime);
+        Fixtures.summary("exec-2", "workflow-2", RunStatus.FAILED, startTime, endTime);
 
     assertThat(summary1.hashCode()).isNotEqualTo(summary2.hashCode());
   }
@@ -163,19 +163,19 @@ class WorkflowExecutionSummaryTest {
     final Instant startTime = LocalDateTime.of(2026, 6, 25, 10, 0, 0).toInstant(ZoneOffset.UTC);
     final Instant endTime = LocalDateTime.of(2026, 6, 25, 10, 5, 30).toInstant(ZoneOffset.UTC);
     final WorkflowExecutionSummary summary =
-        Fixtures.summary("exec-1", "workflow-1", TaskStatus.SUCCESS, startTime, endTime);
+        Fixtures.summary("exec-1", "workflow-1", RunStatus.SUCCEEDED, startTime, endTime);
 
     final String str = summary.toString();
     assertThat(str).contains("exec-1");
     assertThat(str).contains("workflow-1");
-    assertThat(str).contains("SUCCESS");
+    assertThat(str).contains("SUCCEEDED");
   }
 
   @Test
   void recordToString_withNullEndTime_containsNullValue() {
     final Instant startTime = LocalDateTime.of(2026, 6, 25, 10, 0, 0).toInstant(ZoneOffset.UTC);
     final WorkflowExecutionSummary summary =
-        Fixtures.summary("exec-1", "workflow-1", TaskStatus.RUNNING, startTime, null);
+        Fixtures.summary("exec-1", "workflow-1", RunStatus.RUNNING, startTime, null);
 
     final String str = summary.toString();
     assertThat(str).contains("exec-1");
@@ -188,7 +188,7 @@ class WorkflowExecutionSummaryTest {
     final Instant startTime = LocalDateTime.of(2026, 6, 25, 10, 0, 0).toInstant(ZoneOffset.UTC);
     final Instant endTime = LocalDateTime.of(2026, 6, 25, 10, 5, 30).toInstant(ZoneOffset.UTC);
     final WorkflowExecutionSummary summary =
-        Fixtures.summary("exec-123", "workflow-1", TaskStatus.SUCCESS, startTime, endTime);
+        Fixtures.summary("exec-123", "workflow-1", RunStatus.SUCCEEDED, startTime, endTime);
 
     assertThat(summary.executionId()).isEqualTo("exec-123");
   }
@@ -198,7 +198,7 @@ class WorkflowExecutionSummaryTest {
     final Instant startTime = LocalDateTime.of(2026, 6, 25, 10, 0, 0).toInstant(ZoneOffset.UTC);
     final Instant endTime = LocalDateTime.of(2026, 6, 25, 10, 5, 30).toInstant(ZoneOffset.UTC);
     final WorkflowExecutionSummary summary =
-        Fixtures.summary("exec-1", "wf-456", TaskStatus.SUCCESS, startTime, endTime);
+        Fixtures.summary("exec-1", "wf-456", RunStatus.SUCCEEDED, startTime, endTime);
 
     assertThat(summary.workflowId()).isEqualTo("wf-456");
   }
@@ -208,9 +208,9 @@ class WorkflowExecutionSummaryTest {
     final Instant startTime = LocalDateTime.of(2026, 6, 25, 10, 0, 0).toInstant(ZoneOffset.UTC);
     final Instant endTime = LocalDateTime.of(2026, 6, 25, 10, 5, 30).toInstant(ZoneOffset.UTC);
     final WorkflowExecutionSummary summary =
-        Fixtures.summary("exec-1", "workflow-1", TaskStatus.SUCCESS, startTime, endTime);
+        Fixtures.summary("exec-1", "workflow-1", RunStatus.SUCCEEDED, startTime, endTime);
 
-    assertThat(summary.status()).isEqualTo(TaskStatus.SUCCESS);
+    assertThat(summary.status()).isEqualTo(RunStatus.SUCCEEDED);
   }
 
   @Test
@@ -218,7 +218,7 @@ class WorkflowExecutionSummaryTest {
     final Instant startTime = LocalDateTime.of(2026, 6, 25, 10, 0, 0).toInstant(ZoneOffset.UTC);
     final Instant endTime = LocalDateTime.of(2026, 6, 25, 10, 5, 30).toInstant(ZoneOffset.UTC);
     final WorkflowExecutionSummary summary =
-        Fixtures.summary("exec-1", "workflow-1", TaskStatus.SUCCESS, startTime, endTime);
+        Fixtures.summary("exec-1", "workflow-1", RunStatus.SUCCEEDED, startTime, endTime);
 
     assertThat(summary.startTime()).isSameAs(startTime);
   }
@@ -228,7 +228,7 @@ class WorkflowExecutionSummaryTest {
     final Instant startTime = LocalDateTime.of(2026, 6, 25, 10, 0, 0).toInstant(ZoneOffset.UTC);
     final Instant endTime = LocalDateTime.of(2026, 6, 25, 10, 5, 30).toInstant(ZoneOffset.UTC);
     final WorkflowExecutionSummary summary =
-        Fixtures.summary("exec-1", "workflow-1", TaskStatus.SUCCESS, startTime, endTime);
+        Fixtures.summary("exec-1", "workflow-1", RunStatus.SUCCEEDED, startTime, endTime);
 
     assertThat(summary.endTime()).isSameAs(endTime);
   }

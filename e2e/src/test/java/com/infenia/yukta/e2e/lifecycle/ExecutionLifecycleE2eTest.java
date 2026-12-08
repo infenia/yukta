@@ -35,7 +35,7 @@ class ExecutionLifecycleE2eTest {
     scenarios.applySession(Workflows.echo(session, text));
     final String execution = scenarios.startWorkflow(session, "w", Map.of("n", 1));
     assertThat(scenarios.awaitTerminal(execution, WAIT).path("status").asString())
-        .isEqualTo("SUCCESS");
+        .isEqualTo("SUCCEEDED");
     return new String[] {session, execution};
   }
 
@@ -46,7 +46,7 @@ class ExecutionLifecycleE2eTest {
     final JsonNode progress =
         admin.data(admin.client().get().uri("/api/v1/executions/{e}", ids[1]).exchange());
     for (final JsonNode task : progress.path("tasks")) {
-      assertThat(task.path("status").asString()).isEqualTo("SUCCESS");
+      assertThat(task.path("status").asString()).isEqualTo("SUCCEEDED");
     }
     assertThat(progress.path("sessionId").asString()).isEqualTo(ids[0]);
     assertThat(
@@ -77,7 +77,7 @@ class ExecutionLifecycleE2eTest {
         Api.eventsUntilEnd(
             admin.client().get().uri("/api/v1/executions/{e}/status/stream", execution), WAIT);
 
-    assertThat(events).contains("SUCCESS");
+    assertThat(events).contains("SUCCEEDED");
   }
 
   @Test
@@ -87,7 +87,7 @@ class ExecutionLifecycleE2eTest {
 
     final JsonNode results = JSON.readTree(admin.call("GET", path, null).body());
     assertThat(results.path("complete").asBoolean()).isTrue();
-    assertThat(results.path("status").asString()).isEqualTo("SUCCESS");
+    assertThat(results.path("status").asString()).isEqualTo("SUCCEEDED");
     assertThat(results.path("events")).isNotEmpty();
 
     assertThat(Api.eventsUntilEnd(admin.client().get().uri(path), WAIT)).contains("EXECUTION_END");

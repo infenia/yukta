@@ -6,10 +6,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 
 import com.infenia.yukta.model.workflow.WorkflowDefinition.Edge;
+import com.infenia.yukta.plugin.control.RunStatus;
 import com.infenia.yukta.plugin.control.Supervisor;
 import com.infenia.yukta.plugin.control.SupervisorAttachment;
 import com.infenia.yukta.plugin.control.SupervisorScope;
-import com.infenia.yukta.plugin.control.TaskStatus;
 import com.infenia.yukta.plugin.input.InputRequest;
 import com.infenia.yukta.plugin.input.InputState;
 import com.infenia.yukta.service.control.gateway.ControlBusGateway;
@@ -85,7 +85,7 @@ class InputSupervisorAcceptanceTest {
     return counter == null ? 0 : counter.count();
   }
 
-  private TaskStatus status(final String executionId) {
+  private RunStatus status(final String executionId) {
     return tracker.getProgressByExecutionId(executionId).status();
   }
 
@@ -123,7 +123,7 @@ class InputSupervisorAcceptanceTest {
         .block(WAIT);
     try {
       final String low = ask(session, "LOW");
-      await().atMost(WAIT).until(() -> status(low) == TaskStatus.SUCCESS);
+      await().atMost(WAIT).until(() -> status(low) == RunStatus.SUCCEEDED);
 
       final double deniedBefore = deniedForRisk();
       final String high = ask(session, "HIGH");
@@ -131,11 +131,11 @@ class InputSupervisorAcceptanceTest {
       await().atMost(WAIT).until(() -> deniedForRisk() > deniedBefore);
       assertThat(broker.find(request.id()).map(InputRequest::state).block(WAIT))
           .isEqualTo(InputState.OPEN);
-      assertThat(status(high)).isEqualTo(TaskStatus.RUNNING);
+      assertThat(status(high)).isEqualTo(RunStatus.RUNNING);
 
       // a person (no API key configured: the caller is a human) may answer it
       gateway.answerInput(high, request.id(), null, "approve", null, null, null, null).block(WAIT);
-      await().atMost(WAIT).until(() -> status(high) == TaskStatus.SUCCESS);
+      await().atMost(WAIT).until(() -> status(high) == RunStatus.SUCCEEDED);
     } finally {
       supervisors.detach(profileId).block(WAIT);
     }

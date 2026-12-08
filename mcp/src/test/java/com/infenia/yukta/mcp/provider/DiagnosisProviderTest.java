@@ -11,6 +11,7 @@ import static org.mockito.Mockito.when;
 import com.infenia.yukta.logging.api.LogStream;
 import com.infenia.yukta.mcp.dto.ExecutionLogs;
 import com.infenia.yukta.model.execution.WorkflowProgress;
+import com.infenia.yukta.plugin.control.RunStatus;
 import com.infenia.yukta.plugin.core.LogLevel;
 import com.infenia.yukta.service.control.gateway.ControlBusGateway;
 import com.infenia.yukta.service.diagnosis.FailureDigest;
@@ -155,7 +156,7 @@ class DiagnosisProviderTest {
   @Test
   void getFailureDigest_digestsTheOwnedRun() {
     final FailureDigest digest =
-        new FailureDigest(RUN, "wf", "FAILURE", true, 1, List.of(), List.of(), 0, List.of());
+        new FailureDigest(RUN, "wf", RunStatus.FAILED, true, 1, List.of(), List.of(), 0, List.of());
     final ArgumentCaptor<UnaryOperator<String>> clean =
         ArgumentCaptor.forClass(UnaryOperator.class);
     when(digests.digest(org.mockito.ArgumentMatchers.eq(progress), clean.capture()))

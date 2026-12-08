@@ -14,7 +14,7 @@ import com.infenia.yukta.model.execution.TaskProgress;
 import com.infenia.yukta.model.execution.WorkflowProgress;
 import com.infenia.yukta.model.workflow.WorkflowDefinition;
 import com.infenia.yukta.model.workflow.WorkflowDefinition.Edge;
-import com.infenia.yukta.plugin.control.TaskStatus;
+import com.infenia.yukta.plugin.control.RunStatus;
 import com.infenia.yukta.plugin.core.Plugin;
 import com.infenia.yukta.plugin.core.PluginCategory;
 import com.infenia.yukta.service.orchestrator.WorkflowOrchestrator;
@@ -67,7 +67,7 @@ class WorkflowTestRunnerTest {
         List.of(new Edge("t", "p", null), new Edge("p", "end", null)));
   }
 
-  private void engine(final TaskStatus status, final Mono<Void> execute) {
+  private void engine(final RunStatus status, final Mono<Void> execute) {
     when(orchestrator.prepareWorkflow(any()))
         .thenAnswer(call -> {
           prepared.add(call.getArgument(0));
@@ -77,8 +77,9 @@ class WorkflowTestRunnerTest {
         .thenReturn(execute);
     final List<TaskProgress> tasks =
         List.of(
-            new TaskProgress("t", "TRIG", TaskStatus.SUCCESS, Instant.now(), null, Map.of(), null),
-            new TaskProgress("p", "PROC", TaskStatus.PENDING, null, null, Map.of(), null));
+            new TaskProgress(
+                "t", "TRIG", RunStatus.SUCCEEDED, Instant.now(), null, Map.of(), null, null),
+            new TaskProgress("p", "PROC", RunStatus.PENDING, null, null, Map.of(), null, null));
     when(tracker.getProgressByExecutionId(anyString()))
         .thenReturn(
             new WorkflowProgress(
@@ -98,7 +99,7 @@ class WorkflowTestRunnerTest {
   }
 
   private static WorkflowTestSpec.Expect expect(
-      final String status,
+      final RunStatus status,
       final List<String> reached,
       final List<String> notReached,
       final Map<String, Map<String, Object>> nodes) {
@@ -107,13 +108,13 @@ class WorkflowTestRunnerTest {
 
   @Test
   void swapsTriggerTerminalAndStubbedProcessor_andChecksEveryKindOfAssertion() {
-    engine(TaskStatus.SUCCESS, Mono.empty());
+    engine(RunStatus.SUCCEEDED, Mono.empty());
     when(results.read(anyString(), anyLong()))
         .thenReturn(
             new ExecutionResults(
                 "e",
                 true,
-                "SUCCESS",
+                RunStatus.SUCCEEDED,
                 false,
                 3,
                 List.of(
@@ -122,7 +123,13 @@ class WorkflowTestRunnerTest {
                     new ResultEvent(
                         ResultEvent.Kind.RESULT, "end", 1, "text", null, false, Instant.now()),
                     new ResultEvent(
-                        ResultEvent.Kind.NODE_END, "end", 2, null, "SUCCESS", false, Instant.now()),
+                        ResultEvent.Kind.NODE_END,
+                        "end",
+                        2,
+                        null,
+                        RunStatus.SUCCEEDED,
+                        false,
+                        Instant.now()),
                     new ResultEvent(
                         ResultEvent.Kind.RESULT,
                         "end",
@@ -138,7 +145,7 @@ class WorkflowTestRunnerTest {
                 "p", List.of(new WorkflowTestSpec.Stub(Map.of("k", "v"), "success")),
                 "t", List.of(new WorkflowTestSpec.Stub("go", null))),
             expect(
-                "FAILURE",
+                RunStatus.FAILED,
                 List.of("t", "p"),
                 List.of("p", "t", "nope"),
                 Map.of("end", Map.of("a.b", 1, "payload.c", "x", "missing", "y"))),
@@ -147,12 +154,12 @@ class WorkflowTestRunnerTest {
 
     final TestReport report = runner.run("s", definition(), spec).block();
 
-    assertThat(report.status()).isEqualTo("SUCCESS");
+    assertThat(report.status()).isEqualTo(RunStatus.SUCCEEDED);
     assertThat(report.passed()).isFalse();
     assertThat(report.assertions())
         .extracting(TestReport.Check::name, TestReport.Check::passed)
         .contains(
-            org.assertj.core.api.Assertions.tuple("status is FAILURE", false),
+            org.assertj.core.api.Assertions.tuple("status is FAILED", false),
             org.assertj.core.api.Assertions.tuple("reached t", true),
             org.assertj.core.api.Assertions.tuple("reached p", false),
             org.assertj.core.api.Assertions.tuple("not reached p", true),
@@ -169,12 +176,18 @@ class WorkflowTestRunnerTest {
 
   @Test
   void triggerWithoutStubEmitsTheInput_allowedProcessorRuns_andRunErrorIsReported() {
-    engine(TaskStatus.FAILURE, Mono.error(new IllegalStateException("boom")));
-    final var spec = new WorkflowTestSpec(Map.of("env", "prod"), Map.of(), null, List.of("p"), 5);
+    engine(RunStatus.FAILED, Mono.error(new IllegalStateException("boom")));
+    final var spec =
+        new WorkflowTestSpec(
+            Map.of("env", "prod"),
+            Map.of(),
+            expect(RunStatus.FAILED, null, null, null),
+            List.of("p"),
+            5);
 
     final TestReport report = runner.run("s", definition(), spec).block();
 
-    assertThat(report.status()).isEqualTo("FAILURE");
+    assertThat(report.status()).isEqualTo(RunStatus.FAILED);
     assertThat(report.passed()).isTrue();
     assertThat(prepared.getFirst().nodes().get(0).config().toString()).contains("env=prod");
     assertThat(prepared.getFirst().nodes().get(1).type()).isEqualTo("PROC");
@@ -182,7 +195,7 @@ class WorkflowTestRunnerTest {
 
   @Test
   void processorWithoutStubAndNoAllowListRunsForReal() {
-    engine(TaskStatus.SUCCESS, Mono.empty());
+    engine(RunStatus.SUCCEEDED, Mono.empty());
     final var spec = new WorkflowTestSpec(null, null, null, null, null);
 
     assertThat(runner.run("s", definition(), spec).block().passed()).isTrue();
@@ -201,7 +214,7 @@ class WorkflowTestRunnerTest {
 
   @Test
   void emptyExpectationAndNullStubPayloadStillRun() {
-    engine(TaskStatus.SUCCESS, Mono.empty());
+    engine(RunStatus.SUCCEEDED, Mono.empty());
     final var spec =
         new WorkflowTestSpec(
             null,

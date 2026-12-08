@@ -136,13 +136,13 @@ func TestStartCmd_invalidPayload(t *testing.T) {
 	}
 }
 
-const progress = "data: {\"executionId\":\"exec-1\",\"status\":\"COMPLETED\"}\n\n"
+const progress = "data: {\"executionId\":\"exec-1\",\"status\":\"SUCCEEDED\"}\n\n"
 
 func TestStatusStreamCmd(t *testing.T) {
 	var query string
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if strings.HasPrefix(r.URL.Path, "/api/v1/executions/") && !strings.HasSuffix(r.URL.Path, "/stream") {
-			_, _ = io.WriteString(w, `{"data":{"status":"SUCCESS"}}`) // the execution has ended
+			_, _ = io.WriteString(w, `{"data":{"status":"SUCCEEDED"}}`) // the execution has ended
 			return
 		}
 		query = r.URL.RawQuery
@@ -152,7 +152,7 @@ func TestStatusStreamCmd(t *testing.T) {
 	defer srv.Close()
 
 	out, err := testutil.Run(t, WorkflowCmd(client.NewClient(srv.URL)), "status-stream", "s", "e", "--include-history")
-	if err != nil || !strings.Contains(out, "COMPLETED") {
+	if err != nil || !strings.Contains(out, "SUCCEEDED") {
 		t.Fatalf("out=%q err=%v", out, err)
 	}
 	if query != "includeHistory=true" {
@@ -180,7 +180,7 @@ func TestStatusStreamCmd_withoutCobraContext(t *testing.T) {
 	cmd := StatusStreamCmd(testutil.FinishedStream(t, progress))
 	var err error
 	out := testutil.Capture(t, func() { err = cmd.RunE(cmd, []string{"s", "e"}) })
-	if err != nil || !strings.Contains(out, "COMPLETED") {
+	if err != nil || !strings.Contains(out, "SUCCEEDED") {
 		t.Errorf("out=%q err=%v", out, err)
 	}
 }

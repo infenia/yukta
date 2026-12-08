@@ -43,7 +43,7 @@ Reacts to events and timers with a JSON rule document. The document format is in
   "settings": {
     "rules": [
       { "id": "pause-on-repeated-failure",
-        "when": { "event": "NodeStatusChanged", "status": "FAILURE", "count": 3, "withinSeconds": 60 },
+        "when": { "event": "NodeStatusChanged", "status": "FAILED", "count": 3, "withinSeconds": 60 },
         "then": [{ "command": "run.pause" }] }
     ]
   }

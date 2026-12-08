@@ -15,6 +15,6 @@ curl -X POST localhost:9858/api/v1/sessions/example-10-inbox/workflows/report/ex
 
 **Run:** `./examples/1-standalone/10-inbox-notification/run.sh`
 
-**Expected:** status `SUCCESS`, then `GET /api/v1/notifications` (or `yukta-cli notifications list`) shows "Nightly report ready", category `workflow`, for operators.
+**Expected:** status `SUCCEEDED`, then `GET /api/v1/notifications` (or `yukta-cli notifications list`) shows "Nightly report ready", category `workflow`, for operators.
 
 **Notes:** `target: inbox` needs no `url`. The session, workflow, run and node of the notification are the node's own; the workflow cannot choose them. A run may raise 20 a minute and 200 in all. A plugin of your own raises the same through `NotificationGateway`. Without `target`, `NOTIFY_TERMINAL` posts to a webhook as before.

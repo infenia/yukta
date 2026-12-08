@@ -20,7 +20,7 @@ const server = setupServer(
           description: 'Workflow 1',
           nodeCount: 5,
           edgeCount: 4,
-          status: 'SUCCESS',
+          status: 'SUCCEEDED',
         },
       ],
     });

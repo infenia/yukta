@@ -17,8 +17,8 @@ import com.infenia.yukta.model.session.SessionConfigResponse;
 import com.infenia.yukta.model.session.SessionSnapshot;
 import com.infenia.yukta.model.session.SessionSummary;
 import com.infenia.yukta.model.workflow.WorkflowDefinition;
+import com.infenia.yukta.plugin.control.RunStatus;
 import com.infenia.yukta.plugin.control.StopMode;
-import com.infenia.yukta.plugin.control.TaskStatus;
 import com.infenia.yukta.service.NotFoundException;
 import com.infenia.yukta.service.control.SupervisedControl;
 import com.infenia.yukta.service.control.gateway.ControlBusGateway;
@@ -78,9 +78,9 @@ class SessionServiceTest {
   private static final String TEST_ENV = "env";
   private static final String EXEC1 = "exec1";
   private static final String EXEC2 = "exec2";
-  private static final TaskStatus SUCCESS = TaskStatus.SUCCESS;
-  private static final TaskStatus RUNNING = TaskStatus.RUNNING;
-  private static final TaskStatus FAILURE = TaskStatus.FAILURE;
+  private static final RunStatus SUCCEEDED = RunStatus.SUCCEEDED;
+  private static final RunStatus RUNNING = RunStatus.RUNNING;
+  private static final RunStatus FAILED = RunStatus.FAILED;
 
   @Mock private SessionConfigStore configService;
   @Mock private ControlBusGateway controlBus;
@@ -900,7 +900,7 @@ class SessionServiceTest {
     // Given: history with multiple entries, most recent first
     final String sessionId = "sess-status";
     final WorkflowExecutionSummary status1 = Fixtures.summary(EXEC1, WF1, RUNNING, null, null);
-    final WorkflowExecutionSummary status2 = Fixtures.summary(EXEC2, WF1, SUCCESS, null, null);
+    final WorkflowExecutionSummary status2 = Fixtures.summary(EXEC2, WF1, SUCCEEDED, null, null);
     final List<WorkflowExecutionSummary> history = List.of(status1, status2);
 
     when(controlBus.getHistory(sessionId)).thenReturn(Mono.just(history));
@@ -947,8 +947,8 @@ class SessionServiceTest {
   void testGetLatestExecutionStatusByWorkflow_multipleWorkflows() {
     // Given: history with different workflows
     final String sessionId = "sess-multi-wf";
-    final WorkflowExecutionSummary wf1Status = Fixtures.summary(EXEC1, WF1, SUCCESS, null, null);
-    final WorkflowExecutionSummary wf2Status = Fixtures.summary(EXEC2, WF2, FAILURE, null, null);
+    final WorkflowExecutionSummary wf1Status = Fixtures.summary(EXEC1, WF1, SUCCEEDED, null, null);
+    final WorkflowExecutionSummary wf2Status = Fixtures.summary(EXEC2, WF2, FAILED, null, null);
     final List<WorkflowExecutionSummary> history = List.of(wf1Status, wf2Status);
 
     when(controlBus.getHistory(sessionId)).thenReturn(Mono.just(history));
@@ -957,15 +957,15 @@ class SessionServiceTest {
     StepVerifier.create(sessionService.getLatestExecutionStatusByWorkflow(sessionId))
         .expectNextMatches(result ->
             result.size() == 2
-                && result.get(WF1).status() == SUCCESS
-                && result.get(WF2).status() == FAILURE)
+                && result.get(WF1).status() == SUCCEEDED
+                && result.get(WF2).status() == FAILED)
         .verifyComplete();
 
     verify(controlBus).getHistory(sessionId);
   }
 
   private static WorkflowExecutionSummary run(
-      final String runId, final String workflow, final TaskStatus status) {
+      final String runId, final String workflow, final RunStatus status) {
     return Fixtures.summary(runId, workflow, status, null, null);
   }
 
@@ -973,7 +973,7 @@ class SessionServiceTest {
   void deleteWorkflow_removesItsDefinitionAndCompiledCopyAndRecordsIt() {
     when(workflowDefinitionStore.find("s", "w"))
         .thenReturn(Mono.just(Fixtures.workflow("w", DESC, List.of(), List.of())));
-    when(controlBus.getHistory("s")).thenReturn(Mono.just(List.of(run("e1", "w", SUCCESS))));
+    when(controlBus.getHistory("s")).thenReturn(Mono.just(List.of(run("e1", "w", SUCCEEDED))));
     when(workflowDefinitionStore.remove("s", "w")).thenReturn(Mono.empty());
     when(controlBus.recordAdminAction(any(), any(), eq(true), any())).thenReturn(Mono.empty());
 
@@ -1005,10 +1005,10 @@ class SessionServiceTest {
             Mono.just(
                 List.of(
                     run("e1", "w", RUNNING),
-                    run("e2", "w", TaskStatus.RUNNING),
-                    run("e3", "w", TaskStatus.QUEUED),
+                    run("e2", "w", RunStatus.RUNNING),
+                    run("e3", "w", RunStatus.QUEUED),
                     run("e4", "other", RUNNING),
-                    run("e5", "w", SUCCESS))));
+                    run("e5", "w", SUCCEEDED))));
 
     StepVerifier.create(sessionService.deleteWorkflow("s", "w", false))
         .expectErrorSatisfies(error ->
@@ -1030,7 +1030,7 @@ class SessionServiceTest {
     when(controlBus.getHistory("s"))
         .thenReturn(Mono.just(List.of(run("e1", "w", RUNNING))))
         .thenReturn(Mono.just(List.of(run("e1", "w", RUNNING))))
-        .thenReturn(Mono.just(List.of(run("e1", "w", TaskStatus.CANCELLED))));
+        .thenReturn(Mono.just(List.of(run("e1", "w", RunStatus.CANCELLED))));
     when(controlBus.stopWorkflow("s", "w", "Deleted", StopMode.CANCEL))
         .thenReturn(Mono.just(List.of("e1")));
     when(workflowDefinitionStore.remove("s", "w")).thenReturn(Mono.empty());

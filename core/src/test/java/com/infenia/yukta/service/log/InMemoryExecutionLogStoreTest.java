@@ -35,13 +35,13 @@ class InMemoryExecutionLogStoreTest {
   void eventFactories_fillTheRightFields() {
     final ExecutionLogEvent started = ExecutionLogEvent.started("e1", "s1", "w1", "v1");
     final ExecutionLogEvent finished =
-        ExecutionLogEvent.finished("e1", "s1", "w1", "SUCCESS", Map.of("n1", "SUCCESS"));
+        ExecutionLogEvent.finished("e1", "s1", "w1", "SUCCEEDED", Map.of("n1", "SUCCEEDED"));
     final ExecutionLogEvent aborted = ExecutionLogEvent.aborted(started);
 
     assertThat(started.type()).isEqualTo(ExecutionLogEvent.Type.RUN_STARTED);
     assertThat(started.definitionVersion()).isEqualTo("v1");
-    assertThat(finished.status()).isEqualTo("SUCCESS");
-    assertThat(finished.nodeStatuses()).containsEntry("n1", "SUCCESS");
+    assertThat(finished.status()).isEqualTo("SUCCEEDED");
+    assertThat(finished.nodeStatuses()).containsEntry("n1", "SUCCEEDED");
     assertThat(aborted.type()).isEqualTo(ExecutionLogEvent.Type.RUN_ABORTED);
     assertThat(aborted.status()).isEqualTo("ABORTED");
     assertThat(aborted.executionId()).isEqualTo("e1");
@@ -81,7 +81,7 @@ class InMemoryExecutionLogStoreTest {
     final InMemoryExecutionLogStore store = new InMemoryExecutionLogStore(2, 4);
     for (final String run : List.of("r1", "r2", "r3", "r4")) {
       store.append(ExecutionLogEvent.started(run, "s", "w", "v"));
-      store.append(ExecutionLogEvent.finished(run, "s", "w", "SUCCESS", Map.of()));
+      store.append(ExecutionLogEvent.finished(run, "s", "w", "SUCCEEDED", Map.of()));
     }
 
     assertThat(store.readAll().collectList().block())
@@ -95,7 +95,7 @@ class InMemoryExecutionLogStoreTest {
     store.append(ExecutionLogEvent.started("long", "s", "w", "v"));
     for (final String run : List.of("r2", "r3", "r4")) {
       store.append(ExecutionLogEvent.started(run, "s", "w", "v"));
-      store.append(ExecutionLogEvent.finished(run, "s", "w", "SUCCESS", Map.of()));
+      store.append(ExecutionLogEvent.finished(run, "s", "w", "SUCCEEDED", Map.of()));
     }
     store.append(ExecutionLogEvent.started("r5", "s", "w", "v"));
 
@@ -113,9 +113,9 @@ class InMemoryExecutionLogStoreTest {
     store.append(ExecutionLogEvent.nodeFinished("lost", "s", "w", "n"));
     store.append(ExecutionLogEvent.aborted(lost));
     store.append(ExecutionLogEvent.started("a", "s", "w", "v"));
-    store.append(ExecutionLogEvent.finished("a", "s", "w", "SUCCESS", Map.of()));
+    store.append(ExecutionLogEvent.finished("a", "s", "w", "SUCCEEDED", Map.of()));
     store.append(ExecutionLogEvent.started("b", "s", "w", "v"));
-    store.append(ExecutionLogEvent.finished("b", "s", "w", "SUCCESS", Map.of()));
+    store.append(ExecutionLogEvent.finished("b", "s", "w", "SUCCEEDED", Map.of()));
 
     assertThat(store.readAll().collectList().block())
         .extracting(ExecutionLogEvent::executionId)
@@ -143,7 +143,7 @@ class InMemoryExecutionLogStoreTest {
     }
     for (final String run : List.of("r1", "r2", "r3")) {
       store.append(ExecutionLogEvent.started(run, "s", "w", "v"));
-      store.append(ExecutionLogEvent.finished(run, "s", "w", "SUCCESS", Map.of()));
+      store.append(ExecutionLogEvent.finished(run, "s", "w", "SUCCEEDED", Map.of()));
     }
 
     assertThat(store.readAll().collectList().block())
@@ -164,8 +164,8 @@ class InMemoryExecutionLogStoreTest {
     final ExecutionLogEvent resumed = ExecutionLogEvent.resumed(started, "e2");
     assertThat(resumed.type()).isEqualTo(ExecutionLogEvent.Type.RUN_RESUMED);
     assertThat(resumed.status()).isEqualTo("e2");
-    assertThat(ExecutionLogEvent.aborted(started, Map.of("n", "FAILURE")).nodeStatuses())
-        .containsEntry("n", "FAILURE");
+    assertThat(ExecutionLogEvent.aborted(started, Map.of("n", "FAILED")).nodeStatuses())
+        .containsEntry("n", "FAILED");
     assertThat(ExecutionLogEvent.control(true, "e", "PAUSE", null).status()).isEqualTo("PAUSE");
     assertThat(ExecutionLogEvent.control(false, "e", "PAUSE", "no").status())
         .isEqualTo("PAUSE: no");
@@ -178,7 +178,7 @@ class InMemoryExecutionLogStoreTest {
     final var store = new InMemoryExecutionLogStore();
     store.append(ExecutionLogEvent.started("e1", "s1", "w1", "v1"));
     store.append(ExecutionLogEvent.started("e2", "s1", "w1", "v1"));
-    store.append(ExecutionLogEvent.finished("e1", "s1", "w1", "SUCCESS", Map.of()));
+    store.append(ExecutionLogEvent.finished("e1", "s1", "w1", "SUCCEEDED", Map.of()));
     store.append(ExecutionLogEvent.started("e3", "s1", "w1", "v1"));
     final var started = java.util.Set.of(ExecutionLogEvent.Type.RUN_STARTED);
 
@@ -207,11 +207,12 @@ class InMemoryExecutionLogStoreTest {
     final ExecutionLogEvent oldStart = ExecutionLogEvent.started("old", "s", "w", "v");
     store.append(WITH_TIME.apply(oldStart, old.plusSeconds(5)));
     store.append(
-        WITH_TIME.apply(ExecutionLogEvent.finished("old", "s", "w", "SUCCESS", Map.of()), old));
+        WITH_TIME.apply(ExecutionLogEvent.finished("old", "s", "w", "SUCCEEDED", Map.of()), old));
     store.append(WITH_TIME.apply(ExecutionLogEvent.nodeFinished("old", "s", "w", "n"), recent));
     store.append(WITH_TIME.apply(ExecutionLogEvent.started("late", "s", "w", "v"), old));
     store.append(
-        WITH_TIME.apply(ExecutionLogEvent.finished("late", "s", "w", "SUCCESS", Map.of()), recent));
+        WITH_TIME.apply(
+            ExecutionLogEvent.finished("late", "s", "w", "SUCCEEDED", Map.of()), recent));
     store.append(WITH_TIME.apply(ExecutionLogEvent.started("open", "s", "w", "v"), old));
     store.append(WITH_TIME.apply(ExecutionLogEvent.limitsChanged(1, 1), old));
 

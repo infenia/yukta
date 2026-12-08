@@ -5,7 +5,7 @@ package com.infenia.yukta.controller;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.infenia.yukta.filter.AgentCredentialFilter;
-import com.infenia.yukta.plugin.control.TaskStatus;
+import com.infenia.yukta.plugin.control.RunStatus;
 import com.infenia.yukta.plugin.control.engine.Directive;
 import com.infenia.yukta.plugin.control.engine.EngineConfig;
 import com.infenia.yukta.plugin.control.engine.EngineContext;
@@ -241,12 +241,12 @@ class AgentMcpControllerTest {
   void anAgentThatCanReadGetsTheExecutionItsLogsTheWorkflowAndTheScheduler() {
     final var view =
         new com.infenia.yukta.plugin.control.engine.EngineReads.RunView(
-            "s", "run1", "w", TaskStatus.RUNNING, null);
+            "s", "run1", "w", RunStatus.RUNNING, null);
     final MockServerWebExchange exchange =
         running(
             new com.infenia.yukta.plugin.control.engine.EngineReads() {
               @Override
-              public Flux<RunView> executions(final TaskStatus status, final int limit) {
+              public Flux<RunView> executions(final RunStatus status, final int limit) {
                 return Flux.empty();
               }
 
@@ -258,7 +258,7 @@ class AgentMcpControllerTest {
               @Override
               public reactor.core.publisher.Mono<RunDetail> execution(final String executionId) {
                 return reactor.core.publisher.Mono.just(
-                    new RunDetail(view, Map.of("n", TaskStatus.RUNNING)));
+                    new RunDetail(view, Map.of("n", RunStatus.RUNNING)));
               }
 
               @Override

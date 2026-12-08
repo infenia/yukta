@@ -12,8 +12,8 @@ import static org.mockito.Mockito.when;
 import com.infenia.yukta.exception.GlobalExceptionHandler;
 import com.infenia.yukta.model.execution.WorkflowExecutionSummary;
 import com.infenia.yukta.model.execution.WorkflowProgress;
+import com.infenia.yukta.plugin.control.RunStatus;
 import com.infenia.yukta.plugin.control.StopMode;
-import com.infenia.yukta.plugin.control.TaskStatus;
 import com.infenia.yukta.service.NotFoundException;
 import com.infenia.yukta.service.control.SupervisedControl;
 import com.infenia.yukta.service.control.TreeControl;
@@ -60,7 +60,7 @@ class ExecutionControllerTest {
   /** The client. */
   private WebTestClient client;
 
-  private static WorkflowProgress progress(final String session, final TaskStatus status) {
+  private static WorkflowProgress progress(final String session, final RunStatus status) {
     return Fixtures.workflowProgress(
         "e1", session, "wf", status, List.of(), Instant.now(), null, null);
   }
@@ -87,13 +87,13 @@ class ExecutionControllerTest {
   void testStopWithTree_stopsTheRunsBelowToo_andTreeListsThem() {
     final List<WorkflowExecutionSummary> tree =
         List.of(
-            Fixtures.summary("e1", "wf", TaskStatus.RUNNING, Instant.now(), null, null, "e1", null),
+            Fixtures.summary("e1", "wf", RunStatus.RUNNING, Instant.now(), null, null, "e1", null),
             Fixtures.summary(
-                "c1", "child", TaskStatus.RUNNING, Instant.now(), null, "e1", "e1", null));
+                "c1", "child", RunStatus.RUNNING, Instant.now(), null, "e1", "e1", null));
     when(tracker.getTree("e1")).thenReturn(tree);
     when(controlBus.stopExecution(any(), any(), any()))
         .thenAnswer(call -> Mono.just(call.getArgument(0)));
-    when(controlBus.getCurrentProgress("e1")).thenReturn(progress("s1", TaskStatus.RUNNING));
+    when(controlBus.getCurrentProgress("e1")).thenReturn(progress("s1", RunStatus.RUNNING));
 
     client.post().uri("/api/v1/executions/e1/stop?tree=true").exchange().expectStatus().isOk();
     client
@@ -114,7 +114,7 @@ class ExecutionControllerTest {
 
   @Test
   void startPayload_masksSecretsAndLeavesOutEngineEntries() {
-    when(controlBus.getCurrentProgress("e1")).thenReturn(progress("s1", TaskStatus.RUNNING));
+    when(controlBus.getCurrentProgress("e1")).thenReturn(progress("s1", RunStatus.RUNNING));
     executionLog.append(
         ExecutionLogEvent.started(
             "e1",
@@ -152,7 +152,7 @@ class ExecutionControllerTest {
 
   @Test
   void startPayload_isNullWhenTheLogHoldsNoPayload() {
-    when(controlBus.getCurrentProgress("e1")).thenReturn(progress("s1", TaskStatus.SUCCESS));
+    when(controlBus.getCurrentProgress("e1")).thenReturn(progress("s1", RunStatus.SUCCEEDED));
     executionLog.append(ExecutionLogEvent.started("e1", "s1", "wf", "v1"));
 
     client
@@ -168,7 +168,7 @@ class ExecutionControllerTest {
 
   @Test
   void startPayload_skipsOtherLogEntriesToFindTheStart() {
-    when(controlBus.getCurrentProgress("e1")).thenReturn(progress("s1", TaskStatus.RUNNING));
+    when(controlBus.getCurrentProgress("e1")).thenReturn(progress("s1", RunStatus.RUNNING));
     executionLog.append(ExecutionLogEvent.idempotencyKey("e1", "scoped-key"));
     executionLog.append(ExecutionLogEvent.started("e1", "s1", "wf", "v1", Map.of("label", GRADLE)));
 
@@ -259,7 +259,7 @@ class ExecutionControllerTest {
 
   @Test
   void testStatusByExecutionOnly() {
-    when(controlBus.getCurrentProgress("e1")).thenReturn(progress("s1", TaskStatus.RUNNING));
+    when(controlBus.getCurrentProgress("e1")).thenReturn(progress("s1", RunStatus.RUNNING));
 
     client
         .get()
@@ -274,7 +274,7 @@ class ExecutionControllerTest {
 
   @Test
   void statusWithSessionQueryChecksOwnership() {
-    when(controlBus.getProgress("s1", "e1")).thenReturn(progress("s1", TaskStatus.SUCCESS));
+    when(controlBus.getProgress("s1", "e1")).thenReturn(progress("s1", RunStatus.SUCCEEDED));
 
     client.get().uri("/api/v1/executions/e1?sessionId=s1").exchange().expectStatus().isOk();
     client
@@ -287,10 +287,10 @@ class ExecutionControllerTest {
 
   @Test
   void testStatusStreamCarriesEventIds() {
-    when(controlBus.getCurrentProgress("e1")).thenReturn(progress("s1", TaskStatus.RUNNING));
+    when(controlBus.getCurrentProgress("e1")).thenReturn(progress("s1", RunStatus.RUNNING));
     when(controlBus.watchExecution("e1", true))
         .thenReturn(
-            Flux.just(progress("s1", TaskStatus.RUNNING), progress("s1", TaskStatus.SUCCESS)));
+            Flux.just(progress("s1", RunStatus.RUNNING), progress("s1", RunStatus.SUCCEEDED)));
 
     final List<String> events =
         client
@@ -305,7 +305,7 @@ class ExecutionControllerTest {
             .blockOptional()
             .orElseThrow();
     final String body = String.join("\n", events);
-    assertThat(body).contains("RUNNING").contains("SUCCESS");
+    assertThat(body).contains("RUNNING").contains("SUCCEEDED");
 
     verify(controlBus, never()).watchExecution("e1", false);
   }
@@ -330,9 +330,9 @@ class ExecutionControllerTest {
   @Test
   void resumedStatusStreamStartsAtTheCurrentStateAndEndsWithTheRun() {
     when(controlBus.getCurrentProgress("e1"))
-        .thenReturn(progress("s1", TaskStatus.RUNNING), progress("s1", TaskStatus.SUCCESS));
+        .thenReturn(progress("s1", RunStatus.RUNNING), progress("s1", RunStatus.SUCCEEDED));
     when(controlBus.watchExecution("e1", false))
-        .thenReturn(Flux.just(progress("s1", TaskStatus.SUCCESS)));
+        .thenReturn(Flux.just(progress("s1", RunStatus.SUCCEEDED)));
 
     final var events = resumedStatusStream();
 
@@ -342,7 +342,7 @@ class ExecutionControllerTest {
 
   @Test
   void resumedStatusStreamOfFinishedRunSendsItsStateOnce() {
-    when(controlBus.getCurrentProgress("e1")).thenReturn(progress("s1", TaskStatus.SUCCESS));
+    when(controlBus.getCurrentProgress("e1")).thenReturn(progress("s1", RunStatus.SUCCEEDED));
 
     assertThat(resumedStatusStream()).extracting(ServerSentEvent::id).containsExactly("42", null);
     verify(controlBus, never()).watchExecution("e1", false);

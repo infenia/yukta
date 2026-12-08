@@ -10,7 +10,7 @@ import static org.mockito.Mockito.when;
 
 import com.infenia.yukta.mcp.dto.ExecutionRecord;
 import com.infenia.yukta.model.execution.WorkflowExecutionSummary;
-import com.infenia.yukta.plugin.control.TaskStatus;
+import com.infenia.yukta.plugin.control.RunStatus;
 import com.infenia.yukta.plugin.core.Plugin;
 import com.infenia.yukta.plugin.core.PluginCategory;
 import com.infenia.yukta.security.ApiKeys;
@@ -52,9 +52,9 @@ class SystemHealthProviderTest {
     provider = new SystemHealthProvider(registry, sessionService, controlBus, reviewer);
   }
 
-  private WorkflowExecutionSummary execution(final String id, final TaskStatus status) {
+  private WorkflowExecutionSummary execution(final String id, final RunStatus status) {
     final Instant start = Instant.now().minus(Duration.ofMinutes(1));
-    final Instant end = status == TaskStatus.RUNNING ? null : Instant.now();
+    final Instant end = status == RunStatus.RUNNING ? null : Instant.now();
     return Fixtures.summary(id, "wf-1", status, start, end);
   }
 
@@ -81,7 +81,7 @@ class SystemHealthProviderTest {
     when(controlBus.getHistory("s1"))
         .thenReturn(
             Mono.just(
-                List.of(execution("e1", TaskStatus.RUNNING), execution("e2", TaskStatus.SUCCESS))));
+                List.of(execution("e1", RunStatus.RUNNING), execution("e2", RunStatus.SUCCEEDED))));
 
     StepVerifier.create(provider.getControlBusStatus(null))
         .assertNext(status -> {
@@ -99,7 +99,7 @@ class SystemHealthProviderTest {
 
           assertThat(status.recentExecutions()).hasSize(2);
           assertThat(status.recentExecutions())
-              .anyMatch(r -> r.executionId().equals("e1") && r.status().equals("RUNNING"));
+              .anyMatch(r -> r.executionId().equals("e1") && r.status() == RunStatus.RUNNING);
         })
         .verifyComplete();
   }
@@ -157,7 +157,7 @@ class SystemHealthProviderTest {
                 Fixtures.summary(
                     "s1-e" + i,
                     "wf-1",
-                    TaskStatus.SUCCESS,
+                    RunStatus.SUCCEEDED,
                     base.plus(Duration.ofMinutes(2L * i)),
                     base.plus(Duration.ofMinutes(2L * i + 1))))
             .toList();
@@ -167,7 +167,7 @@ class SystemHealthProviderTest {
                 Fixtures.summary(
                     "s2-e" + i,
                     "wf-2",
-                    TaskStatus.SUCCESS,
+                    RunStatus.SUCCEEDED,
                     base.plus(Duration.ofMinutes(2L * i + 1)),
                     base.plus(Duration.ofMinutes(2L * i + 2))))
             .toList();
@@ -215,7 +215,7 @@ class SystemHealthProviderTest {
     when(sessionService.getSessionIds()).thenReturn(Flux.just("s1", "s2"));
     when(controlBus.getHistory("s1")).thenReturn(Mono.error(new IllegalStateException("boom")));
     when(controlBus.getHistory("s2"))
-        .thenReturn(Mono.just(List.of(execution("e2", TaskStatus.SUCCESS))));
+        .thenReturn(Mono.just(List.of(execution("e2", RunStatus.SUCCEEDED))));
 
     StepVerifier.create(provider.getControlBusStatus("executions"))
         .assertNext(status -> {
@@ -289,15 +289,15 @@ class SystemHealthProviderTest {
         .thenReturn(
             Mono.just(
                 List.of(
-                    execution("e1", TaskStatus.RUNNING),
-                    execution("e2", TaskStatus.SUCCESS),
-                    execution("e3", TaskStatus.TIMED_OUT),
-                    execution("e4", TaskStatus.SUCCESS),
-                    execution("e5", TaskStatus.PENDING))));
+                    execution("e1", RunStatus.RUNNING),
+                    execution("e2", RunStatus.SUCCEEDED),
+                    execution("e3", RunStatus.TIMED_OUT),
+                    execution("e4", RunStatus.SUCCEEDED),
+                    execution("e5", RunStatus.PENDING))));
 
     StepVerifier.create(provider.getControlBusStatus(null))
         .assertNext(status ->
-            // RUNNING and PENDING are active; SUCCESS, TIMED_OUT are not
+            // RUNNING and PENDING are active; SUCCEEDED, TIMED_OUT are not
             assertThat(status.activeSessions().get(0).activeExecutions()).isEqualTo(2))
         .verifyComplete();
   }
@@ -316,7 +316,7 @@ class SystemHealthProviderTest {
             Mono.just(
                 List.of(
                     Fixtures.summary("e1", "wf-1", null, null, null),
-                    Fixtures.summary("e2", "wf-1", TaskStatus.SUCCESS, null, Instant.now()))));
+                    Fixtures.summary("e2", "wf-1", RunStatus.SUCCEEDED, null, Instant.now()))));
 
     StepVerifier.create(provider.getControlBusStatus(null))
         .assertNext(status -> {

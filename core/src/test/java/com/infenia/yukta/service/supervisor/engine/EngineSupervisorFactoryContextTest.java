@@ -4,8 +4,8 @@ package com.infenia.yukta.service.supervisor.engine;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.infenia.yukta.plugin.control.RunStatus;
 import com.infenia.yukta.plugin.control.Supervisor;
-import com.infenia.yukta.plugin.control.TaskStatus;
 import com.infenia.yukta.plugin.control.engine.EngineConfig;
 import com.infenia.yukta.plugin.control.engine.EngineContext;
 import com.infenia.yukta.plugin.control.engine.EngineDescriptor;
@@ -74,11 +74,11 @@ class EngineSupervisorFactoryContextTest {
         .verifyComplete();
 
     final EngineReads.RunView run =
-        new EngineReads.RunView("s", "e1", "w", TaskStatus.RUNNING, null);
+        new EngineReads.RunView("s", "e1", "w", RunStatus.RUNNING, null);
     made.readsFrom(
         new EngineReads() {
           @Override
-          public Flux<RunView> executions(final TaskStatus status, final int limit) {
+          public Flux<RunView> executions(final RunStatus status, final int limit) {
             return Flux.just(run);
           }
 

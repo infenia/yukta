@@ -162,7 +162,7 @@ const defaultExecutions: ExecutionSummary[] = [
   {
     executionId: 'exec-090-aa-12',
     workflowId: 'wf-982-xk-11',
-    status: 'COMPLETED',
+    status: 'SUCCEEDED',
     startTime: '2026-07-25T09:10:00',
     endTime: '2026-07-25T09:14:21',
   },
@@ -177,7 +177,7 @@ export const defaultProgress: WorkflowProgress = {
     {
       nodeId: 'Data_Ingress',
       module: 'ingress-v1',
-      status: 'SUCCESS',
+      status: 'SUCCEEDED',
       startTime: '2026-07-26T14:22:01',
       endTime: '2026-07-26T14:22:10',
     },

@@ -19,7 +19,7 @@ import com.infenia.yukta.message.channel.NodeMessageChannelProvider;
 import com.infenia.yukta.model.workflow.NodePolicy;
 import com.infenia.yukta.model.workflow.ParentEdgeInfo;
 import com.infenia.yukta.model.workflow.WorkflowNode;
-import com.infenia.yukta.plugin.control.TaskStatus;
+import com.infenia.yukta.plugin.control.RunStatus;
 import com.infenia.yukta.plugin.core.Plugin;
 import com.infenia.yukta.plugin.store.SecretProvider;
 import com.infenia.yukta.plugin.type.ProcessorPlugin;
@@ -244,7 +244,7 @@ class ProcessorNodeAssemblerStrategyTest {
         .then(() ->
             verify(tracker)
                 .emitTaskStatusEvent(
-                    EXECUTION_ID, NODE_ID, "processor", TaskStatus.QUEUED, Map.of()))
+                    EXECUTION_ID, NODE_ID, "processor", RunStatus.QUEUED, Map.of()))
         .expectNoEvent(Duration.ofMillis(100))
         .then(busy::release)
         .expectNextCount(1)
@@ -735,7 +735,7 @@ class ProcessorNodeAssemblerStrategyTest {
     StepVerifier.create(context.streams()[0]).verifyError(UpstreamFailure.class);
     verify(tracker)
         .emitTaskStatusEvent(
-            eq(EXECUTION_ID), eq(NODE_ID), anyString(), eq(TaskStatus.UPSTREAM_FAILED), any());
+            eq(EXECUTION_ID), eq(NODE_ID), anyString(), eq(RunStatus.UPSTREAM_FAILED), any());
   }
 
   @Test

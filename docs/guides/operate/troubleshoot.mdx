@@ -33,7 +33,7 @@ import { Diagram } from "/snippets/diagram.jsx";
     yukta-cli workflow status <session-id> <execution-id> -o json
     ```
 
-    Only the node that failed ends `FAILURE`. Every node behind it, and any node that had not started when the run failed, ends `UPSTREAM_FAILED`, which means "not reached because the run failed". The first terminal that fails ends the run and cancels the other branches. Find the node with `FAILURE` or `TIMED_OUT`, read its reason, then its logs (`yukta-cli logs <session-id> <execution-id> --node <node> --tail 50`). A node with several parents fails when one parent fails; set `engine.trigger` to `ALL_DONE` or `ONE_SUCCESS` if it should carry on. See [Handle failures](/guides/build/handle-failures).
+    Only the node that failed ends `FAILED`. Every node behind it, and any node that had not started when the run failed, ends `UPSTREAM_FAILED`, which means "not reached because the run failed". The first terminal that fails ends the run and cancels the other branches. Find the node with `FAILED` or `TIMED_OUT`, read its reason, then its logs (`yukta-cli logs <session-id> <execution-id> --node <node> --tail 50`). A node with several parents fails when one parent fails; set `engine.trigger` to `ALL_DONE` or `ONE_SUCCESS` if it should carry on. See [Handle failures](/guides/build/handle-failures).
   </Step>
   <Step title="Match the symptom">
     Use the table below, then read the section it names.
@@ -68,7 +68,7 @@ import { Diagram } from "/snippets/diagram.jsx";
 | Resume answered `409` or `404` | The run is not eligible | [Resume is refused](#resume-is-refused) |
 | Restart answered `404` "no longer restartable" | The run left the archive of the newest 10, or the server restarted | Resume it if it was aborted, or start a new run |
 | Restart from a node answered `400` "incomplete" | The node's output went over the in-memory caps | Use PostgreSQL checkpoints (`yukta.restart.store-type=postgres`, no caps) or raise `yukta.restart.messages-per-node` and `yukta.restart.bytes-per-node` |
-| Retry answered `400` "did not fail" | Only `FAILURE` and `TIMED_OUT` nodes can be retried | Pick the failed node |
+| Retry answered `400` "did not fail" | Only `FAILED` and `TIMED_OUT` nodes can be retried | Pick the failed node |
 | Pending approvals gone after a restart | Open waits live in memory | [Approvals disappear after a restart](#approvals-disappear-after-a-restart) |
 | Runs marked `ABORTED` after a restart | They were in flight when the server stopped | [Resume them](/guides/operate/persist-sessions#resume-runs-after-a-restart) |
 | A process node is refused | No command is allowed | [A process node is refused](#a-process-node-is-refused) |

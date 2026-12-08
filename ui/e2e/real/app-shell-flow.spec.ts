@@ -7,7 +7,7 @@ import { expect, test } from './fixtures';
 test('the real server serves the single page app on a deep link and on an unknown path', async ({
   page,
 }) => {
-  await page.goto('/runs?status=SUCCESS');
+  await page.goto('/runs?status=SUCCEEDED');
   await expect(
     page.getByRole('heading', { level: 1, name: 'Runs' })
   ).toBeVisible();
@@ -29,8 +29,8 @@ test('old addresses redirect and the breadcrumb of a real workflow leads back', 
     sessionJson(unique('shell'), 'quick', shell('p', 'echo hi'))
   );
 
-  await page.goto('/history?status=FAILURE');
-  await expect(page).toHaveURL(/\/runs\?status=FAILURE$/);
+  await page.goto('/history?status=FAILED');
+  await expect(page).toHaveURL(/\/runs\?status=FAILED$/);
 
   await page.goto(`/sessions/${id}/workflow/w`);
   const trail = page.getByRole('navigation', { name: /breadcrumb/i });

@@ -8,9 +8,9 @@ import com.infenia.yukta.filter.AgentCredentialFilter;
 import com.infenia.yukta.model.api.ApiResponse;
 import com.infenia.yukta.plugin.control.ApprovalNeed;
 import com.infenia.yukta.plugin.control.ExecutionControlCommand;
+import com.infenia.yukta.plugin.control.RunStatus;
 import com.infenia.yukta.plugin.control.SupervisorCapabilities;
 import com.infenia.yukta.plugin.control.SupervisorContract;
-import com.infenia.yukta.plugin.control.TaskStatus;
 import com.infenia.yukta.plugin.control.engine.Cause;
 import com.infenia.yukta.plugin.control.engine.Directive;
 import com.infenia.yukta.plugin.control.engine.EngineReads;
@@ -468,6 +468,7 @@ public class AgentApiController {
     if (body.key() == null || body.key().isBlank() || body.command() == null) {
       throw new IllegalArgumentException("A directive needs a key and a command");
     }
+    final RunStatus ifStatus = SupervisorQueries.statusNamed(body.ifStatus());
     final Cause cause = cause(body.cause());
     final String causeId = cause.id();
     if (cause.kind() == Cause.Kind.ANSWERS
@@ -494,7 +495,7 @@ public class AgentApiController {
               offer(
                   channel,
                   new Directive.Command(
-                      body.key() + "#" + id, command(one), cause, body.reason(), body.ifStatus()));
+                      body.key() + "#" + id, command(one), cause, body.reason(), ifStatus));
             }
             return ApiResponse.<Void>success(
                 202,
@@ -505,9 +506,7 @@ public class AgentApiController {
                 null);
           });
     }
-    offer(
-        channel,
-        new Directive.Command(body.key(), command(raw), cause, body.reason(), body.ifStatus()));
+    offer(channel, new Directive.Command(body.key(), command(raw), cause, body.reason(), ifStatus));
     return Mono.just(ApiResponse.success(202, "Directive accepted", null));
   }
 
@@ -534,7 +533,7 @@ public class AgentApiController {
     if (OWNED_RUNNING.equals(selector)) {
       return channel
           .reads()
-          .executions(TaskStatus.RUNNING, cap)
+          .executions(RunStatus.RUNNING, cap)
           .map(EngineReads.RunView::executionId)
           .collectList();
     }

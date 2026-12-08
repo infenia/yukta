@@ -155,7 +155,7 @@ class PostgresDurabilityE2eTest {
         .pollInterval(Duration.ofMillis(250))
         .until(() -> {
           final var reply = api.call("GET", "/api/v1/executions/" + execution, null);
-          return reply.status() == OK && reply.body().contains("\"SUCCESS\"");
+          return reply.status() == OK && reply.body().contains("\"SUCCEEDED\"");
         });
   }
 
@@ -222,7 +222,7 @@ class PostgresDurabilityE2eTest {
   void finishedRunKeepsItsStatusHistoryAndOutput() {
     final var run = b.call("GET", "/api/v1/executions/" + runId, null);
     assertThat(run.status()).isEqualTo(200);
-    assertThat(run.body()).contains("SUCCESS");
+    assertThat(run.body()).contains("SUCCEEDED");
     assertThat(b.call("GET", "/api/v1/executions?sessionId=" + sessionId, null).body())
         .contains(runId);
     assertThat(b.call("GET", "/api/v1/sessions/" + sessionId + "/executions", null).body())

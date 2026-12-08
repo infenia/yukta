@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Infenia Private Limited
 package com.infenia.yukta.service.result;
 
+import com.infenia.yukta.plugin.control.RunStatus;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -23,7 +24,7 @@ import java.util.stream.Collectors;
 public record ExecutionResults(
     String executionId,
     boolean complete,
-    String status,
+    RunStatus status,
     boolean truncated,
     long nextCursor,
     List<ResultEvent> events) {

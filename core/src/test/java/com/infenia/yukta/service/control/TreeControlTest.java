@@ -8,7 +8,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import com.infenia.yukta.model.execution.WorkflowExecutionSummary;
-import com.infenia.yukta.plugin.control.TaskStatus;
+import com.infenia.yukta.plugin.control.RunStatus;
 import com.infenia.yukta.service.orchestrator.tracker.TaskTrackerService;
 import com.infenia.yukta.testing.Fixtures;
 import java.time.Instant;
@@ -29,7 +29,7 @@ class TreeControlTest {
   private static final String TOP = "top";
   private static final String BROKEN = "broken";
 
-  private static WorkflowExecutionSummary run(final String executionId, final TaskStatus status) {
+  private static WorkflowExecutionSummary run(final String executionId, final RunStatus status) {
     return Fixtures.summary(executionId, "wf", status, Instant.now(), null, TOP, TOP, null);
   }
 
@@ -53,12 +53,12 @@ class TreeControlTest {
     when(tracker.getTree(TOP))
         .thenReturn(
             List.of(
-                run(TOP, TaskStatus.RUNNING),
-                run("child", TaskStatus.RUNNING),
-                run(BROKEN, TaskStatus.RUNNING),
-                run("queued", TaskStatus.QUEUED),
-                run("pending", TaskStatus.PENDING),
-                run("done", TaskStatus.SUCCESS)));
+                run(TOP, RunStatus.RUNNING),
+                run("child", RunStatus.RUNNING),
+                run(BROKEN, RunStatus.RUNNING),
+                run("queued", RunStatus.QUEUED),
+                run("pending", RunStatus.PENDING),
+                run("done", RunStatus.SUCCEEDED)));
 
     StepVerifier.create(control.apply(TOP, true, this::record)).verifyComplete();
 

@@ -11,19 +11,19 @@ import {
 describe('runEvents', () => {
   it('lists the run and node transitions oldest first, with status labels', () => {
     const progress = createMockProgress({
-      status: 'FAILURE',
+      status: 'FAILED',
       startTime: '2026-10-30T10:00:00Z',
       endTime: '2026-10-30T10:00:05Z',
       tasks: [
         createMockTask({
           nodeId: 'b',
-          status: 'FAILURE',
+          status: 'FAILED',
           startTime: '2026-10-30T10:00:02Z',
           endTime: '2026-10-30T10:00:05Z',
         }),
         createMockTask({
           nodeId: 'a',
-          status: 'SUCCESS',
+          status: 'SUCCEEDED',
           startTime: '2026-10-30T10:00:00Z',
           endTime: '2026-10-30T10:00:01Z',
         }),
@@ -68,13 +68,13 @@ describe('runEvents', () => {
 
   it('gives each event the tone of its status', () => {
     const progress = createMockProgress({
-      status: 'FAILURE',
+      status: 'FAILED',
       startTime: '2026-10-30T10:00:00Z',
       endTime: '2026-10-30T10:00:05Z',
       tasks: [
         createMockTask({
           nodeId: 'a',
-          status: 'SUCCESS',
+          status: 'SUCCEEDED',
           startTime: '2026-10-30T10:00:01Z',
           endTime: '2026-10-30T10:00:02Z',
         }),

@@ -89,7 +89,7 @@ A supervisor has two layers. The **shell** is what Yukta enforces: what the supe
     {"status":200,"message":"Execution stop signal accepted","data":{"executionId":"..."}}
     ```
 
-    A moment later the run is `STOPPED` and the `work` node is `CANCELLED`. That is the half-written export we wanted to prevent.
+    A moment later the run and its `work` node are `CANCELLED`. That is the half-written export we wanted to prevent.
   </Step>
 
   <Step title="Write the supervisor">

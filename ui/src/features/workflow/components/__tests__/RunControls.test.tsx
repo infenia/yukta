@@ -229,13 +229,13 @@ describe('RunControls', () => {
 
   it('restarts a finished execution and selects the new one', async () => {
     const user = userEvent.setup();
-    const onStarted = setup('COMPLETED');
+    const onStarted = setup('SUCCEEDED');
     await user.click(screen.getByRole('button', { name: /restart/i }));
     await waitFor(() => expect(onStarted).toHaveBeenCalledWith('restarted'));
     expect(calls).toEqual(['restart e1']);
   });
 
-  it.each(['RUNNING', 'PENDING', 'COMPLETED'])(
+  it.each(['RUNNING', 'PENDING', 'SUCCEEDED'])(
     'hides Priority for a %s run',
     (status) => {
       setup(status);
@@ -289,7 +289,7 @@ describe('RunControls', () => {
     expect(await screen.findByText('No longer waiting')).toBeInTheDocument();
   });
 
-  it.each(['RUNNING', 'COMPLETED', 'FAILURE'])(
+  it.each(['RUNNING', 'SUCCEEDED', 'FAILED'])(
     'hides Recover for a %s run',
     (status) => {
       setup(status);
@@ -401,7 +401,7 @@ describe('RunControls', () => {
     runs = [
       { executionId: 'a', status: 'RUNNING' },
       { executionId: 'b', status: 'QUEUED' },
-      { executionId: 'c', status: 'SUCCESS' },
+      { executionId: 'c', status: 'SUCCEEDED' },
     ];
     const user = userEvent.setup();
     setup('RUNNING');

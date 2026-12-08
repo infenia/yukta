@@ -2,15 +2,16 @@
 // SPDX-FileCopyrightText: 2026 Infenia Private Limited
 package com.infenia.yukta.testing;
 
+import com.infenia.yukta.model.execution.RunControlState;
 import com.infenia.yukta.model.execution.TaskProgress;
 import com.infenia.yukta.model.execution.WorkflowExecutionSummary;
 import com.infenia.yukta.model.execution.WorkflowProgress;
 import com.infenia.yukta.model.supervisor.SupervisorRef;
 import com.infenia.yukta.model.workflow.NodePolicy;
 import com.infenia.yukta.model.workflow.WorkflowDefinition;
+import com.infenia.yukta.plugin.control.RunStatus;
 import com.infenia.yukta.plugin.control.SupervisorAttachment;
 import com.infenia.yukta.plugin.control.SupervisorCapabilities;
-import com.infenia.yukta.plugin.control.TaskStatus;
 import com.infenia.yukta.plugin.input.InputRisk;
 import com.infenia.yukta.service.review.BoundSupervisor;
 import com.infenia.yukta.service.review.TestSupervisor;
@@ -37,7 +38,7 @@ public final class Fixtures {
       final String executionId,
       final String sessionId,
       final String workflowId,
-      final TaskStatus status,
+      final RunStatus status,
       final List<TaskProgress> tasks,
       final Instant startTime,
       final Instant endTime) {
@@ -50,11 +51,11 @@ public final class Fixtures {
       final String executionId,
       final String sessionId,
       final String workflowId,
-      final TaskStatus status,
+      final RunStatus status,
       final List<TaskProgress> tasks,
       final Instant startTime,
       final Instant endTime,
-      final String controlState) {
+      final RunControlState controlState) {
     return workflowProgress(
         executionId, sessionId, workflowId, status, tasks, startTime, endTime, controlState, null);
   }
@@ -64,11 +65,11 @@ public final class Fixtures {
       final String executionId,
       final String sessionId,
       final String workflowId,
-      final TaskStatus status,
+      final RunStatus status,
       final List<TaskProgress> tasks,
       final Instant startTime,
       final Instant endTime,
-      final String controlState,
+      final RunControlState controlState,
       final String definitionVersion) {
     return new WorkflowProgress(
         executionId,
@@ -90,7 +91,7 @@ public final class Fixtures {
   public static WorkflowExecutionSummary summary(
       final String executionId,
       final String workflowId,
-      final TaskStatus status,
+      final RunStatus status,
       final Instant startTime,
       final Instant endTime) {
     return summary(executionId, workflowId, status, startTime, endTime, null, null, null);
@@ -100,7 +101,7 @@ public final class Fixtures {
   public static WorkflowExecutionSummary summary(
       final String executionId,
       final String workflowId,
-      final TaskStatus status,
+      final RunStatus status,
       final Instant startTime,
       final Instant endTime,
       final String parentExecutionId,
@@ -122,7 +123,7 @@ public final class Fixtures {
   public static WorkflowExecutionSummary summary(
       final String executionId,
       final String workflowId,
-      final TaskStatus status,
+      final RunStatus status,
       final Instant startTime,
       final Instant endTime,
       final String parentExecutionId,

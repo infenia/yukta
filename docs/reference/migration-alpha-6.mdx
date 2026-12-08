@@ -98,6 +98,27 @@ A session you save needs an id of 1 to 128 letters, digits, `.`, `_` or `-`. It 
 
 Pause, resume, stop, restart, retry and the other run and node commands answer with `{executionId, state, approvalRequestId?}`. `state` is `APPLIED`, or `AWAITING_APPROVAL` with status `202` while a supervisor holds the command. Before, a held command answered `{status, requestId}`.
 
+## Run statuses
+
+| Before | Now |
+|---|---|
+| `SUCCESS` | `SUCCEEDED` |
+| `FAILURE` | `FAILED` |
+| `STOPPED` | `CANCELLED` |
+
+The new names are in the API, the streams, the CLI output, the MCP tools, the `status` tag of the metrics and the names of metric series such as `runs.SUCCEEDED`. Change scripts, dashboards, alerts and supervisor agents that compare a status.
+
+- **Filters:** a list filtered by an unknown status name, including the old ones, answers `400`. So does `ifStatus` of a directive.
+- **Stored data:** PostgreSQL is migrated at startup. The `status` of a rule's `when` may still have an old name.
+- **Change by hand:** a status inside an expression, such as `"if": "status == 'FAILURE'"` in a rule, `read.FAILURE`, or a workflow that compares the `status` a `SUB_WORKFLOW` returns.
+- **Not changed:** the outcomes of `OUTCOME_TERMINAL` (`SUCCESS`, `RETRY`, `ESCALATE`, `FAILED`).
+
+In the plugin SPI, `TaskStatus` is now `RunStatus`, and `ifStatus` of `Directive.Command` is a `RunStatus`.
+
+## Control states
+
+`controlState` of a run is now only about the run: `PAUSED`, `RESUMED` or `STOPPING`. What was done to one node is in `controlState` of that node in `tasks`, without the `NODE_` prefix: `NODE_PAUSED` of the run is now `PAUSED` of the node.
+
 ## Metric times
 
 Times in epoch milliseconds say so in their name: `time` is now `timeEpochMs` in metric samples, series, heatmap cells and annotations, and `startedAt` of a live run is `startedAtEpochMs`.

@@ -18,7 +18,7 @@ import com.infenia.yukta.plugin.agent.AgentConversationSpec;
 import com.infenia.yukta.plugin.agent.AgentEventKind;
 import com.infenia.yukta.plugin.agent.AgentProtocol;
 import com.infenia.yukta.plugin.agent.AgentState;
-import com.infenia.yukta.plugin.control.TaskStatus;
+import com.infenia.yukta.plugin.control.RunStatus;
 import com.infenia.yukta.plugin.input.Audience;
 import com.infenia.yukta.plugin.input.InputIdentity;
 import com.infenia.yukta.security.ApiKeyAuthenticator;
@@ -137,7 +137,7 @@ class ConversationsControllerTest {
 
   private static WorkflowProgress progress(final String execution, final String session) {
     return Fixtures.workflowProgress(
-        execution, session, "wf", TaskStatus.RUNNING, List.of(), Instant.now(), null, null);
+        execution, session, "wf", RunStatus.RUNNING, List.of(), Instant.now(), null, null);
   }
 
   private AgentConversationHandle conversation(
@@ -167,7 +167,7 @@ class ConversationsControllerTest {
 
   private void endRun() {
     final WorkflowProgress done = mock(WorkflowProgress.class);
-    when(done.status()).thenReturn(TaskStatus.SUCCESS);
+    when(done.status()).thenReturn(RunStatus.SUCCEEDED);
     when(done.endTime()).thenReturn(Instant.now());
     runEvents.tryEmitNext(done);
   }

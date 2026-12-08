@@ -12,7 +12,7 @@ import static org.mockito.Mockito.when;
 
 import com.infenia.yukta.plugin.control.ExecutionControlCommand;
 import com.infenia.yukta.plugin.control.ExecutionEvent;
-import com.infenia.yukta.plugin.control.TaskStatus;
+import com.infenia.yukta.plugin.control.RunStatus;
 import com.infenia.yukta.plugin.control.engine.Cause;
 import com.infenia.yukta.plugin.control.engine.Cursor;
 import com.infenia.yukta.plugin.control.engine.Directive;
@@ -113,7 +113,7 @@ class WorkflowEngineTest {
     StepVerifier.create(
             supervisor.decide(
                 new ExecutionEvent.WorkflowStatusChanged(
-                    "e", "s", "w", TaskStatus.RUNNING, Instant.EPOCH)))
+                    "e", "s", "w", RunStatus.RUNNING, Instant.EPOCH)))
         .verifyComplete();
     StepVerifier.create(supervisor.decide(requested("r1"))).verifyComplete();
     StepVerifier.create(supervisor.decide(requested("r1"))).verifyComplete();
@@ -182,7 +182,7 @@ class WorkflowEngineTest {
     StepVerifier.create(
             supervisor.decide(
                 new ExecutionEvent.WorkflowStatusChanged(
-                    "e", "s", "w", TaskStatus.RUNNING, Instant.EPOCH)))
+                    "e", "s", "w", RunStatus.RUNNING, Instant.EPOCH)))
         .verifyComplete();
     StepVerifier.create(
             supervisor.decide(
@@ -281,14 +281,14 @@ class WorkflowEngineTest {
       supervisor
           .decide(
               new ExecutionEvent.WorkflowStatusChanged(
-                  "e" + i, "s", "w", TaskStatus.RUNNING, Instant.EPOCH))
+                  "e" + i, "s", "w", RunStatus.RUNNING, Instant.EPOCH))
           .block();
     }
     // the oldest was forgotten, so the same event runs again
     supervisor
         .decide(
             new ExecutionEvent.WorkflowStatusChanged(
-                "e0", "s", "w", TaskStatus.RUNNING, Instant.EPOCH))
+                "e0", "s", "w", RunStatus.RUNNING, Instant.EPOCH))
         .block();
 
     verify(runner, times(1003))

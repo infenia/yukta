@@ -67,7 +67,7 @@ answer accept-risk
 answer suppress
 answer fix
 finish "$RUN"
-expect "run succeeded" [ "$STATUS" = SUCCESS ]
+expect "run succeeded" [ "$STATUS" = SUCCEEDED ]
 expect "F-101 to fix" file_has fixes.txt "FIX F-101"
 expect "F-106 to fix" file_has fixes.txt "FIX F-106"
 expect "F-102 risk accepted" file_has accepted-risks.txt "ACCEPT F-102"

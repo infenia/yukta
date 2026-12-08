@@ -35,7 +35,7 @@ def decide(envelope):
     if kind == "REVIEW":
         return "/reviews/" + signal["id"], {"verdict": "NO_OPINION"}
     event = signal.get("event") or {}
-    if kind == "EVENT" and event.get("status") == "FAILURE" and event.get("nodeId"):
+    if kind == "EVENT" and event.get("status") == "FAILED" and event.get("nodeId"):
         run = event["executionId"]
         return "/directives", {
             "key": "pause-" + run + "-" + str(envelope["cursor"]),

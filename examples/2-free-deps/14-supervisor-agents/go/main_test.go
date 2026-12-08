@@ -12,7 +12,7 @@ func TestDecide(t *testing.T) {
 	failed.Signal.ID = "e7"
 	failed.Signal.Event.ExecutionID = "run1"
 	failed.Signal.Event.NodeID = "build"
-	failed.Signal.Event.Status = "FAILURE"
+	failed.Signal.Event.Status = "FAILED"
 	if path, _, ok := decide(failed); !ok || path != "/directives" {
 		t.Errorf("a failed node should pause its run: %s %v", path, ok)
 	}
@@ -26,7 +26,7 @@ func TestDecide(t *testing.T) {
 
 	var quiet envelope
 	quiet.Kind = "EVENT"
-	quiet.Signal.Event.Status = "SUCCESS"
+	quiet.Signal.Event.Status = "SUCCEEDED"
 	if _, _, ok := decide(quiet); ok {
 		t.Error("a success needs no action")
 	}

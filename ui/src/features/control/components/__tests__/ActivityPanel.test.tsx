@@ -154,9 +154,9 @@ describe('activity helpers', () => {
     expect(describeEvent(node('a', 'RUNNING'))).toBe('RUNNING');
     expect(
       describeEvent(
-        e('WorkflowStatusChanged', { workflowId: 'w', status: 'SUCCESS' })
+        e('WorkflowStatusChanged', { workflowId: 'w', status: 'SUCCEEDED' })
       )
-    ).toBe('SUCCESS');
+    ).toBe('SUCCEEDED');
     expect(describeEvent(outcome)).toBe('PAUSE refused: no such run');
     expect(
       describeEvent(e('ControlOutcome', { command: 'STOP', applied: true }))
@@ -261,10 +261,10 @@ describe('ActivityPanel', () => {
     expect(screen.getByText(/No events yet\./)).toBeInTheDocument();
     expect(screen.getByText('Reconnecting…')).toBeInTheDocument();
 
-    await push(node('first', 'RUNNING'), node('second', 'SUCCESS'));
+    await push(node('first', 'RUNNING'), node('second', 'SUCCEEDED'));
     const rows = bodyRows();
     expect(rows[0]).toHaveTextContent('second');
-    expect(rows[0]).toHaveTextContent('SUCCESS');
+    expect(rows[0]).toHaveTextContent('SUCCEEDED');
     expect(rows[0]).toHaveTextContent('Nodes');
     expect(rows[1]).toHaveTextContent('first');
     expect(screen.getByText('Live')).toBeInTheDocument();
@@ -327,7 +327,7 @@ describe('ActivityPanel', () => {
   it('filters by kind, severity and text, all in the URL', async () => {
     const user = userEvent.setup();
     renderActivity();
-    await push(node('a', 'RUNNING'), node('b', 'FAILURE', 'ERROR'), outcome);
+    await push(node('a', 'RUNNING'), node('b', 'FAILED', 'ERROR'), outcome);
 
     // turning Nodes off leaves the control outcome
     await user.click(screen.getByRole('button', { name: /^Nodes/ }));
@@ -338,7 +338,7 @@ describe('ActivityPanel', () => {
 
     await user.click(screen.getByRole('button', { name: 'ERROR' }));
     expect(bodyRows()).toHaveLength(1);
-    expect(screen.getByText('FAILURE')).toBeInTheDocument();
+    expect(screen.getByText('FAILED')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'ERROR' }));
 
     const box = screen.getByLabelText('Run, workflow or node');
@@ -492,8 +492,8 @@ describe('activity history', () => {
   const row = (seq: number, id: string, time: string) => ({
     seq,
     envelope: {
-      ...node(id, 'SUCCESS'),
-      event: { ...node(id, 'SUCCESS').event, timestamp: time },
+      ...node(id, 'SUCCEEDED'),
+      event: { ...node(id, 'SUCCEEDED').event, timestamp: time },
     },
   });
 
@@ -566,7 +566,7 @@ describe('activity history', () => {
     await screen.findByRole('button', { name: 'Load older' });
 
     const live = Array.from({ length: 260 }, (_, i) =>
-      node(`live${i}`, 'SUCCESS')
+      node(`live${i}`, 'SUCCEEDED')
     );
     await push(...live);
 

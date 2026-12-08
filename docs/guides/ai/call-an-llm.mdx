@@ -109,7 +109,7 @@ import { Diagram } from "/snippets/diagram.jsx";
 curl -s -H 'Accept: application/json' localhost:9858/api/v1/executions/$EXEC/results?sessionId=ask
 ```
 
-The result from `out` has the answer in `payload.content` and token counts in `payload.usage`, and the run ends `SUCCESS`. If it fails, `GET /api/v1/executions/$EXEC` shows the model node at `FAILURE`; the log names the provider error (a wrong key, an unreachable `baseUrl`, a timeout).
+The result from `out` has the answer in `payload.content` and token counts in `payload.usage`, and the run ends `SUCCEEDED`. If it fails, `GET /api/v1/executions/$EXEC` shows the model node at `FAILED`; the log names the provider error (a wrong key, an unreachable `baseUrl`, a timeout).
 
 ## Variations
 

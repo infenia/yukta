@@ -4,7 +4,7 @@
       "id": "pause-on-repeated-http-failure",
       "when": {
         "event": "NodeStatusChanged",
-        "status": "FAILURE",
+        "status": "FAILED",
         "module": "HTTP_REQUEST",
         "count": 3,
         "withinSeconds": 60
@@ -13,7 +13,7 @@
     },
     {
       "id": "stop-node-on-server-error",
-      "when": { "event": "NodeStatusChanged", "status": "FAILURE", "if": "metadata['code'] == 500" },
+      "when": { "event": "NodeStatusChanged", "status": "FAILED", "if": "metadata['code'] == 500" },
       "then": [{ "command": "StopNode", "immediate": true, "reason": "server error" }]
     },
     {

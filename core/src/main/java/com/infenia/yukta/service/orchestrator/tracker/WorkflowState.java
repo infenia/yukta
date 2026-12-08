@@ -2,8 +2,10 @@
 // SPDX-FileCopyrightText: 2026 Infenia Private Limited
 package com.infenia.yukta.service.orchestrator.tracker;
 
+import com.infenia.yukta.model.execution.NodeControlState;
+import com.infenia.yukta.model.execution.RunControlState;
 import com.infenia.yukta.model.execution.TaskProgress;
-import com.infenia.yukta.plugin.control.TaskStatus;
+import com.infenia.yukta.plugin.control.RunStatus;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -25,10 +27,10 @@ final class WorkflowState {
   /* default */ final String workflowId;
 
   /** The current execution status. */
-  /* default */ volatile TaskStatus status;
+  /* default */ volatile RunStatus status;
 
   /** The latest operator control state, or null. */
-  /* default */ volatile String controlState;
+  /* default */ volatile RunControlState controlState;
 
   /** The definition version (graph hash) this run uses, or null until recorded. */
   /* default */ volatile String definitionVersion;
@@ -61,7 +63,7 @@ final class WorkflowState {
       final String executionId,
       final String sessionId,
       final String workflowId,
-      final TaskStatus status,
+      final RunStatus status,
       final List<String> nodeIds,
       final Instant startTime) {
     this.executionId = executionId;
@@ -72,7 +74,7 @@ final class WorkflowState {
     nodeIds.forEach(nodeId ->
         taskMap.put(
             nodeId,
-            new TaskProgress(nodeId, "", TaskStatus.PENDING, null, null, Collections.emptyMap())));
+            new TaskProgress(nodeId, "", RunStatus.PENDING, null, null, Collections.emptyMap())));
     this.startTime = startTime;
   }
 
@@ -84,7 +86,7 @@ final class WorkflowState {
   /* default */ boolean updateTask(
       final String nodeId,
       final String module,
-      final TaskStatus status,
+      final RunStatus status,
       final Map<String, Object> metadata) {
     final boolean[] ended = {false};
     taskMap.compute(
@@ -107,14 +109,14 @@ final class WorkflowState {
    * and returns those nodes. A running node was cancelled; a node that never started was skipped
    * when the run succeeded, never reached when it failed, and cancelled otherwise.
    */
-  /* default */ List<TaskProgress> finalizeTasks(final TaskStatus runStatus) {
+  /* default */ List<TaskProgress> finalizeTasks(final RunStatus runStatus) {
     final Instant now = Instant.now();
     final List<TaskProgress> finalized = new ArrayList<>();
     taskMap.replaceAll((_, task) -> {
       if (task.status().isTerminal()) {
         return task;
       }
-      final TaskStatus finalStatus = finalStatusFor(task.status(), runStatus);
+      final RunStatus finalStatus = finalStatusFor(task.status(), runStatus);
       final TaskProgress done =
           new TaskProgress(
               task.nodeId(),
@@ -123,27 +125,27 @@ final class WorkflowState {
               task.startTime(),
               now,
               task.metadata(),
-              task.breakpoint());
+              task.breakpoint(),
+              task.controlState());
       finalized.add(done);
       return done;
     });
     return finalized;
   }
 
-  private static TaskStatus finalStatusFor(
-      final TaskStatus taskStatus, final TaskStatus runStatus) {
-    if (taskStatus != TaskStatus.PENDING) {
-      return TaskStatus.CANCELLED;
+  private static RunStatus finalStatusFor(final RunStatus taskStatus, final RunStatus runStatus) {
+    if (taskStatus != RunStatus.PENDING) {
+      return RunStatus.CANCELLED;
     }
     return switch (runStatus) {
-      case SUCCESS -> TaskStatus.SKIPPED;
-      case FAILURE, TIMED_OUT -> TaskStatus.UPSTREAM_FAILED;
-      default -> TaskStatus.CANCELLED;
+      case SUCCEEDED -> RunStatus.SKIPPED;
+      case FAILED, TIMED_OUT -> RunStatus.UPSTREAM_FAILED;
+      default -> RunStatus.CANCELLED;
     };
   }
 
-  /* default */ Map<String, TaskStatus> nodeStatuses() {
-    final Map<String, TaskStatus> statuses = new ConcurrentHashMap<>();
+  /* default */ Map<String, RunStatus> nodeStatuses() {
+    final Map<String, RunStatus> statuses = new ConcurrentHashMap<>();
     taskMap.forEach((nodeId, task) -> statuses.put(nodeId, task.status()));
     return statuses;
   }
@@ -153,11 +155,11 @@ final class WorkflowState {
   }
 
   /** Whether a node in status {@code current} may be reported as {@code next}. */
-  /* default */ static boolean mayMoveTo(final TaskStatus current, final TaskStatus next) {
+  /* default */ static boolean mayMoveTo(final RunStatus current, final RunStatus next) {
     return current == next || (!current.isTerminal() && rank(next) >= rank(current));
   }
 
-  private static int rank(final TaskStatus status) {
+  private static int rank(final RunStatus status) {
     return switch (status) {
       case PENDING -> 0;
       case QUEUED -> 1;
@@ -169,7 +171,7 @@ final class WorkflowState {
   private TaskProgress createUpdatedTask(
       final TaskProgress current,
       final String module,
-      final TaskStatus status,
+      final RunStatus status,
       final Map<String, Object> metadata) {
     final Instant taskStartTime = determineStartTime(current.startTime(), status);
     final Instant taskEndTime = determineEndTime(current.endTime(), status);
@@ -182,14 +184,15 @@ final class WorkflowState {
         taskStartTime,
         taskEndTime,
         Map.copyOf(newMetadata),
-        current.breakpoint());
+        current.breakpoint(),
+        current.controlState());
   }
 
-  private Instant determineStartTime(final Instant current, final TaskStatus status) {
-    return (status == TaskStatus.RUNNING && current == null) ? Instant.now() : current;
+  private Instant determineStartTime(final Instant current, final RunStatus status) {
+    return (status == RunStatus.RUNNING && current == null) ? Instant.now() : current;
   }
 
-  private Instant determineEndTime(final Instant current, final TaskStatus status) {
+  private Instant determineEndTime(final Instant current, final RunStatus status) {
     return (status.isTerminal() && current == null) ? Instant.now() : current;
   }
 
@@ -203,24 +206,18 @@ final class WorkflowState {
   }
 
   /* default */ void setBreakpoint(final String nodeId, final TaskProgress.Breakpoint breakpoint) {
-    taskMap.computeIfPresent(
-        nodeId,
-        (_, t) ->
-            new TaskProgress(
-                t.nodeId(),
-                t.module(),
-                t.status(),
-                t.startTime(),
-                t.endTime(),
-                t.metadata(),
-                breakpoint));
+    taskMap.computeIfPresent(nodeId, (_, task) -> task.withBreakpoint(breakpoint));
   }
 
-  /* default */ void setStatus(final TaskStatus status) {
+  /* default */ void setNodeControlState(final String nodeId, final NodeControlState controlState) {
+    taskMap.computeIfPresent(nodeId, (_, task) -> task.withControlState(controlState));
+  }
+
+  /* default */ void setStatus(final RunStatus status) {
     this.status = status;
   }
 
-  /* default */ void setControlState(final String controlState) {
+  /* default */ void setControlState(final RunControlState controlState) {
     this.controlState = controlState;
   }
 

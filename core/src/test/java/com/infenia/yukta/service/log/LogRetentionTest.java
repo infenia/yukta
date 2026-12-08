@@ -26,7 +26,7 @@ class LogRetentionTest {
   }
 
   private static ExecutionLogEvent finished(final String run, final String session) {
-    return ExecutionLogEvent.finished(run, session, "wf", "SUCCESS", Map.of());
+    return ExecutionLogEvent.finished(run, session, "wf", "SUCCEEDED", Map.of());
   }
 
   @Test
@@ -85,7 +85,7 @@ class LogRetentionTest {
                 null,
                 "wf",
                 null,
-                "SUCCESS",
+                "SUCCEEDED",
                 Map.of(),
                 null,
                 null,

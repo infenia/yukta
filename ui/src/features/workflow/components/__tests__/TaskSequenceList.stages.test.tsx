@@ -24,10 +24,10 @@ describe('TaskSequenceList stages', () => {
         tasksByNode={{
           'lint.fail': createMockTask({
             nodeId: 'lint.fail',
-            status: 'FAILURE',
+            status: 'FAILED',
           }),
-          unit: createMockTask({ nodeId: 'unit', status: 'SUCCESS' }),
-          e2e: createMockTask({ nodeId: 'e2e', status: 'SUCCESS' }),
+          unit: createMockTask({ nodeId: 'unit', status: 'SUCCEEDED' }),
+          e2e: createMockTask({ nodeId: 'e2e', status: 'SUCCEEDED' }),
         }}
       />
     );

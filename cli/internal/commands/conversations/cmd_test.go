@@ -62,7 +62,7 @@ func (s *server) client() *client.Client {
 		case r.Method == "GET" && strings.HasPrefix(r.URL.Path, "/api/v1/executions/") && !strings.Contains(r.URL.Path, "/inputs"):
 			status := "RUNNING"
 			if s.done != nil && s.done() {
-				status = "SUCCESS"
+				status = "SUCCEEDED"
 			}
 			_, _ = fmt.Fprintf(w, `{"data":{"status":%q}}`, status)
 			return

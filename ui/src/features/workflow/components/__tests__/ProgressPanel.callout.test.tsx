@@ -50,7 +50,7 @@ describe('the failure callout', () => {
     panel(createStagedGraph(), {
       e2e: createMockTask({
         nodeId: 'e2e',
-        status: 'FAILURE',
+        status: 'FAILED',
         metadata: { error: 'later' },
       }),
       'lint.fail': createMockTask({
@@ -74,7 +74,7 @@ describe('the failure callout', () => {
       {
         'lint.fix': createMockTask({
           nodeId: 'lint.fix',
-          status: 'FAILURE',
+          status: 'FAILED',
           metadata: { error: 42 },
         }),
       },
@@ -90,7 +90,7 @@ describe('the failure callout', () => {
     panel(createMockGraph(), {
       'vectorize-batch': createMockTask({
         nodeId: 'vectorize-batch',
-        status: 'ERROR',
+        status: 'FAILED',
         metadata: { error: 'disk full' },
       }),
     });

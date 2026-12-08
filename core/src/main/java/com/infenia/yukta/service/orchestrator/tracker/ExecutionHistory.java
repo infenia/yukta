@@ -4,7 +4,7 @@ package com.infenia.yukta.service.orchestrator.tracker;
 
 import com.infenia.yukta.model.execution.TaskProgress;
 import com.infenia.yukta.model.execution.WorkflowExecutionSummary;
-import com.infenia.yukta.plugin.control.TaskStatus;
+import com.infenia.yukta.plugin.control.RunStatus;
 import com.infenia.yukta.service.testrun.DraftRuns;
 import java.time.Instant;
 import java.util.ArrayDeque;
@@ -24,8 +24,7 @@ final class ExecutionHistory {
   /* default */ static final int MAX_FINISHED_PER_SESSION = 100;
 
   /** Statuses that mean a node failed, for the first failed node of a run. */
-  private static final Set<TaskStatus> FAILED =
-      EnumSet.of(TaskStatus.FAILURE, TaskStatus.TIMED_OUT);
+  private static final Set<RunStatus> FAILED = EnumSet.of(RunStatus.FAILED, RunStatus.TIMED_OUT);
 
   /** Per session, execution IDs that were cleaned up, oldest first. */
   private final Map<String, Deque<String>> finishedBySession = new ConcurrentHashMap<>();
@@ -64,8 +63,8 @@ final class ExecutionHistory {
       final String executionId,
       final String sessionId,
       final String workflowId,
-      final TaskStatus status,
-      final Map<String, TaskStatus> nodeStatuses,
+      final RunStatus status,
+      final Map<String, RunStatus> nodeStatuses,
       final Instant started,
       final Instant ended,
       final String definitionVersion,

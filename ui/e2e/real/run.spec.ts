@@ -5,7 +5,10 @@ import { WorkflowDetailsPage } from '../pages/WorkflowDetailsPage';
 import { sessionJson, shell, unique } from './api';
 import { expect, test } from './fixtures';
 
-test('a run shows its logs live and ends in SUCCESS', async ({ page, api }) => {
+test('a run shows its logs live and ends in SUCCEEDED', async ({
+  page,
+  api,
+}) => {
   const id = await api.applySession(
     sessionJson(
       unique('run'),
@@ -32,6 +35,6 @@ test('a run shows its logs live and ends in SUCCESS', async ({ page, api }) => {
   await expect(details.logs).toContainText('second');
   await expect
     .poll(async () => (await api.execution(execution)).status)
-    .toBe('SUCCESS');
+    .toBe('SUCCEEDED');
   await expect(details.node('p')).toBeVisible();
 });

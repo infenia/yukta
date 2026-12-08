@@ -30,7 +30,7 @@ public class RulePresets {
                           "event",
                           "NodeStatusChanged",
                           "status",
-                          "FAILURE",
+                          "FAILED",
                           "count",
                           3,
                           "withinSeconds",

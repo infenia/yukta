@@ -113,7 +113,7 @@ describe('ExecutionSummaryBlock', () => {
     render(
       <ExecutionSummaryBlock
         progress={createMockProgress({
-          status: 'COMPLETED',
+          status: 'SUCCEEDED',
           endTime: '2026-07-26T14:25:33',
         })}
         sessionId="s1"

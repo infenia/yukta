@@ -29,7 +29,7 @@ const run = (executionId: string, status: string) => ({
   startTime: '2026-10-30T08:00:00',
   endTime: null,
 });
-let runs = [run('e-new-0001', 'SUCCESS'), run('e-live-0002', 'RUNNING')];
+let runs = [run('e-new-0001', 'SUCCEEDED'), run('e-live-0002', 'RUNNING')];
 const stopped: string[] = [];
 let served = 0;
 
@@ -47,7 +47,7 @@ const server = setupServer(
 );
 beforeAll(() => server.listen());
 afterEach(() => {
-  runs = [run('e-new-0001', 'SUCCESS'), run('e-live-0002', 'RUNNING')];
+  runs = [run('e-new-0001', 'SUCCEEDED'), run('e-live-0002', 'RUNNING')];
   stopped.length = 0;
   served = 0;
   setMe(null);

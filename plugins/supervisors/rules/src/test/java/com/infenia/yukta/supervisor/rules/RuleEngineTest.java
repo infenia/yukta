@@ -9,8 +9,8 @@ import com.infenia.yukta.plugin.control.ControlRequest;
 import com.infenia.yukta.plugin.control.Decision;
 import com.infenia.yukta.plugin.control.ExecutionControlCommand;
 import com.infenia.yukta.plugin.control.ExecutionEvent;
+import com.infenia.yukta.plugin.control.RunStatus;
 import com.infenia.yukta.plugin.control.StopMode;
-import com.infenia.yukta.plugin.control.TaskStatus;
 import com.infenia.yukta.plugin.core.LogLevel;
 import java.time.Clock;
 import java.time.Duration;
@@ -28,7 +28,7 @@ class RuleEngineTest {
 
   private static final String RETRY_RULES =
       """
-      {"rules":[{"id":"retry","when":{"event":"NodeStatusChanged","nodeId":"n1","status":"SUCCESS",
+      {"rules":[{"id":"retry","when":{"event":"NodeStatusChanged","nodeId":"n1","status":"SUCCEEDED",
         "if":"metadata['outcome'] == 'RETRY' and attempt < 2"},
         "then":{"command":"RestartFromNode","from":"metadata.restartFrom"}}]}
       """;
@@ -70,7 +70,7 @@ class RuleEngineTest {
         "wf",
         "n1",
         "HTTP_REQUEST",
-        TaskStatus.valueOf(status),
+        RunStatus.valueOf(status),
         metadata,
         Instant.now());
   }
@@ -90,7 +90,7 @@ class RuleEngineTest {
     final var commands =
         run(
             supervisor(RETRY_RULES),
-            node("e1", "SUCCESS", Map.of("outcome", "RETRY", "restartFrom", "spotless")));
+            node("e1", "SUCCEEDED", Map.of("outcome", "RETRY", "restartFrom", "spotless")));
 
     assertThat(commands)
         .singleElement()
@@ -108,7 +108,7 @@ class RuleEngineTest {
     final var commands =
         run(
             supervisor(RETRY_RULES),
-            node("e1", "SUCCESS", Map.of("outcome", "RETRY", "restartFrom", "START")));
+            node("e1", "SUCCEEDED", Map.of("outcome", "RETRY", "restartFrom", "START")));
 
     assertThat(commands).singleElement().isInstanceOf(ExecutionControlCommand.RestartCommand.class);
   }
@@ -120,7 +120,7 @@ class RuleEngineTest {
     String execution = "e0";
     int restarts = 0;
     while (true) {
-      final var commands = run(rules, node(execution, "SUCCESS", retry));
+      final var commands = run(rules, node(execution, "SUCCEEDED", retry));
       if (commands.isEmpty()) {
         break;
       }
@@ -138,7 +138,7 @@ class RuleEngineTest {
         supervisor(
             """
             {"rules":[
-             {"id":"lit","when":{"status":"FAILURE"},"then":{"command":"RestartFromNode","from":"n0"}},
+             {"id":"lit","when":{"status":"FAILED"},"then":{"command":"RestartFromNode","from":"n0"}},
              {"id":"dflt","when":{"status":"TIMED_OUT"},"then":{"command":"RestartFromNode"}},
              {"id":"all","when":{"status":"CANCELLED"},"then":{"command":"Restart"}},
              {"id":"meta","when":{"status":"QUEUED"},"then":{"command":"RestartFromNode","from":"metadata.x"}}]}
@@ -147,7 +147,7 @@ class RuleEngineTest {
     final var commands =
         run(
             rules,
-            node("e1", "FAILURE", null),
+            node("e1", "FAILED", null),
             node("e1", "TIMED_OUT", null),
             node("e1", "CANCELLED", null),
             node("e1", "QUEUED", null),
@@ -177,7 +177,7 @@ class RuleEngineTest {
     final Map<String, Object> retry = Map.of("outcome", "RETRY", "restartFrom", "spotless");
     final ExecutionEvent[] events = new ExecutionEvent[1100];
     for (int i = 0; i < events.length; i++) {
-      events[i] = node("e" + i, "SUCCESS", retry);
+      events[i] = node("e" + i, "SUCCEEDED", retry);
     }
 
     assertThat(run(rules, events)).hasSize(events.length);
@@ -188,12 +188,12 @@ class RuleEngineTest {
     final var rules =
         supervisor(
             """
-            {"rules":[{"id":"r","when":{"event":"NodeStatusChanged","status":"FAILURE",
+            {"rules":[{"id":"r","when":{"event":"NodeStatusChanged","status":"FAILED",
               "module":"HTTP_REQUEST","nodeId":"n1","workflowId":"wf"},
               "then":{"command":"PauseWorkflow"}}]}
             """);
 
-    assertThat(run(rules, node("e1", "FAILURE", null), node("e2", "SUCCESS", null)))
+    assertThat(run(rules, node("e1", "FAILED", null), node("e2", "SUCCEEDED", null)))
         .containsExactly(new ExecutionControlCommand.PauseWorkflowCommand("e1"));
   }
 
@@ -209,7 +209,7 @@ class RuleEngineTest {
              {"id":"d","when":{"workflowId":"other"},"then":{"command":"PauseWorkflow"}}]}
             """);
 
-    assertThat(run(rules, node("e1", "FAILURE", null))).isEmpty();
+    assertThat(run(rules, node("e1", "FAILED", null))).isEmpty();
   }
 
   @Test
@@ -217,12 +217,12 @@ class RuleEngineTest {
     final var rules =
         supervisor(
             """
-            {"rules":[{"id":"r","when":{"status":"FAILURE","if":"metadata['code'] == 500"},
+            {"rules":[{"id":"r","when":{"status":"FAILED","if":"metadata['code'] == 500"},
               "then":{"command":"PauseWorkflow"}}]}
             """);
 
-    assertThat(run(rules, node("e1", "FAILURE", Map.of("code", 404)))).isEmpty();
-    assertThat(run(rules, node("e1", "FAILURE", Map.of("code", 500)))).hasSize(1);
+    assertThat(run(rules, node("e1", "FAILED", Map.of("code", 404)))).isEmpty();
+    assertThat(run(rules, node("e1", "FAILED", Map.of("code", 500)))).hasSize(1);
   }
 
   @Test
@@ -234,7 +234,7 @@ class RuleEngineTest {
               "then":{"command":"PauseWorkflow"}}]}
             """);
 
-    assertThat(run(rules, node("e1", "FAILURE", Map.of("code", 500)))).isEmpty();
+    assertThat(run(rules, node("e1", "FAILED", Map.of("code", 500)))).isEmpty();
   }
 
   @Test
@@ -244,11 +244,11 @@ class RuleEngineTest {
         new RuleHarness(
             RuleEngine.read(
                 """
-                {"rules":[{"id":"r","when":{"status":"FAILURE","count":3,"withinSeconds":10},
+                {"rules":[{"id":"r","when":{"status":"FAILED","count":3,"withinSeconds":10},
                   "then":{"command":"StopWorkflow","mode":"KILL","reason":"too many"}}]}
                 """),
             clock);
-    final var failure = node("e1", "FAILURE", null);
+    final var failure = node("e1", "FAILED", null);
 
     assertThat(run(rules, failure, failure)).isEmpty();
     clock.advance(Duration.ofSeconds(11));
@@ -257,7 +257,7 @@ class RuleEngineTest {
         .containsExactly(
             new ExecutionControlCommand.StopWorkflowCommand("e1", "too many", StopMode.KILL));
     assertThat(run(rules, failure, failure)).isEmpty();
-    assertThat(run(rules, node("e2", "FAILURE", null), node("e2", "FAILURE", null))).isEmpty();
+    assertThat(run(rules, node("e2", "FAILED", null), node("e2", "FAILED", null))).isEmpty();
   }
 
   @Test
@@ -270,7 +270,7 @@ class RuleEngineTest {
                 {"rules":[{"id":"r","when":{"count":2},"then":{"command":"PauseWorkflow"}}]}
                 """),
             clock);
-    final var event = node("e1", "FAILURE", null);
+    final var event = node("e1", "FAILED", null);
 
     assertThat(run(rules, event)).isEmpty();
     clock.advance(Duration.ofSeconds(59));
@@ -291,7 +291,7 @@ class RuleEngineTest {
              {"id":"6","when":{},"then":{"command":"StopNode"}}]}
             """);
 
-    assertThat(run(rules, node("e1", "FAILURE", null)))
+    assertThat(run(rules, node("e1", "FAILED", null)))
         .containsExactly(
             new ExecutionControlCommand.ResumeWorkflowCommand("e1"),
             new ExecutionControlCommand.StopWorkflowCommand(
@@ -315,7 +315,7 @@ class RuleEngineTest {
             run(
                 rules,
                 new ExecutionEvent.WorkflowStatusChanged(
-                    "e1", "s", "wf", TaskStatus.FAILURE, Instant.now())))
+                    "e1", "s", "wf", RunStatus.FAILED, Instant.now())))
         .isEmpty();
   }
 
@@ -332,7 +332,7 @@ class RuleEngineTest {
             run(
                 rules,
                 new ExecutionEvent.WorkflowStatusChanged(
-                    "e1", "s", "wf", TaskStatus.FAILURE, Instant.now())))
+                    "e1", "s", "wf", RunStatus.FAILED, Instant.now())))
         .hasSize(1);
   }
 
@@ -341,17 +341,17 @@ class RuleEngineTest {
     final var rules =
         supervisor(
             """
-            {"rules":[{"id":"c","when":{"status":"FAILURE","count":2},
+            {"rules":[{"id":"c","when":{"status":"FAILED","count":2},
               "then":{"command":"PauseWorkflow"}}]}
             """);
     final var events = new ExecutionEvent[1100];
     for (int i = 0; i < events.length; i++) {
-      events[i] = node("e" + i, "FAILURE", Map.of());
+      events[i] = node("e" + i, "FAILED", Map.of());
     }
 
     // one match per run never reaches the count of 2, and the first run's match is forgotten
     assertThat(run(rules, events)).isEmpty();
-    assertThat(run(rules, node("e0", "FAILURE", Map.of()))).isEmpty();
+    assertThat(run(rules, node("e0", "FAILED", Map.of()))).isEmpty();
   }
 
   @Test
@@ -360,7 +360,7 @@ class RuleEngineTest {
         supervisor(
             """
             {"rules":[
-             {"id":"w","when":{"event":"WorkflowStatusChanged","if":"status == 'FAILURE'"},
+             {"id":"w","when":{"event":"WorkflowStatusChanged","if":"status == 'FAILED'"},
               "then":{"command":"ResumeWorkflow"}},
              {"id":"c","when":{"event":"ControlOutcome","if":"actor == 'human' and !applied"},
               "then":{"command":"PauseWorkflow"}},
@@ -372,7 +372,7 @@ class RuleEngineTest {
     assertThat(
             run(
                 rules,
-                new ExecutionEvent.WorkflowStatusChanged("e1", "s", "wf", TaskStatus.FAILURE, now),
+                new ExecutionEvent.WorkflowStatusChanged("e1", "s", "wf", RunStatus.FAILED, now),
                 new ExecutionEvent.ControlOutcome("e1", null, null, "X", "human", false, "no", now),
                 new ExecutionEvent.LogLine("e1", "s", "wf", "n1", "boom", LogLevel.INFO, now)))
         .hasSize(3);
@@ -382,7 +382,7 @@ class RuleEngineTest {
     assertThat(
             run(
                 rules,
-                new ExecutionEvent.WorkflowStatusChanged("e1", "s", "wf", TaskStatus.SUCCESS, now),
+                new ExecutionEvent.WorkflowStatusChanged("e1", "s", "wf", RunStatus.SUCCEEDED, now),
                 new ExecutionEvent.ControlOutcome("e1", null, null, "X", "rules", true, null, now),
                 new ExecutionEvent.LogLine("e1", "s", "wf", "n1", "fine", LogLevel.INFO, now)))
         .isEmpty();
@@ -543,10 +543,10 @@ class RuleEngineTest {
     final var rules =
         supervisor(
             """
-            {"rules":[{"id":"r","when":{"status":"FAILURE","count":2,"withinSeconds":-5},
+            {"rules":[{"id":"r","when":{"status":"FAILED","count":2,"withinSeconds":-5},
               "then":{"command":"PauseWorkflow"}}]}
             """);
-    final var failure = node("e1", "FAILURE", null);
+    final var failure = node("e1", "FAILED", null);
 
     assertThat(run(rules, failure, failure, failure)).isEmpty();
   }

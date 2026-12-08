@@ -9,7 +9,7 @@ import static org.mockito.Mockito.when;
 import com.infenia.yukta.exception.GlobalExceptionHandler;
 import com.infenia.yukta.mapper.WorkflowMapper;
 import com.infenia.yukta.model.workflow.WorkflowDefinition;
-import com.infenia.yukta.plugin.control.TaskStatus;
+import com.infenia.yukta.plugin.control.RunStatus;
 import com.infenia.yukta.service.control.gateway.ControlBusGateway;
 import com.infenia.yukta.service.session.SessionService;
 import com.infenia.yukta.service.workflow.WorkflowGraphService;
@@ -107,8 +107,8 @@ class WorkflowDetailsControllerTest {
         .thenReturn(
             Mono.just(
                 List.of(
-                    Fixtures.summary("e2", "wf", TaskStatus.SUCCESS, now, null),
-                    Fixtures.summary("e1", "wf", TaskStatus.SUCCESS, now, null))));
+                    Fixtures.summary("e2", "wf", RunStatus.SUCCEEDED, now, null),
+                    Fixtures.summary("e1", "wf", RunStatus.SUCCEEDED, now, null))));
 
     client
         .get()

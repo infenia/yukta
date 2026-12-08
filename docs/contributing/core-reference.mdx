@@ -234,7 +234,7 @@ Base package `com.infenia.yukta` under `core/src/main/java`. Use this to find wh
 | `service.plugin` | Plugin lookup by type | `PluginRegistry` | EXT-01 |
 | `security` | API keys, roles, request path rules | `ApiKeys` `ApiRole` `RequestPaths` | SEC-01 |
 | `logging.api` | Plugin log store and node output paging | `PluginLogStore` `NodeOutputPager` | EXT-02, OBS-02 |
-| `model.* · event · validation · util · config` | Records, tracker events, identifier validators, helpers, Spring config | `NodePolicy` `TaskStatus` `SinkEmit` `VariableResolver` `YuktaProperties` | various |
+| `model.* · event · validation · util · config` | Records, tracker events, identifier validators, helpers, Spring config | `NodePolicy` `RunStatus` `SinkEmit` `VariableResolver` `YuktaProperties` | various |
 
 ## Feature catalog
 
@@ -435,11 +435,11 @@ Run and node status only move forward, so a late or out-of-order event can never
 
 - Order: `PENDING < QUEUED < RUNNING < any terminal status`. A status that would step back is ignored, but its metadata is still merged.
 - A node becomes `RUNNING` (and gets its `startTime`) at its first activity (`NodeActivity.onFirstTouch`: first input, or subscribe for a trigger), not when the graph is wired.
-- Nodes behind a failed node end `UPSTREAM_FAILED`, so only the node that failed shows `FAILURE`.
+- Nodes behind a failed node end `UPSTREAM_FAILED`, so only the node that failed shows `FAILED`.
 - The **first terminal that fails ends the run at once** and cancels the other branches (`CANCELLED`). A caller that cancels ends the run `CANCELLED`. A second end of a run is ignored.
 - A processor skipped from the start can be unskipped later.
 
-**Source:** `TaskStatus` `WorkflowState` `NodeActivity`. Tests: `WorkflowStateTransitionTest` (thousands of random event orders)
+**Source:** `RunStatus` `WorkflowState` `NodeActivity`. Tests: `WorkflowStateTransitionTest` (thousands of random event orders)
 
 All statuses: see [Enumerations](#enumerations).
 
@@ -588,7 +588,7 @@ Re-run a whole run, or one node and everything after it, replaying the recorded 
 **Behaviour**
 
 - **Restart from node** re-runs the node and its descendants and replays the recorded output of the nodes feeding them (`RestartPlan`); independent branches are left alone. On a run still going, only parents that have **finished** (durable end marker) are replayed; a replayed output is marked finished under the new run.
-- **Retry node** does the same for a node that ended `FAILURE` or `TIMED_OUT`, using the output its parents recorded.
+- **Retry node** does the same for a node that ended `FAILED` or `TIMED_OUT`, using the output its parents recorded.
 - The **archive** keeps recent finished runs restartable: graph, start payload and recorded outputs (`ExecutionArchive`). A node that exceeds its caps makes a restart that needs it be refused rather than replayed partially ([DUR-02](#dur-02-checkpoints-and-durable-end-markers)).
 - Restart-from-node after a **server restart** is not supported (the archive is in memory); use [resume](#dur-03-resume-and-recovery) for aborted runs.
 
@@ -1224,15 +1224,15 @@ All meters are Micrometer. Tags in braces.
 
 ### Enumerations
 
-**Node and run status** (`TaskStatus`)
+**Node and run status** (`RunStatus`)
 
 `PENDING` → `QUEUED` → `RUNNING` → one terminal status:
 
-- `SUCCESS` · `FAILURE` · `ERROR`
-- `STOPPED` · `CANCELLED` · `TIMED_OUT`
+- `SUCCEEDED` · `FAILED`
+- `CANCELLED` · `TIMED_OUT`
 - `SKIPPED` · `UPSTREAM_FAILED` · `ABORTED`
 
-`SKIPPED` is a node that never ran (no input reached it, or the run ended first); an operator skip is the separate `NODE_SKIPPED` control state.
+`SKIPPED` is a node that never ran (no input reached it, or the run ended first); an operator skip lets the messages bypass the node.
 
 `ABORTED` is given on boot to a run that never finished.
 

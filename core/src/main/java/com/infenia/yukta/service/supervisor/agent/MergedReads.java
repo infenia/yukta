@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Infenia Private Limited
 package com.infenia.yukta.service.supervisor.agent;
 
-import com.infenia.yukta.plugin.control.TaskStatus;
+import com.infenia.yukta.plugin.control.RunStatus;
 import com.infenia.yukta.plugin.control.engine.EngineReads;
 import com.infenia.yukta.plugin.input.InputRequest;
 import java.util.Comparator;
@@ -25,7 +25,7 @@ final class MergedReads implements EngineReads {
   }
 
   @Override
-  public Flux<RunView> executions(final @Nullable TaskStatus status, final int limit) {
+  public Flux<RunView> executions(final @Nullable RunStatus status, final int limit) {
     return Flux.fromIterable(parts)
         .flatMap(part -> part.executions(status, limit))
         .distinct(RunView::executionId)

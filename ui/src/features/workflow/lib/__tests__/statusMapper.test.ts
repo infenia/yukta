@@ -11,24 +11,16 @@ import {
   toDisplayExecStatus,
   toNodeUiStatus,
   toStatusDisplay,
+  withHeldNodes,
 } from '../statusMapper';
 import type { NodeUiStatus } from '../../types/workflow';
 
 describe('toNodeUiStatus', () => {
   it.each([
-    ['SUCCESS', 'completed'],
-    ['COMPLETED', 'completed'],
+    ['SUCCEEDED', 'completed'],
     ['RUNNING', 'running'],
-    ['NODE_RESUMED', 'running'],
-    ['NODE_STEPPED', 'running'],
-    ['NODE_UNSKIPPED', 'running'],
-    ['FAILURE', 'failed'],
     ['FAILED', 'failed'],
-    ['ERROR', 'failed'],
     ['PAUSED', 'paused'],
-    ['NODE_PAUSED', 'paused'],
-    ['NODE_SKIPPED', 'skipped'],
-    ['NODE_STOPPED', 'skipped'],
     ['PENDING', 'pending'],
   ])('maps %s to %s', (raw, expected) => {
     expect(toNodeUiStatus(raw)).toBe(expected);
@@ -48,18 +40,10 @@ describe('toNodeUiStatus', () => {
 describe('toExecStatusCategory', () => {
   it.each([
     ['RUNNING', 'running'],
-    ['NODE_RESUMED', 'running'],
-    ['NODE_STEPPED', 'running'],
-    ['COMPLETED', 'success'],
-    ['SUCCESS', 'success'],
+    ['SUCCEEDED', 'success'],
     ['FAILED', 'failure'],
-    ['FAILURE', 'failure'],
-    ['ERROR', 'failure'],
     ['CANCELLED', 'stopped'],
-    ['WORKFLOW_STOPPED', 'stopped'],
-    ['NODE_STOPPED', 'running'],
     ['PAUSED', 'paused'],
-    ['NODE_PAUSED', 'paused'],
     ['PENDING', 'pending'],
   ])('maps %s to %s', (raw, expected) => {
     expect(toExecStatusCategory(raw)).toBe(expected);
@@ -74,22 +58,16 @@ describe('toExecStatusCategory', () => {
 });
 
 describe('isTerminalExecStatus', () => {
-  it.each([
-    'COMPLETED',
-    'FAILED',
-    'CANCELLED',
-    'WORKFLOW_STOPPED',
-    'SUCCESS',
-    'FAILURE',
-    'ERROR',
-  ])('treats %s as terminal', (raw) => {
-    expect(isTerminalExecStatus(raw)).toBe(true);
-  });
+  it.each(['FAILED', 'CANCELLED', 'SUCCEEDED'])(
+    'treats %s as terminal',
+    (raw) => {
+      expect(isTerminalExecStatus(raw)).toBe(true);
+    }
+  );
 
   it('treats non-terminal and missing statuses as not terminal', () => {
     expect(isTerminalExecStatus('RUNNING')).toBe(false);
     expect(isTerminalExecStatus('PAUSED')).toBe(false);
-    expect(isTerminalExecStatus('NODE_STOPPED')).toBe(false);
     expect(isTerminalExecStatus(null)).toBe(false);
     expect(isTerminalExecStatus(undefined)).toBe(false);
   });
@@ -115,11 +93,8 @@ describe('toStatusDisplay', () => {
     ['PENDING', 'Waiting', 'muted'],
     ['QUEUED', 'Queued', 'muted'],
     ['RUNNING', 'Running', 'primary'],
-    ['NODE_PAUSED', 'Paused', 'attention'],
     ['STOPPING', 'Stopping', 'attention'],
-    ['SUCCESS', 'Succeeded', 'success'],
-    ['COMPLETED', 'Succeeded', 'success'],
-    ['ERROR', 'Failed', 'destructive'],
+    ['SUCCEEDED', 'Succeeded', 'success'],
     ['TIMED_OUT', 'Timed out', 'destructive'],
     ['ABORTED', 'Interrupted', 'destructive'],
     ['CANCELLED', 'Stopped', 'muted'],
@@ -132,11 +107,6 @@ describe('toStatusDisplay', () => {
     expect(toStatusDisplay(null).label).toBe('Not run');
   });
 
-  it('reads a stopped node as a running run, but a stopped node as stopped', () => {
-    expect(toStatusDisplay('NODE_STOPPED').label).toBe('Running');
-    expect(toStatusDisplay('NODE_STOPPED', 'node').label).toBe('Stopped');
-  });
-
   it('humanizes an unknown value', () => {
     expect(toStatusDisplay('WAITING_FOR_GODOT').label).toBe(
       'Waiting for godot'
@@ -146,29 +116,63 @@ describe('toStatusDisplay', () => {
   it('shows a live dot (no icon) only while work is happening', () => {
     expect(toStatusDisplay('RUNNING').icon).toBeNull();
     expect(toStatusDisplay('STOPPING').icon).toBeNull();
-    expect(toStatusDisplay('SUCCESS').icon).toBe('check_circle');
+    expect(toStatusDisplay('SUCCEEDED').icon).toBe('check_circle');
   });
 });
 
 describe('toDisplayExecStatus', () => {
   it('shows a pause control state over a running status', () => {
-    expect(toDisplayExecStatus('RUNNING', 'NODE_PAUSED')).toBe('NODE_PAUSED');
     expect(toDisplayExecStatus('RUNNING', 'PAUSED')).toBe('PAUSED');
   });
 
   it('shows STOPPING while a stop drains, as a stopped bucket', () => {
     expect(toDisplayExecStatus('RUNNING', 'STOPPING')).toBe('STOPPING');
     expect(toExecStatusCategory('STOPPING')).toBe('stopped');
-    expect(toDisplayExecStatus('STOPPED', 'STOPPING')).toBe('STOPPED');
+    expect(toDisplayExecStatus('CANCELLED', 'STOPPING')).toBe('CANCELLED');
   });
 
   it('never overrides a terminal status', () => {
-    expect(toDisplayExecStatus('STOPPED', 'PAUSED')).toBe('STOPPED');
+    expect(toDisplayExecStatus('CANCELLED', 'PAUSED')).toBe('CANCELLED');
   });
 
   it('ignores non-pause control states and falls back to null', () => {
     expect(toDisplayExecStatus('RUNNING', 'RESUMED')).toBe('RUNNING');
     expect(toDisplayExecStatus(undefined, null)).toBeNull();
+  });
+});
+
+describe('withHeldNodes', () => {
+  it('shows a held node as paused until it ends', () => {
+    const task = (status: string, controlState?: string) => ({
+      nodeId: 'n',
+      module: 'm',
+      status,
+      startTime: null,
+      endTime: null,
+      controlState,
+    });
+    const progress = {
+      executionId: 'e',
+      sessionId: 's',
+      workflowId: 'w',
+      status: 'RUNNING',
+      startTime: null,
+      endTime: null,
+      tasks: [
+        task('RUNNING', 'PAUSED'),
+        task('RUNNING', 'STEPPED'),
+        task('RUNNING', 'RESUMED'),
+        task('SUCCEEDED', 'STEP_MODE_ENABLED'),
+        task('PENDING'),
+      ],
+    };
+    expect(withHeldNodes(progress).tasks.map((t) => t.status)).toEqual([
+      'PAUSED',
+      'PAUSED',
+      'RUNNING',
+      'SUCCEEDED',
+      'PENDING',
+    ]);
   });
 });
 
@@ -183,7 +187,7 @@ describe('isQueuedExecStatus', () => {
 describe('isAbortedExecStatus', () => {
   it('is true only for ABORTED', () => {
     expect(isAbortedExecStatus('ABORTED')).toBe(true);
-    expect(isAbortedExecStatus('FAILURE')).toBe(false);
+    expect(isAbortedExecStatus('FAILED')).toBe(false);
     expect(isAbortedExecStatus(null)).toBe(false);
   });
 });

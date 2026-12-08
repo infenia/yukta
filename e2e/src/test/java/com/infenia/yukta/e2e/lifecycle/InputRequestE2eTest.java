@@ -83,7 +83,7 @@ class InputRequestE2eTest {
     final Reply answered = admin.call("POST", path + "/answer", "{\"decision\":\"approve\"}");
     assertThat(answered.status()).as(answered.body()).isEqualTo(200);
     assertThat(scenarios.awaitTerminal(execution, WAIT).path("status").asString())
-        .isEqualTo("SUCCESS");
+        .isEqualTo("SUCCEEDED");
     assertThat(
             JSON.readTree(admin.call("GET", path, null).body())
                 .path("data")
@@ -110,7 +110,7 @@ class InputRequestE2eTest {
 
     assertThat(rejected.status()).as(rejected.body()).isEqualTo(200);
     assertThat(scenarios.awaitTerminal(execution, WAIT).path("status").asString())
-        .isEqualTo("SUCCESS");
+        .isEqualTo("SUCCEEDED");
     assertThat(admin.call("GET", "/api/v1/executions/" + execution + "/inputs/" + id, null).body())
         .contains("reject");
   }

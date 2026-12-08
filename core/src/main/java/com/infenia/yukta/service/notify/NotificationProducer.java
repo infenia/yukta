@@ -5,7 +5,7 @@ package com.infenia.yukta.service.notify;
 import com.infenia.yukta.config.YuktaProperties;
 import com.infenia.yukta.plugin.control.ExecutionEvent;
 import com.infenia.yukta.plugin.control.Principal;
-import com.infenia.yukta.plugin.control.TaskStatus;
+import com.infenia.yukta.plugin.control.RunStatus;
 import com.infenia.yukta.plugin.input.InputRequest;
 import com.infenia.yukta.plugin.notify.Notification;
 import com.infenia.yukta.plugin.notify.NotificationKind;
@@ -77,8 +77,8 @@ public class NotificationProducer implements SmartLifecycle {
   private static final Set<String> HOLDING = Set.of("PauseWorkflowCommand", "StopWorkflowCommand");
 
   /** The statuses of a root run that failed. */
-  private static final Set<TaskStatus> FAILED =
-      Set.of(TaskStatus.FAILURE, TaskStatus.TIMED_OUT, TaskStatus.ABORTED);
+  private static final Set<RunStatus> FAILED =
+      Set.of(RunStatus.FAILED, RunStatus.TIMED_OUT, RunStatus.ABORTED);
 
   private final ExecutionEventFeed feed;
   private final NotificationService service;
@@ -375,9 +375,9 @@ public class NotificationProducer implements SmartLifecycle {
   // ---- runs ----
 
   private Mono<Void> status(final ExecutionEvent.WorkflowStatusChanged event) {
-    final TaskStatus status = event.status();
+    final RunStatus status = event.status();
     final String category;
-    if (status == TaskStatus.SUCCESS) {
+    if (status == RunStatus.SUCCEEDED) {
       category = NotificationRules.RUN_FINISHED;
     } else if (FAILED.contains(status)) {
       category = NotificationRules.RUN_FAILED;

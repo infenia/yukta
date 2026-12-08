@@ -6,11 +6,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.awaitility.Awaitility.await;
 
+import com.infenia.yukta.model.execution.RunControlState;
 import com.infenia.yukta.model.execution.TaskProgress;
 import com.infenia.yukta.model.execution.WorkflowProgress;
 import com.infenia.yukta.model.workflow.WorkflowDefinition.Edge;
 import com.infenia.yukta.model.workflow.WorkflowDefinition.Node;
-import com.infenia.yukta.plugin.control.TaskStatus;
+import com.infenia.yukta.plugin.control.RunStatus;
 import com.infenia.yukta.plugin.gateway.SubWorkflowGateway;
 import com.infenia.yukta.service.control.TreeControl;
 import com.infenia.yukta.service.control.gateway.ControlBusGateway;
@@ -128,8 +129,8 @@ class SubWorkflowAcceptanceTest {
     final WorkflowProgress bad =
         awaitTerminal(gateway.startWorkflow(session, "bad-parent", Map.of(), null).block());
 
-    assertThat(good.status()).isEqualTo(TaskStatus.SUCCESS);
-    assertThat(bad.status()).isEqualTo(TaskStatus.FAILURE);
+    assertThat(good.status()).isEqualTo(RunStatus.SUCCEEDED);
+    assertThat(bad.status()).isEqualTo(RunStatus.FAILED);
   }
 
   /** A parent whose SUB_WORKFLOW routes on how the child ended, into one terminal per port. */
@@ -151,7 +152,7 @@ class SubWorkflowAcceptanceTest {
         .block();
   }
 
-  private static TaskStatus statusOf(final WorkflowProgress progress, final String nodeId) {
+  private static RunStatus statusOf(final WorkflowProgress progress, final String nodeId) {
     return progress.tasks().stream()
         .filter(task -> task.nodeId().equals(nodeId))
         .map(TaskProgress::status)
@@ -189,12 +190,12 @@ class SubWorkflowAcceptanceTest {
     final WorkflowProgress failed =
         awaitTerminal(gateway.startWorkflow(session, "parent-of-failing", Map.of(), null).block());
 
-    assertThat(escalated.status()).isEqualTo(TaskStatus.SUCCESS);
-    assertThat(statusOf(escalated, "on-escalate")).isEqualTo(TaskStatus.SUCCESS);
-    assertThat(statusOf(escalated, "on-success")).isNotEqualTo(TaskStatus.SUCCESS);
-    assertThat(failed.status()).isEqualTo(TaskStatus.SUCCESS);
-    assertThat(statusOf(failed, "on-failure")).isEqualTo(TaskStatus.SUCCESS);
-    assertThat(statusOf(failed, "on-success")).isNotEqualTo(TaskStatus.SUCCESS);
+    assertThat(escalated.status()).isEqualTo(RunStatus.SUCCEEDED);
+    assertThat(statusOf(escalated, "on-escalate")).isEqualTo(RunStatus.SUCCEEDED);
+    assertThat(statusOf(escalated, "on-success")).isNotEqualTo(RunStatus.SUCCEEDED);
+    assertThat(failed.status()).isEqualTo(RunStatus.SUCCEEDED);
+    assertThat(statusOf(failed, "on-failure")).isEqualTo(RunStatus.SUCCEEDED);
+    assertThat(statusOf(failed, "on-success")).isNotEqualTo(RunStatus.SUCCEEDED);
   }
 
   @Test
@@ -255,7 +256,7 @@ class SubWorkflowAcceptanceTest {
     final WorkflowProgress parent =
         awaitTerminal(
             gateway.startWorkflow(session, "parent", Map.of("root", "/from/parent"), null).block());
-    assertThat(parent.status()).isEqualTo(TaskStatus.SUCCESS);
+    assertThat(parent.status()).isEqualTo(RunStatus.SUCCEEDED);
     assertThat(executionLog.readAll().collectList().block())
         .filteredOn(event ->
             event.type() == ExecutionLogEvent.Type.RUN_STARTED
@@ -286,12 +287,14 @@ class SubWorkflowAcceptanceTest {
     treeControl.apply(parent, true, gateway::pauseWorkflow).block(WAIT);
     await()
         .atMost(WAIT)
-        .until(() -> "PAUSED".equals(tracker.getProgressByExecutionId(child).controlState()));
-    assertThat(tracker.getProgressByExecutionId(parent).controlState()).isEqualTo("PAUSED");
+        .until(
+            () -> RunControlState.PAUSED == tracker.getProgressByExecutionId(child).controlState());
+    assertThat(tracker.getProgressByExecutionId(parent).controlState())
+        .isEqualTo(RunControlState.PAUSED);
 
     treeControl.apply(parent, true, gateway::resumeWorkflow).block(WAIT);
-    assertThat(awaitTerminal(parent).status()).isEqualTo(TaskStatus.SUCCESS);
-    assertThat(tracker.getProgressByExecutionId(child).status()).isEqualTo(TaskStatus.SUCCESS);
+    assertThat(awaitTerminal(parent).status()).isEqualTo(RunStatus.SUCCEEDED);
+    assertThat(tracker.getProgressByExecutionId(child).status()).isEqualTo(RunStatus.SUCCEEDED);
   }
 
   @Test

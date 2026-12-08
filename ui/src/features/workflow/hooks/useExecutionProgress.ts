@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
 // SPDX-FileCopyrightText: 2026 Infenia Private Limited
 
-import { useCallback, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { getWorkflowProgress } from '../api/getWorkflowProgress';
-import { isTerminalExecStatus } from '../lib/statusMapper';
+import { isTerminalExecStatus, withHeldNodes } from '../lib/statusMapper';
 import { api } from '@/lib/apiClient';
 import { useEventSourceJson } from '@/hooks/useEventSourceJson';
 import type { WorkflowProgress } from '../types/workflow';
@@ -71,8 +71,10 @@ export function useExecutionProgress(
     onUpdate
   );
 
+  const shown = useMemo(() => progress && withHeldNodes(progress), [progress]);
+
   return {
-    progress,
+    progress: shown,
     isLoading: query.isLoading,
     error: query.error,
     isStreaming: streamStatus === 'open' || streamStatus === 'connecting',

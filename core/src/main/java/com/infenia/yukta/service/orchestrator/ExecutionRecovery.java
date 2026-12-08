@@ -3,7 +3,7 @@
 package com.infenia.yukta.service.orchestrator;
 
 import com.infenia.yukta.config.YuktaProperties;
-import com.infenia.yukta.plugin.control.TaskStatus;
+import com.infenia.yukta.plugin.control.RunStatus;
 import com.infenia.yukta.plugin.store.NodeCheckpointStore;
 import com.infenia.yukta.service.leader.LeaderElection;
 import com.infenia.yukta.service.log.ExecutionLogEvent;
@@ -310,15 +310,13 @@ public class ExecutionRecovery implements SmartInitializingSingleton {
   private void restore(final ExecutionLogEvent started, final ExecutionLogEvent ended) {
     // A started run always has an end by now: either it finished or it was just marked aborted.
     if (started != null) {
-      final Map<String, TaskStatus> statuses = new LinkedHashMap<>();
-      ended
-          .nodeStatuses()
-          .forEach((nodeId, name) -> statuses.put(nodeId, TaskStatus.valueOf(name)));
+      final Map<String, RunStatus> statuses = new LinkedHashMap<>();
+      ended.nodeStatuses().forEach((nodeId, name) -> statuses.put(nodeId, RunStatus.valueOf(name)));
       tracker.restore(
           started.executionId(),
           started.sessionId(),
           started.workflowId(),
-          TaskStatus.valueOf(ended.status()),
+          RunStatus.valueOf(ended.status()),
           statuses,
           started.timestamp(),
           ended.timestamp(),

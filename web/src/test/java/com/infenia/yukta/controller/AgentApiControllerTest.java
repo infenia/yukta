@@ -7,7 +7,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.infenia.yukta.filter.AgentCredentialFilter;
 import com.infenia.yukta.plugin.control.ExecutionControlCommand.PauseWorkflowCommand;
-import com.infenia.yukta.plugin.control.TaskStatus;
+import com.infenia.yukta.plugin.control.RunStatus;
 import com.infenia.yukta.plugin.control.engine.Cause;
 import com.infenia.yukta.plugin.control.engine.Cursor;
 import com.infenia.yukta.plugin.control.engine.Directive;
@@ -73,7 +73,7 @@ class AgentApiControllerTest {
                   "e5",
                   new Cursor("e5"),
                   new com.infenia.yukta.plugin.control.ExecutionEvent.WorkflowStatusChanged(
-                      "run1", "s", "w", TaskStatus.RUNNING, Instant.EPOCH)),
+                      "run1", "s", "w", RunStatus.RUNNING, Instant.EPOCH)),
               delegated("q1"),
               review("r1"),
               review("r2"),
@@ -158,7 +158,11 @@ class AgentApiControllerTest {
     assertThat(received)
         .containsExactly(
             new Directive.Command(
-                "k1", new PauseWorkflowCommand("run1"), Cause.event("e5"), "why", "RUNNING"));
+                "k1",
+                new PauseWorkflowCommand("run1"),
+                Cause.event("e5"),
+                "why",
+                RunStatus.RUNNING));
   }
 
   @Test
@@ -241,9 +245,9 @@ class AgentApiControllerTest {
     final EngineReads reads =
         new EngineReads() {
           @Override
-          public Flux<RunView> executions(final @Nullable TaskStatus status, final int limit) {
+          public Flux<RunView> executions(final @Nullable RunStatus status, final int limit) {
             return Flux.just(
-                new RunView("s", "run1", "w", status == null ? TaskStatus.SUCCESS : status, null));
+                new RunView("s", "run1", "w", status == null ? RunStatus.SUCCEEDED : status, null));
           }
 
           @Override
@@ -287,7 +291,7 @@ class AgentApiControllerTest {
         .assertNext(r ->
             assertThat(r.data())
                 .extracting(EngineReads.RunView::status)
-                .containsExactly(TaskStatus.RUNNING))
+                .containsExactly(RunStatus.RUNNING))
         .verifyComplete();
     StepVerifier.create(controller.inputs(as("a1"), 5))
         .assertNext(r -> assertThat(r.data()).hasSize(1))
@@ -363,11 +367,11 @@ class AgentApiControllerTest {
   private EngineReads three() {
     return new EngineReads() {
       @Override
-      public Flux<RunView> executions(final @Nullable TaskStatus status, final int limit) {
+      public Flux<RunView> executions(final @Nullable RunStatus status, final int limit) {
         return Flux.just(
-                new RunView("s", "r1", "w", TaskStatus.RUNNING, null),
-                new RunView("s", "r2", "x", TaskStatus.RUNNING, null),
-                new RunView("s", "r3", "w", TaskStatus.SUCCESS, null))
+                new RunView("s", "r1", "w", RunStatus.RUNNING, null),
+                new RunView("s", "r2", "x", RunStatus.RUNNING, null),
+                new RunView("s", "r3", "w", RunStatus.SUCCEEDED, null))
             .filter(run -> status == null || status == run.status());
       }
 
@@ -414,7 +418,7 @@ class AgentApiControllerTest {
         .extracting(d -> ((Directive.Command) d).key())
         .containsExactly("k#r1", "k#r2", "w#r1", "w#r3", "e#r9");
     assertThat(sent(0).command()).isEqualTo(new PauseWorkflowCommand("r1"));
-    assertThat(sent(0).ifStatus()).isEqualTo("RUNNING");
+    assertThat(sent(0).ifStatus()).isEqualTo(RunStatus.RUNNING);
   }
 
   @Test
@@ -646,11 +650,11 @@ class AgentApiControllerTest {
   @Test
   void anExecutionItsLogsItsWorkflowAndTheSchedulerComeFromTheEnginesReads() {
     final EngineReads.RunView view =
-        new EngineReads.RunView("s", "run1", "w", TaskStatus.RUNNING, null);
+        new EngineReads.RunView("s", "run1", "w", RunStatus.RUNNING, null);
     final EngineReads reads =
         new EngineReads() {
           @Override
-          public Flux<RunView> executions(final @Nullable TaskStatus status, final int limit) {
+          public Flux<RunView> executions(final @Nullable RunStatus status, final int limit) {
             return Flux.empty();
           }
 
@@ -662,7 +666,7 @@ class AgentApiControllerTest {
           @Override
           public Mono<RunDetail> execution(final String executionId) {
             return "run1".equals(executionId)
-                ? Mono.just(new RunDetail(view, Map.of("build", TaskStatus.RUNNING)))
+                ? Mono.just(new RunDetail(view, Map.of("build", RunStatus.RUNNING)))
                 : Mono.empty();
           }
 
@@ -684,7 +688,7 @@ class AgentApiControllerTest {
     running(reads);
 
     StepVerifier.create(controller.execution(as("a1"), "run1"))
-        .assertNext(r -> assertThat(r.data().nodes()).containsEntry("build", TaskStatus.RUNNING))
+        .assertNext(r -> assertThat(r.data().nodes()).containsEntry("build", RunStatus.RUNNING))
         .verifyComplete();
     StepVerifier.create(controller.logs(as("a1"), "run1", 10))
         .assertNext(r -> assertThat(r.data()).containsExactly("INFO build: hello"))

@@ -7,7 +7,7 @@ import static org.awaitility.Awaitility.await;
 import static org.mockito.Mockito.mock;
 
 import com.infenia.yukta.plugin.control.ExecutionEvent;
-import com.infenia.yukta.plugin.control.TaskStatus;
+import com.infenia.yukta.plugin.control.RunStatus;
 import com.infenia.yukta.service.log.ExecutionLogEvent;
 import com.infenia.yukta.service.log.InMemoryExecutionLogStore;
 import com.infenia.yukta.service.review.ExecutionEventFeed;
@@ -43,9 +43,9 @@ class TrackerEventFeedTest {
     feed.events().subscribe(seen::add);
 
     StepVerifier.create(tracker.startWorkflow("e1", "s1", "wf1", List.of("a"))).verifyComplete();
-    tracker.emitTaskStatusEvent("e1", "a", "echo", TaskStatus.RUNNING, Map.of("k", "v"));
+    tracker.emitTaskStatusEvent("e1", "a", "echo", RunStatus.RUNNING, Map.of("k", "v"));
     tracker.emitLogEvent("e1", "a", "hello");
-    tracker.emitWorkflowStatusEvent("e1", TaskStatus.SUCCESS);
+    tracker.emitWorkflowStatusEvent("e1", RunStatus.SUCCEEDED);
 
     await().atMost(3, TimeUnit.SECONDS).untilAsserted(() -> assertThat(seen).hasSize(3));
     assertThat(seen)
@@ -55,7 +55,7 @@ class TrackerEventFeedTest {
                     ExecutionEvent.NodeStatusChanged.class,
                     node -> {
                       assertThat(node.workflowId()).isEqualTo("wf1");
-                      assertThat(node.status()).isEqualTo(TaskStatus.RUNNING);
+                      assertThat(node.status()).isEqualTo(RunStatus.RUNNING);
                       assertThat(node.metadata()).containsEntry("k", "v");
                     }))
         .anySatisfy(event -> assertThat(event).isInstanceOf(ExecutionEvent.LogLine.class))
@@ -63,7 +63,7 @@ class TrackerEventFeedTest {
             assertThat(event)
                 .isInstanceOfSatisfying(
                     ExecutionEvent.WorkflowStatusChanged.class,
-                    workflow -> assertThat(workflow.status()).isEqualTo(TaskStatus.SUCCESS)));
+                    workflow -> assertThat(workflow.status()).isEqualTo(RunStatus.SUCCEEDED)));
   }
 
   @Test
@@ -80,8 +80,8 @@ class TrackerEventFeedTest {
     tracker.init();
     StepVerifier.create(tracker.startWorkflow("e2", "s1", "wf1", List.of("a"))).verifyComplete();
 
-    tracker.emitWorkflowStatusEvent("e2", TaskStatus.STOPPED);
-    tracker.emitWorkflowStatusEvent("e2", TaskStatus.CANCELLED);
+    tracker.emitWorkflowStatusEvent("e2", RunStatus.CANCELLED);
+    tracker.emitWorkflowStatusEvent("e2", RunStatus.CANCELLED);
 
     await()
         .atMost(3, TimeUnit.SECONDS)
@@ -89,7 +89,7 @@ class TrackerEventFeedTest {
             assertThat(log.readAll().collectList().block())
                 .filteredOn(e -> e.type() == ExecutionLogEvent.Type.RUN_FINISHED)
                 .extracting(ExecutionLogEvent::status)
-                .containsExactly("STOPPED"));
+                .containsExactly("CANCELLED"));
   }
 
   @Test
@@ -116,7 +116,7 @@ class TrackerEventFeedTest {
     StepVerifier.create(tracker.startWorkflow("e3", "s1", "wf1", List.of("a"))).verifyComplete();
 
     leader.set(false);
-    tracker.emitWorkflowStatusEvent("e3", TaskStatus.STOPPED);
+    tracker.emitWorkflowStatusEvent("e3", RunStatus.CANCELLED);
 
     await()
         .atMost(3, TimeUnit.SECONDS)
@@ -143,7 +143,7 @@ class TrackerEventFeedTest {
     feed.events().subscribe(seen::add);
     StepVerifier.create(tracker.startWorkflow("e3", "s1", "wf1", List.of("a"))).verifyComplete();
 
-    tracker.emitControlStateEvent("e3", com.infenia.yukta.model.execution.ControlState.PAUSED);
+    tracker.emitControlStateEvent("e3", com.infenia.yukta.model.execution.RunControlState.PAUSED);
     tracker.emitLogEvent("e3", "a", "marker");
 
     // the log line is the only event: it arrives after the pause was applied

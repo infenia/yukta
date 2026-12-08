@@ -7,7 +7,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.infenia.yukta.plugin.control.ExecutionControlCommand.PauseWorkflowCommand;
 import com.infenia.yukta.plugin.control.ExecutionEvent;
-import com.infenia.yukta.plugin.control.TaskStatus;
+import com.infenia.yukta.plugin.control.RunStatus;
 import com.infenia.yukta.plugin.control.engine.Cause;
 import com.infenia.yukta.plugin.control.engine.Directive;
 import com.infenia.yukta.plugin.control.engine.EngineReads;
@@ -39,13 +39,13 @@ class TimedRulesTest {
   private static EngineReads runs(final String... statuses) {
     return new EngineReads() {
       @Override
-      public Flux<RunView> executions(final @Nullable TaskStatus status, final int limit) {
+      public Flux<RunView> executions(final @Nullable RunStatus status, final int limit) {
         final java.util.concurrent.atomic.AtomicInteger n =
             new java.util.concurrent.atomic.AtomicInteger();
         return Flux.fromArray(statuses)
             .map(s ->
                 new RunView(
-                    "s", "run" + n.incrementAndGet(), "w", TaskStatus.valueOf(s), Instant.EPOCH));
+                    "s", "run" + n.incrementAndGet(), "w", RunStatus.valueOf(s), Instant.EPOCH));
       }
 
       @Override
@@ -62,7 +62,7 @@ class TimedRulesTest {
   @Test
   void timedRuleActsOnEveryRunItMatchesWhenTheReadConditionHolds() {
     final RuleHarness supervisor = supervisor(TIMED);
-    supervisor.readsFrom(runs("RUNNING", "RUNNING", "SUCCESS"));
+    supervisor.readsFrom(runs("RUNNING", "RUNNING", "SUCCEEDED"));
 
     final List<Directive.Command> commands =
         supervisor.directives(Flux.never()).take(2).collectList().block(Duration.ofSeconds(10));
@@ -74,7 +74,7 @@ class TimedRulesTest {
         .allSatisfy(command -> {
           assertThat(command.cause()).isEqualTo(Cause.tick());
           assertThat(command.reason()).isEqualTo("more than one run");
-          assertThat(command.ifStatus()).isEqualTo("RUNNING");
+          assertThat(command.ifStatus()).isEqualTo(RunStatus.RUNNING);
         });
     assertThat(commands.get(0).key()).isNotEqualTo(commands.get(1).key());
   }
@@ -82,7 +82,7 @@ class TimedRulesTest {
   @Test
   void timedRuleStaysQuietWhenTheConditionDoesNotHold() {
     final RuleHarness supervisor = supervisor(TIMED);
-    supervisor.readsFrom(runs("RUNNING", "SUCCESS"));
+    supervisor.readsFrom(runs("RUNNING", "SUCCEEDED"));
 
     assertThat(
             supervisor
@@ -98,11 +98,11 @@ class TimedRulesTest {
     final RuleHarness supervisor =
         supervisor(
             """
-            {"rules": [{"id": "p", "when": {"event": "WorkflowStatusChanged", "status": "FAILURE"},
+            {"rules": [{"id": "p", "when": {"event": "WorkflowStatusChanged", "status": "FAILED"},
               "then": {"command": "PauseWorkflow"}}]}
             """);
     final ExecutionEvent failed =
-        new ExecutionEvent.WorkflowStatusChanged("x", "s", "w", TaskStatus.FAILURE, Instant.EPOCH);
+        new ExecutionEvent.WorkflowStatusChanged("x", "s", "w", RunStatus.FAILED, Instant.EPOCH);
 
     final Directive.Command command =
         supervisor.directives(Flux.just(failed)).blockFirst(Duration.ofSeconds(5));
@@ -156,8 +156,8 @@ class TimedRulesTest {
   @SuppressWarnings("PMD.LooseCoupling") // ReadCounts is a map on purpose
   void theReadCountsAnswerZeroForStatusNobodyHas() {
     final ReadCounts counts = new ReadCounts(List.of());
-    assertThat(counts.get("FAILURE")).isEqualTo(0L);
-    assertThat(counts.containsKey("FAILURE")).isTrue();
+    assertThat(counts.get("FAILED")).isEqualTo(0L);
+    assertThat(counts.containsKey("FAILED")).isTrue();
   }
 
   @Test
@@ -175,7 +175,7 @@ class TimedRulesTest {
     final Flux<ExecutionEvent> events =
         Flux.<ExecutionEvent>just(
                 new ExecutionEvent.WorkflowStatusChanged(
-                    "run1", "s", "w", TaskStatus.RUNNING, Instant.now()))
+                    "run1", "s", "w", RunStatus.RUNNING, Instant.now()))
             .concatWith(Flux.never());
 
     final List<Directive.Command> commands =
@@ -216,8 +216,8 @@ class TimedRulesTest {
     supervisor.readsFrom(
         new EngineReads() {
           @Override
-          public Flux<RunView> executions(final @Nullable TaskStatus status, final int limit) {
-            return Flux.just(new RunView("s", "run1", "w", TaskStatus.RUNNING, null));
+          public Flux<RunView> executions(final @Nullable RunStatus status, final int limit) {
+            return Flux.just(new RunView("s", "run1", "w", RunStatus.RUNNING, null));
           }
 
           @Override
@@ -241,7 +241,7 @@ class TimedRulesTest {
         Flux.range(0, 10_005)
             .<ExecutionEvent>map(n ->
                 new ExecutionEvent.WorkflowStatusChanged(
-                    "run" + n, "s", "w", TaskStatus.RUNNING, Instant.EPOCH))
+                    "run" + n, "s", "w", RunStatus.RUNNING, Instant.EPOCH))
             .concatWith(Flux.just(new ExecutionEvent.EventsMissed(3, Instant.EPOCH)));
 
     supervisor
@@ -249,5 +249,11 @@ class TimedRulesTest {
         .take(Duration.ofSeconds(2))
         .collectList()
         .block(Duration.ofSeconds(10));
+  }
+
+  @Test
+  void statusSavedUnderItsOldNameIsReadAsThePresentOne() {
+    assertThat(new RuleSet.When(null, "FAILURE", null, null, null, null, null, null).status())
+        .isEqualTo("FAILED");
   }
 }

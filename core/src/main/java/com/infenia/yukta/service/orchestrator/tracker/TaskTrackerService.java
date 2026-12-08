@@ -3,11 +3,12 @@
 package com.infenia.yukta.service.orchestrator.tracker;
 
 import com.infenia.yukta.logging.api.PluginLogEntry;
-import com.infenia.yukta.model.execution.ControlState;
+import com.infenia.yukta.model.execution.NodeControlState;
+import com.infenia.yukta.model.execution.RunControlState;
 import com.infenia.yukta.model.execution.TaskProgress;
 import com.infenia.yukta.model.execution.WorkflowExecutionSummary;
 import com.infenia.yukta.model.execution.WorkflowProgress;
-import com.infenia.yukta.plugin.control.TaskStatus;
+import com.infenia.yukta.plugin.control.RunStatus;
 import com.infenia.yukta.plugin.core.LogLevel;
 import com.infenia.yukta.plugin.gateway.ExecutionLog;
 import com.infenia.yukta.validation.NodeId;
@@ -56,7 +57,7 @@ public interface TaskTrackerService extends ExecutionLog {
       @NotBlank String executionId,
       @NodeId String nodeId,
       @NotBlank @Size(max = 256) String module,
-      @NotNull TaskStatus status);
+      @NotNull RunStatus status);
 
   /**
    * Update the status and metadata of a specific node.
@@ -72,7 +73,7 @@ public interface TaskTrackerService extends ExecutionLog {
       @NotBlank String executionId,
       @NodeId String nodeId,
       @NotBlank @Size(max = 256) String module,
-      @NotNull TaskStatus status,
+      @NotNull RunStatus status,
       @NotNull Map<String, Object> metadata);
 
   /**
@@ -82,7 +83,7 @@ public interface TaskTrackerService extends ExecutionLog {
    * @param status the final status
    * @return a Mono that completes when the workflow is finished
    */
-  Mono<Void> finishWorkflow(@NotBlank String executionId, @NotNull TaskStatus status);
+  Mono<Void> finishWorkflow(@NotBlank String executionId, @NotNull RunStatus status);
 
   /**
    * Append a log line to the live output.
@@ -203,7 +204,7 @@ public interface TaskTrackerService extends ExecutionLog {
       @NotBlank String executionId,
       @NotBlank String nodeId,
       @NotBlank @Size(max = 256) String module,
-      @NotNull TaskStatus status,
+      @NotNull RunStatus status,
       @NotNull Map<String, Object> metadata);
 
   /**
@@ -212,7 +213,7 @@ public interface TaskTrackerService extends ExecutionLog {
    * @param executionId the execution identifier
    * @param status the final status
    */
-  void emitWorkflowStatusEvent(@NotBlank String executionId, @NotNull TaskStatus status);
+  void emitWorkflowStatusEvent(@NotBlank String executionId, @NotNull RunStatus status);
 
   /**
    * Counts a retry of a node's processing of a message.
@@ -265,14 +266,24 @@ public interface TaskTrackerService extends ExecutionLog {
   void recordEdgeDropped(String module, String nodeId);
 
   /**
-   * Record an operator control state (pause, step, skip, ...) for an execution.
+   * Record what an operator did to a run as a whole (pause, resume, stop).
    *
    * <p>Control state is reported next to, never instead of, the lifecycle status.
    *
    * @param executionId the execution identifier
    * @param state the new control state
    */
-  void emitControlStateEvent(@NotBlank String executionId, @NotNull ControlState state);
+  void emitControlStateEvent(@NotBlank String executionId, @NotNull RunControlState state);
+
+  /**
+   * Record what an operator did to one node of a run (pause, step, stop, ...).
+   *
+   * @param executionId the execution identifier
+   * @param nodeId the node
+   * @param state the new control state
+   */
+  void emitNodeControlStateEvent(
+      @NotBlank String executionId, @NotBlank String nodeId, @NotNull NodeControlState state);
 
   /**
    * Records the breakpoint set on (or cleared from) a node and notifies status subscribers.
@@ -414,8 +425,8 @@ public interface TaskTrackerService extends ExecutionLog {
       String executionId,
       String sessionId,
       String workflowId,
-      TaskStatus status,
-      Map<String, TaskStatus> nodeStatuses,
+      RunStatus status,
+      Map<String, RunStatus> nodeStatuses,
       Instant started,
       Instant ended,
       @Nullable String definitionVersion,

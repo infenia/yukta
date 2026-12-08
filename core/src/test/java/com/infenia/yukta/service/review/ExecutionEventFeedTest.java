@@ -5,7 +5,7 @@ package com.infenia.yukta.service.review;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.infenia.yukta.plugin.control.ExecutionEvent;
-import com.infenia.yukta.plugin.control.TaskStatus;
+import com.infenia.yukta.plugin.control.RunStatus;
 import com.infenia.yukta.plugin.core.LogLevel;
 import com.infenia.yukta.testsupport.ExpectedErrorLog;
 import io.micrometer.core.instrument.Metrics;
@@ -30,7 +30,7 @@ class ExecutionEventFeedTest {
 
   private static ExecutionEvent event(final String id) {
     return new ExecutionEvent.WorkflowStatusChanged(
-        id, "s", "wf", TaskStatus.RUNNING, Instant.now());
+        id, "s", "wf", RunStatus.RUNNING, Instant.now());
   }
 
   @Test

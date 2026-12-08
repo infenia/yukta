@@ -38,13 +38,13 @@ class McpRunDiagnosisE2eTest {
     final String session = scenarios.applySession(Workflows.failingTest(Scenarios.unique("diag")));
     final String execution = scenarios.startWorkflow(session, "w", Map.of());
     assertThat(scenarios.awaitTerminal(execution, WAIT).path("status").asString())
-        .isEqualTo("FAILURE");
+        .isEqualTo("FAILED");
     final Map<String, Object> run = Map.of("sessionId", session, "executionId", execution);
 
     try (Mcp mcp = Mcp.connect(ApiRole.ADMIN)) {
       final McpSchema.CallToolResult digestResult = mcp.call("get_failure_digest", run);
       final JsonNode digest = Mcp.json(digestResult).path("digest");
-      assertThat(digest.path("status").asString()).isEqualTo("FAILURE");
+      assertThat(digest.path("status").asString()).isEqualTo("FAILED");
       assertThat(digest.path("failedNodes").get(0).path("nodeId").asString()).isEqualTo("build");
       final JsonNode finding = digest.path("findings").get(0);
       assertThat(finding.path("kind").asString()).isEqualTo("TEST");

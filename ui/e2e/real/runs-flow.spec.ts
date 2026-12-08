@@ -19,10 +19,10 @@ test('the runs page lists real runs, filters them and opens one', async ({
   const badRun = await api.startWorkflow(bad);
   await expect
     .poll(async () => (await api.execution(okRun)).status)
-    .toBe('SUCCESS');
+    .toBe('SUCCEEDED');
   await expect
     .poll(async () => (await api.execution(badRun)).status)
-    .toMatch(/FAILURE|ERROR/);
+    .toMatch(/FAILED|ERROR/);
 
   await page.goto(`/runs?text=${okRun.slice(0, 8)}`);
   const rows = page.locator('tbody tr');
@@ -36,7 +36,9 @@ test('the runs page lists real runs, filters them and opens one', async ({
   await expect(rows).toHaveCount(1);
   await expect(rows.first().getByLabel('Failed')).toBeVisible();
   await expect(rows.first()).toContainText('failed at p');
-  await toggleOptions(page.getByLabel('Status', { exact: true }), ['SUCCESS']);
+  await toggleOptions(page.getByLabel('Status', { exact: true }), [
+    'SUCCEEDED',
+  ]);
   await expect(page.getByText('No runs found.')).toBeVisible();
 
   // the failed chip counts the failure of the last 24 hours and filters to it
@@ -44,7 +46,7 @@ test('the runs page lists real runs, filters them and opens one', async ({
   const failed = page.getByRole('button', { name: /failed in 24 h/ });
   await expect(failed).toBeVisible();
   await failed.click();
-  await expect(page).toHaveURL(/status=FAILURE/);
+  await expect(page).toHaveURL(/status=FAILED/);
   await expect(page.getByLabel('Time range')).toHaveAttribute(
     'data-value',
     '24h'

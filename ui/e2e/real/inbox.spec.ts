@@ -21,5 +21,5 @@ test('an input is answered from the inbox and the run finishes', async ({
   await list.getByRole('button', { name: 'approve', exact: true }).click();
   await expect
     .poll(async () => (await api.execution(execution)).status)
-    .toBe('SUCCESS');
+    .toBe('SUCCEEDED');
 });

@@ -9,8 +9,8 @@ import { useMetricSnapshot } from '@/features/metrics/hooks';
 import { PanelState } from './PanelState';
 
 const TONES: Record<string, Tone> = {
-  SUCCESS: 'success',
-  FAILURE: 'danger',
+  SUCCEEDED: 'success',
+  FAILED: 'danger',
   TIMED_OUT: 'warning',
 };
 

@@ -181,7 +181,7 @@ describe('layoutGraph', () => {
     const tasks = tasksByNode([
       createMockTask({
         nodeId: 'data-ingress',
-        status: 'FAILURE',
+        status: 'FAILED',
         endTime: null,
       }),
     ]);
@@ -213,8 +213,8 @@ describe('layoutGraph with stages', () => {
 
   it('draws a closed stage as one box with its count and aggregate status', () => {
     const tasks = tasksByNode([
-      createMockTask({ nodeId: 'lint', status: 'SUCCESS' }),
-      createMockTask({ nodeId: 'lint.fail', status: 'FAILURE' }),
+      createMockTask({ nodeId: 'lint', status: 'SUCCEEDED' }),
+      createMockTask({ nodeId: 'lint.fail', status: 'FAILED' }),
     ]);
     const { nodes, edges } = layoutGraph(createStagedGraph(), tasks, view());
     expect(nodes.map((n) => n.id).sort()).toEqual([

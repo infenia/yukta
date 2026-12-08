@@ -73,7 +73,7 @@ const api = async ($: Engine, path: string, method = 'GET', json?: unknown) => {
   }
   if (!res.ok) throw new Error(`${method} ${path}: HTTP ${res.status}`)
   const body = res.text ? JSON.parse(res.text) : {}
-  return body.data
+  return body.data?.items ?? body.data // a list comes as a page
 }
 
 const summary = () =>
@@ -132,7 +132,7 @@ const loadInsights = async ($: Engine) => {
     queued: counts?.queued ?? 0,
     failed: counts?.failed ?? 0,
     sample: hits.length,
-    successPct: hits.length ? Math.round((100 * hits.filter(h => h.status === 'SUCCESS').length) / hits.length) : 0,
+    successPct: hits.length ? Math.round((100 * hits.filter(h => h.status === 'SUCCEEDED').length) / hits.length) : 0,
     medianSec: Math.round(median(done.map((h: any) => (Date.parse(h.endTime) - Date.parse(h.startTime)) / 1000))),
     top: [...byFlow.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? '-',
   }
