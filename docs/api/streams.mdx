@@ -35,10 +35,11 @@ data: {"executionId":"550e8400-e29b-41d4-a716-446655440000","status":"SUCCESS"}
 
 The `data` of the example above is shortened. The sections below show the full shape of each stream.
 
-- **Event ids.** Each event has an `id` that counts from 0 within the stream, in the order the server delivers events.
-- **Resuming.** After a dropped connection, reconnect with the last id you saw in the `Last-Event-ID` header. The server replays the stream and skips everything up to that id, so nothing arrives twice. This works for the status, log and result streams; the event feed does not support it.
+- **Event ids.** Each event has an `id`. Treat it as opaque: what it counts depends on the stream.
+- **Event names.** A stream with several kinds of event names each one in `event:`. The names are fixed. A browser `EventSource` delivers a named event only to `addEventListener(name, …)`. The status, log and metric streams carry one kind and have no name, so they reach `onmessage`.
+- **Resuming.** After a dropped connection, reconnect with the last id you saw in the `Last-Event-ID` header. The server continues after that id. Every stream supports it. A resumed status stream starts at the current state, because each snapshot is complete.
 - **Keep-alive.** An idle stream sends a comment line, `: ping`, every 15 seconds so proxies do not close the connection. Ignore comment lines.
-- **Ending.** The status, log and result streams end when the run reaches a final state. The event feed has no end.
+- **Ending.** The status, log, result and conversation streams of a run send a last event, `event: end` with `data: {}`, once the run is over and everything was sent. Close the connection then. A stream that closes without it was cut off: resume it. The event feed, the metrics and the notifications have no end.
 - **Errors.** A stream that cannot start answers with an ordinary JSON [error](/api/errors) before any event, for example `404` for an unknown run or one that belongs to another session.
 
 ## Stream the status of a run
@@ -49,7 +50,7 @@ Sends a progress snapshot every time the run or one of its nodes changes. Each e
 
 | Query parameter | Default | Meaning |
 |---|---|---|
-| `includeHistory` | `true` | Replay the updates of the last few minutes first (`yukta.streaming.status-history-ttl-minutes`, default 5), then follow live. Keep it `true` when you resume with `Last-Event-ID`, so the ids line up |
+| `includeHistory` | `true` | Replay the updates of the last few minutes first (`yukta.streaming.status-history-ttl-minutes`, default 5), then follow live. Ignored when you resume with `Last-Event-ID` |
 
 ```http
 GET /api/v1/executions/550e8400-e29b-41d4-a716-446655440000/status/stream
@@ -103,13 +104,15 @@ Sends what reaches the terminal nodes: kept events first, then new ones until th
 |---|---|
 | `nodeId` | Only this terminal node. The final `EXECUTION_END` event is always sent |
 
-Each event's `data` is a result event with `kind` (`RESULT`, `NODE_END` or `EXECUTION_END`), `nodeId`, `sequence`, `payload` (for `RESULT`), `status` (for the end events), `truncated` and `timestamp`. The stream ends after `EXECUTION_END`. A finished run whose results are no longer kept sends nothing and ends.
+Each event's `data` is a result event with `kind` (`RESULT`, `NODE_END` or `EXECUTION_END`), `nodeId`, `sequence`, `payload` (for `RESULT`), `status` (for the end events), `truncated` and `timestamp`. Each event is named after its `kind`, and its `id` is the `sequence`. `EXECUTION_END` is followed by `end`. A finished run whose results are no longer kept sends nothing and ends.
 
 ```text
 id: 0
+event: RESULT
 data: {"kind":"RESULT","nodeId":"end","sequence":0,"payload":{"greeting":"Hello, Ada"},"truncated":false,"timestamp":"2026-07-19T10:15:29.090Z"}
 
 id: 2
+event: EXECUTION_END
 data: {"kind":"EXECUTION_END","sequence":2,"status":"SUCCESS","truncated":false,"timestamp":"2026-07-19T10:15:29.101Z"}
 ```
 
@@ -117,16 +120,16 @@ data: {"kind":"EXECUTION_END","sequence":2,"status":"SUCCESS","truncated":false,
 
 `GET /api/v1/events/stream`
 
-A live feed of what happens across the server, for monitors and external supervisors. It does not replay past events, and a reader that cannot keep up misses events. It has no `Last-Event-ID` support and does not end on its own.
+A live feed of what happens across the server, for monitors and external supervisors. It starts with new events. With `Last-Event-ID` it continues after that event, as long as the server still keeps it (the newest 2000 events of all runs, until a restart). Otherwise an `EventsMissed` event comes first, whatever the filters: `count` says how many events are lost, 0 when the server cannot tell. A reader that cannot keep up is disconnected and can resume.
 
 | Query parameter | Meaning |
 |---|---|
 | `executionId` | Only events of this run |
 | `tree` | With `executionId`: `true` also sends the events of every run it started as a [sub-workflow](/concepts/sub-workflows), at any depth, so one stream follows a whole tree of runs. Default `false` |
-| `type` | Only this kind: `NodeStatusChanged`, `WorkflowStatusChanged`, `ControlOutcome` or `LogLine`. Not case sensitive |
+| `type` | Only these kinds, comma-separated: `NodeStatusChanged`, `WorkflowStatusChanged`, `ControlOutcome`, `LogLine`, `EventsMissed`, `InputRequested`, `InputEscalated`, `InputAnswered`, `InputExpired`, `InputCancelled`, `AgentConversationChanged`. Not case sensitive |
 | `severity` | Only this severity or higher: `INFO`, `WARN` or `ERROR`. An invalid value answers `400` |
 
-Each event's `data` is an envelope with the event `type`, its `severity` and the `event` itself.
+Each event is named after its type. Its `data` is an envelope with the event `type`, its `severity` and the `event` itself.
 
 | Type | Fields of `event` |
 |---|---|
@@ -143,7 +146,8 @@ Accept: text/event-stream
 ```
 
 ```text
-id: 0
+id: 1785924000000-17
+event: NodeStatusChanged
 data: {"type":"NodeStatusChanged","severity":"ERROR","event":{"executionId":"550e8400-e29b-41d4-a716-446655440000","workflowId":"build","nodeId":"compile","module":"PROCESS_EXECUTOR","status":"FAILURE","metadata":{"error":"exit code 1"},"timestamp":"2026-07-19T10:15:29.500Z"}}
 ```
 

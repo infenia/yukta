@@ -86,7 +86,8 @@ public class LogManagementController {
             SseStreams.events(
                 entries(executionId, progress.status()).map(PluginLogEntry::format),
                 lastEventId,
-                SseStreams.HEARTBEAT));
+                SseStreams.HEARTBEAT,
+                access.over(executionId)));
   }
 
   /**
@@ -114,7 +115,8 @@ public class LogManagementController {
             SseStreams.events(
                 entries(executionId, progress.status()).map(workflowMapper::toLogEntry),
                 lastEventId,
-                SseStreams.HEARTBEAT));
+                SseStreams.HEARTBEAT,
+                access.over(executionId)));
   }
 
   private Flux<PluginLogEntry> entries(final String executionId, final TaskStatus status) {

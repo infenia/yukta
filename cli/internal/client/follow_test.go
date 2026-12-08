@@ -302,3 +302,23 @@ func TestFollow_reconnectHonoursRetryAfter(t *testing.T) {
 		t.Errorf("calls=%d gap=%v", calls, gap)
 	}
 }
+
+func TestLogs_endEvent_finishesWithoutAskingForTheStatus(t *testing.T) {
+	requests := 0
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		requests++
+		w.Header().Set("Content-Type", "text/event-stream")
+		fmt.Fprint(w, "id: 1\ndata: one\n\nevent: end\ndata: {}\n\n")
+	}))
+	defer srv.Close()
+
+	var got []string
+	err := fastClient(srv.URL).followSSE(context.Background(), "/x", func() bool { return false }, func(e SSEEvent) error {
+		got = append(got, e.Data)
+		return nil
+	})
+
+	if err != nil || len(got) != 1 || requests != 1 {
+		t.Errorf("err=%v got=%v requests=%d", err, got, requests)
+	}
+}

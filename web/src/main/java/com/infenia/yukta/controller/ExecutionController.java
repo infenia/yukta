@@ -7,6 +7,7 @@ import com.infenia.yukta.dto.response.ExecutionSummaryResponse;
 import com.infenia.yukta.dto.response.StartPayloadResponse;
 import com.infenia.yukta.dto.response.WorkflowStartResponse;
 import com.infenia.yukta.model.api.ApiResponse;
+import com.infenia.yukta.model.execution.WorkflowProgress;
 import com.infenia.yukta.plugin.control.StopMode;
 import com.infenia.yukta.service.control.SupervisedControl;
 import com.infenia.yukta.service.control.TreeControl;
@@ -219,11 +220,24 @@ public class ExecutionController {
       @RequestHeader(value = "Last-Event-ID", required = false) final String lastEventId) {
     return access
         .require(null, executionId)
-        .flatMapMany(_ ->
-            SseStreams.events(
-                controlBus.watchExecution(executionId, includeHistory).map(ExecutionResponse::from),
-                null,
-                SseStreams.HEARTBEAT));
+        .flatMapMany(progress -> {
+          // a snapshot is the whole state, so a resumed stream starts at the current one
+          final long next = SseStreams.parse(lastEventId) + 1;
+          final Flux<WorkflowProgress> updates =
+              next == 0
+                  ? controlBus.watchExecution(executionId, includeHistory)
+                  : progress.status().isTerminal()
+                      ? Flux.just(progress)
+                      : controlBus.watchExecution(executionId, false).startWith(progress);
+          return SseStreams.named(
+              SseStreams.thenEnd(
+                  updates.index((i, update) ->
+                      SseStreams.event(
+                          String.valueOf(next + i), null, ExecutionResponse.from(update))),
+                  access.over(executionId)),
+              SseStreams.HEARTBEAT,
+              SseStreams.DEFAULT_MAX_PER_KEY);
+        });
   }
 
   private static ApiResponse<WorkflowStartResponse> started(

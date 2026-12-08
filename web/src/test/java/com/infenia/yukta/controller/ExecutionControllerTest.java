@@ -308,29 +308,42 @@ class ExecutionControllerTest {
     verify(controlBus, never()).watchExecution("e1", false);
   }
 
+  private List<org.springframework.http.codec.ServerSentEvent<java.util.Map<String, Object>>>
+      resumedStatusStream() {
+    return client
+        .get()
+        .uri("/api/v1/executions/e1/status/stream")
+        .header("Last-Event-ID", "41")
+        .exchange()
+        .expectStatus()
+        .isOk()
+        .returnResult(
+            new org.springframework.core.ParameterizedTypeReference<
+                org.springframework.http.codec.ServerSentEvent<java.util.Map<String, Object>>>() {})
+        .getResponseBody()
+        .collectList()
+        .blockOptional()
+        .orElseThrow();
+  }
+
   @Test
-  void testStatusStreamIgnoresLastEventId() {
-    when(controlBus.getCurrentProgress("e1")).thenReturn(progress("s1", TaskStatus.RUNNING));
+  void aResumedStatusStreamStartsAtTheCurrentStateAndEndsWithTheRun() {
+    when(controlBus.getCurrentProgress("e1"))
+        .thenReturn(progress("s1", TaskStatus.RUNNING), progress("s1", TaskStatus.SUCCESS));
     when(controlBus.watchExecution("e1", false))
-        .thenReturn(
-            Flux.just(progress("s1", TaskStatus.RUNNING), progress("s1", TaskStatus.SUCCESS)));
+        .thenReturn(Flux.just(progress("s1", TaskStatus.SUCCESS)));
 
-    final String body =
-        String.join(
-            "\n",
-            client
-                .get()
-                .uri("/api/v1/executions/e1/status/stream?includeHistory=false")
-                .header("Last-Event-ID", "41")
-                .exchange()
-                .expectStatus()
-                .isOk()
-                .returnResult(String.class)
-                .getResponseBody()
-                .collectList()
-                .blockOptional()
-                .orElseThrow());
+    final var events = resumedStatusStream();
 
-    assertThat(body).contains("RUNNING").contains("SUCCESS");
+    assertThat(events).extracting(e -> e.id()).containsExactly("42", "43", null);
+    assertThat(events).extracting(e -> e.event()).containsExactly(null, null, "end");
+  }
+
+  @Test
+  void aResumedStatusStreamOfAFinishedRunSendsItsStateOnce() {
+    when(controlBus.getCurrentProgress("e1")).thenReturn(progress("s1", TaskStatus.SUCCESS));
+
+    assertThat(resumedStatusStream()).extracting(e -> e.id()).containsExactly("42", null);
+    verify(controlBus, never()).watchExecution("e1", false);
   }
 }

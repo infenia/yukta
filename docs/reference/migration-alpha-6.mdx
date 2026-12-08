@@ -62,6 +62,14 @@ Every paged list takes `limit` and `cursor`, and `data` is `{"items": [...], "ne
 
 A cursor that cannot be read is a `400`; it returned the first page before. The [agent API](/reference/supervisors/engines) (`/api/agent/v1`) does not change.
 
+## Streams name their events and say when a run is over
+
+- The event feed, results, notifications and the agent API name each event in `event:`. A browser `EventSource` needs `addEventListener(name, …)` for these; `onmessage` no longer gets them.
+- The streams of a run send `event: end` with `data: {}` when the run is over. Stop there, and do not read it as a log line.
+- Every stream resumes with `Last-Event-ID`. Ids are opaque.
+
+See [Streams API](/api/streams).
+
 ## Keys limited to sessions can do more
 
 An `OPERATOR` key limited to sessions can now start workflows in its sessions. An `ADMIN` key limited to sessions can now send node commands in its sessions. Both were refused before.

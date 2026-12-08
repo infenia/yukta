@@ -262,7 +262,10 @@ public class MetricsController {
   @Operation(summary = "Stream metric samples")
   public Flux<ServerSentEvent<MetricSample>> stream(
       @RequestHeader(name = "Last-Event-ID", required = false) final String lastEventId) {
-    // a reconnect starts again at the current sample, so IDs restart and nothing is skipped
-    return SseStreams.events(sampler.stream(), null, SseStreams.HEARTBEAT);
+    return SseStreams.named(
+        sampler.stream(SseStreams.parse(lastEventId))
+            .map(sample -> SseStreams.event(String.valueOf(sample.time()), null, sample)),
+        SseStreams.HEARTBEAT,
+        SseStreams.DEFAULT_MAX_PER_KEY);
   }
 }

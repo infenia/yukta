@@ -170,7 +170,7 @@ The window is `yukta.start.idempotency-ttl` (default `10m`) and the server remem
 Streams share these conventions; the [Streams](/api/streams) page has the details of each.
 
 - Each event has an `id` that counts from 0 within the stream.
-- A client that reconnects sends the last id it saw in the `Last-Event-ID` header. The stream then skips what the client already received.
+- A client that reconnects sends the last id it saw in the `Last-Event-ID` header. The stream then skips what the client already received. A stream of a run ends with `event: end`.
 - An idle stream sends a comment line (`: ping`) every 15 seconds so proxies keep the connection open.
 - Status, log and result streams end when the execution ends. The event feed (`/api/v1/events/stream`) never ends on its own.
 

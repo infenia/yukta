@@ -35,16 +35,18 @@ class SseStreamLimitsTest {
     final Sinks.Many<String> held = Sinks.many().unicast().onBackpressureBuffer();
 
     StepVerifier.create(
-            SseStreams.events(held.asFlux(), null, BEAT)
+            SseStreams.events(held.asFlux(), null, BEAT, reactor.core.publisher.Mono.just(false))
                 .contextWrite(ctx -> ctx.put(ControlActor.CONTEXT_KEY, "key:alice")))
         .then(() -> {
           StepVerifier.create(
-                  SseStreams.events(Flux.just("x"), null, BEAT)
+                  SseStreams.events(
+                          Flux.just("x"), null, BEAT, reactor.core.publisher.Mono.just(false))
                       .contextWrite(ctx -> ctx.put(ControlActor.CONTEXT_KEY, "key:alice")))
               .expectError(ResponseStatusException.class)
               .verify();
           StepVerifier.create(
-                  SseStreams.events(Flux.just("x"), null, BEAT)
+                  SseStreams.events(
+                          Flux.just("x"), null, BEAT, reactor.core.publisher.Mono.just(false))
                       .contextWrite(ctx -> ctx.put(ControlActor.CONTEXT_KEY, "key:bob")))
               .expectNextCount(1)
               .verifyComplete();
@@ -58,9 +60,12 @@ class SseStreamLimitsTest {
     System.setProperty(SseStreams.MAX_CONCURRENT_PROPERTY, "1");
     final Sinks.Many<String> first = Sinks.many().unicast().onBackpressureBuffer();
 
-    StepVerifier.create(SseStreams.events(first.asFlux(), null, BEAT))
+    StepVerifier.create(
+            SseStreams.events(first.asFlux(), null, BEAT, reactor.core.publisher.Mono.just(false)))
         .then(() ->
-            StepVerifier.create(SseStreams.events(Flux.just("x"), null, BEAT))
+            StepVerifier.create(
+                    SseStreams.events(
+                        Flux.just("x"), null, BEAT, reactor.core.publisher.Mono.just(false)))
                 .expectErrorSatisfies(error ->
                     assertThat(error)
                         .isInstanceOfSatisfying(
@@ -72,7 +77,8 @@ class SseStreamLimitsTest {
         .then(first::tryEmitComplete)
         .verifyComplete();
 
-    StepVerifier.create(SseStreams.events(Flux.just("y"), null, BEAT))
+    StepVerifier.create(
+            SseStreams.events(Flux.just("y"), null, BEAT, reactor.core.publisher.Mono.just(false)))
         .expectNextCount(1)
         .verifyComplete();
   }
@@ -83,9 +89,12 @@ class SseStreamLimitsTest {
     System.setProperty(SseStreams.MAX_PER_KEY_PROPERTY, "0");
     final Sinks.Many<String> held = Sinks.many().unicast().onBackpressureBuffer();
 
-    StepVerifier.create(SseStreams.events(held.asFlux(), null, BEAT))
+    StepVerifier.create(
+            SseStreams.events(held.asFlux(), null, BEAT, reactor.core.publisher.Mono.just(false)))
         .then(() ->
-            StepVerifier.create(SseStreams.events(Flux.just("x"), null, BEAT))
+            StepVerifier.create(
+                    SseStreams.events(
+                        Flux.just("x"), null, BEAT, reactor.core.publisher.Mono.just(false)))
                 .expectNextCount(1)
                 .verifyComplete())
         .thenCancel()
@@ -96,7 +105,8 @@ class SseStreamLimitsTest {
   void streamIsClosedAfterItsLifetime() {
     System.setProperty(SseStreams.MAX_LIFETIME_PROPERTY, "200ms");
 
-    StepVerifier.create(SseStreams.events(Flux.never(), null, BEAT))
+    StepVerifier.create(
+            SseStreams.events(Flux.never(), null, BEAT, reactor.core.publisher.Mono.just(false)))
         .expectComplete()
         .verify(Duration.ofSeconds(5));
   }
@@ -105,7 +115,8 @@ class SseStreamLimitsTest {
   void zeroLifetimeKeepsTheStreamOpen() {
     System.setProperty(SseStreams.MAX_LIFETIME_PROPERTY, "0s");
 
-    StepVerifier.create(SseStreams.events(Flux.never(), null, BEAT))
+    StepVerifier.create(
+            SseStreams.events(Flux.never(), null, BEAT, reactor.core.publisher.Mono.just(false)))
         .expectSubscription()
         .expectNoEvent(Duration.ofMillis(300))
         .thenCancel()

@@ -78,7 +78,17 @@ public class ExecutionResultController {
                           nodeId == null
                               || event.nodeId() == null
                               || nodeId.equals(event.nodeId()));
-          return SseStreams.events(events, lastEventId, SseStreams.HEARTBEAT);
+          final long last = SseStreams.parse(lastEventId);
+          return SseStreams.named(
+              SseStreams.thenEnd(
+                  events
+                      .filter(event -> event.sequence() > last)
+                      .map(event ->
+                          SseStreams.event(
+                              String.valueOf(event.sequence()), event.kind().name(), event)),
+                  Mono.just(true)), // the results complete only with the run
+              SseStreams.HEARTBEAT,
+              SseStreams.DEFAULT_MAX_PER_KEY);
         });
   }
 

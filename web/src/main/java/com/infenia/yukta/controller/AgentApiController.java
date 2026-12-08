@@ -42,6 +42,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -213,16 +214,23 @@ public class AgentApiController {
   @GetMapping(path = "/events", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
   @Operation(summary = "Stream the signals of the supervisor")
   public Flux<ServerSentEvent<SignalEnvelope>> events(
-      final ServerWebExchange exchange, @RequestParam(defaultValue = "-1") final long after) {
+      final ServerWebExchange exchange,
+      @RequestParam(defaultValue = "-1") final long after,
+      @RequestHeader(value = "Last-Event-ID", required = false) final String lastEventId) {
+    final long seen = SseStreams.parse(lastEventId);
+    final long from = seen < 0 ? after : seen;
     final String id = supervisor(exchange);
     final AgentHub.Channel channel = channel(id);
     final Flux<SignalEnvelope> envelopes =
         channel
-            .signalsAfter(after < 0 ? channel.cursor() : after)
+            .signalsAfter(from < 0 ? channel.cursor() : from)
             .map(s -> envelope(s.cursor(), s.signal()))
             // a revoked or rotated credential ends the stream at once
             .takeUntilOther(hub.credentialChanges().filter(id::equals));
-    return SseStreams.events(envelopes, null, SseStreams.HEARTBEAT);
+    return SseStreams.named(
+        envelopes.map(e -> SseStreams.event(String.valueOf(e.cursor()), e.kind(), e)),
+        SseStreams.HEARTBEAT,
+        SseStreams.DEFAULT_MAX_PER_KEY);
   }
 
   /**

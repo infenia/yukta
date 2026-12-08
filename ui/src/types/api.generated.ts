@@ -474,7 +474,7 @@ export interface paths {
         };
         /**
          * Stream execution events
-         * @description Live node and workflow status changes, control command outcomes, log lines and input request changes of all executions, each with a severity (INFO, WARN, ERROR). type takes a comma-separated list of kinds; an unknown kind is a 400 that lists the valid ones.
+         * @description Live node and workflow status changes, control command outcomes, log lines and input request changes of all executions, each with a severity (INFO, WARN, ERROR). type takes a comma-separated list of kinds; an unknown kind is a 400 that lists the valid ones. Each event is named after its type. Last-Event-ID resumes while the server still keeps the events; otherwise an EventsMissed comes first.
          */
         get: operations["stream_2"];
         put?: never;
@@ -1475,7 +1475,7 @@ export interface paths {
         };
         /**
          * Stream my notifications
-         * @description created, updated, resolved and receipt events for the caller (the type is in the data; the events have no SSE name, so a browser EventSource delivers them to onmessage), with ids <epoch>-<seq>. A reconnect with Last-Event-ID replays the changes after it (at most 500); a position of another epoch (the server restarted) or too far back gets one reset event, and the client loads the list again. At most 8 streams per key; 503 on a standby server.
+         * @description created, updated, resolved and receipt events for the caller (each named after its type), with ids <epoch>-<seq>. A reconnect with Last-Event-ID replays the changes after it (at most 500); a position of another epoch (the server restarted) or too far back gets one reset event, and the client loads the list again. At most 8 streams per key; 503 on a standby server.
          */
         get: operations["stream"];
         put?: never;
@@ -4934,7 +4934,8 @@ export interface components {
             sessionId?: string;
             /** Format: date-time */
             startTime?: string;
-            status?: string;
+            /** @enum {string} */
+            status?: "PENDING" | "QUEUED" | "RUNNING" | "SUCCESS" | "FAILURE" | "STOPPED" | "CANCELLED" | "TIMED_OUT" | "SKIPPED" | "UPSTREAM_FAILED" | "ABORTED";
             workflowId?: string;
         };
         Info: {
@@ -5521,7 +5522,8 @@ export interface components {
             payload?: unknown;
             /** Format: int64 */
             sequence?: number;
-            status?: string;
+            /** @enum {string} */
+            status?: "PENDING" | "QUEUED" | "RUNNING" | "SUCCESS" | "FAILURE" | "STOPPED" | "CANCELLED" | "TIMED_OUT" | "SKIPPED" | "UPSTREAM_FAILED" | "ABORTED";
             /** Format: date-time */
             timestamp?: string;
             truncated?: boolean;
@@ -6239,10 +6241,10 @@ export interface components {
              */
             nodeCount?: number;
             /**
-             * @description Latest execution status (PENDING, RUNNING, SUCCESS, FAILURE, ERROR), or null if the workflow has never been executed
-             * @example SUCCESS
+             * @description Latest execution status, or null if the workflow has never been executed
+             * @enum {string|null}
              */
-            status?: string | null;
+            status?: "PENDING" | "QUEUED" | "RUNNING" | "SUCCESS" | "FAILURE" | "STOPPED" | "CANCELLED" | "TIMED_OUT" | "SKIPPED" | "UPSTREAM_FAILED" | "ABORTED" | null;
             /**
              * @description The workflow identifier
              * @example wf-ingest-main
@@ -6353,7 +6355,9 @@ export interface operations {
             query?: {
                 after?: number;
             };
-            header?: never;
+            header?: {
+                "Last-Event-ID"?: string;
+            };
             path?: never;
             cookie?: never;
         };
@@ -6939,7 +6943,9 @@ export interface operations {
                 /** @description Only events of this severity or above: INFO, WARN or ERROR */
                 severity?: string;
             };
-            header?: never;
+            header?: {
+                "Last-Event-ID"?: string;
+            };
             path?: never;
             cookie?: never;
         };

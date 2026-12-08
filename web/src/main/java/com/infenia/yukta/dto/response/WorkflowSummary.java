@@ -2,7 +2,9 @@
 // SPDX-FileCopyrightText: 2026 Infenia Private Limited
 package com.infenia.yukta.dto.response;
 
+import com.infenia.yukta.plugin.control.TaskStatus;
 import io.swagger.v3.oas.annotations.media.Schema;
+import org.jspecify.annotations.Nullable;
 
 /**
  * A workflow summary enriched with node/edge counts and latest execution status.
@@ -26,8 +28,6 @@ public record WorkflowSummary(
     @Schema(description = "Number of edges in the workflow DAG", example = "12") int edgeCount,
     @Schema(
             description =
-                "Latest execution status (PENDING, RUNNING, SUCCESS, FAILURE, ERROR), "
-                    + "or null if the workflow has never been executed",
-            nullable = true,
-            example = "SUCCESS")
-        String status) {}
+                "Latest execution status, " + "or null if the workflow has never been executed",
+            nullable = true)
+        @Nullable TaskStatus status) {}

@@ -61,6 +61,28 @@ public sealed interface ExecutionEvent {
   Instant timestamp();
 
   /**
+   * The name of this kind of event on the wire: in streams, rules and supervisor signals. Fixed, so
+   * renaming a class does not change it.
+   *
+   * @return the name
+   */
+  default String typeName() {
+    return switch (this) {
+      case NodeStatusChanged _ -> "NodeStatusChanged";
+      case WorkflowStatusChanged _ -> "WorkflowStatusChanged";
+      case ControlOutcome _ -> "ControlOutcome";
+      case LogLine _ -> "LogLine";
+      case EventsMissed _ -> "EventsMissed";
+      case InputRequested _ -> "InputRequested";
+      case InputEscalated _ -> "InputEscalated";
+      case InputAnswered _ -> "InputAnswered";
+      case InputExpired _ -> "InputExpired";
+      case InputCancelled _ -> "InputCancelled";
+      case AgentConversationChanged _ -> "AgentConversationChanged";
+    };
+  }
+
+  /**
    * A node changed status.
    *
    * @param executionId the execution

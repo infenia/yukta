@@ -305,12 +305,11 @@ public class NotificationsController {
   @Operation(
       summary = "Stream my notifications",
       description =
-          "created, updated, resolved and receipt events for the caller (the type is in the data;"
-              + " the events have no SSE name, so a browser EventSource delivers them to"
-              + " onmessage), with ids <epoch>-<seq>. A reconnect with Last-Event-ID replays the"
-              + " changes after it (at most 500); a position of another epoch (the server"
-              + " restarted) or too far back gets one reset event, and the client loads the list"
-              + " again. At most 8 streams per key; 503 on a standby server.")
+          "created, updated, resolved and receipt events for the caller (each named after its"
+              + " type), with ids <epoch>-<seq>. A reconnect with Last-Event-ID replays the changes"
+              + " after it (at most 500); a position of another epoch (the server restarted) or too"
+              + " far back gets one reset event, and the client loads the list again. At most 8"
+              + " streams per key; 503 on a standby server.")
   public Flux<ServerSentEvent<NotificationEvent>> stream(
       @RequestHeader(value = "Last-Event-ID", required = false)
           final @Nullable String lastEventId) {
@@ -356,20 +355,11 @@ public class NotificationsController {
     if (lastEventId == null || lastEventId.isBlank()) {
       return Flux.empty();
     }
-    final int dash = lastEventId.lastIndexOf('-');
-    long since = -1;
-    if (dash > 0) {
-      try {
-        since = Long.parseLong(lastEventId.substring(dash + 1).strip());
-      } catch (NumberFormatException bad) {
-        since = -1;
-      }
-    }
-    if (since < 0 || !epoch.equals(lastEventId.substring(0, dash))) {
+    final long since = SseStreams.sequence(epoch, lastEventId);
+    if (since < 0) {
       return Flux.just(reset());
     }
-    final long from = since;
-    return mine(me, NotificationQuery.since(from))
+    return mine(me, NotificationQuery.since(since))
         .collectList()
         .flatMapMany(items -> {
           if (items.size() > MAX_REPLAY) {
@@ -395,6 +385,7 @@ public class NotificationsController {
 
   private ServerSentEvent<NotificationEvent> reset() {
     return ServerSentEvent.<NotificationEvent>builder()
+        .event(RESET_EVENT)
         .data(new NotificationEvent(RESET_EVENT, null, null, null, null))
         .build();
   }
@@ -403,6 +394,7 @@ public class NotificationsController {
       final String epoch, final String type, final NotificationView view, final Notification n) {
     return ServerSentEvent.<NotificationEvent>builder()
         .id(epoch + "-" + n.seq())
+        .event(type)
         .data(new NotificationEvent(type, view, null, null, null))
         .build();
   }
@@ -430,6 +422,7 @@ public class NotificationsController {
       return Objects.requireNonNull(receipt).recipient().equals(me.recipient())
           ? Flux.just(
               ServerSentEvent.<NotificationEvent>builder()
+                  .event("receipt")
                   .data(
                       new NotificationEvent(
                           "receipt",

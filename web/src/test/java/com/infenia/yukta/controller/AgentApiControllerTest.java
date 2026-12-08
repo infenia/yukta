@@ -267,7 +267,7 @@ class AgentApiControllerTest {
   void supervisorWithoutAnEngineIsNotFoundAndTheStreamNeedsOne() {
     assertThatThrownBy(() -> controller.inputs(as("ghost"), 5))
         .isInstanceOf(NotFoundException.class);
-    assertThatThrownBy(() -> controller.events(as("ghost"), -1))
+    assertThatThrownBy(() -> controller.events(as("ghost"), -1, null))
         .isInstanceOf(NotFoundException.class);
     assertThatThrownBy(() ->
             controller.self(
@@ -282,7 +282,7 @@ class AgentApiControllerTest {
     final SupervisorEngine engine = running(EngineReads.NONE, in.asFlux());
     StepVerifier.create(
             controller
-                .events(as("a1"), -1)
+                .events(as("a1"), -1, null)
                 .map(e -> java.util.Objects.requireNonNull(e.data()).kind())
                 .take(1))
         .then(() -> in.tryEmitNext(new Signal.Tick(Instant.EPOCH)))
@@ -311,7 +311,7 @@ class AgentApiControllerTest {
     // after cursor 1 only the second signal is replayed, then the live ones
     StepVerifier.create(
             controller
-                .events(as("a1"), 1)
+                .events(as("a1"), 1, null)
                 .map(e -> java.util.Objects.requireNonNull(e.data()).cursor())
                 .take(2))
         .expectNext(2L)
@@ -585,7 +585,7 @@ class AgentApiControllerTest {
   @Test
   void revokedCredentialEndsTheOpenStream() {
     running(EngineReads.NONE);
-    StepVerifier.create(controller.events(as("a1"), 0))
+    StepVerifier.create(controller.events(as("a1"), 0, null))
         .expectNextCount(6)
         .then(() -> hub.credentialChanged("a1"))
         .thenConsumeWhile(event -> true)
@@ -595,7 +595,7 @@ class AgentApiControllerTest {
   @Test
   void disablingTheSupervisorEndsTheStreamAndRefusesTheNextCall() {
     final SupervisorEngine engine = running(EngineReads.NONE);
-    StepVerifier.create(controller.events(as("a1"), 0))
+    StepVerifier.create(controller.events(as("a1"), 0, null))
         .expectNextCount(6)
         // detaching or disabling the supervisor closes its engine, which closes the channel
         .then(engine::close)

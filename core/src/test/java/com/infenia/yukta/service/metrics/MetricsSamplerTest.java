@@ -144,10 +144,22 @@ class MetricsSamplerTest {
     final MetricsSampler sampler = sampler(10);
     sampler.sample(T0);
 
-    StepVerifier.create(sampler.stream().take(2))
+    StepVerifier.create(sampler.stream(-1).take(2))
         .assertNext(s -> assertThat(s.time()).isEqualTo(T0))
         .then(() -> sampler.sample(T0 + 5_000))
         .assertNext(s -> assertThat(s.time()).isEqualTo(T0 + 5_000))
+        .verifyComplete();
+  }
+
+  @Test
+  void aResumedStreamStartsWithTheSamplesItMissed() {
+    final MetricsSampler sampler = sampler(10);
+    sampler.sample(T0);
+    sampler.sample(T0 + 5_000);
+    sampler.sample(T0 + 10_000);
+
+    StepVerifier.create(sampler.stream(T0).take(2).map(MetricSample::time))
+        .expectNext(T0 + 5_000, T0 + 10_000)
         .verifyComplete();
   }
 

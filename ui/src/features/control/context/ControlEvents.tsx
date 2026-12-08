@@ -13,6 +13,7 @@ import {
 import { useEventSourceJson } from '@/hooks/useEventSourceJson';
 import { fetchApi, type Page } from '@/lib/apiClient';
 import {
+  EVENT_TYPES,
   appendBounded,
   prependHistory,
   type ActivityEvent,
@@ -36,7 +37,7 @@ const OUTCOME_KEYS = [
  * to the list a few times a second (so 50 events/s do not mean 50 renders/s); a ControlOutcome
  * refreshes the panels that show control commands. The newest past events are loaded from
  * `/api/v1/events/history` when the page opens, and older pages on request (`loadOlder`); the server
- * keeps them across a restart in PostgreSQL mode. A reconnect does not backfill the gap.
+ * keeps them across a restart in PostgreSQL mode. A reconnect resumes after the last event.
  */
 export function ControlEventsProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
@@ -107,7 +108,10 @@ export function ControlEventsProvider({ children }: { children: ReactNode }) {
   }, []);
   const { status } = useEventSourceJson<ActivityEvent>(
     '/api/v1/events/stream',
-    onEvent
+    onEvent,
+    true,
+    undefined,
+    EVENT_TYPES
   );
 
   // Panels stop polling while the stream is up, and a reconnect does not replay the gap: catch up

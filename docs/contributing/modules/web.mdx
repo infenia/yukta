@@ -664,7 +664,7 @@ Each answers 200 with the execution id after core acknowledges the command.
 
 ### Endpoints: streams (Server-Sent Events)
 
-All send numbered events and a ': ping' comment every 15 s. Reconnect with the Last-Event-ID header.
+All send numbered events and a ': ping' comment every 15 s. Reconnect with the Last-Event-ID header. The streams of a run finish with an `end` event.
 
 | Method | Path | What it does | Notes | Errors |
 |---|---|---|---|---|

@@ -327,12 +327,19 @@ public class MetricsSampler {
   }
 
   /**
-   * Samples as they are taken, starting with the newest one so a reconnecting client has a value.
+   * The samples as they are taken.
    *
+   * @param after time of the last sample the reader has, to send the kept ones after it first; -1
+   *     to start with the newest
    * @return the samples
    */
-  public Flux<MetricSample> stream() {
-    return Flux.concat(snapshot(), live.asFlux());
+  public Flux<MetricSample> stream(final long after) {
+    return Flux.concat(after < 0 ? snapshot() : since(after), live.asFlux());
+  }
+
+  private Flux<MetricSample> since(final long after) {
+    // an empty range that ends just after the last one: every fine sample from there on
+    return Flux.defer(() -> Flux.fromIterable(recent(Duration.ZERO, after + 1)));
   }
 
   /**

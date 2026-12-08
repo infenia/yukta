@@ -48,7 +48,8 @@ export async function shareName(url: string): Promise<string | null> {
 export function useSharedEventStream<T>(
   url: string,
   onMessage: (data: T) => void,
-  onTakeover?: () => void
+  onTakeover?: () => void,
+  eventNames?: readonly string[]
 ): { status: EventSourceStatus } {
   // undefined while the name is worked out, null when this browser cannot share
   const [name, setName] = useState<string | null | undefined>(() =>
@@ -130,7 +131,13 @@ export function useSharedEventStream<T>(
     handler.current(data);
     if (leading.current) channel.current?.postMessage({ kind: 'event', data });
   }, []);
-  const { status } = useEventSourceJson<T>(own ? url : null, relay);
+  const { status } = useEventSourceJson<T>(
+    own ? url : null,
+    relay,
+    true,
+    undefined,
+    eventNames
+  );
 
   useEffect(() => {
     ownStatus.current = status;
