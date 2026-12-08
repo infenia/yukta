@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Infenia Private Limited
 package com.infenia.yukta.controller;
 
+import com.infenia.yukta.dto.response.ExecutionSummaryResponse;
 import com.infenia.yukta.model.api.ApiResponse;
 import com.infenia.yukta.model.api.Page;
 import com.infenia.yukta.model.execution.WorkflowExecutionSummary;
@@ -62,7 +63,7 @@ public class ExecutionSearchController {
       String status,
       Instant startTime,
       Instant endTime,
-      @Schema(nullable = true) WorkflowExecutionSummary.@Nullable Nodes nodes,
+      @Schema(nullable = true) ExecutionSummaryResponse.@Nullable Nodes nodes,
       @Schema(nullable = true) @Nullable String initiator) {}
 
   /**
@@ -185,7 +186,7 @@ public class ExecutionSearchController {
         run.status().name(),
         run.startTime(),
         run.endTime(),
-        run.nodes(),
+        ExecutionSummaryResponse.Nodes.from(run.nodes()),
         run.initiator());
   }
 }

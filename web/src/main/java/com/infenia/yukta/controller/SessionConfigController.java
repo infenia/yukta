@@ -3,6 +3,7 @@
 package com.infenia.yukta.controller;
 
 import com.infenia.yukta.dto.request.ConfigRequest;
+import com.infenia.yukta.dto.response.ExecutionSummaryResponse;
 import com.infenia.yukta.dto.response.SessionDetails;
 import com.infenia.yukta.dto.response.SessionListItem;
 import com.infenia.yukta.dto.response.WorkflowSummary;
@@ -247,6 +248,7 @@ public class SessionConfigController {
                         Comparator.comparing(
                             WorkflowExecutionSummary::startTime,
                             Comparator.nullsFirst(Comparator.naturalOrder())))
+                    .map(ExecutionSummaryResponse::from)
                     .orElse(null)))
         .onErrorResume(e -> {
           log.atWarn().setCause(e).log("No run history for {}", item.sessionId());

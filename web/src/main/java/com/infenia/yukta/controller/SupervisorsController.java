@@ -3,6 +3,7 @@
 package com.infenia.yukta.controller;
 
 import com.infenia.yukta.dto.response.AssignmentView;
+import com.infenia.yukta.dto.response.ReplayDecisionResponse;
 import com.infenia.yukta.dto.response.SupervisorValidation;
 import com.infenia.yukta.dto.response.SupervisorView;
 import com.infenia.yukta.model.api.ApiResponse;
@@ -74,7 +75,7 @@ import reactor.core.publisher.Mono;
   SupervisorsController.VersionView.class,
   SupervisorsController.RulesView.class,
   SupervisorsController.ReplayBody.class,
-  SupervisorService.ReplayDecision.class
+  ReplayDecisionResponse.class
 })
 public class SupervisorsController {
 
@@ -254,10 +255,12 @@ public class SupervisorsController {
    */
   @PostMapping("/{id}/engine/rules/replay")
   @Operation(summary = "Replay a draft rules document over a past run")
-  public Mono<ApiResponse<List<SupervisorService.ReplayDecision>>> replayRules(
+  public Mono<ApiResponse<List<ReplayDecisionResponse>>> replayRules(
       @PathVariable final String id, @RequestBody final ReplayBody body) {
     return SupervisorRules.replay(service, id, body.executionId(), body.settings())
-        .map(found -> ApiResponse.success(200, "Replayed", found));
+        .map(found ->
+            ApiResponse.success(
+                200, "Replayed", found.stream().map(ReplayDecisionResponse::from).toList()));
   }
 
   /**
@@ -320,11 +323,13 @@ public class SupervisorsController {
    */
   @PostMapping("/{id}/replay")
   @Operation(summary = "Replay a supervisor over a past run")
-  public Mono<ApiResponse<List<SupervisorService.ReplayDecision>>> replay(
+  public Mono<ApiResponse<List<ReplayDecisionResponse>>> replay(
       @PathVariable final String id, @RequestBody final ReplayBody body) {
     return service
         .replay(id, body.settings(), body.executionId())
-        .map(found -> ApiResponse.success(200, "Replayed", found));
+        .map(found ->
+            ApiResponse.success(
+                200, "Replayed", found.stream().map(ReplayDecisionResponse::from).toList()));
   }
 
   /**

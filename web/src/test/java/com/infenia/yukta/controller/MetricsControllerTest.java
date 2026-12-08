@@ -139,12 +139,16 @@ class MetricsControllerTest {
             "live", "s1", "w1", TaskStatus.RUNNING, Instant.now().minusSeconds(5)));
 
     StepVerifier.create(controller.heatmap("24h", RunAnalytics.GLOBAL))
-        .assertNext(
-            r -> assertThat(r.data()).extracting(RunAnalytics.HeatCell::failed).containsExactly(1))
+        .assertNext(r ->
+            assertThat(r.data())
+                .extracting(com.infenia.yukta.dto.response.MetricsRows.HeatCell::failed)
+                .containsExactly(1))
         .verifyComplete();
     StepVerifier.create(controller.modules(ONE_HOUR, RunAnalytics.GLOBAL))
         .assertNext(r ->
-            assertThat(r.data()).extracting(RunAnalytics.ModuleRow::module).containsExactly("echo"))
+            assertThat(r.data())
+                .extracting(com.infenia.yukta.dto.response.MetricsRows.ModuleRow::module)
+                .containsExactly("echo"))
         .verifyComplete();
     StepVerifier.create(controller.nodes(ONE_HOUR, RunAnalytics.GLOBAL, 5000))
         .assertNext(r ->
@@ -174,13 +178,13 @@ class MetricsControllerTest {
     StepVerifier.create(controller.annotations(ONE_HOUR, RunAnalytics.GLOBAL))
         .assertNext(r ->
             assertThat(r.data())
-                .extracting(RunAnalytics.Annotation::command)
+                .extracting(com.infenia.yukta.dto.response.MetricsRows.Annotation::command)
                 .containsExactly("PauseWorkflowCommand"))
         .verifyComplete();
     StepVerifier.create(controller.liveRuns())
         .assertNext(r ->
             assertThat(r.data())
-                .extracting(RunAnalytics.LiveRun::nodesTotal)
+                .extracting(com.infenia.yukta.dto.response.MetricsRows.LiveRun::nodesTotal)
                 .containsExactly((Integer) null))
         .verifyComplete();
     final var progress = mock(WorkflowProgress.class);
@@ -189,7 +193,9 @@ class MetricsControllerTest {
     StepVerifier.create(controller.liveRuns())
         .assertNext(r ->
             assertThat(r.data())
-                .extracting(RunAnalytics.LiveRun::executionId, RunAnalytics.LiveRun::nodesTotal)
+                .extracting(
+                    com.infenia.yukta.dto.response.MetricsRows.LiveRun::executionId,
+                    com.infenia.yukta.dto.response.MetricsRows.LiveRun::nodesTotal)
                 .containsExactly(tuple("live", 2)))
         .verifyComplete();
   }

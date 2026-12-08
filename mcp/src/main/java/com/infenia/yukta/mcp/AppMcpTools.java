@@ -8,6 +8,7 @@ import com.infenia.yukta.mcp.dto.ControlActionResult;
 import com.infenia.yukta.mcp.dto.ControlBusStatus;
 import com.infenia.yukta.mcp.dto.ExecutionLogs;
 import com.infenia.yukta.mcp.dto.ExecutionResultView;
+import com.infenia.yukta.mcp.dto.ExecutionStatus;
 import com.infenia.yukta.mcp.dto.FailureDigestResult;
 import com.infenia.yukta.mcp.dto.LogSearchResult;
 import com.infenia.yukta.mcp.dto.MarkedRead;
@@ -913,7 +914,7 @@ public class AppMcpTools {
               + " leave out the nodes that succeeded.",
       generateOutputSchema = true,
       annotations = @McpTool.McpAnnotations(readOnlyHint = true, openWorldHint = false))
-  public Mono<WorkflowProgress> getWorkflowStatus(
+  public Mono<ExecutionStatus> getWorkflowStatus(
       @McpToolParam(required = true, description = SESSION_ID_DESC) final String sessionId,
       @McpToolParam(required = true, description = EXECUTION_ID_DESC) final String executionId,
       @McpToolParam(
@@ -928,14 +929,16 @@ public class AppMcpTools {
     final Mono<WorkflowProgress> progress =
         workflowExecutionProvider.getWorkflowStatus(sessionId, executionId, waitSeconds);
     return Refusals.named(
-        Boolean.TRUE.equals(hideSucceeded)
-            ? progress.map(p ->
-                p.withTasks(
-                    p.tasks().stream()
-                        .filter(task ->
-                            task.status() != com.infenia.yukta.plugin.control.TaskStatus.SUCCESS)
-                        .toList()))
-            : progress);
+        (Boolean.TRUE.equals(hideSucceeded)
+                ? progress.map(p ->
+                    p.withTasks(
+                        p.tasks().stream()
+                            .filter(task ->
+                                task.status()
+                                    != com.infenia.yukta.plugin.control.TaskStatus.SUCCESS)
+                            .toList()))
+                : progress)
+            .map(ExecutionStatus::from));
   }
 
   /**

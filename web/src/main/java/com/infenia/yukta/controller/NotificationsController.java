@@ -5,6 +5,7 @@ package com.infenia.yukta.controller;
 import com.infenia.yukta.dto.request.NotificationPreferencesRequest;
 import com.infenia.yukta.dto.request.NotificationReadRequest;
 import com.infenia.yukta.dto.response.InputRequestView;
+import com.infenia.yukta.dto.response.MarkedReadResponse;
 import com.infenia.yukta.dto.response.NotificationEvent;
 import com.infenia.yukta.dto.response.NotificationSummary;
 import com.infenia.yukta.dto.response.NotificationView;
@@ -205,7 +206,7 @@ public class NotificationsController {
           "Marks the listed ids, or with all=true everything the caller sees (up to upToSeq when"
               + " given), as read for the caller. An id the caller cannot see is ignored."
               + " Returns how many were marked.")
-  public Mono<ApiResponse<Map<String, Integer>>> read(
+  public Mono<ApiResponse<MarkedReadResponse>> read(
       @RequestBody final NotificationReadRequest body) {
     final List<String> listed = body.ids();
     final Long cap = body.upToSeq();
@@ -226,7 +227,7 @@ public class NotificationsController {
                         .markRead(me.recipient(), ids)
                         .thenReturn(
                             ApiResponse.success(
-                                200, "Marked read", Map.of("marked", ids.size())))));
+                                200, "Marked read", new MarkedReadResponse(ids.size())))));
   }
 
   /** Hides a notification for the caller. */

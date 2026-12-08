@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Infenia Private Limited
 package com.infenia.yukta.controller;
 
+import com.infenia.yukta.dto.response.WorkflowVersionResponse;
 import com.infenia.yukta.model.api.ApiResponse;
 import com.infenia.yukta.model.workflow.WorkflowDefinition;
 import com.infenia.yukta.service.NotFoundException;
@@ -15,7 +16,6 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import java.util.List;
-import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -119,7 +119,7 @@ public class WorkflowVersionController {
    */
   @PostMapping("/rollback")
   @Operation(summary = "Roll a workflow back to a saved version")
-  public Mono<ApiResponse<Map<String, String>>> rollback(
+  public Mono<ApiResponse<WorkflowVersionResponse>> rollback(
       @Parameter(description = SESSION_ID) @PathVariable final String sessionId,
       @Parameter(description = WORKFLOW_ID) @PathVariable final String workflowId,
       @Parameter(description = "Version id from the list") @RequestParam final String version) {
@@ -145,7 +145,7 @@ public class WorkflowVersionController {
                     ApiResponse.success(
                         200,
                         "Workflow rolled back to version " + version,
-                        Map.of("workflowId", workflowId, "version", version))));
+                        new WorkflowVersionResponse(workflowId, version, null))));
   }
 
   /** The body of a note request: the version and its note. */
@@ -168,7 +168,7 @@ public class WorkflowVersionController {
       description =
           "Send {version, note} as the JSON body; a blank note clears it. The query parameters"
               + " version and note still work but put the note in access logs and URL limits.")
-  public Mono<ApiResponse<Map<String, String>>> note(
+  public Mono<ApiResponse<WorkflowVersionResponse>> note(
       @Parameter(description = SESSION_ID) @PathVariable final String sessionId,
       @Parameter(description = WORKFLOW_ID) @PathVariable final String workflowId,
       @Parameter(description = "Version id from the list (deprecated: use the body)")
@@ -192,7 +192,7 @@ public class WorkflowVersionController {
             ApiResponse.success(
                 200,
                 "Version note saved",
-                Map.of("workflowId", workflowId, "version", version, "note", note.strip())));
+                new WorkflowVersionResponse(workflowId, version, note.strip())));
   }
 
   /** The value from the JSON body when it has one, otherwise the query parameter. */

@@ -120,7 +120,7 @@ class McpDtoTest {
 
     final WorkflowHistory failed = WorkflowHistory.select(runs, " failure ", 5);
     assertThat(failed.executions())
-        .extracting(com.infenia.yukta.model.execution.WorkflowExecutionSummary::executionId)
+        .extracting(ExecutionSummary::executionId)
         .containsExactly("r50", "r52", "r54", "r56", "r58");
     assertThat(failed.omitted()).isEqualTo(55);
 

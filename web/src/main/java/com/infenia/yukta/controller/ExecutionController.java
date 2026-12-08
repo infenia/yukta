@@ -2,11 +2,11 @@
 // SPDX-FileCopyrightText: 2026 Infenia Private Limited
 package com.infenia.yukta.controller;
 
+import com.infenia.yukta.dto.response.ExecutionResponse;
+import com.infenia.yukta.dto.response.ExecutionSummaryResponse;
 import com.infenia.yukta.dto.response.StartPayloadResponse;
 import com.infenia.yukta.dto.response.WorkflowStartResponse;
 import com.infenia.yukta.model.api.ApiResponse;
-import com.infenia.yukta.model.execution.WorkflowExecutionSummary;
-import com.infenia.yukta.model.execution.WorkflowProgress;
 import com.infenia.yukta.plugin.control.StopMode;
 import com.infenia.yukta.service.control.SupervisedControl;
 import com.infenia.yukta.service.control.TreeControl;
@@ -98,11 +98,17 @@ public class ExecutionController {
       description =
           "The execution and every run it started as a sub-workflow, at any depth, oldest first,"
               + " each with its parentExecutionId and status")
-  public Mono<ApiResponse<List<WorkflowExecutionSummary>>> getTree(
+  public Mono<ApiResponse<List<ExecutionSummaryResponse>>> getTree(
       @Parameter(description = EXECUTION_ID) @PathVariable final String executionId) {
     return access
         .require(null, executionId)
-        .map(_ -> ApiResponse.success(200, "Tree retrieved", tracker.getTree(executionId)));
+        .map(_ ->
+            ApiResponse.success(
+                200,
+                "Tree retrieved",
+                tracker.getTree(executionId).stream()
+                    .map(ExecutionSummaryResponse::from)
+                    .toList()));
   }
 
   /**
@@ -177,7 +183,7 @@ public class ExecutionController {
       description =
           "Pass sessionId to read a run older than the execution index from its session's"
               + " history.")
-  public Mono<ApiResponse<WorkflowProgress>> getWorkflowStatus(
+  public Mono<ApiResponse<ExecutionResponse>> getWorkflowStatus(
       @Parameter(description = "Session ID, to read from the session's history")
           @RequestParam(name = "sessionId", required = false)
           final String session,
@@ -185,7 +191,8 @@ public class ExecutionController {
     return access
         .require(session, executionId)
         .map(progress ->
-            ApiResponse.success(200, "Workflow status retrieved successfully", progress));
+            ApiResponse.success(
+                200, "Workflow status retrieved successfully", ExecutionResponse.from(progress)));
   }
 
   /**
@@ -204,7 +211,7 @@ public class ExecutionController {
   @Operation(
       summary = "Stream workflow execution status",
       description = "Streams progress via SSE.")
-  public Flux<ServerSentEvent<WorkflowProgress>> streamWorkflowStatus(
+  public Flux<ServerSentEvent<ExecutionResponse>> streamWorkflowStatus(
       @Parameter(description = EXECUTION_ID) @PathVariable final String executionId,
       @Parameter(description = "Include historical status updates (last N minutes)")
           @RequestParam(defaultValue = "true")
@@ -214,7 +221,7 @@ public class ExecutionController {
         .require(null, executionId)
         .flatMapMany(_ ->
             SseStreams.events(
-                controlBus.watchExecution(executionId, includeHistory),
+                controlBus.watchExecution(executionId, includeHistory).map(ExecutionResponse::from),
                 null,
                 SseStreams.HEARTBEAT));
   }

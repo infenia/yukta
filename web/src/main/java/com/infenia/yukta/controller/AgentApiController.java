@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Infenia Private Limited
 package com.infenia.yukta.controller;
 
+import com.infenia.yukta.dto.response.InputRequestView;
 import com.infenia.yukta.filter.AgentCredentialFilter;
 import com.infenia.yukta.model.api.ApiResponse;
 import com.infenia.yukta.plugin.control.ApprovalNeed;
@@ -344,11 +345,12 @@ public class AgentApiController {
    */
   @GetMapping("/inputs")
   @Operation(summary = "List the open input requests")
-  public Mono<ApiResponse<List<InputRequest>>> inputs(
+  public Mono<ApiResponse<List<InputRequestView>>> inputs(
       final ServerWebExchange exchange, @RequestParam(defaultValue = "50") final int limit) {
     return channel(supervisor(exchange))
         .reads()
         .openInputs(limit)
+        .map(request -> InputRequestView.from(request, null))
         .collectList()
         .map(rows -> ApiResponse.success(200, "Input requests", rows));
   }

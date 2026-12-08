@@ -2648,9 +2648,51 @@ export interface components {
             timestamp?: string;
         };
         /** @description The envelope of a successful answer */
+        ApiResponseDrainState: {
+            /** @description The response data */
+            data?: components["schemas"]["DrainState"];
+            /**
+             * @description A human-readable message
+             * @example Operation successful
+             */
+            message?: string;
+            /**
+             * Format: int32
+             * @description The HTTP status code
+             * @example 200
+             */
+            status?: number;
+            /**
+             * Format: date-time
+             * @description The time the response was generated
+             */
+            timestamp?: string;
+        };
+        /** @description The envelope of a successful answer */
         ApiResponseEditionInfo: {
             /** @description The response data */
             data?: components["schemas"]["EditionInfo"];
+            /**
+             * @description A human-readable message
+             * @example Operation successful
+             */
+            message?: string;
+            /**
+             * Format: int32
+             * @description The HTTP status code
+             * @example 200
+             */
+            status?: number;
+            /**
+             * Format: date-time
+             * @description The time the response was generated
+             */
+            timestamp?: string;
+        };
+        /** @description The envelope of a successful answer */
+        ApiResponseExecutionResponse: {
+            /** @description The response data */
+            data?: components["schemas"]["ExecutionResponse"];
             /**
              * @description A human-readable message
              * @example Operation successful
@@ -2714,6 +2756,27 @@ export interface components {
         ApiResponseIssuedView: {
             /** @description The response data */
             data?: components["schemas"]["IssuedView"];
+            /**
+             * @description A human-readable message
+             * @example Operation successful
+             */
+            message?: string;
+            /**
+             * Format: int32
+             * @description The HTTP status code
+             * @example 200
+             */
+            status?: number;
+            /**
+             * Format: date-time
+             * @description The time the response was generated
+             */
+            timestamp?: string;
+        };
+        /** @description The envelope of a successful answer */
+        ApiResponseLimitsChanged: {
+            /** @description The response data */
+            data?: components["schemas"]["LimitsChanged"];
             /**
              * @description A human-readable message
              * @example Operation successful
@@ -2816,6 +2879,27 @@ export interface components {
             timestamp?: string;
         };
         /** @description The envelope of a successful answer */
+        ApiResponseListExecutionSummaryResponse: {
+            /** @description The response data */
+            data?: components["schemas"]["ExecutionSummaryResponse"][];
+            /**
+             * @description A human-readable message
+             * @example Operation successful
+             */
+            message?: string;
+            /**
+             * Format: int32
+             * @description The HTTP status code
+             * @example 200
+             */
+            status?: number;
+            /**
+             * Format: date-time
+             * @description The time the response was generated
+             */
+            timestamp?: string;
+        };
+        /** @description The envelope of a successful answer */
         ApiResponseListHeatCell: {
             /** @description The response data */
             data?: components["schemas"]["HeatCell"][];
@@ -2858,9 +2942,9 @@ export interface components {
             timestamp?: string;
         };
         /** @description The envelope of a successful answer */
-        ApiResponseListInputRequest: {
+        ApiResponseListInputRequestView: {
             /** @description The response data */
-            data?: components["schemas"]["InputRequest"][];
+            data?: components["schemas"]["InputRequestView"][];
             /**
              * @description A human-readable message
              * @example Operation successful
@@ -2963,9 +3047,9 @@ export interface components {
             timestamp?: string;
         };
         /** @description The envelope of a successful answer */
-        ApiResponseListReplayDecision: {
+        ApiResponseListReplayDecisionResponse: {
             /** @description The response data */
-            data?: components["schemas"]["ReplayDecision"][];
+            data?: components["schemas"]["ReplayDecisionResponse"][];
             /**
              * @description A human-readable message
              * @example Operation successful
@@ -3194,27 +3278,6 @@ export interface components {
             timestamp?: string;
         };
         /** @description The envelope of a successful answer */
-        ApiResponseListWorkflowExecutionSummary: {
-            /** @description The response data */
-            data?: components["schemas"]["WorkflowExecutionSummary"][];
-            /**
-             * @description A human-readable message
-             * @example Operation successful
-             */
-            message?: string;
-            /**
-             * Format: int32
-             * @description The HTTP status code
-             * @example 200
-             */
-            status?: number;
-            /**
-             * Format: date-time
-             * @description The time the response was generated
-             */
-            timestamp?: string;
-        };
-        /** @description The envelope of a successful answer */
         ApiResponseListWorkflowRow: {
             /** @description The response data */
             data?: components["schemas"]["WorkflowRow"][];
@@ -3280,57 +3343,9 @@ export interface components {
             timestamp?: string;
         };
         /** @description The envelope of a successful answer */
-        ApiResponseMapStringInteger: {
+        ApiResponseMarkedReadResponse: {
             /** @description The response data */
-            data?: {
-                [key: string]: number;
-            };
-            /**
-             * @description A human-readable message
-             * @example Operation successful
-             */
-            message?: string;
-            /**
-             * Format: int32
-             * @description The HTTP status code
-             * @example 200
-             */
-            status?: number;
-            /**
-             * Format: date-time
-             * @description The time the response was generated
-             */
-            timestamp?: string;
-        };
-        /** @description The envelope of a successful answer */
-        ApiResponseMapStringObject: {
-            /** @description The response data */
-            data?: {
-                [key: string]: unknown;
-            };
-            /**
-             * @description A human-readable message
-             * @example Operation successful
-             */
-            message?: string;
-            /**
-             * Format: int32
-             * @description The HTTP status code
-             * @example 200
-             */
-            status?: number;
-            /**
-             * Format: date-time
-             * @description The time the response was generated
-             */
-            timestamp?: string;
-        };
-        /** @description The envelope of a successful answer */
-        ApiResponseMapStringString: {
-            /** @description The response data */
-            data?: {
-                [key: string]: string;
-            };
+            data?: components["schemas"]["MarkedReadResponse"];
             /**
              * @description A human-readable message
              * @example Operation successful
@@ -3622,6 +3637,27 @@ export interface components {
             timestamp?: string;
         };
         /** @description The envelope of a successful answer */
+        ApiResponsePageExecutionSummaryResponse: {
+            /** @description The response data */
+            data?: components["schemas"]["PageExecutionSummaryResponse"];
+            /**
+             * @description A human-readable message
+             * @example Operation successful
+             */
+            message?: string;
+            /**
+             * Format: int32
+             * @description The HTTP status code
+             * @example 200
+             */
+            status?: number;
+            /**
+             * Format: date-time
+             * @description The time the response was generated
+             */
+            timestamp?: string;
+        };
+        /** @description The envelope of a successful answer */
         ApiResponsePageHit: {
             /** @description The response data */
             data?: components["schemas"]["PageHit"];
@@ -3730,27 +3766,6 @@ export interface components {
         ApiResponsePageSupervisorDecision: {
             /** @description The response data */
             data?: components["schemas"]["PageSupervisorDecision"];
-            /**
-             * @description A human-readable message
-             * @example Operation successful
-             */
-            message?: string;
-            /**
-             * Format: int32
-             * @description The HTTP status code
-             * @example 200
-             */
-            status?: number;
-            /**
-             * Format: date-time
-             * @description The time the response was generated
-             */
-            timestamp?: string;
-        };
-        /** @description The envelope of a successful answer */
-        ApiResponsePageWorkflowExecutionSummary: {
-            /** @description The response data */
-            data?: components["schemas"]["PageWorkflowExecutionSummary"];
             /**
              * @description A human-readable message
              * @example Operation successful
@@ -4315,27 +4330,6 @@ export interface components {
             timestamp?: string;
         };
         /** @description The envelope of a successful answer */
-        ApiResponseWorkflowProgress: {
-            /** @description The response data */
-            data?: components["schemas"]["WorkflowProgress"];
-            /**
-             * @description A human-readable message
-             * @example Operation successful
-             */
-            message?: string;
-            /**
-             * Format: int32
-             * @description The HTTP status code
-             * @example 200
-             */
-            status?: number;
-            /**
-             * Format: date-time
-             * @description The time the response was generated
-             */
-            timestamp?: string;
-        };
-        /** @description The envelope of a successful answer */
         ApiResponseWorkflowStartResponse: {
             /** @description The response data */
             data?: components["schemas"]["WorkflowStartResponse"];
@@ -4381,6 +4375,27 @@ export interface components {
         ApiResponseWorkflowValidationResult: {
             /** @description The response data */
             data?: components["schemas"]["WorkflowValidationResult"];
+            /**
+             * @description A human-readable message
+             * @example Operation successful
+             */
+            message?: string;
+            /**
+             * Format: int32
+             * @description The HTTP status code
+             * @example 200
+             */
+            status?: number;
+            /**
+             * Format: date-time
+             * @description The time the response was generated
+             */
+            timestamp?: string;
+        };
+        /** @description The envelope of a successful answer */
+        ApiResponseWorkflowVersionResponse: {
+            /** @description The response data */
+            data?: components["schemas"]["WorkflowVersionResponse"];
             /**
              * @description A human-readable message
              * @example Operation successful
@@ -4750,6 +4765,15 @@ export interface components {
             key?: string;
             reason?: string;
         };
+        /** @description Whether the server refuses new runs, and what is left */
+        DrainState: {
+            draining?: boolean;
+            idle?: boolean;
+            /** Format: int32 */
+            queued?: number;
+            /** Format: int32 */
+            running?: number;
+        };
         /** @description A connection between two nodes */
         Edge: {
             /** @description Source node ID */
@@ -4779,6 +4803,25 @@ export interface components {
             license?: string;
             source?: string;
         };
+        /** @description The state of a run and its nodes */
+        ExecutionResponse: {
+            controlState?: string | null;
+            definitionVersion?: string | null;
+            /** Format: date-time */
+            endTime?: string | null;
+            executionId?: string;
+            parentExecutionId?: string | null;
+            restartOf?: string | null;
+            rootExecutionId?: string | null;
+            sessionId?: string;
+            /** Format: date-time */
+            startTime?: string;
+            /** @enum {string} */
+            status?: "PENDING" | "QUEUED" | "RUNNING" | "SUCCESS" | "FAILURE" | "STOPPED" | "CANCELLED" | "TIMED_OUT" | "SKIPPED" | "UPSTREAM_FAILED" | "ABORTED";
+            tasks?: components["schemas"]["TaskProgress"][];
+            traceId?: string | null;
+            workflowId?: string;
+        };
         ExecutionResults: {
             complete?: boolean;
             events?: components["schemas"]["ResultEvent"][];
@@ -4787,6 +4830,33 @@ export interface components {
             nextCursor?: number;
             status?: string;
             truncated?: boolean;
+        };
+        /** @description One run in a list */
+        ExecutionSummaryResponse: {
+            /**
+             * Format: date-time
+             * @description When it ended, in UTC; null while it runs
+             */
+            endTime?: string | null;
+            executionId?: string;
+            /** @description Who or what started the run */
+            initiator?: string | null;
+            /** @description How far the run got through its nodes */
+            nodes?: components["schemas"]["Nodes"];
+            /** @description The run that started this one as a sub-workflow */
+            parentExecutionId?: string | null;
+            /** @description The run this one restarts */
+            restartOf?: string | null;
+            /** @description The top of this run's tree of runs (itself when it has no parent) */
+            rootExecutionId?: string | null;
+            /**
+             * Format: date-time
+             * @description When it started, in UTC
+             */
+            startTime?: string;
+            /** @enum {string} */
+            status?: "PENDING" | "QUEUED" | "RUNNING" | "SUCCESS" | "FAILURE" | "STOPPED" | "CANCELLED" | "TIMED_OUT" | "SKIPPED" | "UPSTREAM_FAILED" | "ABORTED";
+            workflowId?: string;
         };
         Expect: {
             nodes?: {
@@ -5002,7 +5072,10 @@ export interface components {
             sessionId?: string;
             /** @enum {string} */
             state?: "OPEN" | "ESCALATED" | "ANSWERED" | "EXPIRED" | "CANCELLED";
+            targets?: string[];
             tier?: string;
+            /** Format: date-time */
+            tierDeadline?: string;
             /** Format: date-time */
             updatedAt?: string;
             /** Format: int64 */
@@ -5015,6 +5088,13 @@ export interface components {
             token?: string;
         };
         JsonNode: unknown;
+        /** @description The execution limits just set; 0 means unlimited */
+        LimitsChanged: {
+            /** Format: int32 */
+            maxConcurrent?: number;
+            /** Format: int32 */
+            maxPerWorkflow?: number;
+        };
         Line: {
             /** Format: int64 */
             number?: number;
@@ -5038,6 +5118,11 @@ export interface components {
             /** Format: int64 */
             startedAt?: number;
             workflowId?: string;
+        };
+        /** @description How many notifications were marked read */
+        MarkedReadResponse: {
+            /** Format: int32 */
+            marked?: number;
         };
         Me: {
             authEnabled?: boolean;
@@ -5172,17 +5257,11 @@ export interface components {
         };
         /** @description How far a run got through its nodes */
         Nodes: {
-            /**
-             * Format: int32
-             * @description Nodes in a final state
-             */
+            /** Format: int32 */
             done?: number;
-            /** @description The first node that failed, if any */
+            /** @description The first node that failed */
             failed?: string | null;
-            /**
-             * Format: int32
-             * @description Nodes in the run
-             */
+            /** Format: int32 */
             total?: number;
         };
         NoteRequest: {
@@ -5301,6 +5380,18 @@ export interface components {
             total?: number;
         };
         /** @description One page of a list */
+        PageExecutionSummaryResponse: {
+            /** @description The items of this page */
+            items: components["schemas"]["ExecutionSummaryResponse"][];
+            /** @description Pass it as cursor to read the next page; absent on the last page */
+            nextCursor?: string;
+            /**
+             * Format: int32
+             * @description How many items the whole list has; absent when that is not counted
+             */
+            total?: number;
+        };
+        /** @description One page of a list */
         PageHit: {
             /** @description The items of this page */
             items: components["schemas"]["Hit"][];
@@ -5372,18 +5463,6 @@ export interface components {
              */
             total?: number;
         };
-        /** @description One page of a list */
-        PageWorkflowExecutionSummary: {
-            /** @description The items of this page */
-            items: components["schemas"]["WorkflowExecutionSummary"][];
-            /** @description Pass it as cursor to read the next page; absent on the last page */
-            nextCursor?: string;
-            /**
-             * Format: int32
-             * @description How many items the whole list has; absent when that is not counted
-             */
-            total?: number;
-        };
         Permissions: {
             changeLimits?: boolean;
             controlRuns?: boolean;
@@ -5426,7 +5505,8 @@ export interface components {
                 [key: string]: unknown;
             };
         };
-        ReplayDecision: {
+        /** @description What a supervisor would have done on a past run */
+        ReplayDecisionResponse: {
             allowed?: boolean;
             cause?: string;
             command?: string;
@@ -5528,6 +5608,7 @@ export interface components {
             serverVersion?: string;
         };
         ServerSentEventEnvelope: unknown;
+        ServerSentEventExecutionResponse: unknown;
         ServerSentEventLogEntryResponse: unknown;
         ServerSentEventMetricSample: unknown;
         ServerSentEventNotificationEvent: unknown;
@@ -5535,7 +5616,6 @@ export interface components {
         ServerSentEventResultEvent: unknown;
         ServerSentEventSignalEnvelope: unknown;
         ServerSentEventString: unknown;
-        ServerSentEventWorkflowProgress: unknown;
         SessionConfigResponse: {
             assignments?: components["schemas"]["SupervisorRef"][];
             description?: string;
@@ -5601,7 +5681,7 @@ export interface components {
              */
             initiator?: string;
             /** @description The session's newest run, null when it has none */
-            lastRun?: components["schemas"]["WorkflowExecutionSummary"];
+            lastRun?: components["schemas"]["ExecutionSummaryResponse"];
             /**
              * @description Human-readable name for the session
              * @example Production ETL v4
@@ -5811,6 +5891,7 @@ export interface components {
              */
             version?: number;
         };
+        /** @description The state of one node of a run */
         TaskProgress: {
             breakpoint?: components["schemas"]["Breakpoint"];
             /** Format: date-time */
@@ -6041,38 +6122,6 @@ export interface components {
             removedNodes?: string[];
             removedSupervisors?: string[];
         };
-        /** @description Summary of a workflow execution */
-        WorkflowExecutionSummary: {
-            /**
-             * Format: date-time
-             * @description The end time of the execution, with the server's UTC offset
-             */
-            endTime?: string | null;
-            /** @description The unique execution identifier */
-            executionId?: string;
-            /** @description Who or what started the run (a name given at the start, or the key that started it), if known */
-            initiator?: string | null;
-            /** @description How far the run got through its nodes */
-            nodes?: components["schemas"]["Nodes"];
-            /** @description The run that started this one as a sub-workflow, if any */
-            parentExecutionId?: string | null;
-            /** @description The run this one restarts, if any */
-            restartOf?: string | null;
-            /** @description The top of this run's tree of runs (itself when it has no parent) */
-            rootExecutionId?: string | null;
-            /**
-             * Format: date-time
-             * @description The start time of the execution, with the server's UTC offset
-             */
-            startTime?: string;
-            /**
-             * @description The execution status
-             * @enum {string}
-             */
-            status?: "PENDING" | "QUEUED" | "RUNNING" | "SUCCESS" | "FAILURE" | "STOPPED" | "CANCELLED" | "TIMED_OUT" | "SKIPPED" | "UPSTREAM_FAILED" | "ABORTED";
-            /** @description The workflow identifier */
-            workflowId?: string;
-        };
         /** @description A workflow DAG with plugin-enriched nodes for UI canvas rendering */
         WorkflowGraph: {
             /** @description The workflow description */
@@ -6122,24 +6171,6 @@ export interface components {
             type?: string;
             /** @description The UI design metadata, null when the plugin provides none */
             uiDesign?: components["schemas"]["UiDesign"];
-        };
-        WorkflowProgress: {
-            controlState?: string | null;
-            definitionVersion?: string | null;
-            /** Format: date-time */
-            endTime?: string | null;
-            executionId?: string;
-            parentExecutionId?: string | null;
-            restartOf?: string | null;
-            rootExecutionId?: string | null;
-            sessionId?: string;
-            /** Format: date-time */
-            startTime?: string;
-            /** @enum {string} */
-            status?: "PENDING" | "QUEUED" | "RUNNING" | "SUCCESS" | "FAILURE" | "STOPPED" | "CANCELLED" | "TIMED_OUT" | "SKIPPED" | "UPSTREAM_FAILED" | "ABORTED";
-            tasks?: components["schemas"]["TaskProgress"][];
-            traceId?: string | null;
-            workflowId?: string;
         };
         WorkflowRef: {
             sessionId?: string;
@@ -6246,6 +6277,12 @@ export interface components {
             valid?: boolean;
             /** @description Problems that do not stop the workflow, for the editor to show */
             warnings?: components["schemas"]["Warning"][];
+        };
+        /** @description The saved version a call changed or made current */
+        WorkflowVersionResponse: {
+            note?: string | null;
+            version?: string;
+            workflowId?: string;
         };
         WorkflowView: {
             edges?: components["schemas"]["EdgeView"][];
@@ -6419,7 +6456,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["ApiResponseListInputRequest"];
+                    "*/*": components["schemas"]["ApiResponseListInputRequestView"];
                 };
             };
         };
@@ -6599,7 +6636,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["ApiResponseMapStringObject"];
+                    "*/*": components["schemas"]["ApiResponseDrainState"];
                 };
             };
         };
@@ -6619,7 +6656,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["ApiResponseMapStringObject"];
+                    "*/*": components["schemas"]["ApiResponseDrainState"];
                 };
             };
         };
@@ -6639,7 +6676,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["ApiResponseMapStringObject"];
+                    "*/*": components["schemas"]["ApiResponseDrainState"];
                 };
             };
         };
@@ -6988,7 +7025,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["ApiResponseWorkflowProgress"];
+                    "*/*": components["schemas"]["ApiResponseExecutionResponse"];
                 };
             };
         };
@@ -7818,7 +7855,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "text/event-stream": components["schemas"]["ServerSentEventWorkflowProgress"][];
+                    "text/event-stream": components["schemas"]["ServerSentEventExecutionResponse"][];
                 };
             };
         };
@@ -7869,7 +7906,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["ApiResponseListWorkflowExecutionSummary"];
+                    "*/*": components["schemas"]["ApiResponseListExecutionSummaryResponse"];
                 };
             };
         };
@@ -8285,7 +8322,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["ApiResponseMapStringInteger"];
+                    "*/*": components["schemas"]["ApiResponseMarkedReadResponse"];
                 };
             };
         };
@@ -8488,7 +8525,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["ApiResponseMapStringInteger"];
+                    "*/*": components["schemas"]["ApiResponseLimitsChanged"];
                 };
             };
         };
@@ -8705,7 +8742,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["ApiResponsePageWorkflowExecutionSummary"];
+                    "*/*": components["schemas"]["ApiResponsePageExecutionSummaryResponse"];
                 };
             };
         };
@@ -8867,7 +8904,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["ApiResponsePageWorkflowExecutionSummary"];
+                    "*/*": components["schemas"]["ApiResponsePageExecutionSummaryResponse"];
                 };
             };
         };
@@ -9013,7 +9050,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["ApiResponseMapStringString"];
+                    "*/*": components["schemas"]["ApiResponseWorkflowVersionResponse"];
                 };
             };
         };
@@ -9129,7 +9166,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["ApiResponseMapStringString"];
+                    "*/*": components["schemas"]["ApiResponseWorkflowVersionResponse"];
                 };
             };
         };
@@ -9730,7 +9767,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["ApiResponseListReplayDecision"];
+                    "*/*": components["schemas"]["ApiResponseListReplayDecisionResponse"];
                 };
             };
         };
@@ -9756,7 +9793,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["ApiResponseListReplayDecision"];
+                    "*/*": components["schemas"]["ApiResponseListReplayDecisionResponse"];
                 };
             };
         };

@@ -2,6 +2,8 @@
 // SPDX-FileCopyrightText: 2026 Infenia Private Limited
 package com.infenia.yukta.controller;
 
+import com.infenia.yukta.dto.response.DrainState;
+import com.infenia.yukta.dto.response.LimitsChanged;
 import com.infenia.yukta.dto.response.WorkflowStartResponse;
 import com.infenia.yukta.model.api.ApiResponse;
 import com.infenia.yukta.model.control.SchedulerLimits;
@@ -12,7 +14,6 @@ import com.infenia.yukta.service.runtime.ExecutionScheduler;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import java.util.Map;
 import java.util.function.Supplier;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -299,7 +300,7 @@ public class ExecutionControlController {
   /** Change how many executions may run at once. */
   @PostMapping("/scheduler/limits")
   @Operation(summary = "Change the execution limits")
-  public Mono<ApiResponse<Map<String, Integer>>> changeLimits(
+  public Mono<ApiResponse<LimitsChanged>> changeLimits(
       @Parameter(description = "Most executions running at once") @RequestParam
           final int maxConcurrent,
       @Parameter(description = "Most executions of one workflow running at once") @RequestParam
@@ -312,9 +313,7 @@ public class ExecutionControlController {
         .changeLimits(maxConcurrent, maxPerWorkflow)
         .thenReturn(
             ApiResponse.success(
-                200,
-                "Limits changed",
-                Map.of("maxConcurrent", maxConcurrent, "maxPerWorkflow", maxPerWorkflow)));
+                200, "Limits changed", new LimitsChanged(maxConcurrent, maxPerWorkflow)));
   }
 
   /** Refuse new starts so the server can be swapped; the runs already going are not touched. */
@@ -324,36 +323,28 @@ public class ExecutionControlController {
       description =
           "Refuses new starts (HTTP 429) while running ones carry on. Poll GET until idle is true,"
               + " then swap the server; DELETE admits starts again. Admin keys only.")
-  public Mono<ApiResponse<Map<String, Object>>> drain() {
+  public Mono<ApiResponse<DrainState>> drain() {
     return control.drain(true).then(Mono.defer(this::drainStatus));
   }
 
   /** Admit new starts again after a drain. */
   @DeleteMapping("/admin/drain")
   @Operation(summary = "Stop draining the server")
-  public Mono<ApiResponse<Map<String, Object>>> undrain() {
+  public Mono<ApiResponse<DrainState>> undrain() {
     return control.drain(false).then(Mono.defer(this::drainStatus));
   }
 
   /** Whether the server drains and whether anything is still running or waiting. */
   @GetMapping("/admin/drain")
   @Operation(summary = "Drain state", description = "idle is true once nothing runs or waits")
-  public Mono<ApiResponse<Map<String, Object>>> drainStatus() {
+  public Mono<ApiResponse<DrainState>> drainStatus() {
     final int running = scheduler.running();
     final int queued = scheduler.queued();
     return Mono.just(
         ApiResponse.success(
             200,
             "Drain state",
-            Map.of(
-                "draining",
-                scheduler.isDraining(),
-                "running",
-                running,
-                "queued",
-                queued,
-                "idle",
-                running + queued == 0)));
+            new DrainState(scheduler.isDraining(), running, queued, running + queued == 0)));
   }
 
   private Mono<ApiResponse<WorkflowStartResponse>> signal(

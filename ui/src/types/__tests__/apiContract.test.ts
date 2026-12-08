@@ -56,11 +56,11 @@ describe('API contract', () => {
     expect(assertTrue<SameKeys<UiDesign, Schemas['UiDesign']>>()).toBe(true);
     expect(
       assertTrue<
-        SameKeys<ExecutionSummary, Schemas['WorkflowExecutionSummary']>
+        SameKeys<ExecutionSummary, Schemas['ExecutionSummaryResponse']>
       >()
     ).toBe(true);
     expect(
-      assertTrue<SameKeys<WorkflowProgress, Schemas['WorkflowProgress']>>()
+      assertTrue<SameKeys<WorkflowProgress, Schemas['ExecutionResponse']>>()
     ).toBe(true);
     expect(assertTrue<SameKeys<TaskProgress, Schemas['TaskProgress']>>()).toBe(
       true
