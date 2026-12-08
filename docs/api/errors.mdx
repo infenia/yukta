@@ -13,30 +13,62 @@ Every failure is an HTTP status code plus, in most cases, a JSON error body. Thi
 
 ## Error body
 
-Errors use the [response envelope](/api/overview#response-envelope) with error fields instead of `data`.
+Errors are [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) problem details, sent as `application/problem+json`.
 
 ```json
 {
-  "timestamp": "2026-07-19T10:15:30.123456",
+  "type": "about:blank",
+  "title": "Not Found",
   "status": 404,
-  "error": "Not Found",
-  "message": "Session not found: demo",
-  "path": "/api/v1/sessions/demo"
+  "detail": "Session not found: demo",
+  "instance": "/api/v1/sessions/demo",
+  "code": "NOT_FOUND"
 }
 ```
 
 | Field | Meaning |
 |---|---|
 | `status` | The HTTP status code |
-| `error` | The standard reason phrase for the status, such as `Not Found` |
-| `message` | What went wrong, in a sentence you can show to a person |
-| `path` | The request path |
-| `errors` | A list of field errors. Present only when the problem is tied to fields |
-| `timestamp` | When the error was produced |
+| `code` | What went wrong, for a program. A code keeps its meaning |
+| `detail` | What went wrong, in a sentence you can show to a person |
+| `errors` | A list of `{field, message}`: the wrong fields, or facts about a refusal such as the `supervisor` or `rule` behind it. Left out when empty |
+| `instance` | The request path |
+| `title` | The name of the status |
+| `type` | Always `about:blank` |
 
-Branch on `status`, not on the text of `message`. Messages are written for people and can change.
+Branch on `code` or `status`, not on the text of `detail`. Details are written for people and can change.
 
-Three kinds of refusal are answered by the access checks before a request reaches the API and carry no body: `401`, `403` from the key or host checks, and `400` for an ambiguous path. Handle them by status code alone.
+## Codes
+
+| Code | Status | Meaning |
+|---|---|---|
+| `INVALID_REQUEST` | `400` | The request is wrong; `detail` says how |
+| `VALIDATION_FAILED` | `400` | Fields do not pass validation; see `errors` |
+| `UNKNOWN_FIELD` | `400` | The body has a field the API does not know |
+| `INVALID_EXPRESSION` | `400` | An expression cannot be parsed |
+| `UNSUPPORTED_SCHEMA_VERSION` | `400` | The definition is in a format version this server does not read |
+| `UNAUTHORIZED` | `401` | The key is missing or unknown |
+| `FORBIDDEN` | `403` | The key, host or origin may not do this, or you may not steer this agent |
+| `CONTROL_REJECTED` | `403` | A supervisor or rule refused the command |
+| `INPUT_FORBIDDEN` | `403` | You may not answer this input request; `errors` names the `rule` |
+| `INVALID_ANSWER_TOKEN` | `403` | The answer link is wrong, used or expired |
+| `NOT_FOUND` | `404` | It does not exist, or it belongs to another session |
+| `METHOD_NOT_ALLOWED` | `405` | The path does not take this method |
+| `CONFLICT` | `409` | The current state does not allow it |
+| `CONTROLLED_BY_SUPERVISOR` | `409` | A supervisor owns this; `errors` names it |
+| `OWNERSHIP_CONFLICT` | `409` | Another supervisor already owns the unit; `errors` names it |
+| `INPUT_ANSWERED` | `409` | Already answered; `errors` has the `decision` and `responder` |
+| `NOT_LIVE`, `UNSUPPORTED` | `409` | The agent has ended, or lacks the `capability` in `errors` |
+| `CONTENT_TOO_LARGE`, `TOO_LARGE` | `413` | The body, or the message to an agent, is too large |
+| `INPUT_REJECTED` | `422` | The answer does not fit the question |
+| `RATE_LIMITED` | `429` | Too many requests |
+| `LOCKED_OUT` | `429` | Too many failed keys from this address; wait for `Retry-After` |
+| `LIMIT_REACHED` | `429` | The execution limit is reached |
+| `INPUT_LIMIT_REACHED` | `429` | Too many open input requests |
+| `INTERNAL_ERROR` | `500` | An unexpected failure |
+| `NOT_LEADER` | `503` | This is a standby server |
+
+Any other status uses its name, such as `UNSUPPORTED_MEDIA_TYPE`. The MCP tools start an error with the same code: `NOT_FOUND: Session not found: demo`.
 
 ## Field errors
 
@@ -44,11 +76,12 @@ A `400` caused by invalid input lists each problem in `errors`. Each entry names
 
 ```json
 {
-  "timestamp": "2026-07-19T10:15:30.123456",
+  "type": "about:blank",
+  "title": "Bad Request",
   "status": 400,
-  "error": "Bad Request",
-  "message": "Validation failed",
-  "path": "/api/v1/sessions",
+  "detail": "Validation failed",
+  "instance": "/api/v1/sessions",
+  "code": "VALIDATION_FAILED",
   "errors": [
     { "field": "workflows", "message": "At least one workflow definition is required" }
   ]
@@ -59,11 +92,12 @@ A request body with a field the API does not know is rejected the same way, with
 
 ```json
 {
-  "timestamp": "2026-07-19T10:15:30.123456",
+  "type": "about:blank",
+  "title": "Bad Request",
   "status": 400,
-  "error": "Bad Request",
-  "message": "Invalid request body",
-  "path": "/api/v1/sessions/{sessionId}/workflows/{workflowId}/executions",
+  "detail": "Invalid request body",
+  "instance": "/api/v1/sessions/{sessionId}/workflows/{workflowId}/executions",
+  "code": "UNKNOWN_FIELD",
   "errors": [{ "field": "workflowID", "message": "Unknown field: 'workflowID'" }]
 }
 ```
@@ -72,18 +106,18 @@ A request body with a field the API does not know is rejected the same way, with
 
 | Status | Cause | What to do |
 |---|---|---|
-| `400` Bad Request | Invalid input: a field fails validation, the body is not valid JSON or has an unknown field, a required query parameter is missing or has the wrong type, or the workflow failed validation (for example a cycle, an unknown plugin type, or no trigger node). Also an action that does not apply, such as skipping a node that is not a processor, or restarting from an unknown node | Read `message` and `errors`, fix the request and send it again. Use `POST /api/v1/sessions/validate` to check a workflow before you save it |
+| `400` Bad Request | Invalid input: a field fails validation, the body is not valid JSON or has an unknown field, a required query parameter is missing or has the wrong type, or the workflow failed validation (for example a cycle, an unknown plugin type, or no trigger node). Also an action that does not apply, such as skipping a node that is not a processor, or restarting from an unknown node | Read `detail` and `errors`, fix the request and send it again. Use `POST /api/v1/sessions/validate` to check a workflow before you save it |
 | `401` Unauthorized | A key is required and none, or an unknown one, was sent. The response carries `WWW-Authenticate: Bearer` | Send the key as `Authorization: Bearer <key>` or `X-API-Key: <key>` |
-| `403` Forbidden | One of: the key's role is too low for the call; the key is limited to other sessions; the `Host` or `Origin` check failed on a server without a key; a supervisor or rule refused a control command; or a command sent to a node carried an approval signal | Use a key with a higher role, a key for the session, or the right host name. For a refused command, read `message` and the [control audit](/api/control#list-control-commands) |
+| `403` Forbidden | One of: the key's role is too low for the call; the key is limited to other sessions; the `Host` or `Origin` check failed on a server without a key; a supervisor or rule refused a control command; or a command sent to a node carried an approval signal | Use a key with a higher role, a key for the session, or the right host name. For a refused command, read `detail` and the [control audit](/api/control#list-control-commands) |
 | `404` Not Found | The session, workflow, execution, node, plugin type or workflow version does not exist. An execution that belongs to another session is reported the same way, so one session cannot probe another | Check the identifiers. Run ids are only kept as long as the history keeps them |
 | `405` Method Not Allowed | The path exists but not for that HTTP method | Use the method the endpoint page lists |
-| `409` Conflict | The target's current state does not allow the request. An answer to an input request gives it when the request already ended or was answered (the body carries the stored decision). `recover` answers it when the run was not aborted, was already recovered, has no recorded start payload, its workflow changed since it started, or every node had already finished | Read `message`; for an input request, read the request first (`GET /api/v1/executions/{executionId}/inputs/{requestId}`) |
+| `409` Conflict | The target's current state does not allow the request. An answer to an input request gives it when the request already ended or was answered (the body carries the stored decision). `recover` answers it when the run was not aborted, was already recovered, has no recorded start payload, its workflow changed since it started, or every node had already finished | Read `detail`; for an input request, read the request first (`GET /api/v1/executions/{executionId}/inputs/{requestId}`) |
 | `413` Content Too Large | The request body is larger than the limit (`1MB` by default) | Send a smaller body, or raise `YUKTA_LIMITS_MAX_BODY` |
 | `429` Too Many Requests | A start was refused because the execution limit is reached and the queue is full (or queueing is off), or because the server is shutting down | Retry later with the same `Idempotency-Key`. See [Admission and limits](/guides/operate/tune-capacity-and-limits) |
-| `500` Internal Server Error | An unexpected failure. The message is `An unexpected error occurred. Reference: <request id>`; the cause is only in the server log | Report the request id from the message or the `X-Request-ID` header |
+| `500` Internal Server Error | An unexpected failure. The detail is `An unexpected error occurred. Reference: <request id>`; the cause is only in the server log | Report the request id from the detail or the `X-Request-ID` header |
 | `503` Service Unavailable | The call is a start that reached a standby server in a high-availability pair. Only the leader starts runs | Send the request to the leader, or retry after the standby takes over. See [High availability](/guides/operate/run-highly-available) |
 
-Other client errors raised while handling the request, such as an unsupported media type, use the same envelope and the standard status code.
+Other client errors raised while handling the request, such as an unsupported media type, use the same body and the standard status code.
 
 ## Which calls return which errors
 

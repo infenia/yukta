@@ -32,7 +32,7 @@ test.describe('Session import', () => {
       )
     );
     await page.route('**/api/v1/sessions/imported/config', (route) =>
-      route.fulfill({ status: 404, body: '{"message":"none"}' })
+      route.fulfill({ status: 404, body: '{"detail":"none"}' })
     );
     let saved: unknown;
     await page.route('**/api/v1/sessions', (route) => {
@@ -41,7 +41,7 @@ test.describe('Session import', () => {
       return route.fulfill(envelope('/sessions', {}));
     });
     await page.route('**/api/v1/sessions/imported', (route) =>
-      route.fulfill({ status: 404, body: '{"message":"none"}' })
+      route.fulfill({ status: 404, body: '{"detail":"none"}' })
     );
     await page.goto('/sessions/import');
 

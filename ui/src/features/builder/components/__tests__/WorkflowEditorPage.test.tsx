@@ -83,7 +83,7 @@ const saved: SessionDraft[] = [];
 const server = setupServer(
   http.get('/api/v1/sessions/:sid/config', () =>
     sessionFails
-      ? HttpResponse.json({ message: 'x' }, { status: failStatus })
+      ? HttpResponse.json({ detail: 'x' }, { status: failStatus })
       : ok(session())
   ),
   http.get('/api/v1/plugins', () =>
@@ -105,12 +105,12 @@ const server = setupServer(
   ),
   http.post('/api/v1/sessions/validate', () =>
     validateFails
-      ? HttpResponse.json({ message: 'boom' }, { status: 500 })
+      ? HttpResponse.json({ detail: 'boom' }, { status: 500 })
       : ok(validation)
   ),
   http.post('/api/v1/sessions', async ({ request }) => {
     if (saveFails)
-      return HttpResponse.json({ message: 'disk full' }, { status: 500 });
+      return HttpResponse.json({ detail: 'disk full' }, { status: 500 });
     saved.push((await request.json()) as SessionDraft);
     return ok(null);
   })

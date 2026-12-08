@@ -32,7 +32,7 @@ const server = setupServer(
   http.get('/api/v1/control/audit', ({ request }) => {
     asked.push(new URL(request.url).search);
     return fail
-      ? HttpResponse.json({ message: 'x' }, { status: 500 })
+      ? HttpResponse.json({ detail: 'x' }, { status: 500 })
       : ok(entries);
   })
 );

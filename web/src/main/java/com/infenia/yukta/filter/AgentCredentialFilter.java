@@ -9,7 +9,6 @@ import com.infenia.yukta.security.CallRateLimiter;
 import com.infenia.yukta.security.RequestPaths;
 import com.infenia.yukta.service.supervisor.agent.AgentCredentials;
 import java.net.InetSocketAddress;
-import java.nio.charset.StandardCharsets;
 import java.util.Optional;
 import org.jspecify.annotations.Nullable;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -19,7 +18,6 @@ import org.springframework.core.env.Environment;
 import org.springframework.core.env.StandardEnvironment;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
 import org.springframework.web.server.ServerWebExchange;
 import org.springframework.web.server.WebFilter;
@@ -111,7 +109,7 @@ public class AgentCredentialFilter implements WebFilter {
     if (RequestPaths.ambiguous(raw)) {
       // no spelling of the path may reach the agent API without its check
       return raw.startsWith("/api/agent")
-          ? reject(exchange, HttpStatus.BAD_REQUEST, "Ambiguous request path")
+          ? Problems.reject(exchange, HttpStatus.BAD_REQUEST, "Ambiguous request path")
           : chain.filter(exchange);
     }
     if (!isAgentPath(RequestPaths.decoded(raw))) {
@@ -120,21 +118,25 @@ public class AgentCredentialFilter implements WebFilter {
     final String from = remote(exchange);
     if (failures.exceeded(from)) {
       exchange.getResponse().getHeaders().set(HttpHeaders.RETRY_AFTER, "60");
-      return reject(exchange, HttpStatus.TOO_MANY_REQUESTS, "Too many failed attempts");
+      return Problems.reject(
+          exchange, HttpStatus.TOO_MANY_REQUESTS, "LOCKED_OUT", "Too many failed attempts");
     }
     final Optional<String> supervisor =
         credentials.authenticate(token(exchange.getRequest().getHeaders()), from);
     if (supervisor.isEmpty()) {
       failures.tryAcquire(from);
       exchange.getResponse().getHeaders().set(HttpHeaders.WWW_AUTHENTICATE, "Bearer");
-      return reject(exchange, HttpStatus.UNAUTHORIZED, "Missing or invalid agent credential");
+      return Problems.reject(
+          exchange, HttpStatus.UNAUTHORIZED, "Missing or invalid agent credential");
     }
     if (exchange.getRequest().getHeaders().getContentLength() > maxBodyBytes) {
-      return reject(exchange, HttpStatus.CONTENT_TOO_LARGE, "The request body is too large");
+      return Problems.reject(
+          exchange, HttpStatus.CONTENT_TOO_LARGE, "The request body is too large");
     }
     if (!requests.tryAcquire(supervisor.get())) {
       exchange.getResponse().getHeaders().set(HttpHeaders.RETRY_AFTER, "60");
-      return reject(exchange, HttpStatus.TOO_MANY_REQUESTS, "Too many requests, slow down");
+      return Problems.reject(
+          exchange, HttpStatus.TOO_MANY_REQUESTS, "Too many requests, slow down");
     }
     exchange.getAttributes().put(SUPERVISOR_ATTRIBUTE, supervisor.get());
     exchange
@@ -156,17 +158,5 @@ public class AgentCredentialFilter implements WebFilter {
   private static @Nullable String token(final HttpHeaders headers) {
     final String header = headers.getFirst(HttpHeaders.AUTHORIZATION);
     return header != null && header.startsWith(BEARER) ? header.substring(BEARER.length()) : null;
-  }
-
-  private static Mono<Void> reject(
-      final ServerWebExchange exchange, final HttpStatus status, final String message) {
-    exchange.getResponse().setStatusCode(status);
-    exchange.getResponse().getHeaders().setContentType(MediaType.APPLICATION_JSON);
-    final byte[] body =
-        ("{\"status\":" + status.value() + ",\"message\":\"" + message + "\"}")
-            .getBytes(StandardCharsets.UTF_8);
-    return exchange
-        .getResponse()
-        .writeWith(Mono.just(exchange.getResponse().bufferFactory().wrap(body)));
   }
 }

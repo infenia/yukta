@@ -208,7 +208,7 @@ test.describe('Runs - the table', () => {
       route.fulfill({
         status: 500,
         contentType: 'application/json',
-        body: '{"message":"boom"}',
+        body: '{"detail":"boom"}',
       })
     );
     await page.reload();
@@ -614,7 +614,7 @@ test.describe('Runs - recovering an interrupted run', () => {
       route.fulfill({
         status: 409,
         contentType: 'application/json',
-        body: '{"message":"This run cannot be recovered"}',
+        body: '{"detail":"This run cannot be recovered"}',
       })
     );
     await page.goto('/runs');

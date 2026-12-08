@@ -35,7 +35,7 @@ func TestDeleteSessionAndWorkflow_sendDeleteWithOptionalForce(t *testing.T) {
 func TestDeleteSession_conflictAndBadURL_returnErrors(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		w.WriteHeader(http.StatusConflict)
-		_, _ = w.Write([]byte(`{"message":"2 run(s) are still active"}`))
+		_, _ = w.Write([]byte(`{"detail":"2 run(s) are still active"}`))
 	}))
 	defer server.Close()
 

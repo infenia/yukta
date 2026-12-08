@@ -26,7 +26,7 @@ const envelope = (data: unknown, status = 200) =>
     {
       timestamp: 't',
       status,
-      message: status < 400 ? 'ok' : 'nope',
+      ...(status < 400 ? { message: 'ok' } : { detail: 'nope' }),
       data,
       path: '/',
     },

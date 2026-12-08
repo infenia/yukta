@@ -182,7 +182,7 @@ public class AppMcpTools {
               required = false,
               description = "global (default), session:<id> or workflow:<id>")
           final String scope) {
-    return metricsProvider.getMetricsSnapshot(scope);
+    return Refusals.named(metricsProvider.getMetricsSnapshot(scope));
   }
 
   /**
@@ -200,7 +200,7 @@ public class AppMcpTools {
       generateOutputSchema = true,
       annotations = @McpTool.McpAnnotations(readOnlyHint = true, openWorldHint = false))
   public Mono<SupervisorListing> listSupervisors() {
-    return supervisorProvider.list();
+    return Refusals.named(supervisorProvider.list());
   }
 
   /**
@@ -217,7 +217,7 @@ public class AppMcpTools {
       generateOutputSchema = true,
       annotations = @McpTool.McpAnnotations(readOnlyHint = true, openWorldHint = false))
   public Mono<SupervisorTypeList> listSupervisorEngines() {
-    return Mono.fromSupplier(supervisorProvider::types);
+    return Refusals.named(Mono.fromSupplier(supervisorProvider::types));
   }
 
   /**
@@ -238,7 +238,7 @@ public class AppMcpTools {
   public Mono<SupervisorTypeDetails> getSupervisorEngine(
       @McpToolParam(required = true, description = "The engine type from list_supervisor_engines")
           final String type) {
-    return Mono.fromSupplier(() -> supervisorProvider.type(type));
+    return Refusals.named(Mono.fromSupplier(() -> supervisorProvider.type(type)));
   }
 
   /**
@@ -276,7 +276,8 @@ public class AppMcpTools {
           final Boolean dryRun,
       @McpToolParam(required = false, description = "What the supervisor is for")
           final String description) {
-    return supervisorProvider.save(id, type, settings, Boolean.TRUE.equals(dryRun), description);
+    return Refusals.named(
+        supervisorProvider.save(id, type, settings, Boolean.TRUE.equals(dryRun), description));
   }
 
   /**
@@ -294,7 +295,7 @@ public class AppMcpTools {
       generateOutputSchema = true,
       annotations = @McpTool.McpAnnotations(readOnlyHint = true, openWorldHint = false))
   public Mono<SupervisorContractInfo> getSupervisorContract() {
-    return Mono.fromSupplier(supervisorProvider::contract);
+    return Refusals.named(Mono.fromSupplier(supervisorProvider::contract));
   }
 
   /**
@@ -316,7 +317,7 @@ public class AppMcpTools {
   public Mono<SupervisorOwnership> getOwnership(
       @McpToolParam(required = true, description = "The session id") final String sessionId,
       @McpToolParam(required = true, description = "The workflow id") final String workflowId) {
-    return supervisorProvider.ownership(sessionId, workflowId);
+    return Refusals.named(supervisorProvider.ownership(sessionId, workflowId));
   }
 
   /**
@@ -334,7 +335,7 @@ public class AppMcpTools {
       generateOutputSchema = true,
       annotations = @McpTool.McpAnnotations(readOnlyHint = true, openWorldHint = false))
   public Mono<SupervisionSummaryView> getSupervisionSummary() {
-    return supervisorProvider.summary();
+    return Refusals.named(supervisorProvider.summary());
   }
 
   /**
@@ -354,7 +355,7 @@ public class AppMcpTools {
   public Mono<SupervisorPresetList> listSupervisorPresets(
       @McpToolParam(required = true, description = "The engine type from list_supervisor_engines")
           final String type) {
-    return supervisorProvider.presets(type);
+    return Refusals.named(supervisorProvider.presets(type));
   }
 
   /**
@@ -373,7 +374,7 @@ public class AppMcpTools {
       annotations = @McpTool.McpAnnotations(readOnlyHint = true, openWorldHint = false))
   public Mono<SupervisorVersionList> listSupervisorVersions(
       @McpToolParam(required = true, description = SUPERVISOR_ID_DESC) final String supervisorId) {
-    return supervisorProvider.versions(supervisorId);
+    return Refusals.named(supervisorProvider.versions(supervisorId));
   }
 
   /**
@@ -402,7 +403,7 @@ public class AppMcpTools {
               required = true,
               description = "The version number from list_supervisor_versions")
           final Integer version) {
-    return supervisorProvider.rollback(supervisorId, version);
+    return Refusals.named(supervisorProvider.rollback(supervisorId, version));
   }
 
   /**
@@ -429,7 +430,7 @@ public class AppMcpTools {
               required = false,
               description = "Draft settings to try; default the stored ones")
           final Map<String, Object> settings) {
-    return supervisorProvider.replay(supervisorId, executionId, settings);
+    return Refusals.named(supervisorProvider.replay(supervisorId, executionId, settings));
   }
 
   /**
@@ -449,7 +450,7 @@ public class AppMcpTools {
       annotations = @McpTool.McpAnnotations(readOnlyHint = true, openWorldHint = false))
   public Mono<SupervisorRulesDoc> getRules(
       @McpToolParam(required = true, description = SUPERVISOR_ID_DESC) final String supervisorId) {
-    return supervisorProvider.rules(supervisorId);
+    return Refusals.named(supervisorProvider.rules(supervisorId));
   }
 
   /**
@@ -478,7 +479,7 @@ public class AppMcpTools {
       @McpToolParam(required = true, description = SUPERVISOR_ID_DESC) final String supervisorId,
       @McpToolParam(required = true, description = "The rules document, as get_rules shows it")
           final Map<String, Object> rules) {
-    return supervisorProvider.saveRules(supervisorId, rules);
+    return Refusals.named(supervisorProvider.saveRules(supervisorId, rules));
   }
 
   /**
@@ -504,7 +505,7 @@ public class AppMcpTools {
       @McpToolParam(required = true, description = "A past execution id") final String executionId,
       @McpToolParam(required = false, description = "The draft rules document; default the stored")
           final Map<String, Object> rules) {
-    return supervisorProvider.replayRules(supervisorId, executionId, rules);
+    return Refusals.named(supervisorProvider.replayRules(supervisorId, executionId, rules));
   }
 
   /**
@@ -534,7 +535,7 @@ public class AppMcpTools {
           final String supervisorId,
       @McpToolParam(required = false, description = "Hours it works; default no expiry")
           final Integer ttlHours) {
-    return supervisorProvider.issueCredential(supervisorId, ttlHours);
+    return Refusals.named(supervisorProvider.issueCredential(supervisorId, ttlHours));
   }
 
   /**
@@ -556,7 +557,7 @@ public class AppMcpTools {
               openWorldHint = false))
   public Mono<SupervisorDetached> revokeCredential(
       @McpToolParam(required = true, description = SUPERVISOR_ID_DESC) final String supervisorId) {
-    return supervisorProvider.revokeCredential(supervisorId);
+    return Refusals.named(supervisorProvider.revokeCredential(supervisorId));
   }
 
   /**
@@ -576,7 +577,7 @@ public class AppMcpTools {
       annotations = @McpTool.McpAnnotations(readOnlyHint = true, openWorldHint = false))
   public Mono<SupervisorDetails> getSupervisor(
       @McpToolParam(required = true, description = SUPERVISOR_ID_DESC) final String id) {
-    return supervisorProvider.details(id);
+    return Refusals.named(supervisorProvider.details(id));
   }
 
   /**
@@ -599,7 +600,7 @@ public class AppMcpTools {
       @McpToolParam(required = true, description = SUPERVISOR_ID_DESC) final String supervisorId,
       @McpToolParam(required = true, description = ASSIGNMENTS_DESC)
           final List<AssignmentInput> assignments) {
-    return supervisorProvider.checkAssignments(supervisorId, assignments);
+    return Refusals.named(supervisorProvider.checkAssignments(supervisorId, assignments));
   }
 
   /**
@@ -634,7 +635,7 @@ public class AppMcpTools {
           final List<AssignmentInput> assignments,
       @McpToolParam(required = false, description = "Allow changing locked ones; default false")
           final Boolean unlock) {
-    return supervisorProvider.setAssignments(supervisorId, assignments, unlock);
+    return Refusals.named(supervisorProvider.setAssignments(supervisorId, assignments, unlock));
   }
 
   /**
@@ -659,7 +660,7 @@ public class AppMcpTools {
               openWorldHint = false))
   public Mono<SupervisorDeleted> deleteSupervisor(
       @McpToolParam(required = true, description = SUPERVISOR_ID_DESC) final String id) {
-    return supervisorProvider.delete(id);
+    return Refusals.named(supervisorProvider.delete(id));
   }
 
   /**
@@ -689,7 +690,8 @@ public class AppMcpTools {
           final String executionId,
       @McpToolParam(required = false, description = "A node, for its node commands")
           final String nodeId) {
-    return supervisorProvider.supervision(sessionId, workflowId, executionId, nodeId);
+    return Refusals.named(
+        supervisorProvider.supervision(sessionId, workflowId, executionId, nodeId));
   }
 
   /**
@@ -706,7 +708,7 @@ public class AppMcpTools {
       annotations = @McpTool.McpAnnotations(readOnlyHint = true, openWorldHint = false))
   public Mono<SessionDetails> getSessionDetails(
       @McpToolParam(required = true, description = SESSION_ID_DESC) final String sessionId) {
-    return sessionInfoProvider.getSessionDetails(sessionId);
+    return Refusals.named(sessionInfoProvider.getSessionDetails(sessionId));
   }
 
   /**
@@ -725,9 +727,10 @@ public class AppMcpTools {
               required = false,
               description = "True to list internal sessions (supervisor workflows) too")
           final Boolean includeInternal) {
-    return sessionInfoProvider
-        .listSessions(Boolean.TRUE.equals(includeInternal))
-        .map(SessionList::new);
+    return Refusals.named(
+        sessionInfoProvider
+            .listSessions(Boolean.TRUE.equals(includeInternal))
+            .map(SessionList::new));
   }
 
   /**
@@ -775,8 +778,9 @@ public class AppMcpTools {
               required = false,
               description = "Only lines of this level or higher: ERROR, WARN or INFO")
           final String level) {
-    return logProvider.getExecutionLogs(
-        sessionId, executionId, tailLines, filterPattern, afterCursor, nodeId, level);
+    return Refusals.named(
+        logProvider.getExecutionLogs(
+            sessionId, executionId, tailLines, filterPattern, afterCursor, nodeId, level));
   }
 
   /**
@@ -815,7 +819,8 @@ public class AppMcpTools {
                   "Output to keep in the payloads: stdout, stderr or stdout,stderr. Left out by"
                       + " default; call again with it to drill down")
           final String include) {
-    return resultProvider.getExecutionResult(sessionId, executionId, afterCursor, include);
+    return Refusals.named(
+        resultProvider.getExecutionResult(sessionId, executionId, afterCursor, include));
   }
 
   /**
@@ -835,7 +840,7 @@ public class AppMcpTools {
       @McpToolParam(required = true, description = SESSION_ID_DESC) final String sessionId,
       @McpToolParam(required = true, description = "The unique identifier of the workflow")
           final String workflowId) {
-    return workflowExecutionProvider.getWorkflowDetails(sessionId, workflowId);
+    return Refusals.named(workflowExecutionProvider.getWorkflowDetails(sessionId, workflowId));
   }
 
   /**
@@ -922,14 +927,15 @@ public class AppMcpTools {
           final Boolean hideSucceeded) {
     final Mono<WorkflowProgress> progress =
         workflowExecutionProvider.getWorkflowStatus(sessionId, executionId, waitSeconds);
-    return Boolean.TRUE.equals(hideSucceeded)
-        ? progress.map(p ->
-            p.withTasks(
-                p.tasks().stream()
-                    .filter(task ->
-                        task.status() != com.infenia.yukta.plugin.control.TaskStatus.SUCCESS)
-                    .toList()))
-        : progress;
+    return Refusals.named(
+        Boolean.TRUE.equals(hideSucceeded)
+            ? progress.map(p ->
+                p.withTasks(
+                    p.tasks().stream()
+                        .filter(task ->
+                            task.status() != com.infenia.yukta.plugin.control.TaskStatus.SUCCESS)
+                        .toList()))
+            : progress);
   }
 
   /**
@@ -951,9 +957,10 @@ public class AppMcpTools {
       @McpToolParam(required = true, description = SESSION_ID_DESC) final String sessionId,
       @McpToolParam(required = false, description = STATUS_FILTER_DESC) final String status,
       @McpToolParam(required = false, description = LIMIT_DESC) final Integer limit) {
-    return workflowExecutionProvider
-        .getWorkflowHistory(sessionId)
-        .map(runs -> WorkflowHistory.select(runs, status, limit));
+    return Refusals.named(
+        workflowExecutionProvider
+            .getWorkflowHistory(sessionId)
+            .map(runs -> WorkflowHistory.select(runs, status, limit)));
   }
 
   /**
@@ -1059,9 +1066,10 @@ public class AppMcpTools {
           final String executionId,
       @McpToolParam(required = false, description = STATUS_FILTER_DESC) final String status,
       @McpToolParam(required = false, description = LIMIT_DESC) final Integer limit) {
-    return workflowControlProvider
-        .getExecutionTree(sessionId, executionId)
-        .map(runs -> WorkflowHistory.select(runs, status, limit));
+    return Refusals.named(
+        workflowControlProvider
+            .getExecutionTree(sessionId, executionId)
+            .map(runs -> WorkflowHistory.select(runs, status, limit)));
   }
 
   /**
@@ -1110,8 +1118,9 @@ public class AppMcpTools {
           final String grep,
       @McpToolParam(required = false, description = "Context lines around a match, at most 20")
           final Integer context) {
-    return logProvider.getNodeOutput(
-        sessionId, executionId, nodeId, stream, tail, head, offset, limit, grep, context);
+    return Refusals.named(
+        logProvider.getNodeOutput(
+            sessionId, executionId, nodeId, stream, tail, head, offset, limit, grep, context));
   }
 
   /**
@@ -1138,7 +1147,7 @@ public class AppMcpTools {
   public Mono<FailureDigestResult> getFailureDigest(
       @McpToolParam(required = true, description = SESSION_ID_DESC) final String sessionId,
       @McpToolParam(required = true, description = EXECUTION_ID_DESC) final String executionId) {
-    return diagnosisProvider.getFailureDigest(sessionId, executionId);
+    return Refusals.named(diagnosisProvider.getFailureDigest(sessionId, executionId));
   }
 
   /**
@@ -1207,18 +1216,19 @@ public class AppMcpTools {
               required = false,
               description = "nextCursor of the previous answer, for the next page")
           final String cursor) {
-    return diagnosisProvider.searchLogs(
-        sessionId,
-        executionId,
-        includeChildren,
-        nodes,
-        stream,
-        level,
-        grep,
-        context,
-        mode,
-        maxMatches,
-        cursor);
+    return Refusals.named(
+        diagnosisProvider.searchLogs(
+            sessionId,
+            executionId,
+            includeChildren,
+            nodes,
+            stream,
+            level,
+            grep,
+            context,
+            mode,
+            maxMatches,
+            cursor));
   }
 
   /**
@@ -1283,7 +1293,7 @@ public class AppMcpTools {
       generateOutputSchema = true,
       annotations = @McpTool.McpAnnotations(readOnlyHint = true, openWorldHint = false))
   public Mono<SchedulerLimitsResult> getSchedulerLimits() {
-    return workflowControlProvider.getSchedulerLimits();
+    return Refusals.named(workflowControlProvider.getSchedulerLimits());
   }
 
   /**
@@ -1343,7 +1353,7 @@ public class AppMcpTools {
       @McpToolParam(required = true, description = SESSION_ID_DESC) final String sessionId,
       @McpToolParam(required = false, description = "Cancel active runs first instead of refusing")
           final Boolean force) {
-    return sessionInfoProvider.deleteSession(sessionId, Boolean.TRUE.equals(force));
+    return Refusals.named(sessionInfoProvider.deleteSession(sessionId, Boolean.TRUE.equals(force)));
   }
 
   /**
@@ -1374,7 +1384,8 @@ public class AppMcpTools {
           final String workflowId,
       @McpToolParam(required = false, description = "Cancel active runs first instead of refusing")
           final Boolean force) {
-    return sessionInfoProvider.deleteWorkflow(sessionId, workflowId, Boolean.TRUE.equals(force));
+    return Refusals.named(
+        sessionInfoProvider.deleteWorkflow(sessionId, workflowId, Boolean.TRUE.equals(force)));
   }
 
   /**
@@ -1448,7 +1459,7 @@ public class AppMcpTools {
                   "Comma-separated states: OPEN, ESCALATED, ANSWERED, EXPIRED, CANCELLED (default"
                       + " OPEN,ESCALATED)")
           final String state) {
-    return inputProvider.list(sessionId, state);
+    return Refusals.named(inputProvider.list(sessionId, state));
   }
 
   /**
@@ -1479,7 +1490,7 @@ public class AppMcpTools {
           final Boolean unread,
       @McpToolParam(required = false, description = "INFO or ACTION; leave out for both")
           final String kind) {
-    return notificationProvider.list(unread, kind);
+    return Refusals.named(notificationProvider.list(unread, kind));
   }
 
   /**
@@ -1507,7 +1518,7 @@ public class AppMcpTools {
           final List<String> ids,
       @McpToolParam(required = false, description = "true to mark everything read")
           final Boolean all) {
-    return notificationProvider.markRead(ids, Boolean.TRUE.equals(all));
+    return Refusals.named(notificationProvider.markRead(ids, Boolean.TRUE.equals(all)));
   }
 
   /**
@@ -1612,7 +1623,7 @@ public class AppMcpTools {
   public Mono<WorkflowVersions> listWorkflowVersions(
       @McpToolParam(required = true, description = SESSION_ID_DESC) final String sessionId,
       @McpToolParam(required = true, description = WORKFLOW_ID_DESC) final String workflowId) {
-    return workflowVersionProvider.versions(sessionId, workflowId);
+    return Refusals.named(workflowVersionProvider.versions(sessionId, workflowId));
   }
 
   /**
@@ -1644,7 +1655,8 @@ public class AppMcpTools {
           final String olderVersion,
       @McpToolParam(required = false, description = "The newer version id; omit for the current")
           final String newerVersion) {
-    return workflowVersionProvider.diff(sessionId, workflowId, olderVersion, newerVersion);
+    return Refusals.named(
+        workflowVersionProvider.diff(sessionId, workflowId, olderVersion, newerVersion));
   }
 
   /**
@@ -1673,7 +1685,7 @@ public class AppMcpTools {
       @McpToolParam(required = true, description = WORKFLOW_ID_DESC) final String workflowId,
       @McpToolParam(required = true, description = "The version id from the list")
           final String version) {
-    return workflowVersionProvider.rollback(sessionId, workflowId, version);
+    return Refusals.named(workflowVersionProvider.rollback(sessionId, workflowId, version));
   }
 
   /**
@@ -1702,7 +1714,7 @@ public class AppMcpTools {
       @McpToolParam(required = true, description = "The version id from the list")
           final String version,
       @McpToolParam(required = true, description = "The note; blank clears it") final String note) {
-    return workflowVersionProvider.note(sessionId, workflowId, version, note);
+    return Refusals.named(workflowVersionProvider.note(sessionId, workflowId, version, note));
   }
 
   /**
@@ -1717,7 +1729,7 @@ public class AppMcpTools {
       generateOutputSchema = true,
       annotations = @McpTool.McpAnnotations(readOnlyHint = true, openWorldHint = false))
   public Mono<PluginList> listPlugins() {
-    return Mono.fromCallable(pluginInfoProvider::listPlugins).map(PluginList::new);
+    return Refusals.named(Mono.fromCallable(pluginInfoProvider::listPlugins).map(PluginList::new));
   }
 
   /**
@@ -1734,7 +1746,8 @@ public class AppMcpTools {
       generateOutputSchema = true,
       annotations = @McpTool.McpAnnotations(readOnlyHint = true, openWorldHint = false))
   public Mono<AiBackendList> listAiBackends() {
-    return Mono.fromCallable(pluginInfoProvider::listAiBackends).map(AiBackendList::new);
+    return Refusals.named(
+        Mono.fromCallable(pluginInfoProvider::listAiBackends).map(AiBackendList::new));
   }
 
   /**
@@ -1762,7 +1775,8 @@ public class AppMcpTools {
               required = false,
               description = "The node config to resolve output ports for; default ports if omitted")
           final Map<String, Object> config) {
-    return Mono.fromCallable(() -> pluginInfoProvider.getPluginDetails(type, config));
+    return Refusals.named(
+        Mono.fromCallable(() -> pluginInfoProvider.getPluginDetails(type, config)));
   }
 
   /**
@@ -1782,7 +1796,7 @@ public class AppMcpTools {
               required = false,
               description = "Optional filter: sessions, plugins, health, or executions")
           final String filterType) {
-    return systemHealthProvider.getControlBusStatus(filterType);
+    return Refusals.named(systemHealthProvider.getControlBusStatus(filterType));
   }
 
   /**
@@ -1800,7 +1814,7 @@ public class AppMcpTools {
       generateOutputSchema = true,
       annotations = @McpTool.McpAnnotations(readOnlyHint = true, openWorldHint = false))
   public Mono<WhoamiResult> whoami() {
-    return systemHealthProvider.whoami();
+    return Refusals.named(systemHealthProvider.whoami());
   }
 
   /**
@@ -1817,7 +1831,7 @@ public class AppMcpTools {
       generateOutputSchema = true,
       annotations = @McpTool.McpAnnotations(readOnlyHint = true, openWorldHint = false))
   public Mono<SessionCreationGuide> getSessionCreationInstructions() {
-    return Mono.fromCallable(sessionInfoProvider::getSessionCreationInstructions);
+    return Refusals.named(Mono.fromCallable(sessionInfoProvider::getSessionCreationInstructions));
   }
 
   /**
@@ -1854,7 +1868,8 @@ public class AppMcpTools {
               description =
                   "true to replace an existing session with the same sessionId (default false)")
           final Boolean overwrite) {
-    return sessionInfoProvider.createSession(config, Boolean.TRUE.equals(overwrite));
+    return Refusals.named(
+        sessionInfoProvider.createSession(config, Boolean.TRUE.equals(overwrite)));
   }
 
   /**
@@ -1874,6 +1889,7 @@ public class AppMcpTools {
               required = false,
               description = "Template type filter: trigger, processor, terminal, or all")
           final String templateType) {
-    return Mono.fromCallable(() -> pluginInfoProvider.getPluginCreationGuide(templateType));
+    return Refusals.named(
+        Mono.fromCallable(() -> pluginInfoProvider.getPluginCreationGuide(templateType)));
   }
 }

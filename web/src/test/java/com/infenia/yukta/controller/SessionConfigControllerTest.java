@@ -304,11 +304,9 @@ class SessionConfigControllerTest {
         .expectStatus()
         .isBadRequest()
         .expectBody()
-        .jsonPath("$.message")
+        .jsonPath("$.detail")
         .value(m -> assertThat((String) m).contains("schemaVersion 99"))
-        .jsonPath("$.errors[0].field")
-        .isEqualTo("code")
-        .jsonPath("$.errors[0].message")
+        .jsonPath("$.code")
         .isEqualTo(UnsupportedSchemaVersionException.CODE);
     verify(sessionService, never()).applyConfig(any());
   }
@@ -461,7 +459,7 @@ class SessionConfigControllerTest {
         .expectStatus()
         .isEqualTo(409)
         .expectBody()
-        .jsonPath("$.message")
+        .jsonPath("$.detail")
         .value(message -> assertThat((String) message).contains("e1, e2"));
   }
 }

@@ -39,7 +39,7 @@ let edition = 'PLUS';
 
 const server = setupServer(
   http.get('/api/v1/workers', () =>
-    fail ? HttpResponse.json({ message: 'x' }, { status: 500 }) : ok(workers)
+    fail ? HttpResponse.json({ detail: 'x' }, { status: 500 }) : ok(workers)
   ),
   http.get('/api/v1/edition', () =>
     ok({ edition, license: 'x', features: [], source: null })

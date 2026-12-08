@@ -297,7 +297,7 @@ class ExecutionControlControllerTest {
         .expectStatus()
         .isForbidden()
         .expectBody()
-        .jsonPath("$.message")
+        .jsonPath("$.detail")
         .value(org.hamcrest.Matchers.containsString("maintenance window"));
   }
 

@@ -133,7 +133,7 @@ describe('PluginsPage states', () => {
         HttpResponse.json(envelope([{ type: 'Broken', category: 'PROCESSOR' }]))
       ),
       http.get('/api/v1/plugins/:type', () =>
-        HttpResponse.json({ message: 'disk full' }, { status: 500 })
+        HttpResponse.json({ detail: 'disk full' }, { status: 500 })
       )
     );
     renderPage('/plugins?type=Broken');

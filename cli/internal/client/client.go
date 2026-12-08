@@ -164,13 +164,24 @@ func (e *apiError) Error() string {
 	return fmt.Sprintf("API error: status %d: %s%s", e.status, e.message(), hint)
 }
 
-// message is the "message" of the server's JSON error body, or the body as it came.
-func (e *apiError) message() string {
-	var env struct {
-		Message string `json:"message"`
+// problem is the part of the server's error body (RFC 9457 problem details) the CLI reads.
+type problem struct {
+	Code   string `json:"code"`
+	Detail string `json:"detail"`
+}
+
+func (e *apiError) problem() problem {
+	var p problem
+	if json.Unmarshal([]byte(e.body), &p) != nil {
+		return problem{}
 	}
-	if json.Unmarshal([]byte(e.body), &env) == nil && env.Message != "" {
-		return env.Message
+	return p
+}
+
+// message is the detail of the server's error body, or the body as it came.
+func (e *apiError) message() string {
+	if detail := e.problem().Detail; detail != "" {
+		return detail
 	}
 	return e.body
 }
@@ -191,21 +202,8 @@ func IsRefusal(err error) bool {
 	if !errors.As(err, &ae) {
 		return false
 	}
-	var env struct {
-		Errors []struct {
-			Field   string `json:"field"`
-			Message string `json:"message"`
-		} `json:"errors"`
-	}
-	if json.Unmarshal([]byte(ae.body), &env) != nil {
-		return false
-	}
-	for _, e := range env.Errors {
-		if e.Field == "code" && (e.Message == "CONTROLLED_BY_SUPERVISOR" || e.Message == "CONTROL_REJECTED") {
-			return true
-		}
-	}
-	return false
+	code := ae.problem().Code
+	return code == "CONTROLLED_BY_SUPERVISOR" || code == "CONTROL_REJECTED"
 }
 
 // maxRetryWait caps one pause, whatever Retry-After asks for.

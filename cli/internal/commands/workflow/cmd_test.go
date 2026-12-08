@@ -213,7 +213,7 @@ func TestTreeCmd_jsonOutput_andError(t *testing.T) {
 		t.Fatalf("output %q: %v", out, err)
 	}
 
-	failing, _ := testutil.Server(t, 404, `{"message":"Execution not found"}`)
+	failing, _ := testutil.Server(t, 404, `{"detail":"Execution not found"}`)
 	if _, err := testutil.Run(t, WorkflowCmd(failing), "tree", "nope"); err == nil {
 		t.Error("an unknown execution must fail")
 	}

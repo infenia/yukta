@@ -12,7 +12,6 @@ import com.infenia.yukta.plugin.agent.AgentEvent;
 import com.infenia.yukta.plugin.agent.AgentEventKind;
 import com.infenia.yukta.service.agent.AgentConversationQueries;
 import com.infenia.yukta.service.agent.AgentSteering;
-import com.infenia.yukta.service.agent.AgentSteeringException;
 import com.infenia.yukta.service.control.SupervisedControl;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -248,8 +247,7 @@ public class ConversationProvider {
               number(data.get("cols")),
               number(data.get("rows")),
               clean(String.valueOf(data.getOrDefault("screen", ""))));
-        })
-        .onErrorMap(AgentSteeringException.class, ConversationProvider::refusal);
+        });
   }
 
   /**
@@ -284,8 +282,7 @@ public class ConversationProvider {
         .flatMap(c ->
             steering
                 .terminalInput(id, data)
-                .thenReturn(result("SEND_AGENT_KEYS", c, "Typed " + data.length + " bytes.")))
-        .onErrorMap(AgentSteeringException.class, ConversationProvider::refusal);
+                .thenReturn(result("SEND_AGENT_KEYS", c, "Typed " + data.length + " bytes.")));
   }
 
   private static String named(final String name) {
@@ -308,8 +305,7 @@ public class ConversationProvider {
       final Function<AgentConversation, Mono<Void>> send) {
     return queries
         .require(id, reaches(sessionId))
-        .flatMap(c -> send.apply(c).thenReturn(result(action, c, message)))
-        .onErrorMap(AgentSteeringException.class, ConversationProvider::refusal);
+        .flatMap(c -> send.apply(c).thenReturn(result(action, c, message)));
   }
 
   private static ControlActionResult result(
@@ -319,11 +315,6 @@ public class ConversationProvider {
   }
 
   /** A refusal a tool caller can act on. */
-  private static IllegalArgumentException refusal(final AgentSteeringException e) {
-    return new IllegalArgumentException(
-        e.reason().name().toLowerCase(java.util.Locale.ROOT) + ": " + e.getMessage(), e);
-  }
-
   /** The caller reaches the session it names; with none named, every session its key reaches. */
   private static Predicate<String> reaches(final @Nullable String sessionId) {
     final String wanted = blank(sessionId);

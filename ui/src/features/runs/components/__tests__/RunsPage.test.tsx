@@ -73,7 +73,7 @@ const server = setupServer(
   http.get('/api/v1/executions', ({ request }) => {
     const params = new URL(request.url).searchParams;
     requests.push(params);
-    if (fail) return HttpResponse.json({ message: 'down' }, { status: 500 });
+    if (fail) return HttpResponse.json({ detail: 'down' }, { status: 500 });
     const limit = Number(params.get('limit'));
     const offset = Number(params.get('offset') ?? 0);
     return withTotal(

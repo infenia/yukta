@@ -79,7 +79,7 @@ Each call is a control command: ordered, reviewed and audited. All answer `202`.
 
 - `POST /api/v1/conversations/{id}/messages` with `{"text": "Also update the README", "interrupt": false}` sends a message (`text` is required; `interrupt` defaults to `false`). The message waits for the end of the agent's turn unless the agent takes it during the turn or `interrupt` is `true`. The answer holds `queued`: whether it waits for the end of the turn.
 
-Errors: `403` when the caller may not steer this conversation, `404` when it is unknown or not reachable, `409` (`not_live`, or `unsupported` with the capability), `413` over `yukta.agents.max-message-bytes` and `429` over `yukta.agents.messages-per-minute` (messages only).
+Errors: `403` when the caller may not steer this conversation, `404` when it is unknown or not reachable, `409` (`NOT_LIVE`, or `UNSUPPORTED` with the capability), `413` over `yukta.agents.max-message-bytes` and `429` over `yukta.agents.messages-per-minute` (messages only).
 
 ## Interrupt, end and terminals
 

@@ -81,13 +81,14 @@ public class WorkflowTestTools {
       @McpToolParam(required = false, description = "Longest the test may run, in seconds")
           final Integer timeoutSeconds) {
     final Spec spec = new Spec(input, stubs, expect, allow, timeoutSeconds);
-    return Mono.fromCallable(() -> mapper.convertValue(spec, WorkflowTestSpec.class))
-        .flatMap(test ->
-            definitions
-                .find(sessionId, workflowId)
-                .switchIfEmpty(
-                    Mono.error(new NotFoundException("Workflow not found: " + workflowId)))
-                .flatMap(definition -> runner.run(sessionId, definition, test)));
+    return Refusals.named(
+        Mono.fromCallable(() -> mapper.convertValue(spec, WorkflowTestSpec.class))
+            .flatMap(test ->
+                definitions
+                    .find(sessionId, workflowId)
+                    .switchIfEmpty(
+                        Mono.error(new NotFoundException("Workflow not found: " + workflowId)))
+                    .flatMap(definition -> runner.run(sessionId, definition, test))));
   }
 
   /** The tool's arguments, in the shape of a test spec. */

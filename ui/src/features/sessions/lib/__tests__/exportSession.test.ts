@@ -24,7 +24,7 @@ let fail = false;
 const server = setupServer(
   http.get('/api/v1/sessions/:sid/config', () =>
     fail
-      ? HttpResponse.json({ message: 'gone' }, { status: 404 })
+      ? HttpResponse.json({ detail: 'gone' }, { status: 404 })
       : HttpResponse.json({
           timestamp: 't',
           status: 200,

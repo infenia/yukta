@@ -71,7 +71,7 @@ func TestWhoamiJSONAndFailures(t *testing.T) {
 	if err != nil || !strings.Contains(out, `"role": "OPERATOR"`) {
 		t.Errorf("json output = %s, err = %v", out, err)
 	}
-	if _, err := run(t, `{"message":"no"}`, 401, "table"); err == nil {
+	if _, err := run(t, `{"detail":"no"}`, 401, "table"); err == nil {
 		t.Error("expected an error on 401")
 	}
 	if _, err := run(t, "not json", 200, "table"); err == nil {

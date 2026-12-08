@@ -447,7 +447,7 @@ func TestNewRequestTrimsTrailingSlashes(t *testing.T) {
 }
 
 func TestAPIError_messageAndStatus(t *testing.T) {
-	for body, want := range map[string]string{`{"message":"boom","path":"/x"}`: "boom", `{"error":"x"}`: `{"error":"x"}`, "plain": "plain"} {
+	for body, want := range map[string]string{`{"detail":"boom","instance":"/x"}`: "boom", `{"error":"x"}`: `{"error":"x"}`, "plain": "plain"} {
 		err := &apiError{status: 404, body: body}
 		if !strings.Contains(err.Error(), "status 404: "+want) {
 			t.Errorf("body %q: %v", body, err)

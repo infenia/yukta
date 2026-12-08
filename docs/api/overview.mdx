@@ -105,9 +105,9 @@ Most endpoints wrap their result in one envelope.
 | `timestamp` | When the response was produced |
 | `status` | The HTTP status code |
 | `message` | A short human-readable summary |
-| `data` | The result. Absent when the call returns nothing, and on errors |
+| `data` | The result. Absent when the call returns nothing |
 
-Empty fields are left out. Error responses use the same envelope with `error`, `path` and, for validation problems, `errors` instead of `data`; see [Errors](/api/errors).
+Empty fields are left out. Errors do not use the envelope: they are `application/problem+json` with a stable `code`; see [Errors](/api/errors).
 
 Two kinds of response do not use the envelope: the event streams, and `GET /api/v1/executions/{executionId}/results`, which returns the results object directly.
 

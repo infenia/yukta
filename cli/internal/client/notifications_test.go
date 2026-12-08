@@ -60,7 +60,7 @@ func TestListNotifications_withoutFiltersAndOnErrors(t *testing.T) {
 	if _, err := c.ListNotifications(NotificationQuery{}); err == nil {
 		t.Error("a body that is not JSON must fail")
 	}
-	status, body = 403, `{"message":"no"}`
+	status, body = 403, `{"detail":"no"}`
 	if _, err := c.ListNotifications(NotificationQuery{}); err == nil {
 		t.Error("a refusal must fail")
 	}

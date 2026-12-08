@@ -84,7 +84,7 @@ func TestListConversationsSendsTheFilter(t *testing.T) {
 }
 
 func TestListConversationsReportsAFailure(t *testing.T) {
-	c := (&conversationServer{}).start(t, 500, `{"message":"down"}`)
+	c := (&conversationServer{}).start(t, 500, `{"detail":"down"}`)
 	if _, err := c.ListConversations(ConversationListOptions{}); err == nil {
 		t.Error("expected an error")
 	}
@@ -109,7 +109,7 @@ func TestConversationCallsReportWhatTheServerAnswersWrongly(t *testing.T) {
 		status int
 		body   string
 	}{
-		"a refusal":      {403, `{"message":"no"}`},
+		"a refusal":      {403, `{"detail":"no"}`},
 		"not json":       {200, `nope`},
 		"data of a kind": {200, `{"data":"a string"}`},
 	}
@@ -196,7 +196,7 @@ func TestSendInterruptEndAndTerminalCallsPostTheirBody(t *testing.T) {
 }
 
 func TestSendInterruptEndAndTerminalCallsReportARefusal(t *testing.T) {
-	c := (&conversationServer{}).start(t, 403, `{"message":"not in the steer audience"}`)
+	c := (&conversationServer{}).start(t, 403, `{"detail":"not in the steer audience"}`)
 	if _, err := c.SendConversationMessage("c1", "x", false); err == nil {
 		t.Error("send: expected an error")
 	}

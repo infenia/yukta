@@ -7,7 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-import com.infenia.yukta.model.api.ApiResponse;
+import com.infenia.yukta.model.api.Problem;
 import com.infenia.yukta.testsupport.ExpectedErrorLog;
 import jakarta.validation.ConstraintViolationException;
 import java.util.List;
@@ -20,6 +20,8 @@ import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
+import org.springframework.http.MediaType;
+import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.server.RequestPath;
 import org.springframework.http.server.reactive.ServerHttpRequest;
@@ -77,11 +79,11 @@ class GlobalExceptionHandlerTest {
             handler.handleWebExchangeBindException(
                 exception, new HttpHeaders(), HttpStatus.BAD_REQUEST, exchange))
         .expectNextMatches(resp -> {
-          final ApiResponse<Object> body = (ApiResponse<Object>) resp.getBody();
+          final Problem body = (Problem) resp.getBody();
           return resp.getStatusCode() == HttpStatus.BAD_REQUEST
               && body.status() == 400
-              && VALIDATION_FAILED.equals(body.message())
-              && API_PATH.equals(body.path())
+              && VALIDATION_FAILED.equals(body.detail())
+              && API_PATH.equals(body.instance())
               && body.errors().size() == 1
               && "field".equals(body.errors().get(0).field());
         })
@@ -89,48 +91,33 @@ class GlobalExceptionHandlerTest {
   }
 
   @Test
-  @SuppressWarnings(UNCHECKED_SUPPRESSION)
-  void testCreateResponseEntity() {
+  void errorsOfTheFrameworkBecomeProblems() {
     final ServerWebExchange exchange = mock(ServerWebExchange.class);
     final ServerHttpRequest request = mock(ServerHttpRequest.class);
     when(exchange.getRequest()).thenReturn(request);
     when(request.getPath()).thenReturn(RequestPath.parse("/create", "/"));
+    final ProblemDetail reason =
+        ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, "no such x");
 
-    // Case body not ApiResponse
-    StepVerifier.create(
-            handler.createResponseEntity(
-                "error msg", new HttpHeaders(), HttpStatusCode.valueOf(404), exchange))
-        .expectNextMatches(resp -> {
-          final ApiResponse<Object> body = (ApiResponse<Object>) resp.getBody();
-          return resp.getStatusCode().value() == 404
-              && body.status() == 404
-              && "error msg".equals(body.message())
-              && "/create".equals(body.path());
-        })
-        .verifyComplete();
+    assertThat(framework(reason, 404, exchange))
+        .isEqualTo(
+            new Problem(
+                "about:blank", "Not Found", 404, "no such x", "/create", "NOT_FOUND", List.of()));
+    assertThat(framework(ProblemDetail.forStatus(404), 404, exchange).detail())
+        .isEqualTo("404 NOT_FOUND");
+    assertThat(framework(null, 404, exchange).detail()).isEqualTo("404 NOT_FOUND");
+    assertThat(framework(reason, 500, exchange).detail()).isEqualTo("500 INTERNAL_SERVER_ERROR");
+  }
 
-    // Case body not ApiResponse and not String
-    StepVerifier.create(
-            handler.createResponseEntity(
-                null, new HttpHeaders(), HttpStatusCode.valueOf(500), exchange))
-        .expectNextMatches(resp -> {
-          final ApiResponse<Object> body = (ApiResponse<Object>) resp.getBody();
-          return resp.getStatusCode().value() == 500
-              && body.status() == 500
-              && "500 INTERNAL_SERVER_ERROR".equals(body.message());
-        })
-        .verifyComplete();
-
-    // Case body IS ApiResponse
-    final ApiResponse<Object> existing = ApiResponse.success(200, "OK", "data");
-    StepVerifier.create(
-            handler.createResponseEntity(
-                existing, new HttpHeaders(), HttpStatusCode.valueOf(200), exchange))
-        .expectNextMatches(resp -> {
-          final ApiResponse<Object> body = (ApiResponse<Object>) resp.getBody();
-          return resp.getStatusCode().value() == 200 && body.equals(existing);
-        })
-        .verifyComplete();
+  private Problem framework(final Object body, final int status, final ServerWebExchange exchange) {
+    final ResponseEntity<Object> response =
+        handler
+            .createResponseEntity(body, new HttpHeaders(), HttpStatusCode.valueOf(status), exchange)
+            .block();
+    assertThat(response.getStatusCode().value()).isEqualTo(status);
+    assertThat(response.getHeaders().getContentType())
+        .isEqualTo(MediaType.APPLICATION_PROBLEM_JSON);
+    return (Problem) response.getBody();
   }
 
   @Test
@@ -147,55 +134,16 @@ class GlobalExceptionHandlerTest {
     final ServerHttpRequest request = mock(ServerHttpRequest.class);
     when(request.getPath()).thenReturn(RequestPath.parse(API_PATH, "/"));
 
-    final ResponseEntity<ApiResponse<Object>> resp =
-        handler.handleConstraintViolation(exception, request);
+    final ResponseEntity<Problem> resp = handler.handleConstraintViolation(exception, request);
     assertThat(resp.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
-    final ApiResponse<Object> body = resp.getBody();
+    final Problem body = resp.getBody();
     assertThat(body).isNotNull();
     assertThat(body.status()).isEqualTo(400);
-    assertThat(body.message()).isEqualTo(CONSTRAINT_VIOLATION);
-    assertThat(body.path()).isEqualTo(API_PATH);
+    assertThat(body.detail()).isEqualTo(CONSTRAINT_VIOLATION);
+    assertThat(body.instance()).isEqualTo(API_PATH);
     assertThat(body.errors()).hasSize(1);
     assertThat(body.errors().get(0).field()).isEqualTo("property");
     assertThat(body.errors().get(0).message()).isEqualTo("violation message");
-  }
-
-  @Test
-  void testHandleResourceNotFoundException() {
-    final ResourceNotFoundException exception =
-        new ResourceNotFoundException("Session", "sess-123");
-    final ServerHttpRequest request = mock(ServerHttpRequest.class);
-    when(request.getPath()).thenReturn(RequestPath.parse("/api/session", "/"));
-
-    final ResponseEntity<ApiResponse<Object>> resp =
-        handler.handleResourceNotFound(exception, request);
-    assertThat(resp.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
-    final ApiResponse<Object> body = resp.getBody();
-    assertThat(body).isNotNull();
-    assertThat(body.status()).isEqualTo(404);
-    assertThat(body.message()).isEqualTo("Session not found: 'sess-123'");
-    assertThat(body.path()).isEqualTo("/api/session");
-    assertThat(body.errors()).hasSize(1);
-    assertThat(body.errors().get(0).field()).isEqualTo("session");
-  }
-
-  @Test
-  void testHandleValidationException() {
-    final ValidationException exception =
-        new ValidationException(
-            VALIDATION_FAILED, List.of("Field A is required", "Field B must be positive"));
-    final ServerHttpRequest request = mock(ServerHttpRequest.class);
-    when(request.getPath()).thenReturn(RequestPath.parse("/api/validate", "/"));
-
-    final ResponseEntity<ApiResponse<Object>> resp =
-        handler.handleValidationException(exception, request);
-    assertThat(resp.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
-    final ApiResponse<Object> body = resp.getBody();
-    assertThat(body).isNotNull();
-    assertThat(body.status()).isEqualTo(400);
-    assertThat(body.message()).isEqualTo(VALIDATION_FAILED);
-    assertThat(body.path()).isEqualTo("/api/validate");
-    assertThat(body.errors()).hasSize(2);
   }
 
   @Test
@@ -210,12 +158,11 @@ class GlobalExceptionHandlerTest {
     final ServerHttpRequest request = mock(ServerHttpRequest.class);
     when(request.getPath()).thenReturn(RequestPath.parse("/api/v1/supervisors", "/"));
 
-    final ResponseEntity<ApiResponse<Object>> resp =
-        handler.handleSettingsValidation(exception, request);
+    final ResponseEntity<Problem> resp = handler.handleSettingsValidation(exception, request);
 
     assertThat(resp.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
     assertThat(resp.getBody().errors())
-        .extracting(ApiResponse.FieldError::field)
+        .extracting(Problem.FieldError::field)
         .containsExactly("settings.bogus", "settings.url");
   }
 
@@ -225,13 +172,12 @@ class GlobalExceptionHandlerTest {
     final ServerHttpRequest request = mock(ServerHttpRequest.class);
     when(request.getPath()).thenReturn(RequestPath.parse("/arg", "/"));
 
-    final ResponseEntity<ApiResponse<Object>> resp =
-        handler.handleIllegalArgument(exception, request);
+    final ResponseEntity<Problem> resp = handler.handleIllegalArgument(exception, request);
     assertThat(resp.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
-    final ApiResponse<Object> body = resp.getBody();
+    final Problem body = resp.getBody();
     assertThat(body).isNotNull();
-    assertThat(body.message()).isEqualTo("invalid arg");
-    assertThat(body.path()).isEqualTo("/arg");
+    assertThat(body.detail()).isEqualTo("invalid arg");
+    assertThat(body.instance()).isEqualTo("/arg");
   }
 
   @Test
@@ -239,12 +185,12 @@ class GlobalExceptionHandlerTest {
     final ServerHttpRequest request = mock(ServerHttpRequest.class);
     when(request.getPath()).thenReturn(RequestPath.parse("/api/v1/sessions", "/"));
 
-    final ResponseEntity<ApiResponse<Object>> resp =
+    final ResponseEntity<Problem> resp =
         handler.handleBodyTooLarge(
             new org.springframework.core.io.buffer.DataBufferLimitException("over"), request);
 
     assertThat(resp.getStatusCode()).isEqualTo(HttpStatus.CONTENT_TOO_LARGE);
-    assertThat(resp.getBody().message()).isEqualTo("Request body too large");
+    assertThat(resp.getBody().detail()).isEqualTo("Request body too large");
   }
 
   @Test
@@ -258,11 +204,10 @@ class GlobalExceptionHandlerTest {
     final ServerHttpRequest request = mock(ServerHttpRequest.class);
     when(request.getPath()).thenReturn(RequestPath.parse("/api/v1/sessions", "/"));
 
-    final ResponseEntity<ApiResponse<Object>> resp =
-        handler.handleExpressionParse(exception, request);
+    final ResponseEntity<Problem> resp = handler.handleExpressionParse(exception, request);
 
     assertThat(resp.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
-    assertThat(resp.getBody().message()).startsWith("Invalid expression: ").contains("pa?load.n");
+    assertThat(resp.getBody().detail()).startsWith("Invalid expression: ").contains("pa?load.n");
   }
 
   @Test
@@ -271,11 +216,11 @@ class GlobalExceptionHandlerTest {
     final ServerHttpRequest request = mock(ServerHttpRequest.class);
     when(request.getPath()).thenReturn(RequestPath.parse("/state", "/"));
 
-    final ResponseEntity<ApiResponse<Object>> resp = handler.handleIllegalState(exception, request);
+    final ResponseEntity<Problem> resp = handler.handleIllegalState(exception, request);
     assertThat(resp.getStatusCode()).isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR);
-    final ApiResponse<Object> body = resp.getBody();
+    final Problem body = resp.getBody();
     assertThat(body).isNotNull();
-    assertThat(body.message())
+    assertThat(body.detail())
         .startsWith("An unexpected error occurred")
         .doesNotContain("bad state");
   }
@@ -286,13 +231,12 @@ class GlobalExceptionHandlerTest {
     final ServerHttpRequest request = mock(ServerHttpRequest.class);
     when(request.getPath()).thenReturn(RequestPath.parse("/fatal", "/"));
 
-    final ResponseEntity<ApiResponse<Object>> resp =
-        handler.handleGenericException(exception, request);
+    final ResponseEntity<Problem> resp = handler.handleGenericException(exception, request);
     assertThat(resp.getStatusCode()).isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR);
-    final ApiResponse<Object> body = resp.getBody();
+    final Problem body = resp.getBody();
     assertThat(body).isNotNull();
-    assertThat(body.message()).startsWith("An unexpected error occurred").doesNotContain("fatal");
-    assertThat(body.path()).isEqualTo("/fatal");
+    assertThat(body.detail()).startsWith("An unexpected error occurred").doesNotContain("fatal");
+    assertThat(body.instance()).isEqualTo("/fatal");
   }
 
   @Test
@@ -312,7 +256,7 @@ class GlobalExceptionHandlerTest {
             handler.handleWebExchangeBindException(
                 exception, new HttpHeaders(), HttpStatus.BAD_REQUEST, exchange))
         .expectNextMatches(resp -> {
-          final ApiResponse<Object> body = (ApiResponse<Object>) resp.getBody();
+          final Problem body = (Problem) resp.getBody();
           return body != null
               && body.errors().size() == 2
               && "field1".equals(body.errors().get(0).field())
@@ -340,10 +284,10 @@ class GlobalExceptionHandlerTest {
             handler.handleServerWebInputException(
                 exception, new HttpHeaders(), HttpStatus.BAD_REQUEST, exchange))
         .expectNextMatches(resp -> {
-          final ApiResponse<Object> body = (ApiResponse<Object>) resp.getBody();
+          final Problem body = (Problem) resp.getBody();
           return resp.getStatusCode() == HttpStatus.BAD_REQUEST
               && body.status() == 400
-              && INVALID_REQUEST_BODY.equals(body.message())
+              && INVALID_REQUEST_BODY.equals(body.detail())
               && body.errors().size() == 1
               && "extraField".equals(body.errors().get(0).field())
               && "Unknown field: 'extraField'".equals(body.errors().get(0).message());
@@ -369,145 +313,10 @@ class GlobalExceptionHandlerTest {
             handler.handleServerWebInputException(
                 exception, new HttpHeaders(), HttpStatus.BAD_REQUEST, exchange))
         .expectNextMatches(resp -> {
-          final ApiResponse<Object> body = (ApiResponse<Object>) resp.getBody();
+          final Problem body = (Problem) resp.getBody();
           return body != null && "nestedField".equals(body.errors().get(0).field());
         })
         .verifyComplete();
-  }
-
-  @Test
-  @SuppressWarnings(UNCHECKED_SUPPRESSION)
-  void testCreateResponseEntity_stringBody() {
-    final ServerWebExchange exchange = mock(ServerWebExchange.class);
-    final ServerHttpRequest request = mock(ServerHttpRequest.class);
-    when(exchange.getRequest()).thenReturn(request);
-    when(request.getPath()).thenReturn(RequestPath.parse("/test", "/"));
-
-    StepVerifier.create(
-            handler.createResponseEntity(
-                "custom error message", new HttpHeaders(), HttpStatus.BAD_REQUEST, exchange))
-        .expectNextMatches(resp -> {
-          final ApiResponse<Object> body = (ApiResponse<Object>) resp.getBody();
-          return body != null
-              && "custom error message".equals(body.message())
-              && resp.getStatusCode() == HttpStatus.BAD_REQUEST
-              && body.status() == 400;
-        })
-        .verifyComplete();
-  }
-
-  @Test
-  @SuppressWarnings(UNCHECKED_SUPPRESSION)
-  void testCreateResponseEntity_nullBody() {
-    final ServerWebExchange exchange = mock(ServerWebExchange.class);
-    final ServerHttpRequest request = mock(ServerHttpRequest.class);
-    when(exchange.getRequest()).thenReturn(request);
-    when(request.getPath()).thenReturn(RequestPath.parse("/null", "/"));
-
-    StepVerifier.create(
-            handler.createResponseEntity(
-                null, new HttpHeaders(), HttpStatus.INTERNAL_SERVER_ERROR, exchange))
-        .expectNextMatches(resp -> {
-          final ApiResponse<Object> body = (ApiResponse<Object>) resp.getBody();
-          return body != null
-              && "500 INTERNAL_SERVER_ERROR".equals(body.message())
-              && resp.getStatusCode() == HttpStatus.INTERNAL_SERVER_ERROR
-              && body.status() == 500;
-        })
-        .verifyComplete();
-  }
-
-  @Test
-  @SuppressWarnings(UNCHECKED_SUPPRESSION)
-  void testCreateResponseEntity_alreadyApiResponse() {
-    final ApiResponse<String> existingResponse =
-        ApiResponse.success(200, "Already formatted", "data");
-
-    final ServerWebExchange exchange = mock(ServerWebExchange.class);
-    final ServerHttpRequest request = mock(ServerHttpRequest.class);
-    when(exchange.getRequest()).thenReturn(request);
-    when(request.getPath()).thenReturn(RequestPath.parse("/api", "/"));
-
-    StepVerifier.create(
-            handler.createResponseEntity(
-                existingResponse, new HttpHeaders(), HttpStatus.OK, exchange))
-        .expectNextMatches(resp -> {
-          final ApiResponse<Object> body = (ApiResponse<Object>) resp.getBody();
-          return body != null
-              && body.equals(existingResponse)
-              && resp.getStatusCode() == HttpStatus.OK;
-        })
-        .verifyComplete();
-  }
-
-  @Test
-  void testHandleResourceNotFoundException_withoutResourceTypeAndId() {
-    final ResourceNotFoundException exception = new ResourceNotFoundException("Custom message");
-    final ServerHttpRequest request = mock(ServerHttpRequest.class);
-    when(request.getPath()).thenReturn(RequestPath.parse("/api/resource", "/"));
-
-    final ResponseEntity<ApiResponse<Object>> resp =
-        handler.handleResourceNotFound(exception, request);
-    assertThat(resp.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
-    final ApiResponse<Object> body = resp.getBody();
-    assertThat(body).isNotNull();
-    assertThat(body.message()).isEqualTo("Custom message");
-    assertThat(body.errors()).isEmpty();
-  }
-
-  @Test
-  void testHandleResourceNotFoundException_withResourceTypeOnly() {
-    final ResourceNotFoundException exception = new ResourceNotFoundException("Workflow", null);
-    final ServerHttpRequest request = mock(ServerHttpRequest.class);
-    when(request.getPath()).thenReturn(RequestPath.parse("/workflows", "/"));
-
-    final ResponseEntity<ApiResponse<Object>> resp =
-        handler.handleResourceNotFound(exception, request);
-    assertThat(resp.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
-    final ApiResponse<Object> body = resp.getBody();
-    assertThat(body).isNotNull();
-    assertThat(body.status()).isEqualTo(404);
-    assertThat(body.errors()).isEmpty();
-  }
-
-  @Test
-  void testHandleValidationException_singleError() {
-    final ValidationException exception = new ValidationException(VALIDATION_FAILED);
-    final ServerHttpRequest request = mock(ServerHttpRequest.class);
-    when(request.getPath()).thenReturn(RequestPath.parse("/validate", "/"));
-
-    final ResponseEntity<ApiResponse<Object>> resp =
-        handler.handleValidationException(exception, request);
-    assertThat(resp.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
-    final ApiResponse<Object> body = resp.getBody();
-    assertThat(body).isNotNull();
-    assertThat(body.status()).isEqualTo(400);
-    assertThat(body.message()).isEqualTo(VALIDATION_FAILED);
-    assertThat(body.errors()).hasSize(1);
-    assertThat(body.errors().get(0).field()).isEqualTo("validation");
-  }
-
-  @Test
-  void testHandleValidationException_multipleErrors() {
-    final ValidationException exception =
-        new ValidationException(VALIDATION_FAILED, List.of("Error 1", "Error 2", "Error 3"));
-    final ServerHttpRequest request = mock(ServerHttpRequest.class);
-    when(request.getPath()).thenReturn(RequestPath.parse("/validate", "/"));
-
-    final ResponseEntity<ApiResponse<Object>> resp =
-        handler.handleValidationException(exception, request);
-    assertThat(resp.getStatusCode())
-        .as("status should be BAD_REQUEST")
-        .isEqualTo(HttpStatus.BAD_REQUEST);
-    final ApiResponse<Object> body = resp.getBody();
-    assertThat(body).as("response body should not be null").isNotNull();
-    assertThat(body.status()).isEqualTo(400);
-    assertThat(body.message()).isEqualTo(VALIDATION_FAILED);
-    assertThat(body.errors()).as("errors should have 3 items").hasSize(3);
-    assertThat(body.errors())
-        .allMatch(err -> "validation".equals(err.field()))
-        .extracting(ApiResponse.FieldError::message)
-        .containsExactly("Error 1", "Error 2", "Error 3");
   }
 
   @Test
@@ -531,13 +340,12 @@ class GlobalExceptionHandlerTest {
     final ServerHttpRequest request = mock(ServerHttpRequest.class);
     when(request.getPath()).thenReturn(RequestPath.parse("/api", "/"));
 
-    final ResponseEntity<ApiResponse<Object>> resp =
-        handler.handleConstraintViolation(exception, request);
+    final ResponseEntity<Problem> resp = handler.handleConstraintViolation(exception, request);
     assertThat(resp.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
-    final ApiResponse<Object> body = resp.getBody();
+    final Problem body = resp.getBody();
     assertThat(body).isNotNull();
     assertThat(body.errors()).hasSize(2);
-    assertThat(body.message()).isEqualTo(CONSTRAINT_VIOLATION);
+    assertThat(body.detail()).isEqualTo(CONSTRAINT_VIOLATION);
     assertThat(body.status()).isEqualTo(400);
   }
 
@@ -549,13 +357,12 @@ class GlobalExceptionHandlerTest {
     final ServerHttpRequest request = mock(ServerHttpRequest.class);
     when(request.getPath()).thenReturn(RequestPath.parse("/api/body", "/"));
 
-    final ResponseEntity<ApiResponse<Object>> resp =
-        handler.handleUnrecognizedProperty(exception, request);
+    final ResponseEntity<Problem> resp = handler.handleUnrecognizedProperty(exception, request);
     assertThat(resp.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
-    final ApiResponse<Object> body = resp.getBody();
+    final Problem body = resp.getBody();
     assertThat(body).isNotNull();
     assertThat(body.status()).isEqualTo(400);
-    assertThat(body.message()).isEqualTo(INVALID_REQUEST_BODY);
+    assertThat(body.detail()).isEqualTo(INVALID_REQUEST_BODY);
     assertThat(body.errors()).hasSize(1);
     assertThat(body.errors().get(0).field()).isEqualTo("unknownProperty");
     assertThat(body.errors().get(0).message()).isEqualTo("Unknown field: 'unknownProperty'");
@@ -567,14 +374,13 @@ class GlobalExceptionHandlerTest {
     final ServerHttpRequest request = mock(ServerHttpRequest.class);
     when(request.getPath()).thenReturn(RequestPath.parse("/args", "/"));
 
-    final ResponseEntity<ApiResponse<Object>> resp =
-        handler.handleIllegalArgument(exception, request);
+    final ResponseEntity<Problem> resp = handler.handleIllegalArgument(exception, request);
     assertThat(resp.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
-    final ApiResponse<Object> body = resp.getBody();
+    final Problem body = resp.getBody();
     assertThat(body).isNotNull();
     assertThat(body.status()).isEqualTo(400);
-    assertThat(body.message()).isEqualTo("argument was invalid");
-    assertThat(body.path()).isEqualTo("/args");
+    assertThat(body.detail()).isEqualTo("argument was invalid");
+    assertThat(body.instance()).isEqualTo("/args");
     assertThat(body.errors()).isEmpty();
   }
 
@@ -584,10 +390,9 @@ class GlobalExceptionHandlerTest {
     final ServerHttpRequest request = mock(ServerHttpRequest.class);
     when(request.getPath()).thenReturn(RequestPath.parse("/args", "/"));
 
-    final ResponseEntity<ApiResponse<Object>> resp =
-        handler.handleIllegalArgument(exception, request);
+    final ResponseEntity<Problem> resp = handler.handleIllegalArgument(exception, request);
     assertThat(resp.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
-    final ApiResponse<Object> body = resp.getBody();
+    final Problem body = resp.getBody();
     assertThat(body).isNotNull();
     assertThat(body.status()).isEqualTo(400);
   }
@@ -598,12 +403,12 @@ class GlobalExceptionHandlerTest {
     final ServerHttpRequest request = mock(ServerHttpRequest.class);
     when(request.getPath()).thenReturn(RequestPath.parse("/state", "/"));
 
-    final ResponseEntity<ApiResponse<Object>> resp = handler.handleIllegalState(exception, request);
+    final ResponseEntity<Problem> resp = handler.handleIllegalState(exception, request);
     assertThat(resp.getStatusCode()).isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR);
-    final ApiResponse<Object> body = resp.getBody();
+    final Problem body = resp.getBody();
     assertThat(body).isNotNull();
     assertThat(body.status()).isEqualTo(500);
-    assertThat(body.message()).doesNotContain("system in invalid state");
+    assertThat(body.detail()).doesNotContain("system in invalid state");
   }
 
   @Test
@@ -612,9 +417,9 @@ class GlobalExceptionHandlerTest {
     final ServerHttpRequest request = mock(ServerHttpRequest.class);
     when(request.getPath()).thenReturn(RequestPath.parse("/state", "/"));
 
-    final ResponseEntity<ApiResponse<Object>> resp = handler.handleIllegalState(exception, request);
+    final ResponseEntity<Problem> resp = handler.handleIllegalState(exception, request);
     assertThat(resp.getStatusCode()).isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR);
-    final ApiResponse<Object> body = resp.getBody();
+    final Problem body = resp.getBody();
     assertThat(body).isNotNull();
     assertThat(body.status()).isEqualTo(500);
   }
@@ -627,8 +432,7 @@ class GlobalExceptionHandlerTest {
     final ServerHttpRequest request = mock(ServerHttpRequest.class);
     when(request.getPath()).thenReturn(RequestPath.parse("/error", "/"));
 
-    final ResponseEntity<ApiResponse<Object>> resp =
-        handler.handleGenericException(exception, request);
+    final ResponseEntity<Problem> resp = handler.handleGenericException(exception, request);
     assertThat(resp.getStatusCode()).isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR);
     assertThat(output.getAll()).contains("Unhandled exception occurred");
   }
@@ -639,27 +443,12 @@ class GlobalExceptionHandlerTest {
     final ServerHttpRequest request = mock(ServerHttpRequest.class);
     when(request.getPath()).thenReturn(RequestPath.parse("/error", "/"));
 
-    final ResponseEntity<ApiResponse<Object>> resp =
-        handler.handleGenericException(exception, request);
+    final ResponseEntity<Problem> resp = handler.handleGenericException(exception, request);
     assertThat(resp.getStatusCode()).isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR);
-    final ApiResponse<Object> body = resp.getBody();
+    final Problem body = resp.getBody();
     assertThat(body).isNotNull();
     assertThat(body.status()).isEqualTo(500);
-    assertThat(body.message()).startsWith("An unexpected error occurred");
-  }
-
-  @Test
-  void testHandleResourceNotFound_errorFieldLowercase() {
-    final ResourceNotFoundException exception = new ResourceNotFoundException("Session", "test-id");
-    final ServerHttpRequest request = mock(ServerHttpRequest.class);
-    when(request.getPath()).thenReturn(RequestPath.parse("/sessions", "/"));
-
-    final ResponseEntity<ApiResponse<Object>> resp =
-        handler.handleResourceNotFound(exception, request);
-    final ApiResponse<Object> body = resp.getBody();
-    assertThat(body).isNotNull();
-    assertThat(body.errors()).hasSize(1);
-    assertThat(body.errors().get(0).field()).isEqualTo("session");
+    assertThat(body.detail()).startsWith("An unexpected error occurred");
   }
 
   @Test
@@ -682,9 +471,9 @@ class GlobalExceptionHandlerTest {
             handler.handleServerWebInputException(
                 exception, new HttpHeaders(), HttpStatus.BAD_REQUEST, exchange))
         .expectNextMatches(resp -> {
-          final ApiResponse<Object> body = (ApiResponse<Object>) resp.getBody();
+          final Problem body = (Problem) resp.getBody();
           assertThat(body.errors()).isEmpty();
-          assertThat(body.message()).doesNotContain("Unknown field");
+          assertThat(body.detail()).doesNotContain("Unknown field");
           return true;
         })
         .verifyComplete();
@@ -708,7 +497,7 @@ class GlobalExceptionHandlerTest {
             handler.handleServerWebInputException(
                 exception, new HttpHeaders(), HttpStatus.BAD_REQUEST, exchange))
         .expectNextMatches(resp -> {
-          final ApiResponse<Object> body = (ApiResponse<Object>) resp.getBody();
+          final Problem body = (Problem) resp.getBody();
           assertThat(body.errors().get(0).field()).isEqualTo("unknown");
           return true;
         })
@@ -722,12 +511,11 @@ class GlobalExceptionHandlerTest {
     final ServerHttpRequest request = mock(ServerHttpRequest.class);
     when(request.getPath()).thenReturn(RequestPath.parse("/workflow/start", "/"));
 
-    final ResponseEntity<ApiResponse<Object>> resp =
-        handler.handleExecutionRejected(exception, request);
+    final ResponseEntity<Problem> resp = handler.handleExecutionRejected(exception, request);
 
     assertThat(resp.getStatusCode()).isEqualTo(HttpStatus.TOO_MANY_REQUESTS);
     assertThat(resp.getBody()).isNotNull();
-    assertThat(resp.getBody().message()).isEqualTo("Execution limit reached");
+    assertThat(resp.getBody().detail()).isEqualTo("Execution limit reached");
   }
 
   @Test
@@ -743,9 +531,9 @@ class GlobalExceptionHandlerTest {
             handler.handleServerWebInputException(
                 exception, new HttpHeaders(), HttpStatus.BAD_REQUEST, exchange))
         .assertNext(resp -> {
-          final ApiResponse<Object> body = (ApiResponse<Object>) resp.getBody();
+          final Problem body = (Problem) resp.getBody();
           assertThat(body).isNotNull();
-          assertThat(body.message()).isEqualTo("Invalid request");
+          assertThat(body.detail()).isEqualTo("Invalid request");
         })
         .verifyComplete();
   }
@@ -757,11 +545,11 @@ class GlobalExceptionHandlerTest {
             .header(com.infenia.yukta.filter.RequestTracingFilter.X_REQUEST_ID, "rid-42")
             .build();
 
-    final ResponseEntity<ApiResponse<Object>> resp =
+    final ResponseEntity<Problem> resp =
         handler.handleGenericException(new IllegalStateException("x"), request);
 
     assertThat(resp.getBody()).isNotNull();
-    assertThat(resp.getBody().message()).endsWith("Reference: rid-42");
+    assertThat(resp.getBody().detail()).endsWith("Reference: rid-42");
   }
 
   @Test
@@ -769,7 +557,7 @@ class GlobalExceptionHandlerTest {
     final ServerHttpRequest request = mock(ServerHttpRequest.class);
     when(request.getPath()).thenReturn(RequestPath.parse("/workflow/start", "/"));
 
-    final ResponseEntity<ApiResponse<Object>> resp =
+    final ResponseEntity<Problem> resp =
         handler.handleNotLeader(new com.infenia.yukta.service.leader.NotLeaderException(), request);
 
     assertThat(resp.getStatusCode()).isEqualTo(HttpStatus.SERVICE_UNAVAILABLE);
@@ -787,15 +575,15 @@ class GlobalExceptionHandlerTest {
     assertThat(controlled.getStatusCode().value()).isEqualTo(409);
     assertThat(controlled.getBody().errors())
         .extracting(e -> e.field() + "=" + e.message())
-        .containsExactly("code=CONTROLLED_BY_SUPERVISOR", "supervisor=guard");
+        .containsExactly("supervisor=guard");
+    assertThat(controlled.getBody().code()).isEqualTo("CONTROLLED_BY_SUPERVISOR");
 
     final var nobody =
         handler.handleControlled(
             new com.infenia.yukta.service.review.ControlledBySupervisorException(null, "off"),
             request);
-    assertThat(nobody.getBody().errors())
-        .extracting(ApiResponse.FieldError::field)
-        .containsExactly("code");
+    assertThat(nobody.getBody().errors()).isEmpty();
+    assertThat(nobody.getBody().code()).isEqualTo("CONTROLLED_BY_SUPERVISOR");
 
     final var conflict =
         handler.handleOwnershipConflict(
@@ -807,16 +595,15 @@ class GlobalExceptionHandlerTest {
     assertThat(conflict.getStatusCode().value()).isEqualTo(409);
     assertThat(conflict.getBody().errors())
         .extracting(e -> e.field() + "=" + e.message())
-        .containsExactly("code=OWNERSHIP_CONFLICT", "supervisor=b");
+        .containsExactly("supervisor=b");
+    assertThat(conflict.getBody().code()).isEqualTo("OWNERSHIP_CONFLICT");
 
     final var rejected =
         handler.handleControlRejected(
             new com.infenia.yukta.service.review.ControlRejectedException("guard: closed"),
             request);
     assertThat(rejected.getStatusCode().value()).isEqualTo(403);
-    assertThat(rejected.getBody().errors())
-        .extracting(ApiResponse.FieldError::message)
-        .containsExactly("CONTROL_REJECTED");
+    assertThat(rejected.getBody().code()).isEqualTo("CONTROL_REJECTED");
   }
 
   @Test
@@ -829,8 +616,8 @@ class GlobalExceptionHandlerTest {
             new com.infenia.yukta.service.NotFoundException("workflow w1 not found"), request);
 
     assertThat(resp.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
-    assertThat(resp.getBody().message()).isEqualTo("workflow w1 not found");
-    assertThat(resp.getBody().path()).isEqualTo("/api/workflows");
+    assertThat(resp.getBody().detail()).isEqualTo("workflow w1 not found");
+    assertThat(resp.getBody().instance()).isEqualTo("/api/workflows");
     assertThat(resp.getBody().errors()).isEmpty();
   }
 
@@ -844,7 +631,7 @@ class GlobalExceptionHandlerTest {
             new com.infenia.yukta.service.ConflictException("already running"), request);
 
     assertThat(resp.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
-    assertThat(resp.getBody().message()).isEqualTo("already running");
+    assertThat(resp.getBody().detail()).isEqualTo("already running");
   }
 
   @Test
@@ -859,10 +646,8 @@ class GlobalExceptionHandlerTest {
             request);
 
     assertThat(resp.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
-    assertThat(resp.getBody().message()).contains("schemaVersion 9");
-    assertThat(resp.getBody().errors())
-        .extracting(e -> e.field() + "=" + e.message())
-        .containsExactly("code=UNSUPPORTED_SCHEMA_VERSION");
+    assertThat(resp.getBody().detail()).contains("schemaVersion 9");
+    assertThat(resp.getBody().code()).isEqualTo("UNSUPPORTED_SCHEMA_VERSION");
   }
 
   @Test
@@ -884,11 +669,10 @@ class GlobalExceptionHandlerTest {
             handler.handleServerWebInputException(
                 exception, new HttpHeaders(), HttpStatus.BAD_REQUEST, exchange))
         .expectNextMatches(resp -> {
-          final ApiResponse<Object> body = (ApiResponse<Object>) resp.getBody();
+          final Problem body = (Problem) resp.getBody();
           return resp.getStatusCode() == HttpStatus.BAD_REQUEST
-              && body.message().contains("schemaVersion 9")
-              && body.errors().size() == 1
-              && "code".equals(body.errors().get(0).field());
+              && body.detail().contains("schemaVersion 9")
+              && "UNSUPPORTED_SCHEMA_VERSION".equals(body.code());
         })
         .verifyComplete();
   }
@@ -908,7 +692,8 @@ class GlobalExceptionHandlerTest {
     assertThat(unsupported.getStatusCode().value()).isEqualTo(409);
     assertThat(unsupported.getBody().errors())
         .extracting(e -> e.field() + "=" + e.message())
-        .containsExactly("code=unsupported", "capability=pause");
+        .containsExactly("capability=pause");
+    assertThat(unsupported.getBody().code()).isEqualTo("UNSUPPORTED");
 
     final var limited =
         handler.handleAgentSteering(
@@ -918,9 +703,8 @@ class GlobalExceptionHandlerTest {
                 null),
             request);
     assertThat(limited.getStatusCode().value()).isEqualTo(429);
-    assertThat(limited.getBody().errors())
-        .extracting(ApiResponse.FieldError::field)
-        .containsExactly("code");
+    assertThat(limited.getBody().errors()).isEmpty();
+    assertThat(limited.getBody().code()).isEqualTo("RATE_LIMITED");
   }
 
   @Test
@@ -973,7 +757,7 @@ class GlobalExceptionHandlerTest {
             request);
 
     assertThat(resp.getStatusCode()).isEqualTo(HttpStatus.TOO_MANY_REQUESTS);
-    assertThat(resp.getBody().message()).isEqualTo("too many open requests");
+    assertThat(resp.getBody().detail()).isEqualTo("too many open requests");
   }
 
   @Test
@@ -986,7 +770,7 @@ class GlobalExceptionHandlerTest {
             new com.infenia.yukta.service.input.token.InvalidAnswerTokenException(), request);
 
     assertThat(resp.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
-    assertThat(resp.getBody().message())
+    assertThat(resp.getBody().detail())
         .isEqualTo(com.infenia.yukta.service.input.token.InvalidAnswerTokenException.MESSAGE);
   }
 
@@ -997,6 +781,6 @@ class GlobalExceptionHandlerTest {
 
     final var resp = handler.handleIllegalState(new IllegalStateException("x"), request);
 
-    assertThat(resp.getBody().message()).endsWith("Reference: unavailable");
+    assertThat(resp.getBody().detail()).endsWith("Reference: unavailable");
   }
 }

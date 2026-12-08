@@ -148,7 +148,7 @@ test.describe('New session - choosing a start', () => {
       route.fulfill({
         status: 500,
         contentType: 'application/json',
-        body: JSON.stringify({ message: 'boom' }),
+        body: JSON.stringify({ detail: 'boom' }),
       })
     );
     await page.goto('/sessions/new');
@@ -180,7 +180,7 @@ test.describe('New session - choosing a start', () => {
       route.fulfill({
         status: 404,
         contentType: 'application/json',
-        body: JSON.stringify({ message: 'Template not found' }),
+        body: JSON.stringify({ detail: 'Template not found' }),
       })
     );
     await page.goto('/sessions/new');
@@ -354,7 +354,7 @@ test.describe('New session - the form', () => {
             status: 400,
             contentType: 'application/json',
             body: JSON.stringify({
-              message: 'Validation failed',
+              detail: 'Validation failed',
               errors: [{ field: 'name', message: 'must not be blank' }],
             }),
           })

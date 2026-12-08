@@ -54,7 +54,10 @@ class PluginControllerTest {
     registry = Mockito.mock(PluginRegistry.class);
     sessions = Mockito.mock(SessionService.class);
     final PluginController controller = new PluginController(registry, sessions);
-    webTestClient = WebTestClient.bindToController(controller).build();
+    webTestClient =
+        WebTestClient.bindToController(controller)
+            .controllerAdvice(new com.infenia.yukta.exception.GlobalExceptionHandler())
+            .build();
   }
 
   @Test

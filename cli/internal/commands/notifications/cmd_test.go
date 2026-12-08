@@ -89,7 +89,7 @@ func TestList_tableAndJSONAndFilters(t *testing.T) {
 }
 
 func TestList_failure(t *testing.T) {
-	_, err := run(t, NotificationsCmd(server(t, 500, `{"message":"down"}`, nil)), "table", "list")
+	_, err := run(t, NotificationsCmd(server(t, 500, `{"detail":"down"}`, nil)), "table", "list")
 	if err == nil || !strings.Contains(err.Error(), "failed to list the notifications") {
 		t.Errorf("err = %v", err)
 	}
@@ -118,7 +118,7 @@ func TestDismiss(t *testing.T) {
 	if err != nil || !strings.Contains(out, "Dismissed n1") || seen[0] != "DELETE /api/v1/notifications/n1" {
 		t.Errorf("out = %q, err = %v, seen = %v", out, err, seen)
 	}
-	_, err = run(t, NotificationsCmd(server(t, 409, `{"message":"open"}`, nil)), "table", "dismiss", "n1")
+	_, err = run(t, NotificationsCmd(server(t, 409, `{"detail":"open"}`, nil)), "table", "dismiss", "n1")
 	if err == nil || !strings.Contains(err.Error(), "failed to dismiss") {
 		t.Errorf("err = %v", err)
 	}
@@ -371,7 +371,7 @@ func TestNotify_badArguments(t *testing.T) {
 }
 
 func TestNotify_aRefusedKeyIsAnError(t *testing.T) {
-	c := server(t, 401, `{"message":"no key"}`, nil)
+	c := server(t, 401, `{"detail":"no key"}`, nil)
 	m := &machine{goos: "linux", look: found()}
 
 	if _, err := run(t, notifyCmd(c, m.environment()), "table", "--print"); err == nil {

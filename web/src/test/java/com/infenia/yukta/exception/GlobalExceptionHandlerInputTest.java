@@ -25,7 +25,7 @@ class GlobalExceptionHandlerInputTest {
             MockServerHttpRequest.get("/api/x").build());
 
     assertThat(response.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
-    assertThat(response.getBody().message()).contains("Rule 'risk'");
+    assertThat(response.getBody().detail()).contains("Rule 'risk'");
   }
 
   @Test
@@ -36,6 +36,6 @@ class GlobalExceptionHandlerInputTest {
             MockServerHttpRequest.get("/api/x").build());
 
     assertThat(response.getStatusCode()).isEqualTo(HttpStatus.UNPROCESSABLE_CONTENT);
-    assertThat(response.getBody().message()).contains("not one of the options");
+    assertThat(response.getBody().detail()).contains("not one of the options");
   }
 }

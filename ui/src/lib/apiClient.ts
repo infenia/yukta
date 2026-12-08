@@ -20,8 +20,13 @@ export interface ApiResponse<T> {
   status: number;
   message: string;
   data: T;
-  error?: string;
-  path: string;
+}
+
+/** An error answer (RFC 9457 problem details). */
+interface Problem {
+  detail?: string;
+  /** What went wrong, for a program: a code keeps its meaning. */
+  code?: string;
   errors?: FieldError[];
 }
 
@@ -110,13 +115,12 @@ export async function fetchApiPage<T>(
   }
 
   // Error bodies from proxies (502 pages) are not JSON; fall back to the status text.
-  const json = (await response
-    .json()
-    .catch(() => null)) as ApiResponse<T> | null;
+  const json = (await response.json().catch(() => null)) as
+    (ApiResponse<T> & Problem) | null;
 
   // A gateway that could not reach the server (502, 504), or a proxy's own error page (a 5xx
-  // without the server's JSON envelope, as the dev server answers while Yukta is stopped). A 503
-  // with the envelope is the server's own answer (a standby server) and is shown as it is.
+  // without the server's JSON, as the dev server answers while Yukta is stopped). A 503
+  // with it is the server's own answer (a standby server) and is shown as it is.
   if (
     [502, 504].includes(response.status) ||
     (response.status >= 500 && json === null)
@@ -136,7 +140,7 @@ export async function fetchApiPage<T>(
     apiKeyRefused();
   }
   // the server's lockout after too many wrong keys (not the per-key "slow down" limit)
-  if (response.status === 429 && json?.message === 'Too many failed attempts') {
+  if (response.status === 429 && json?.code === 'LOCKED_OUT') {
     apiKeyLockedOut(response.headers.get('Retry-After'));
   }
   if (!response.ok) {
@@ -144,7 +148,7 @@ export async function fetchApiPage<T>(
       response.status,
       response.status === 403
         ? forbiddenMessage()
-        : json?.message || response.statusText,
+        : json?.detail || response.statusText,
       json?.errors,
       response.status === 403 ? 'forbidden' : undefined
     );

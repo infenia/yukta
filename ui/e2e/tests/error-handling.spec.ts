@@ -57,9 +57,9 @@ test.describe('Error Handling - Mocked API Failures', () => {
         body: JSON.stringify({
           timestamp: new Date().toISOString(),
           status: 500,
-          message: 'Internal server error',
-          path: '/api/v1/sessions/summaries',
-          error: 'Database connection failed',
+          detail: 'Internal server error',
+          code: 'INTERNAL_ERROR',
+          instance: '/api/v1/sessions/summaries',
         }),
       });
     });

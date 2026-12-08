@@ -62,7 +62,7 @@ test.describe('A VIEWER key', () => {
       route.fulfill({
         status: 403,
         contentType: 'application/json',
-        body: '{"message":"no"}',
+        body: '{"detail":"no"}',
       })
     );
     await page.goto('/sessions');

@@ -18,7 +18,7 @@ func runDelete(t *testing.T, status int, input string, args ...string) (string, 
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		calls = append(calls, r.Method+" "+r.URL.RequestURI())
 		if status != http.StatusNoContent {
-			http.Error(w, `{"message":"2 run(s) are still active: e1, e2"}`, status)
+			http.Error(w, `{"detail":"2 run(s) are still active: e1, e2"}`, status)
 			return
 		}
 		w.WriteHeader(status)

@@ -34,7 +34,7 @@ func TestGetWhoami_success(t *testing.T) {
 }
 
 func TestGetWhoami_serverError(t *testing.T) {
-	server := whoamiServer(500, `{"message":"boom"}`)
+	server := whoamiServer(500, `{"detail":"boom"}`)
 	defer server.Close()
 
 	if _, err := NewClient(server.URL).GetWhoami(); err == nil {

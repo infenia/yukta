@@ -160,7 +160,7 @@ class ConversationSteeringTest {
             .expectStatus()
             .isEqualTo(status)
             .expectBody();
-    body.jsonPath("$.errors[?(@.field=='code')].message").isEqualTo(reason.code());
+    body.jsonPath("$.code").isEqualTo(reason.name());
     if (capability != null) {
       body.jsonPath("$.errors[?(@.field=='capability')].message").isEqualTo(capability);
     }

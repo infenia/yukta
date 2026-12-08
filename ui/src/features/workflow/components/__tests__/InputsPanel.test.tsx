@@ -69,7 +69,7 @@ const server = setupServer(
     const url = new URL(req.url);
     queries.push(url.search);
     if (listFails) {
-      return HttpResponse.json({ message: 'down' }, { status: 500 });
+      return HttpResponse.json({ detail: 'down' }, { status: 500 });
     }
     return ok(url.searchParams.get('state')?.includes('OPEN') ? open : history);
   }),
@@ -333,7 +333,7 @@ describe('InputsPanel', () => {
 
   it('says a 409 was already answered', async () => {
     open = [request()];
-    failure = { status: 409, body: { message: 'x' } };
+    failure = { status: 409, body: { detail: 'x' } };
     panel();
     await userEvent.click(
       await screen.findByRole('button', { name: 'Approve' })
@@ -343,7 +343,7 @@ describe('InputsPanel', () => {
 
   it('shows any other failure as the server said it', async () => {
     open = [request()];
-    failure = { status: 403, body: { message: 'plain' } };
+    failure = { status: 403, body: { detail: 'plain' } };
     panel();
     await userEvent.click(
       await screen.findByRole('button', { name: 'Approve' })

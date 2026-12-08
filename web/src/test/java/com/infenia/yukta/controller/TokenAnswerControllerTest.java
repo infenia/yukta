@@ -85,7 +85,7 @@ class TokenAnswerControllerTest {
           .expectStatus()
           .isForbidden()
           .expectBody()
-          .jsonPath("$.message")
+          .jsonPath("$.detail")
           .isEqualTo("Invalid or expired token");
     }
   }
@@ -143,11 +143,9 @@ class TokenAnswerControllerTest {
       controller.answer(body, exchange).onErrorResume(_ -> Mono.empty()).block();
     }
 
-    org.assertj.core.api.Assertions.assertThat(
-            java.util.Objects.requireNonNull(controller.answer(body, exchange).block())
-                .getStatusCode()
-                .value())
-        .isEqualTo(429);
+    org.assertj.core.api.Assertions.assertThatThrownBy(
+            () -> controller.answer(body, exchange).block())
+        .hasMessageContaining("429");
   }
 
   @Test

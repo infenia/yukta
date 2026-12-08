@@ -48,7 +48,7 @@ const server = setupServer(
       });
       if (failure) {
         return HttpResponse.json(
-          { message: failure.message },
+          { detail: failure.message },
           { status: failure.status }
         );
       }
@@ -57,7 +57,7 @@ const server = setupServer(
   ),
   http.get('/api/v1/executions/e1/inputs/r1', () =>
     inputFails
-      ? HttpResponse.json({ message: 'down' }, { status: 500 })
+      ? HttpResponse.json({ detail: 'down' }, { status: 500 })
       : ok({
           id: 'r1',
           sessionId: 's1',

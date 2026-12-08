@@ -120,7 +120,7 @@ async function mockNotifications(
       : r.fulfill({
           status: prefsStatus,
           contentType: 'application/json',
-          body: '{"message":"no preferences"}',
+          body: '{"detail":"no preferences"}',
         });
   });
   await page.route('**/api/v1/notifications?*', (r) =>

@@ -15,6 +15,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.ErrorResponseException;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -91,16 +92,11 @@ public class TokenAnswerController {
     // reverse
     // proxy) must not use up the allowance of every receiver behind it
     if (perAddress.exceeded(address) || perRequest.exceeded(body.requestId())) {
-      return Mono.just(
-          ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
-              .header(HttpHeaders.RETRY_AFTER, RETRY_AFTER_SECONDS)
-              .body(
-                  ApiResponse.error(
-                      HttpStatus.TOO_MANY_REQUESTS.value(),
-                      HttpStatus.TOO_MANY_REQUESTS.getReasonPhrase(),
-                      "Too many requests",
-                      PATH,
-                      null)));
+      final ErrorResponseException refusal =
+          new ErrorResponseException(HttpStatus.TOO_MANY_REQUESTS);
+      refusal.setDetail("Too many requests");
+      refusal.getHeaders().set(HttpHeaders.RETRY_AFTER, RETRY_AFTER_SECONDS);
+      return Mono.error(refusal);
     }
     return service
         .answer(

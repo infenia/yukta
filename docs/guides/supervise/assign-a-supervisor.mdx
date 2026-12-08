@@ -94,9 +94,9 @@ import { Diagram } from "/snippets/diagram.jsx";
     ```json
     {
       "status": 409,
-      "message": "node wait of steer/slow already owned by release-guard",
+      "detail": "node wait of steer/slow already owned by release-guard",
       "error": "Conflict",
-      "errors": [ { "field": "code", "message": "OWNERSHIP_CONFLICT" }, { "field": "supervisor", "message": "release-guard" } ]
+      "code": "OWNERSHIP_CONFLICT", "errors": [ { "field": "supervisor", "message": "release-guard" } ]
     }
     ```
 
@@ -121,8 +121,8 @@ import { Diagram } from "/snippets/diagram.jsx";
     ```json
     {
       "status": 409,
-      "message": "release-guard controls this. People cannot do this directly.",
-      "errors": [ { "field": "code", "message": "CONTROLLED_BY_SUPERVISOR" }, { "field": "supervisor", "message": "release-guard" } ]
+      "detail": "release-guard controls this. People cannot do this directly.",
+      "code": "CONTROLLED_BY_SUPERVISOR", "errors": [ { "field": "supervisor", "message": "release-guard" } ]
     }
     ```
   </Step>

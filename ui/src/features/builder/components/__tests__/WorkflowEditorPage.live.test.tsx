@@ -95,7 +95,7 @@ const server = setupServer(
     calls += 1;
     if (calls === 1 && firstCheckDelayMs > 0) await delay(firstCheckDelayMs);
     return validateFails
-      ? HttpResponse.json({ message: 'boom' }, { status: 500 })
+      ? HttpResponse.json({ detail: 'boom' }, { status: 500 })
       : ok(validation);
   })
 );

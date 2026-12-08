@@ -87,7 +87,7 @@ async function mockSupervisors(
       : r.fulfill({
           status: listStatus,
           contentType: 'application/json',
-          body: '{"message":"supervisor store is down"}',
+          body: '{"detail":"supervisor store is down"}',
         })
   );
   await page.route(/\/api\/v1\/supervisors\/assignments(\?|$)/, (r) =>
@@ -152,7 +152,7 @@ async function mockSupervisors(
       : r.fulfill({
           status: summaryStatus,
           contentType: 'application/json',
-          body: '{"message":"no summary"}',
+          body: '{"detail":"no summary"}',
         })
   );
   await page.route(/\/api\/v1\/supervision\/ownership(\?|$)/, (r) =>

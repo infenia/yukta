@@ -129,14 +129,14 @@ class MessageReflectionHintsTest {
 
     assertThat(
             RuntimeHintsPredicates.reflection()
-                .onType(com.infenia.yukta.model.api.ApiResponse.FieldError.class)
+                .onType(com.infenia.yukta.model.api.Problem.FieldError.class)
                 .withMemberCategory(MemberCategory.INVOKE_DECLARED_CONSTRUCTORS))
         .accepts(hints);
     assertThat(
             RuntimeHintsPredicates.reflection()
                 .onType(
                     org.springframework.aot.hint.TypeReference.of(
-                        "com.infenia.yukta.model.api.ApiResponse$FieldError[]")))
+                        "com.infenia.yukta.model.api.Problem$FieldError[]")))
         .accepts(hints);
     // any record of the project, and of the MCP schema, gets its array registered
     for (final String array :

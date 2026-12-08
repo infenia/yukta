@@ -96,7 +96,7 @@ func TestSearchJSONAndErrors(t *testing.T) {
 	if err != nil || !strings.Contains(out, `"matches": 1`) {
 		t.Errorf("err=%v out=%s", err, out)
 	}
-	if _, _, _, err := runSearch(t, `{"message":"bad"}`, 400, "table"); err == nil {
+	if _, _, _, err := runSearch(t, `{"detail":"bad"}`, 400, "table"); err == nil {
 		t.Error("expected an error for a bad search")
 	}
 }

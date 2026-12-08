@@ -59,7 +59,7 @@ const server = setupServer(
   http.get('/api/v1/supervisors', () => ok([sup('lead'), sup('guard')])),
   http.get('/api/v1/supervisors/assignments', () =>
     failing
-      ? HttpResponse.json({ message: 'boom' }, { status: 500 })
+      ? HttpResponse.json({ detail: 'boom' }, { status: 500 })
       : ok(assignments)
   ),
   http.get('/api/v1/supervisors/:id/assignments', () => ok([])),
@@ -214,7 +214,7 @@ describe('the By workflow view', () => {
   it('still lists the workflows when the decisions cannot be loaded', async () => {
     server.use(
       http.get('/api/v1/supervisors/decisions', () =>
-        HttpResponse.json({ message: 'boom' }, { status: 500 })
+        HttpResponse.json({ detail: 'boom' }, { status: 500 })
       )
     );
     assignments = [att('1', 'lead', 'workflow:s/w')];
@@ -242,7 +242,7 @@ describe('the By workflow view', () => {
     const user = userEvent.setup();
     server.use(
       http.get('/api/v1/supervisors', () =>
-        HttpResponse.json({ message: 'boom' }, { status: 500 })
+        HttpResponse.json({ detail: 'boom' }, { status: 500 })
       )
     );
     assignments = [att('1', 'lead', 'workflow:s/alpha')];

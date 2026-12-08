@@ -15,22 +15,20 @@ public class AgentSteeringException extends RuntimeException {
   /** Why a command was refused. */
   public enum Reason {
     /** The caller may not steer this conversation. */
-    FORBIDDEN(403, "forbidden"),
+    FORBIDDEN(403),
     /** The conversation has ended or its agent does not run on this server. */
-    NOT_LIVE(409, "not_live"),
+    NOT_LIVE(409),
     /** The agent lacks the capability the command needs. */
-    UNSUPPORTED(409, "unsupported"),
+    UNSUPPORTED(409),
     /** The message is longer than {@code yukta.agents.max-message-bytes}. */
-    TOO_LARGE(413, "too_large"),
+    TOO_LARGE(413),
     /** The caller sent more than {@code yukta.agents.messages-per-minute} messages. */
-    RATE_LIMITED(429, "rate_limited");
+    RATE_LIMITED(429);
 
     private final int httpStatus;
-    private final String errorCode;
 
-    Reason(final int status, final String code) {
+    Reason(final int status) {
       this.httpStatus = status;
-      this.errorCode = code;
     }
 
     /**
@@ -40,15 +38,6 @@ public class AgentSteeringException extends RuntimeException {
      */
     public int status() {
       return httpStatus;
-    }
-
-    /**
-     * The code a client sees.
-     *
-     * @return the code
-     */
-    public String code() {
-      return errorCode;
     }
   }
 

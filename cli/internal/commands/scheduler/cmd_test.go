@@ -109,7 +109,7 @@ func TestLimitsSetNeedsBothFlagsAndNonNegativeValues(t *testing.T) {
 
 func TestLimitsReportsServerFailures(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		http.Error(w, `{"message":"no"}`, http.StatusForbidden)
+		http.Error(w, `{"detail":"no"}`, http.StatusForbidden)
 	}))
 	defer server.Close()
 	c := client.NewClient(server.URL)

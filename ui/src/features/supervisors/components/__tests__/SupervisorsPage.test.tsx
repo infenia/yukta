@@ -23,7 +23,7 @@ const ok = (data: unknown) =>
   });
 const failed = () =>
   HttpResponse.json(
-    { timestamp: 't', status: 500, message: 'boom', path: '/' },
+    { timestamp: 't', status: 500, detail: 'boom', path: '/' },
     { status: 500 }
   );
 

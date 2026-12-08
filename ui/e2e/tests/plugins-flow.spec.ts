@@ -117,7 +117,7 @@ async function mockPlugins(
       : route.fulfill({
           status: usageStatus,
           contentType: 'application/json',
-          body: '{"message":"no usage"}',
+          body: '{"detail":"no usage"}',
         });
   });
   await page.route(/\/api\/v1\/plugins\/[^/]+$/, (route) => {
@@ -129,7 +129,7 @@ async function mockPlugins(
       : route.fulfill({
           status: 404,
           contentType: 'application/json',
-          body: '{"message":"Unknown plugin"}',
+          body: '{"detail":"Unknown plugin"}',
         });
   });
 }

@@ -44,8 +44,7 @@ export const ok = (data: unknown, status = 200) => ({
   body: JSON.stringify({
     timestamp: NOW.toISOString(),
     status,
-    message: status < 400 ? 'OK' : 'Not available',
-    path: '/api',
+    ...(status < 400 ? { message: 'OK' } : { detail: 'Not available' }),
     data,
   }),
 });

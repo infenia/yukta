@@ -63,7 +63,7 @@ public class ConversationTools {
               required = false,
               description = "Comma-separated: STARTING, RUNNING, WAITING, IDLE, ENDED")
           final String state) {
-    return conversations.list(sessionId, executionId, state);
+    return Refusals.named(conversations.list(sessionId, executionId, state));
   }
 
   /**
@@ -95,7 +95,7 @@ public class ConversationTools {
       @McpToolParam(required = false, description = "Only items after this sequence number")
           final Long afterSeq,
       @McpToolParam(required = false, description = "Most items, up to 100") final Integer limit) {
-    return conversations.get(sessionId, conversationId, afterSeq, limit);
+    return Refusals.named(conversations.get(sessionId, conversationId, afterSeq, limit));
   }
 
   /**
@@ -124,7 +124,7 @@ public class ConversationTools {
       @McpToolParam(description = SESSION) final String sessionId,
       @McpToolParam(description = CONVERSATION) final String conversationId,
       @McpToolParam(description = "The message") final String text) {
-    return conversations.message(sessionId, conversationId, text, false);
+    return Refusals.named(conversations.message(sessionId, conversationId, text, false));
   }
 
   // DEFERRED(agent-control): held back for a future release, needs more testing. Not dead code.

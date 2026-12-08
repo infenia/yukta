@@ -100,7 +100,7 @@ const server = setupServer(
   http.get('/api/v1/inputs', () => ok(approvals)),
   http.get('/api/v1/metrics/snapshot', ({ request }) =>
     metricsFail
-      ? HttpResponse.json({ message: 'down' }, { status: 500 })
+      ? HttpResponse.json({ detail: 'down' }, { status: 500 })
       : ok({
           time: now,
           values: {

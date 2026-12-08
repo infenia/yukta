@@ -170,7 +170,7 @@ func TestWatchCmd_followRestarts_endsWhenNoRunRestartsTheExecution(t *testing.T)
 
 func TestSuccessorOf_unknownExecution_hasNone(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-		http.Error(w, `{"message":"Execution not found"}`, http.StatusNotFound)
+		http.Error(w, `{"detail":"Execution not found"}`, http.StatusNotFound)
 	}))
 	defer srv.Close()
 	if next := successorOf(t.Context(), client.NewClient(srv.URL), "nope"); next != "" {

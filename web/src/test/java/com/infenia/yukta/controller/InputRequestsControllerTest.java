@@ -77,6 +77,8 @@ class InputRequestsControllerTest {
   /** The JSON path of the message. */
   private static final String MESSAGE = "$.message";
 
+  private static final String DETAIL = "$.detail";
+
   /** Where the requests are kept. */
   private final InMemoryInputRequestStore store = new InMemoryInputRequestStore(10);
 
@@ -327,7 +329,7 @@ class InputRequestsControllerTest {
         .expectStatus()
         .isBadRequest()
         .expectBody()
-        .jsonPath(MESSAGE)
+        .jsonPath(DETAIL)
         .value(message -> assertThat((String) message).contains("DONE").contains("CANCELLED"));
     get(open, null, "/api/v1/sessions/s1/inputs?cursor=nope").expectStatus().isBadRequest();
   }
@@ -484,7 +486,7 @@ class InputRequestsControllerTest {
         .expectStatus()
         .isEqualTo(409)
         .expectBody()
-        .jsonPath(MESSAGE)
+        .jsonPath(DETAIL)
         .isEqualTo("Input request r4 is EXPIRED");
   }
 
@@ -497,12 +499,12 @@ class InputRequestsControllerTest {
         .isEqualTo("rule")
         .jsonPath("$.errors[0].message")
         .isEqualTo("tier")
-        .jsonPath(MESSAGE)
+        .jsonPath(DETAIL)
         .isEqualTo("Not your tier");
     answerFails(new InputRejectedException("r1", "Pick one of the options"))
         .isEqualTo(422)
         .expectBody()
-        .jsonPath(MESSAGE)
+        .jsonPath(DETAIL)
         .isEqualTo("Pick one of the options");
     answerFails(new ConflictException("moved")).isEqualTo(409);
     answerFails(new InputLimitException("r1", "Too many")).isEqualTo(429);

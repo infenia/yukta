@@ -73,9 +73,9 @@ async function mockSessionsApi(
         body: JSON.stringify({
           timestamp: new Date().toISOString(),
           status,
-          message: 'Internal server error',
-          path: '/api/v1/sessions/summaries',
-          error: 'Database connection failed',
+          detail: 'Internal server error',
+          code: 'INTERNAL_ERROR',
+          instance: '/api/v1/sessions/summaries',
         }),
       });
     }
@@ -345,7 +345,7 @@ export const test = base.extend<TestFixtures>({
                 : {
                     status,
                     contentType: 'application/json',
-                    body: JSON.stringify({ message: 'not available' }),
+                    body: JSON.stringify({ detail: 'not available' }),
                   }
             )
       );

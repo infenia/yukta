@@ -24,7 +24,7 @@ const refuse = (search: string) =>
   busy && search === ''
     ? HttpResponse.json(
         {
-          message:
+          detail:
             '1 run(s) are still active: run-1. Stop them first, or delete with force=true to cancel them.',
         },
         { status: 409 }

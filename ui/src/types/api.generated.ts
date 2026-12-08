@@ -2542,27 +2542,15 @@ export interface components {
                 [key: string]: unknown;
             };
         };
-        /** @description Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields. */
+        /** @description The envelope of a successful answer */
         ApiResponseCatalog: {
             /** @description The response data */
             data?: components["schemas"]["Catalog"];
             /**
-             * @description The HTTP status error name
-             * @example Bad Request
-             */
-            error?: string;
-            /** @description The list of field validation errors */
-            errors?: components["schemas"]["FieldError"][];
-            /**
              * @description A human-readable message
              * @example Operation successful
              */
             message?: string;
-            /**
-             * @description The request path
-             * @example /api/files
-             */
-            path?: string;
             /**
              * Format: int32
              * @description The HTTP status code
@@ -2575,27 +2563,15 @@ export interface components {
              */
             timestamp?: string;
         };
-        /** @description Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields. */
+        /** @description The envelope of a successful answer */
         ApiResponseContractView: {
             /** @description The response data */
             data?: components["schemas"]["ContractView"];
             /**
-             * @description The HTTP status error name
-             * @example Bad Request
-             */
-            error?: string;
-            /** @description The list of field validation errors */
-            errors?: components["schemas"]["FieldError"][];
-            /**
              * @description A human-readable message
              * @example Operation successful
              */
             message?: string;
-            /**
-             * @description The request path
-             * @example /api/files
-             */
-            path?: string;
             /**
              * Format: int32
              * @description The HTTP status code
@@ -2608,27 +2584,15 @@ export interface components {
              */
             timestamp?: string;
         };
-        /** @description Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields. */
+        /** @description The envelope of a successful answer */
         ApiResponseConversationResponse: {
             /** @description The response data */
             data?: components["schemas"]["ConversationResponse"];
             /**
-             * @description The HTTP status error name
-             * @example Bad Request
-             */
-            error?: string;
-            /** @description The list of field validation errors */
-            errors?: components["schemas"]["FieldError"][];
-            /**
              * @description A human-readable message
              * @example Operation successful
              */
             message?: string;
-            /**
-             * @description The request path
-             * @example /api/files
-             */
-            path?: string;
             /**
              * Format: int32
              * @description The HTTP status code
@@ -2641,27 +2605,15 @@ export interface components {
              */
             timestamp?: string;
         };
-        /** @description Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields. */
+        /** @description The envelope of a successful answer */
         ApiResponseConversationSteerResponse: {
             /** @description The response data */
             data?: components["schemas"]["ConversationSteerResponse"];
             /**
-             * @description The HTTP status error name
-             * @example Bad Request
-             */
-            error?: string;
-            /** @description The list of field validation errors */
-            errors?: components["schemas"]["FieldError"][];
-            /**
              * @description A human-readable message
              * @example Operation successful
              */
             message?: string;
-            /**
-             * @description The request path
-             * @example /api/files
-             */
-            path?: string;
             /**
              * Format: int32
              * @description The HTTP status code
@@ -2674,27 +2626,15 @@ export interface components {
              */
             timestamp?: string;
         };
-        /** @description Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields. */
+        /** @description The envelope of a successful answer */
         ApiResponseCounts: {
             /** @description The response data */
             data?: components["schemas"]["Counts"];
             /**
-             * @description The HTTP status error name
-             * @example Bad Request
-             */
-            error?: string;
-            /** @description The list of field validation errors */
-            errors?: components["schemas"]["FieldError"][];
-            /**
              * @description A human-readable message
              * @example Operation successful
              */
             message?: string;
-            /**
-             * @description The request path
-             * @example /api/files
-             */
-            path?: string;
             /**
              * Format: int32
              * @description The HTTP status code
@@ -2707,27 +2647,15 @@ export interface components {
              */
             timestamp?: string;
         };
-        /** @description Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields. */
+        /** @description The envelope of a successful answer */
         ApiResponseEditionInfo: {
             /** @description The response data */
             data?: components["schemas"]["EditionInfo"];
             /**
-             * @description The HTTP status error name
-             * @example Bad Request
-             */
-            error?: string;
-            /** @description The list of field validation errors */
-            errors?: components["schemas"]["FieldError"][];
-            /**
              * @description A human-readable message
              * @example Operation successful
              */
             message?: string;
-            /**
-             * @description The request path
-             * @example /api/files
-             */
-            path?: string;
             /**
              * Format: int32
              * @description The HTTP status code
@@ -2740,27 +2668,15 @@ export interface components {
              */
             timestamp?: string;
         };
-        /** @description Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields. */
+        /** @description The envelope of a successful answer */
         ApiResponseFailureDigest: {
             /** @description The response data */
             data?: components["schemas"]["FailureDigest"];
             /**
-             * @description The HTTP status error name
-             * @example Bad Request
-             */
-            error?: string;
-            /** @description The list of field validation errors */
-            errors?: components["schemas"]["FieldError"][];
-            /**
              * @description A human-readable message
              * @example Operation successful
              */
             message?: string;
-            /**
-             * @description The request path
-             * @example /api/files
-             */
-            path?: string;
             /**
              * Format: int32
              * @description The HTTP status code
@@ -2773,27 +2689,15 @@ export interface components {
              */
             timestamp?: string;
         };
-        /** @description Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields. */
+        /** @description The envelope of a successful answer */
         ApiResponseInputRequestView: {
             /** @description The response data */
             data?: components["schemas"]["InputRequestView"];
             /**
-             * @description The HTTP status error name
-             * @example Bad Request
-             */
-            error?: string;
-            /** @description The list of field validation errors */
-            errors?: components["schemas"]["FieldError"][];
-            /**
              * @description A human-readable message
              * @example Operation successful
              */
             message?: string;
-            /**
-             * @description The request path
-             * @example /api/files
-             */
-            path?: string;
             /**
              * Format: int32
              * @description The HTTP status code
@@ -2806,27 +2710,15 @@ export interface components {
              */
             timestamp?: string;
         };
-        /** @description Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields. */
+        /** @description The envelope of a successful answer */
         ApiResponseIssuedView: {
             /** @description The response data */
             data?: components["schemas"]["IssuedView"];
             /**
-             * @description The HTTP status error name
-             * @example Bad Request
-             */
-            error?: string;
-            /** @description The list of field validation errors */
-            errors?: components["schemas"]["FieldError"][];
-            /**
              * @description A human-readable message
              * @example Operation successful
              */
             message?: string;
-            /**
-             * @description The request path
-             * @example /api/files
-             */
-            path?: string;
             /**
              * Format: int32
              * @description The HTTP status code
@@ -2839,27 +2731,15 @@ export interface components {
              */
             timestamp?: string;
         };
-        /** @description Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields. */
+        /** @description The envelope of a successful answer */
         ApiResponseListActivityHistoryEntry: {
             /** @description The response data */
             data?: components["schemas"]["ActivityHistoryEntry"][];
             /**
-             * @description The HTTP status error name
-             * @example Bad Request
-             */
-            error?: string;
-            /** @description The list of field validation errors */
-            errors?: components["schemas"]["FieldError"][];
-            /**
              * @description A human-readable message
              * @example Operation successful
              */
             message?: string;
-            /**
-             * @description The request path
-             * @example /api/files
-             */
-            path?: string;
             /**
              * Format: int32
              * @description The HTTP status code
@@ -2872,27 +2752,15 @@ export interface components {
              */
             timestamp?: string;
         };
-        /** @description Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields. */
+        /** @description The envelope of a successful answer */
         ApiResponseListAnnotation: {
             /** @description The response data */
             data?: components["schemas"]["Annotation"][];
             /**
-             * @description The HTTP status error name
-             * @example Bad Request
-             */
-            error?: string;
-            /** @description The list of field validation errors */
-            errors?: components["schemas"]["FieldError"][];
-            /**
              * @description A human-readable message
              * @example Operation successful
              */
             message?: string;
-            /**
-             * @description The request path
-             * @example /api/files
-             */
-            path?: string;
             /**
              * Format: int32
              * @description The HTTP status code
@@ -2905,27 +2773,15 @@ export interface components {
              */
             timestamp?: string;
         };
-        /** @description Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields. */
+        /** @description The envelope of a successful answer */
         ApiResponseListAssignmentView: {
             /** @description The response data */
             data?: components["schemas"]["AssignmentView"][];
             /**
-             * @description The HTTP status error name
-             * @example Bad Request
-             */
-            error?: string;
-            /** @description The list of field validation errors */
-            errors?: components["schemas"]["FieldError"][];
-            /**
              * @description A human-readable message
              * @example Operation successful
              */
             message?: string;
-            /**
-             * @description The request path
-             * @example /api/files
-             */
-            path?: string;
             /**
              * Format: int32
              * @description The HTTP status code
@@ -2938,27 +2794,15 @@ export interface components {
              */
             timestamp?: string;
         };
-        /** @description Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields. */
+        /** @description The envelope of a successful answer */
         ApiResponseListConfigValue: {
             /** @description The response data */
             data?: components["schemas"]["ConfigValue"][];
             /**
-             * @description The HTTP status error name
-             * @example Bad Request
-             */
-            error?: string;
-            /** @description The list of field validation errors */
-            errors?: components["schemas"]["FieldError"][];
-            /**
              * @description A human-readable message
              * @example Operation successful
              */
             message?: string;
-            /**
-             * @description The request path
-             * @example /api/files
-             */
-            path?: string;
             /**
              * Format: int32
              * @description The HTTP status code
@@ -2971,27 +2815,15 @@ export interface components {
              */
             timestamp?: string;
         };
-        /** @description Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields. */
+        /** @description The envelope of a successful answer */
         ApiResponseListControlAuditEntry: {
             /** @description The response data */
             data?: components["schemas"]["ControlAuditEntry"][];
             /**
-             * @description The HTTP status error name
-             * @example Bad Request
-             */
-            error?: string;
-            /** @description The list of field validation errors */
-            errors?: components["schemas"]["FieldError"][];
-            /**
              * @description A human-readable message
              * @example Operation successful
              */
             message?: string;
-            /**
-             * @description The request path
-             * @example /api/files
-             */
-            path?: string;
             /**
              * Format: int32
              * @description The HTTP status code
@@ -3004,27 +2836,15 @@ export interface components {
              */
             timestamp?: string;
         };
-        /** @description Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields. */
+        /** @description The envelope of a successful answer */
         ApiResponseListConversationEventResponse: {
             /** @description The response data */
             data?: components["schemas"]["ConversationEventResponse"][];
             /**
-             * @description The HTTP status error name
-             * @example Bad Request
-             */
-            error?: string;
-            /** @description The list of field validation errors */
-            errors?: components["schemas"]["FieldError"][];
-            /**
              * @description A human-readable message
              * @example Operation successful
              */
             message?: string;
-            /**
-             * @description The request path
-             * @example /api/files
-             */
-            path?: string;
             /**
              * Format: int32
              * @description The HTTP status code
@@ -3037,27 +2857,15 @@ export interface components {
              */
             timestamp?: string;
         };
-        /** @description Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields. */
+        /** @description The envelope of a successful answer */
         ApiResponseListConversationResponse: {
             /** @description The response data */
             data?: components["schemas"]["ConversationResponse"][];
             /**
-             * @description The HTTP status error name
-             * @example Bad Request
-             */
-            error?: string;
-            /** @description The list of field validation errors */
-            errors?: components["schemas"]["FieldError"][];
-            /**
              * @description A human-readable message
              * @example Operation successful
              */
             message?: string;
-            /**
-             * @description The request path
-             * @example /api/files
-             */
-            path?: string;
             /**
              * Format: int32
              * @description The HTTP status code
@@ -3070,27 +2878,15 @@ export interface components {
              */
             timestamp?: string;
         };
-        /** @description Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields. */
+        /** @description The envelope of a successful answer */
         ApiResponseListDefinitionRevision: {
             /** @description The response data */
             data?: components["schemas"]["DefinitionRevision"][];
             /**
-             * @description The HTTP status error name
-             * @example Bad Request
-             */
-            error?: string;
-            /** @description The list of field validation errors */
-            errors?: components["schemas"]["FieldError"][];
-            /**
              * @description A human-readable message
              * @example Operation successful
              */
             message?: string;
-            /**
-             * @description The request path
-             * @example /api/files
-             */
-            path?: string;
             /**
              * Format: int32
              * @description The HTTP status code
@@ -3103,27 +2899,15 @@ export interface components {
              */
             timestamp?: string;
         };
-        /** @description Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields. */
+        /** @description The envelope of a successful answer */
         ApiResponseListHeatCell: {
             /** @description The response data */
             data?: components["schemas"]["HeatCell"][];
             /**
-             * @description The HTTP status error name
-             * @example Bad Request
-             */
-            error?: string;
-            /** @description The list of field validation errors */
-            errors?: components["schemas"]["FieldError"][];
-            /**
              * @description A human-readable message
              * @example Operation successful
              */
             message?: string;
-            /**
-             * @description The request path
-             * @example /api/files
-             */
-            path?: string;
             /**
              * Format: int32
              * @description The HTTP status code
@@ -3136,27 +2920,15 @@ export interface components {
              */
             timestamp?: string;
         };
-        /** @description Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields. */
+        /** @description The envelope of a successful answer */
         ApiResponseListHit: {
             /** @description The response data */
             data?: components["schemas"]["Hit"][];
             /**
-             * @description The HTTP status error name
-             * @example Bad Request
-             */
-            error?: string;
-            /** @description The list of field validation errors */
-            errors?: components["schemas"]["FieldError"][];
-            /**
              * @description A human-readable message
              * @example Operation successful
              */
             message?: string;
-            /**
-             * @description The request path
-             * @example /api/files
-             */
-            path?: string;
             /**
              * Format: int32
              * @description The HTTP status code
@@ -3169,27 +2941,15 @@ export interface components {
              */
             timestamp?: string;
         };
-        /** @description Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields. */
+        /** @description The envelope of a successful answer */
         ApiResponseListInfo: {
             /** @description The response data */
             data?: components["schemas"]["Info"][];
             /**
-             * @description The HTTP status error name
-             * @example Bad Request
-             */
-            error?: string;
-            /** @description The list of field validation errors */
-            errors?: components["schemas"]["FieldError"][];
-            /**
              * @description A human-readable message
              * @example Operation successful
              */
             message?: string;
-            /**
-             * @description The request path
-             * @example /api/files
-             */
-            path?: string;
             /**
              * Format: int32
              * @description The HTTP status code
@@ -3202,27 +2962,15 @@ export interface components {
              */
             timestamp?: string;
         };
-        /** @description Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields. */
+        /** @description The envelope of a successful answer */
         ApiResponseListInputRequest: {
             /** @description The response data */
             data?: components["schemas"]["InputRequest"][];
             /**
-             * @description The HTTP status error name
-             * @example Bad Request
-             */
-            error?: string;
-            /** @description The list of field validation errors */
-            errors?: components["schemas"]["FieldError"][];
-            /**
              * @description A human-readable message
              * @example Operation successful
              */
             message?: string;
-            /**
-             * @description The request path
-             * @example /api/files
-             */
-            path?: string;
             /**
              * Format: int32
              * @description The HTTP status code
@@ -3235,27 +2983,15 @@ export interface components {
              */
             timestamp?: string;
         };
-        /** @description Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields. */
+        /** @description The envelope of a successful answer */
         ApiResponseListInputRequestView: {
             /** @description The response data */
             data?: components["schemas"]["InputRequestView"][];
             /**
-             * @description The HTTP status error name
-             * @example Bad Request
-             */
-            error?: string;
-            /** @description The list of field validation errors */
-            errors?: components["schemas"]["FieldError"][];
-            /**
              * @description A human-readable message
              * @example Operation successful
              */
             message?: string;
-            /**
-             * @description The request path
-             * @example /api/files
-             */
-            path?: string;
             /**
              * Format: int32
              * @description The HTTP status code
@@ -3268,27 +3004,15 @@ export interface components {
              */
             timestamp?: string;
         };
-        /** @description Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields. */
+        /** @description The envelope of a successful answer */
         ApiResponseListLiveRun: {
             /** @description The response data */
             data?: components["schemas"]["LiveRun"][];
             /**
-             * @description The HTTP status error name
-             * @example Bad Request
-             */
-            error?: string;
-            /** @description The list of field validation errors */
-            errors?: components["schemas"]["FieldError"][];
-            /**
              * @description A human-readable message
              * @example Operation successful
              */
             message?: string;
-            /**
-             * @description The request path
-             * @example /api/files
-             */
-            path?: string;
             /**
              * Format: int32
              * @description The HTTP status code
@@ -3301,27 +3025,15 @@ export interface components {
              */
             timestamp?: string;
         };
-        /** @description Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields. */
+        /** @description The envelope of a successful answer */
         ApiResponseListModuleRow: {
             /** @description The response data */
             data?: components["schemas"]["ModuleRow"][];
             /**
-             * @description The HTTP status error name
-             * @example Bad Request
-             */
-            error?: string;
-            /** @description The list of field validation errors */
-            errors?: components["schemas"]["FieldError"][];
-            /**
              * @description A human-readable message
              * @example Operation successful
              */
             message?: string;
-            /**
-             * @description The request path
-             * @example /api/files
-             */
-            path?: string;
             /**
              * Format: int32
              * @description The HTTP status code
@@ -3334,27 +3046,15 @@ export interface components {
              */
             timestamp?: string;
         };
-        /** @description Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields. */
+        /** @description The envelope of a successful answer */
         ApiResponseListNodeRow: {
             /** @description The response data */
             data?: components["schemas"]["NodeRow"][];
             /**
-             * @description The HTTP status error name
-             * @example Bad Request
-             */
-            error?: string;
-            /** @description The list of field validation errors */
-            errors?: components["schemas"]["FieldError"][];
-            /**
              * @description A human-readable message
              * @example Operation successful
              */
             message?: string;
-            /**
-             * @description The request path
-             * @example /api/files
-             */
-            path?: string;
             /**
              * Format: int32
              * @description The HTTP status code
@@ -3367,27 +3067,15 @@ export interface components {
              */
             timestamp?: string;
         };
-        /** @description Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields. */
+        /** @description The envelope of a successful answer */
         ApiResponseListNotificationView: {
             /** @description The response data */
             data?: components["schemas"]["NotificationView"][];
             /**
-             * @description The HTTP status error name
-             * @example Bad Request
-             */
-            error?: string;
-            /** @description The list of field validation errors */
-            errors?: components["schemas"]["FieldError"][];
-            /**
              * @description A human-readable message
              * @example Operation successful
              */
             message?: string;
-            /**
-             * @description The request path
-             * @example /api/files
-             */
-            path?: string;
             /**
              * Format: int32
              * @description The HTTP status code
@@ -3400,27 +3088,15 @@ export interface components {
              */
             timestamp?: string;
         };
-        /** @description Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields. */
+        /** @description The envelope of a successful answer */
         ApiResponseListPoolLoad: {
             /** @description The response data */
             data?: components["schemas"]["PoolLoad"][];
             /**
-             * @description The HTTP status error name
-             * @example Bad Request
-             */
-            error?: string;
-            /** @description The list of field validation errors */
-            errors?: components["schemas"]["FieldError"][];
-            /**
              * @description A human-readable message
              * @example Operation successful
              */
             message?: string;
-            /**
-             * @description The request path
-             * @example /api/files
-             */
-            path?: string;
             /**
              * Format: int32
              * @description The HTTP status code
@@ -3433,27 +3109,15 @@ export interface components {
              */
             timestamp?: string;
         };
-        /** @description Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields. */
+        /** @description The envelope of a successful answer */
         ApiResponseListReplayDecision: {
             /** @description The response data */
             data?: components["schemas"]["ReplayDecision"][];
             /**
-             * @description The HTTP status error name
-             * @example Bad Request
-             */
-            error?: string;
-            /** @description The list of field validation errors */
-            errors?: components["schemas"]["FieldError"][];
-            /**
              * @description A human-readable message
              * @example Operation successful
              */
             message?: string;
-            /**
-             * @description The request path
-             * @example /api/files
-             */
-            path?: string;
             /**
              * Format: int32
              * @description The HTTP status code
@@ -3466,27 +3130,15 @@ export interface components {
              */
             timestamp?: string;
         };
-        /** @description Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields. */
+        /** @description The envelope of a successful answer */
         ApiResponseListRunView: {
             /** @description The response data */
             data?: components["schemas"]["RunView"][];
             /**
-             * @description The HTTP status error name
-             * @example Bad Request
-             */
-            error?: string;
-            /** @description The list of field validation errors */
-            errors?: components["schemas"]["FieldError"][];
-            /**
              * @description A human-readable message
              * @example Operation successful
              */
             message?: string;
-            /**
-             * @description The request path
-             * @example /api/files
-             */
-            path?: string;
             /**
              * Format: int32
              * @description The HTTP status code
@@ -3499,27 +3151,15 @@ export interface components {
              */
             timestamp?: string;
         };
-        /** @description Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields. */
+        /** @description The envelope of a successful answer */
         ApiResponseListSessionListItem: {
             /** @description The response data */
             data?: components["schemas"]["SessionListItem"][];
             /**
-             * @description The HTTP status error name
-             * @example Bad Request
-             */
-            error?: string;
-            /** @description The list of field validation errors */
-            errors?: components["schemas"]["FieldError"][];
-            /**
              * @description A human-readable message
              * @example Operation successful
              */
             message?: string;
-            /**
-             * @description The request path
-             * @example /api/files
-             */
-            path?: string;
             /**
              * Format: int32
              * @description The HTTP status code
@@ -3532,27 +3172,15 @@ export interface components {
              */
             timestamp?: string;
         };
-        /** @description Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields. */
+        /** @description The envelope of a successful answer */
         ApiResponseListString: {
             /** @description The response data */
             data?: string[];
             /**
-             * @description The HTTP status error name
-             * @example Bad Request
-             */
-            error?: string;
-            /** @description The list of field validation errors */
-            errors?: components["schemas"]["FieldError"][];
-            /**
              * @description A human-readable message
              * @example Operation successful
              */
             message?: string;
-            /**
-             * @description The request path
-             * @example /api/files
-             */
-            path?: string;
             /**
              * Format: int32
              * @description The HTTP status code
@@ -3565,27 +3193,15 @@ export interface components {
              */
             timestamp?: string;
         };
-        /** @description Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields. */
+        /** @description The envelope of a successful answer */
         ApiResponseListSupervisorDecision: {
             /** @description The response data */
             data?: components["schemas"]["SupervisorDecision"][];
             /**
-             * @description The HTTP status error name
-             * @example Bad Request
-             */
-            error?: string;
-            /** @description The list of field validation errors */
-            errors?: components["schemas"]["FieldError"][];
-            /**
              * @description A human-readable message
              * @example Operation successful
              */
             message?: string;
-            /**
-             * @description The request path
-             * @example /api/files
-             */
-            path?: string;
             /**
              * Format: int32
              * @description The HTTP status code
@@ -3598,27 +3214,15 @@ export interface components {
              */
             timestamp?: string;
         };
-        /** @description Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields. */
+        /** @description The envelope of a successful answer */
         ApiResponseListSupervisorInfo: {
             /** @description The response data */
             data?: components["schemas"]["SupervisorInfo"][];
             /**
-             * @description The HTTP status error name
-             * @example Bad Request
-             */
-            error?: string;
-            /** @description The list of field validation errors */
-            errors?: components["schemas"]["FieldError"][];
-            /**
              * @description A human-readable message
              * @example Operation successful
              */
             message?: string;
-            /**
-             * @description The request path
-             * @example /api/files
-             */
-            path?: string;
             /**
              * Format: int32
              * @description The HTTP status code
@@ -3631,27 +3235,15 @@ export interface components {
              */
             timestamp?: string;
         };
-        /** @description Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields. */
+        /** @description The envelope of a successful answer */
         ApiResponseListSupervisorPreset: {
             /** @description The response data */
             data?: components["schemas"]["SupervisorPreset"][];
             /**
-             * @description The HTTP status error name
-             * @example Bad Request
-             */
-            error?: string;
-            /** @description The list of field validation errors */
-            errors?: components["schemas"]["FieldError"][];
-            /**
              * @description A human-readable message
              * @example Operation successful
              */
             message?: string;
-            /**
-             * @description The request path
-             * @example /api/files
-             */
-            path?: string;
             /**
              * Format: int32
              * @description The HTTP status code
@@ -3664,27 +3256,15 @@ export interface components {
              */
             timestamp?: string;
         };
-        /** @description Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields. */
+        /** @description The envelope of a successful answer */
         ApiResponseListSupervisorTypeSummary: {
             /** @description The response data */
             data?: components["schemas"]["SupervisorTypeSummary"][];
             /**
-             * @description The HTTP status error name
-             * @example Bad Request
-             */
-            error?: string;
-            /** @description The list of field validation errors */
-            errors?: components["schemas"]["FieldError"][];
-            /**
              * @description A human-readable message
              * @example Operation successful
              */
             message?: string;
-            /**
-             * @description The request path
-             * @example /api/files
-             */
-            path?: string;
             /**
              * Format: int32
              * @description The HTTP status code
@@ -3697,27 +3277,15 @@ export interface components {
              */
             timestamp?: string;
         };
-        /** @description Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields. */
+        /** @description The envelope of a successful answer */
         ApiResponseListSupervisorView: {
             /** @description The response data */
             data?: components["schemas"]["SupervisorView"][];
             /**
-             * @description The HTTP status error name
-             * @example Bad Request
-             */
-            error?: string;
-            /** @description The list of field validation errors */
-            errors?: components["schemas"]["FieldError"][];
-            /**
              * @description A human-readable message
              * @example Operation successful
              */
             message?: string;
-            /**
-             * @description The request path
-             * @example /api/files
-             */
-            path?: string;
             /**
              * Format: int32
              * @description The HTTP status code
@@ -3730,27 +3298,15 @@ export interface components {
              */
             timestamp?: string;
         };
-        /** @description Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields. */
+        /** @description The envelope of a successful answer */
         ApiResponseListTemplateSummary: {
             /** @description The response data */
             data?: components["schemas"]["TemplateSummary"][];
             /**
-             * @description The HTTP status error name
-             * @example Bad Request
-             */
-            error?: string;
-            /** @description The list of field validation errors */
-            errors?: components["schemas"]["FieldError"][];
-            /**
              * @description A human-readable message
              * @example Operation successful
              */
             message?: string;
-            /**
-             * @description The request path
-             * @example /api/files
-             */
-            path?: string;
             /**
              * Format: int32
              * @description The HTTP status code
@@ -3763,27 +3319,15 @@ export interface components {
              */
             timestamp?: string;
         };
-        /** @description Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields. */
+        /** @description The envelope of a successful answer */
         ApiResponseListUsage: {
             /** @description The response data */
             data?: components["schemas"]["Usage"][];
             /**
-             * @description The HTTP status error name
-             * @example Bad Request
-             */
-            error?: string;
-            /** @description The list of field validation errors */
-            errors?: components["schemas"]["FieldError"][];
-            /**
              * @description A human-readable message
              * @example Operation successful
              */
             message?: string;
-            /**
-             * @description The request path
-             * @example /api/files
-             */
-            path?: string;
             /**
              * Format: int32
              * @description The HTTP status code
@@ -3796,27 +3340,15 @@ export interface components {
              */
             timestamp?: string;
         };
-        /** @description Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields. */
+        /** @description The envelope of a successful answer */
         ApiResponseListVersionView: {
             /** @description The response data */
             data?: components["schemas"]["VersionView"][];
             /**
-             * @description The HTTP status error name
-             * @example Bad Request
-             */
-            error?: string;
-            /** @description The list of field validation errors */
-            errors?: components["schemas"]["FieldError"][];
-            /**
              * @description A human-readable message
              * @example Operation successful
              */
             message?: string;
-            /**
-             * @description The request path
-             * @example /api/files
-             */
-            path?: string;
             /**
              * Format: int32
              * @description The HTTP status code
@@ -3829,27 +3361,15 @@ export interface components {
              */
             timestamp?: string;
         };
-        /** @description Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields. */
+        /** @description The envelope of a successful answer */
         ApiResponseListWorkerInfo: {
             /** @description The response data */
             data?: components["schemas"]["WorkerInfo"][];
             /**
-             * @description The HTTP status error name
-             * @example Bad Request
-             */
-            error?: string;
-            /** @description The list of field validation errors */
-            errors?: components["schemas"]["FieldError"][];
-            /**
              * @description A human-readable message
              * @example Operation successful
              */
             message?: string;
-            /**
-             * @description The request path
-             * @example /api/files
-             */
-            path?: string;
             /**
              * Format: int32
              * @description The HTTP status code
@@ -3862,27 +3382,15 @@ export interface components {
              */
             timestamp?: string;
         };
-        /** @description Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields. */
+        /** @description The envelope of a successful answer */
         ApiResponseListWorkflowExecutionSummary: {
             /** @description The response data */
             data?: components["schemas"]["WorkflowExecutionSummary"][];
             /**
-             * @description The HTTP status error name
-             * @example Bad Request
-             */
-            error?: string;
-            /** @description The list of field validation errors */
-            errors?: components["schemas"]["FieldError"][];
-            /**
              * @description A human-readable message
              * @example Operation successful
              */
             message?: string;
-            /**
-             * @description The request path
-             * @example /api/files
-             */
-            path?: string;
             /**
              * Format: int32
              * @description The HTTP status code
@@ -3895,27 +3403,15 @@ export interface components {
              */
             timestamp?: string;
         };
-        /** @description Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields. */
+        /** @description The envelope of a successful answer */
         ApiResponseListWorkflowRow: {
             /** @description The response data */
             data?: components["schemas"]["WorkflowRow"][];
             /**
-             * @description The HTTP status error name
-             * @example Bad Request
-             */
-            error?: string;
-            /** @description The list of field validation errors */
-            errors?: components["schemas"]["FieldError"][];
-            /**
              * @description A human-readable message
              * @example Operation successful
              */
             message?: string;
-            /**
-             * @description The request path
-             * @example /api/files
-             */
-            path?: string;
             /**
              * Format: int32
              * @description The HTTP status code
@@ -3928,27 +3424,15 @@ export interface components {
              */
             timestamp?: string;
         };
-        /** @description Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields. */
+        /** @description The envelope of a successful answer */
         ApiResponseListWorkflowSummary: {
             /** @description The response data */
             data?: components["schemas"]["WorkflowSummary"][];
             /**
-             * @description The HTTP status error name
-             * @example Bad Request
-             */
-            error?: string;
-            /** @description The list of field validation errors */
-            errors?: components["schemas"]["FieldError"][];
-            /**
              * @description A human-readable message
              * @example Operation successful
              */
             message?: string;
-            /**
-             * @description The request path
-             * @example /api/files
-             */
-            path?: string;
             /**
              * Format: int32
              * @description The HTTP status code
@@ -3961,29 +3445,17 @@ export interface components {
              */
             timestamp?: string;
         };
-        /** @description Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields. */
+        /** @description The envelope of a successful answer */
         ApiResponseMapStringCapability: {
             /** @description The response data */
             data?: {
                 [key: string]: components["schemas"]["Capability"];
             };
             /**
-             * @description The HTTP status error name
-             * @example Bad Request
-             */
-            error?: string;
-            /** @description The list of field validation errors */
-            errors?: components["schemas"]["FieldError"][];
-            /**
              * @description A human-readable message
              * @example Operation successful
              */
             message?: string;
-            /**
-             * @description The request path
-             * @example /api/files
-             */
-            path?: string;
             /**
              * Format: int32
              * @description The HTTP status code
@@ -3996,29 +3468,17 @@ export interface components {
              */
             timestamp?: string;
         };
-        /** @description Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields. */
+        /** @description The envelope of a successful answer */
         ApiResponseMapStringInteger: {
             /** @description The response data */
             data?: {
                 [key: string]: number;
             };
             /**
-             * @description The HTTP status error name
-             * @example Bad Request
-             */
-            error?: string;
-            /** @description The list of field validation errors */
-            errors?: components["schemas"]["FieldError"][];
-            /**
              * @description A human-readable message
              * @example Operation successful
              */
             message?: string;
-            /**
-             * @description The request path
-             * @example /api/files
-             */
-            path?: string;
             /**
              * Format: int32
              * @description The HTTP status code
@@ -4031,29 +3491,17 @@ export interface components {
              */
             timestamp?: string;
         };
-        /** @description Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields. */
+        /** @description The envelope of a successful answer */
         ApiResponseMapStringObject: {
             /** @description The response data */
             data?: {
                 [key: string]: unknown;
             };
             /**
-             * @description The HTTP status error name
-             * @example Bad Request
-             */
-            error?: string;
-            /** @description The list of field validation errors */
-            errors?: components["schemas"]["FieldError"][];
-            /**
              * @description A human-readable message
              * @example Operation successful
              */
             message?: string;
-            /**
-             * @description The request path
-             * @example /api/files
-             */
-            path?: string;
             /**
              * Format: int32
              * @description The HTTP status code
@@ -4066,29 +3514,17 @@ export interface components {
              */
             timestamp?: string;
         };
-        /** @description Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields. */
+        /** @description The envelope of a successful answer */
         ApiResponseMapStringString: {
             /** @description The response data */
             data?: {
                 [key: string]: string;
             };
             /**
-             * @description The HTTP status error name
-             * @example Bad Request
-             */
-            error?: string;
-            /** @description The list of field validation errors */
-            errors?: components["schemas"]["FieldError"][];
-            /**
              * @description A human-readable message
              * @example Operation successful
              */
             message?: string;
-            /**
-             * @description The request path
-             * @example /api/files
-             */
-            path?: string;
             /**
              * Format: int32
              * @description The HTTP status code
@@ -4101,27 +3537,15 @@ export interface components {
              */
             timestamp?: string;
         };
-        /** @description Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields. */
+        /** @description The envelope of a successful answer */
         ApiResponseMe: {
             /** @description The response data */
             data?: components["schemas"]["Me"];
             /**
-             * @description The HTTP status error name
-             * @example Bad Request
-             */
-            error?: string;
-            /** @description The list of field validation errors */
-            errors?: components["schemas"]["FieldError"][];
-            /**
              * @description A human-readable message
              * @example Operation successful
              */
             message?: string;
-            /**
-             * @description The request path
-             * @example /api/files
-             */
-            path?: string;
             /**
              * Format: int32
              * @description The HTTP status code
@@ -4134,27 +3558,15 @@ export interface components {
              */
             timestamp?: string;
         };
-        /** @description Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields. */
+        /** @description The envelope of a successful answer */
         ApiResponseMetadata: {
             /** @description The response data */
             data?: components["schemas"]["Metadata"];
             /**
-             * @description The HTTP status error name
-             * @example Bad Request
-             */
-            error?: string;
-            /** @description The list of field validation errors */
-            errors?: components["schemas"]["FieldError"][];
-            /**
              * @description A human-readable message
              * @example Operation successful
              */
             message?: string;
-            /**
-             * @description The request path
-             * @example /api/files
-             */
-            path?: string;
             /**
              * Format: int32
              * @description The HTTP status code
@@ -4167,27 +3579,15 @@ export interface components {
              */
             timestamp?: string;
         };
-        /** @description Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields. */
+        /** @description The envelope of a successful answer */
         ApiResponseMetricSample: {
             /** @description The response data */
             data?: components["schemas"]["MetricSample"];
             /**
-             * @description The HTTP status error name
-             * @example Bad Request
-             */
-            error?: string;
-            /** @description The list of field validation errors */
-            errors?: components["schemas"]["FieldError"][];
-            /**
              * @description A human-readable message
              * @example Operation successful
              */
             message?: string;
-            /**
-             * @description The request path
-             * @example /api/files
-             */
-            path?: string;
             /**
              * Format: int32
              * @description The HTTP status code
@@ -4200,27 +3600,15 @@ export interface components {
              */
             timestamp?: string;
         };
-        /** @description Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields. */
+        /** @description The envelope of a successful answer */
         ApiResponseNodeCommandResponse: {
             /** @description The response data */
             data?: components["schemas"]["NodeCommandResponse"];
             /**
-             * @description The HTTP status error name
-             * @example Bad Request
-             */
-            error?: string;
-            /** @description The list of field validation errors */
-            errors?: components["schemas"]["FieldError"][];
-            /**
              * @description A human-readable message
              * @example Operation successful
              */
             message?: string;
-            /**
-             * @description The request path
-             * @example /api/files
-             */
-            path?: string;
             /**
              * Format: int32
              * @description The HTTP status code
@@ -4233,27 +3621,15 @@ export interface components {
              */
             timestamp?: string;
         };
-        /** @description Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields. */
+        /** @description The envelope of a successful answer */
         ApiResponseNodeOutputSlice: {
             /** @description The response data */
             data?: components["schemas"]["NodeOutputSlice"];
             /**
-             * @description The HTTP status error name
-             * @example Bad Request
-             */
-            error?: string;
-            /** @description The list of field validation errors */
-            errors?: components["schemas"]["FieldError"][];
-            /**
              * @description A human-readable message
              * @example Operation successful
              */
             message?: string;
-            /**
-             * @description The request path
-             * @example /api/files
-             */
-            path?: string;
             /**
              * Format: int32
              * @description The HTTP status code
@@ -4266,27 +3642,15 @@ export interface components {
              */
             timestamp?: string;
         };
-        /** @description Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields. */
+        /** @description The envelope of a successful answer */
         ApiResponseNotificationPreferencesRequest: {
             /** @description The response data */
             data?: components["schemas"]["NotificationPreferencesRequest"];
             /**
-             * @description The HTTP status error name
-             * @example Bad Request
-             */
-            error?: string;
-            /** @description The list of field validation errors */
-            errors?: components["schemas"]["FieldError"][];
-            /**
              * @description A human-readable message
              * @example Operation successful
              */
             message?: string;
-            /**
-             * @description The request path
-             * @example /api/files
-             */
-            path?: string;
             /**
              * Format: int32
              * @description The HTTP status code
@@ -4299,27 +3663,15 @@ export interface components {
              */
             timestamp?: string;
         };
-        /** @description Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields. */
+        /** @description The envelope of a successful answer */
         ApiResponseNotificationSummary: {
             /** @description The response data */
             data?: components["schemas"]["NotificationSummary"];
             /**
-             * @description The HTTP status error name
-             * @example Bad Request
-             */
-            error?: string;
-            /** @description The list of field validation errors */
-            errors?: components["schemas"]["FieldError"][];
-            /**
              * @description A human-readable message
              * @example Operation successful
              */
             message?: string;
-            /**
-             * @description The request path
-             * @example /api/files
-             */
-            path?: string;
             /**
              * Format: int32
              * @description The HTTP status code
@@ -4332,27 +3684,15 @@ export interface components {
              */
             timestamp?: string;
         };
-        /** @description Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields. */
+        /** @description The envelope of a successful answer */
         ApiResponseObject: {
             /** @description The response data */
             data?: unknown;
             /**
-             * @description The HTTP status error name
-             * @example Bad Request
-             */
-            error?: string;
-            /** @description The list of field validation errors */
-            errors?: components["schemas"]["FieldError"][];
-            /**
              * @description A human-readable message
              * @example Operation successful
              */
             message?: string;
-            /**
-             * @description The request path
-             * @example /api/files
-             */
-            path?: string;
             /**
              * Format: int32
              * @description The HTTP status code
@@ -4365,27 +3705,15 @@ export interface components {
              */
             timestamp?: string;
         };
-        /** @description Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields. */
+        /** @description The envelope of a successful answer */
         ApiResponseOwnership: {
             /** @description The response data */
             data?: components["schemas"]["Ownership"];
             /**
-             * @description The HTTP status error name
-             * @example Bad Request
-             */
-            error?: string;
-            /** @description The list of field validation errors */
-            errors?: components["schemas"]["FieldError"][];
-            /**
              * @description A human-readable message
              * @example Operation successful
              */
             message?: string;
-            /**
-             * @description The request path
-             * @example /api/files
-             */
-            path?: string;
             /**
              * Format: int32
              * @description The HTTP status code
@@ -4398,27 +3726,15 @@ export interface components {
              */
             timestamp?: string;
         };
-        /** @description Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields. */
+        /** @description The envelope of a successful answer */
         ApiResponseProjectPathCheck: {
             /** @description The response data */
             data?: components["schemas"]["ProjectPathCheck"];
             /**
-             * @description The HTTP status error name
-             * @example Bad Request
-             */
-            error?: string;
-            /** @description The list of field validation errors */
-            errors?: components["schemas"]["FieldError"][];
-            /**
              * @description A human-readable message
              * @example Operation successful
              */
             message?: string;
-            /**
-             * @description The request path
-             * @example /api/files
-             */
-            path?: string;
             /**
              * Format: int32
              * @description The HTTP status code
@@ -4431,27 +3747,15 @@ export interface components {
              */
             timestamp?: string;
         };
-        /** @description Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields. */
+        /** @description The envelope of a successful answer */
         ApiResponseRulesView: {
             /** @description The response data */
             data?: components["schemas"]["RulesView"];
             /**
-             * @description The HTTP status error name
-             * @example Bad Request
-             */
-            error?: string;
-            /** @description The list of field validation errors */
-            errors?: components["schemas"]["FieldError"][];
-            /**
              * @description A human-readable message
              * @example Operation successful
              */
             message?: string;
-            /**
-             * @description The request path
-             * @example /api/files
-             */
-            path?: string;
             /**
              * Format: int32
              * @description The HTTP status code
@@ -4464,27 +3768,15 @@ export interface components {
              */
             timestamp?: string;
         };
-        /** @description Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields. */
+        /** @description The envelope of a successful answer */
         ApiResponseRunDetail: {
             /** @description The response data */
             data?: components["schemas"]["RunDetail"];
             /**
-             * @description The HTTP status error name
-             * @example Bad Request
-             */
-            error?: string;
-            /** @description The list of field validation errors */
-            errors?: components["schemas"]["FieldError"][];
-            /**
              * @description A human-readable message
              * @example Operation successful
              */
             message?: string;
-            /**
-             * @description The request path
-             * @example /api/files
-             */
-            path?: string;
             /**
              * Format: int32
              * @description The HTTP status code
@@ -4497,27 +3789,15 @@ export interface components {
              */
             timestamp?: string;
         };
-        /** @description Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields. */
+        /** @description The envelope of a successful answer */
         ApiResponseRunLogSearch: {
             /** @description The response data */
             data?: components["schemas"]["RunLogSearch"];
             /**
-             * @description The HTTP status error name
-             * @example Bad Request
-             */
-            error?: string;
-            /** @description The list of field validation errors */
-            errors?: components["schemas"]["FieldError"][];
-            /**
              * @description A human-readable message
              * @example Operation successful
              */
             message?: string;
-            /**
-             * @description The request path
-             * @example /api/files
-             */
-            path?: string;
             /**
              * Format: int32
              * @description The HTTP status code
@@ -4530,27 +3810,15 @@ export interface components {
              */
             timestamp?: string;
         };
-        /** @description Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields. */
+        /** @description The envelope of a successful answer */
         ApiResponseSchedulerLimits: {
             /** @description The response data */
             data?: components["schemas"]["SchedulerLimits"];
             /**
-             * @description The HTTP status error name
-             * @example Bad Request
-             */
-            error?: string;
-            /** @description The list of field validation errors */
-            errors?: components["schemas"]["FieldError"][];
-            /**
              * @description A human-readable message
              * @example Operation successful
              */
             message?: string;
-            /**
-             * @description The request path
-             * @example /api/files
-             */
-            path?: string;
             /**
              * Format: int32
              * @description The HTTP status code
@@ -4563,27 +3831,15 @@ export interface components {
              */
             timestamp?: string;
         };
-        /** @description Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields. */
+        /** @description The envelope of a successful answer */
         ApiResponseSchedulerView: {
             /** @description The response data */
             data?: components["schemas"]["SchedulerView"];
             /**
-             * @description The HTTP status error name
-             * @example Bad Request
-             */
-            error?: string;
-            /** @description The list of field validation errors */
-            errors?: components["schemas"]["FieldError"][];
-            /**
              * @description A human-readable message
              * @example Operation successful
              */
             message?: string;
-            /**
-             * @description The request path
-             * @example /api/files
-             */
-            path?: string;
             /**
              * Format: int32
              * @description The HTTP status code
@@ -4596,27 +3852,15 @@ export interface components {
              */
             timestamp?: string;
         };
-        /** @description Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields. */
+        /** @description The envelope of a successful answer */
         ApiResponseSelfView: {
             /** @description The response data */
             data?: components["schemas"]["SelfView"];
             /**
-             * @description The HTTP status error name
-             * @example Bad Request
-             */
-            error?: string;
-            /** @description The list of field validation errors */
-            errors?: components["schemas"]["FieldError"][];
-            /**
              * @description A human-readable message
              * @example Operation successful
              */
             message?: string;
-            /**
-             * @description The request path
-             * @example /api/files
-             */
-            path?: string;
             /**
              * Format: int32
              * @description The HTTP status code
@@ -4629,27 +3873,15 @@ export interface components {
              */
             timestamp?: string;
         };
-        /** @description Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields. */
+        /** @description The envelope of a successful answer */
         ApiResponseSeries: {
             /** @description The response data */
             data?: components["schemas"]["Series"];
             /**
-             * @description The HTTP status error name
-             * @example Bad Request
-             */
-            error?: string;
-            /** @description The list of field validation errors */
-            errors?: components["schemas"]["FieldError"][];
-            /**
              * @description A human-readable message
              * @example Operation successful
              */
             message?: string;
-            /**
-             * @description The request path
-             * @example /api/files
-             */
-            path?: string;
             /**
              * Format: int32
              * @description The HTTP status code
@@ -4662,27 +3894,15 @@ export interface components {
              */
             timestamp?: string;
         };
-        /** @description Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields. */
+        /** @description The envelope of a successful answer */
         ApiResponseServerMeta: {
             /** @description The response data */
             data?: components["schemas"]["ServerMeta"];
             /**
-             * @description The HTTP status error name
-             * @example Bad Request
-             */
-            error?: string;
-            /** @description The list of field validation errors */
-            errors?: components["schemas"]["FieldError"][];
-            /**
              * @description A human-readable message
              * @example Operation successful
              */
             message?: string;
-            /**
-             * @description The request path
-             * @example /api/files
-             */
-            path?: string;
             /**
              * Format: int32
              * @description The HTTP status code
@@ -4695,27 +3915,15 @@ export interface components {
              */
             timestamp?: string;
         };
-        /** @description Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields. */
+        /** @description The envelope of a successful answer */
         ApiResponseSessionConfigResponse: {
             /** @description The response data */
             data?: components["schemas"]["SessionConfigResponse"];
             /**
-             * @description The HTTP status error name
-             * @example Bad Request
-             */
-            error?: string;
-            /** @description The list of field validation errors */
-            errors?: components["schemas"]["FieldError"][];
-            /**
              * @description A human-readable message
              * @example Operation successful
              */
             message?: string;
-            /**
-             * @description The request path
-             * @example /api/files
-             */
-            path?: string;
             /**
              * Format: int32
              * @description The HTTP status code
@@ -4728,27 +3936,15 @@ export interface components {
              */
             timestamp?: string;
         };
-        /** @description Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields. */
+        /** @description The envelope of a successful answer */
         ApiResponseSessionDetails: {
             /** @description The response data */
             data?: components["schemas"]["SessionDetails"];
             /**
-             * @description The HTTP status error name
-             * @example Bad Request
-             */
-            error?: string;
-            /** @description The list of field validation errors */
-            errors?: components["schemas"]["FieldError"][];
-            /**
              * @description A human-readable message
              * @example Operation successful
              */
             message?: string;
-            /**
-             * @description The request path
-             * @example /api/files
-             */
-            path?: string;
             /**
              * Format: int32
              * @description The HTTP status code
@@ -4761,27 +3957,15 @@ export interface components {
              */
             timestamp?: string;
         };
-        /** @description Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields. */
+        /** @description The envelope of a successful answer */
         ApiResponseSignalBatch: {
             /** @description The response data */
             data?: components["schemas"]["SignalBatch"];
             /**
-             * @description The HTTP status error name
-             * @example Bad Request
-             */
-            error?: string;
-            /** @description The list of field validation errors */
-            errors?: components["schemas"]["FieldError"][];
-            /**
              * @description A human-readable message
              * @example Operation successful
              */
             message?: string;
-            /**
-             * @description The request path
-             * @example /api/files
-             */
-            path?: string;
             /**
              * Format: int32
              * @description The HTTP status code
@@ -4794,27 +3978,15 @@ export interface components {
              */
             timestamp?: string;
         };
-        /** @description Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields. */
+        /** @description The envelope of a successful answer */
         ApiResponseSnapshotView: {
             /** @description The response data */
             data?: components["schemas"]["SnapshotView"];
             /**
-             * @description The HTTP status error name
-             * @example Bad Request
-             */
-            error?: string;
-            /** @description The list of field validation errors */
-            errors?: components["schemas"]["FieldError"][];
-            /**
              * @description A human-readable message
              * @example Operation successful
              */
             message?: string;
-            /**
-             * @description The request path
-             * @example /api/files
-             */
-            path?: string;
             /**
              * Format: int32
              * @description The HTTP status code
@@ -4827,27 +3999,15 @@ export interface components {
              */
             timestamp?: string;
         };
-        /** @description Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields. */
+        /** @description The envelope of a successful answer */
         ApiResponseStartPayloadResponse: {
             /** @description The response data */
             data?: components["schemas"]["StartPayloadResponse"];
             /**
-             * @description The HTTP status error name
-             * @example Bad Request
-             */
-            error?: string;
-            /** @description The list of field validation errors */
-            errors?: components["schemas"]["FieldError"][];
-            /**
              * @description A human-readable message
              * @example Operation successful
              */
             message?: string;
-            /**
-             * @description The request path
-             * @example /api/files
-             */
-            path?: string;
             /**
              * Format: int32
              * @description The HTTP status code
@@ -4860,27 +4020,15 @@ export interface components {
              */
             timestamp?: string;
         };
-        /** @description Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields. */
+        /** @description The envelope of a successful answer */
         ApiResponseSummary: {
             /** @description The response data */
             data?: components["schemas"]["Summary"];
             /**
-             * @description The HTTP status error name
-             * @example Bad Request
-             */
-            error?: string;
-            /** @description The list of field validation errors */
-            errors?: components["schemas"]["FieldError"][];
-            /**
              * @description A human-readable message
              * @example Operation successful
              */
             message?: string;
-            /**
-             * @description The request path
-             * @example /api/files
-             */
-            path?: string;
             /**
              * Format: int32
              * @description The HTTP status code
@@ -4893,27 +4041,15 @@ export interface components {
              */
             timestamp?: string;
         };
-        /** @description Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields. */
+        /** @description The envelope of a successful answer */
         ApiResponseSupervisorTypeDetails: {
             /** @description The response data */
             data?: components["schemas"]["SupervisorTypeDetails"];
             /**
-             * @description The HTTP status error name
-             * @example Bad Request
-             */
-            error?: string;
-            /** @description The list of field validation errors */
-            errors?: components["schemas"]["FieldError"][];
-            /**
              * @description A human-readable message
              * @example Operation successful
              */
             message?: string;
-            /**
-             * @description The request path
-             * @example /api/files
-             */
-            path?: string;
             /**
              * Format: int32
              * @description The HTTP status code
@@ -4926,27 +4062,15 @@ export interface components {
              */
             timestamp?: string;
         };
-        /** @description Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields. */
+        /** @description The envelope of a successful answer */
         ApiResponseSupervisorValidation: {
             /** @description The response data */
             data?: components["schemas"]["SupervisorValidation"];
             /**
-             * @description The HTTP status error name
-             * @example Bad Request
-             */
-            error?: string;
-            /** @description The list of field validation errors */
-            errors?: components["schemas"]["FieldError"][];
-            /**
              * @description A human-readable message
              * @example Operation successful
              */
             message?: string;
-            /**
-             * @description The request path
-             * @example /api/files
-             */
-            path?: string;
             /**
              * Format: int32
              * @description The HTTP status code
@@ -4959,27 +4083,15 @@ export interface components {
              */
             timestamp?: string;
         };
-        /** @description Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields. */
+        /** @description The envelope of a successful answer */
         ApiResponseSupervisorView: {
             /** @description The response data */
             data?: components["schemas"]["SupervisorView"];
             /**
-             * @description The HTTP status error name
-             * @example Bad Request
-             */
-            error?: string;
-            /** @description The list of field validation errors */
-            errors?: components["schemas"]["FieldError"][];
-            /**
              * @description A human-readable message
              * @example Operation successful
              */
             message?: string;
-            /**
-             * @description The request path
-             * @example /api/files
-             */
-            path?: string;
             /**
              * Format: int32
              * @description The HTTP status code
@@ -4992,27 +4104,15 @@ export interface components {
              */
             timestamp?: string;
         };
-        /** @description Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields. */
+        /** @description The envelope of a successful answer */
         ApiResponseTemplateDetail: {
             /** @description The response data */
             data?: components["schemas"]["TemplateDetail"];
             /**
-             * @description The HTTP status error name
-             * @example Bad Request
-             */
-            error?: string;
-            /** @description The list of field validation errors */
-            errors?: components["schemas"]["FieldError"][];
-            /**
              * @description A human-readable message
              * @example Operation successful
              */
             message?: string;
-            /**
-             * @description The request path
-             * @example /api/files
-             */
-            path?: string;
             /**
              * Format: int32
              * @description The HTTP status code
@@ -5025,27 +4125,15 @@ export interface components {
              */
             timestamp?: string;
         };
-        /** @description Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields. */
+        /** @description The envelope of a successful answer */
         ApiResponseTestReport: {
             /** @description The response data */
             data?: components["schemas"]["TestReport"];
             /**
-             * @description The HTTP status error name
-             * @example Bad Request
-             */
-            error?: string;
-            /** @description The list of field validation errors */
-            errors?: components["schemas"]["FieldError"][];
-            /**
              * @description A human-readable message
              * @example Operation successful
              */
             message?: string;
-            /**
-             * @description The request path
-             * @example /api/files
-             */
-            path?: string;
             /**
              * Format: int32
              * @description The HTTP status code
@@ -5058,27 +4146,15 @@ export interface components {
              */
             timestamp?: string;
         };
-        /** @description Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields. */
+        /** @description The envelope of a successful answer */
         ApiResponseTestRunResponse: {
             /** @description The response data */
             data?: components["schemas"]["TestRunResponse"];
             /**
-             * @description The HTTP status error name
-             * @example Bad Request
-             */
-            error?: string;
-            /** @description The list of field validation errors */
-            errors?: components["schemas"]["FieldError"][];
-            /**
              * @description A human-readable message
              * @example Operation successful
              */
             message?: string;
-            /**
-             * @description The request path
-             * @example /api/files
-             */
-            path?: string;
             /**
              * Format: int32
              * @description The HTTP status code
@@ -5091,27 +4167,15 @@ export interface components {
              */
             timestamp?: string;
         };
-        /** @description Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields. */
+        /** @description The envelope of a successful answer */
         ApiResponseValidationView: {
             /** @description The response data */
             data?: components["schemas"]["ValidationView"];
             /**
-             * @description The HTTP status error name
-             * @example Bad Request
-             */
-            error?: string;
-            /** @description The list of field validation errors */
-            errors?: components["schemas"]["FieldError"][];
-            /**
              * @description A human-readable message
              * @example Operation successful
              */
             message?: string;
-            /**
-             * @description The request path
-             * @example /api/files
-             */
-            path?: string;
             /**
              * Format: int32
              * @description The HTTP status code
@@ -5124,27 +4188,15 @@ export interface components {
              */
             timestamp?: string;
         };
-        /** @description Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields. */
+        /** @description The envelope of a successful answer */
         ApiResponseVoid: {
             /** @description The response data */
             data?: unknown;
             /**
-             * @description The HTTP status error name
-             * @example Bad Request
-             */
-            error?: string;
-            /** @description The list of field validation errors */
-            errors?: components["schemas"]["FieldError"][];
-            /**
              * @description A human-readable message
              * @example Operation successful
              */
             message?: string;
-            /**
-             * @description The request path
-             * @example /api/files
-             */
-            path?: string;
             /**
              * Format: int32
              * @description The HTTP status code
@@ -5157,27 +4209,15 @@ export interface components {
              */
             timestamp?: string;
         };
-        /** @description Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields. */
+        /** @description The envelope of a successful answer */
         ApiResponseWorkflowDefinition: {
             /** @description The response data */
             data?: components["schemas"]["WorkflowDefinition"];
             /**
-             * @description The HTTP status error name
-             * @example Bad Request
-             */
-            error?: string;
-            /** @description The list of field validation errors */
-            errors?: components["schemas"]["FieldError"][];
-            /**
              * @description A human-readable message
              * @example Operation successful
              */
             message?: string;
-            /**
-             * @description The request path
-             * @example /api/files
-             */
-            path?: string;
             /**
              * Format: int32
              * @description The HTTP status code
@@ -5190,27 +4230,15 @@ export interface components {
              */
             timestamp?: string;
         };
-        /** @description Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields. */
+        /** @description The envelope of a successful answer */
         ApiResponseWorkflowDiff: {
             /** @description The response data */
             data?: components["schemas"]["WorkflowDiff"];
             /**
-             * @description The HTTP status error name
-             * @example Bad Request
-             */
-            error?: string;
-            /** @description The list of field validation errors */
-            errors?: components["schemas"]["FieldError"][];
-            /**
              * @description A human-readable message
              * @example Operation successful
              */
             message?: string;
-            /**
-             * @description The request path
-             * @example /api/files
-             */
-            path?: string;
             /**
              * Format: int32
              * @description The HTTP status code
@@ -5223,27 +4251,15 @@ export interface components {
              */
             timestamp?: string;
         };
-        /** @description Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields. */
+        /** @description The envelope of a successful answer */
         ApiResponseWorkflowGraph: {
             /** @description The response data */
             data?: components["schemas"]["WorkflowGraph"];
             /**
-             * @description The HTTP status error name
-             * @example Bad Request
-             */
-            error?: string;
-            /** @description The list of field validation errors */
-            errors?: components["schemas"]["FieldError"][];
-            /**
              * @description A human-readable message
              * @example Operation successful
              */
             message?: string;
-            /**
-             * @description The request path
-             * @example /api/files
-             */
-            path?: string;
             /**
              * Format: int32
              * @description The HTTP status code
@@ -5256,27 +4272,15 @@ export interface components {
              */
             timestamp?: string;
         };
-        /** @description Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields. */
+        /** @description The envelope of a successful answer */
         ApiResponseWorkflowProgress: {
             /** @description The response data */
             data?: components["schemas"]["WorkflowProgress"];
             /**
-             * @description The HTTP status error name
-             * @example Bad Request
-             */
-            error?: string;
-            /** @description The list of field validation errors */
-            errors?: components["schemas"]["FieldError"][];
-            /**
              * @description A human-readable message
              * @example Operation successful
              */
             message?: string;
-            /**
-             * @description The request path
-             * @example /api/files
-             */
-            path?: string;
             /**
              * Format: int32
              * @description The HTTP status code
@@ -5289,27 +4293,15 @@ export interface components {
              */
             timestamp?: string;
         };
-        /** @description Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields. */
+        /** @description The envelope of a successful answer */
         ApiResponseWorkflowStartResponse: {
             /** @description The response data */
             data?: components["schemas"]["WorkflowStartResponse"];
             /**
-             * @description The HTTP status error name
-             * @example Bad Request
-             */
-            error?: string;
-            /** @description The list of field validation errors */
-            errors?: components["schemas"]["FieldError"][];
-            /**
              * @description A human-readable message
              * @example Operation successful
              */
             message?: string;
-            /**
-             * @description The request path
-             * @example /api/files
-             */
-            path?: string;
             /**
              * Format: int32
              * @description The HTTP status code
@@ -5322,27 +4314,15 @@ export interface components {
              */
             timestamp?: string;
         };
-        /** @description Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields. */
+        /** @description The envelope of a successful answer */
         ApiResponseWorkflowStopResponse: {
             /** @description The response data */
             data?: components["schemas"]["WorkflowStopResponse"];
             /**
-             * @description The HTTP status error name
-             * @example Bad Request
-             */
-            error?: string;
-            /** @description The list of field validation errors */
-            errors?: components["schemas"]["FieldError"][];
-            /**
              * @description A human-readable message
              * @example Operation successful
              */
             message?: string;
-            /**
-             * @description The request path
-             * @example /api/files
-             */
-            path?: string;
             /**
              * Format: int32
              * @description The HTTP status code
@@ -5355,27 +4335,15 @@ export interface components {
              */
             timestamp?: string;
         };
-        /** @description Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields. */
+        /** @description The envelope of a successful answer */
         ApiResponseWorkflowValidationResult: {
             /** @description The response data */
             data?: components["schemas"]["WorkflowValidationResult"];
             /**
-             * @description The HTTP status error name
-             * @example Bad Request
-             */
-            error?: string;
-            /** @description The list of field validation errors */
-            errors?: components["schemas"]["FieldError"][];
-            /**
              * @description A human-readable message
              * @example Operation successful
              */
             message?: string;
-            /**
-             * @description The request path
-             * @example /api/files
-             */
-            path?: string;
             /**
              * Format: int32
              * @description The HTTP status code
@@ -5388,27 +4356,15 @@ export interface components {
              */
             timestamp?: string;
         };
-        /** @description Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields. */
+        /** @description The envelope of a successful answer */
         ApiResponseWorkflowView: {
             /** @description The response data */
             data?: components["schemas"]["WorkflowView"];
-            /**
-             * @description The HTTP status error name
-             * @example Bad Request
-             */
-            error?: string;
-            /** @description The list of field validation errors */
-            errors?: components["schemas"]["FieldError"][];
             /**
              * @description A human-readable message
              * @example Operation successful
              */
             message?: string;
-            /**
-             * @description The request path
-             * @example /api/files
-             */
-            path?: string;
             /**
              * Format: int32
              * @description The HTTP status code
@@ -5823,19 +4779,6 @@ export interface components {
             runsSearched?: number;
             status?: string;
             workflowId?: string;
-        };
-        /** @description Field-specific validation error detail */
-        FieldError: {
-            /**
-             * @description The name of the field that failed validation
-             * @example sessionId
-             */
-            field?: string;
-            /**
-             * @description The validation error message explaining the failure
-             * @example Session not found: 'unknown-session'
-             */
-            message?: string;
         };
         FieldIssue: {
             field?: string;

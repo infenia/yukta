@@ -82,7 +82,7 @@ const server = setupServer(
       calls.push(`breakpoint ${params.node}${url.search}`);
       if (nodeFails)
         return HttpResponse.json(
-          { message: 'Core rejected it' },
+          { detail: 'Core rejected it' },
           { status: 409 }
         );
       breakpoint = {
@@ -99,10 +99,7 @@ const server = setupServer(
   http.delete('/api/v1/executions/:id/nodes/:node/breakpoint', ({ params }) => {
     calls.push(`clear-breakpoint ${params.node}`);
     if (nodeFails)
-      return HttpResponse.json(
-        { message: 'Core rejected it' },
-        { status: 409 }
-      );
+      return HttpResponse.json({ detail: 'Core rejected it' }, { status: 409 });
     breakpoint = null;
     return ok({ executionId: 'exec-091-qp-55' });
   }),
@@ -112,7 +109,7 @@ const server = setupServer(
       const url = new URL(request.url);
       calls.push(`${params.action} ${params.node}${url.search}`);
       return nodeFails
-        ? HttpResponse.json({ message: 'Core rejected it' }, { status: 409 })
+        ? HttpResponse.json({ detail: 'Core rejected it' }, { status: 409 })
         : ok({ executionId: 'exec-091-qp-55' });
     }
   )
@@ -266,9 +263,7 @@ describe('WorkflowDetailsPage controls', () => {
     await user.click(
       await screen.findByRole('menuitem', { name: 'Unskip node' })
     );
-    await waitFor(() =>
-      expect(calls).toEqual(['unskip anomaly-detection'])
-    );
+    await waitFor(() => expect(calls).toEqual(['unskip anomaly-detection']));
   });
 
   it('sets a breakpoint, shows the marker from the snapshot, and clears it', async () => {
