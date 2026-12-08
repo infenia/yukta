@@ -65,7 +65,7 @@ async function mockSessionsApi(
     sessions = defaultSessions,
   }: { status?: number; sessions?: SessionListItem[] }
 ): Promise<void> {
-  await page.route('**/api/sessions/summaries*', (route) => {
+  await page.route('**/api/v1/sessions/summaries*', (route) => {
     if (status !== 200) {
       return route.fulfill({
         status,
@@ -74,7 +74,7 @@ async function mockSessionsApi(
           timestamp: new Date().toISOString(),
           status,
           message: 'Internal server error',
-          path: '/api/sessions/summaries',
+          path: '/api/v1/sessions/summaries',
           error: 'Database connection failed',
         }),
       });
@@ -87,7 +87,7 @@ async function mockSessionsApi(
         timestamp: new Date().toISOString(),
         status: 200,
         message: 'Sessions retrieved successfully',
-        path: '/api/sessions/summaries',
+        path: '/api/v1/sessions/summaries',
         data: sessions,
       }),
     });
@@ -274,13 +274,13 @@ async function mockWorkflowApi(
   const progress = data.progress ?? defaultProgress;
   const logs = data.logs ?? defaultLogs;
 
-  await page.route('**/api/sessions/*/workflows/*/graph', (route) =>
+  await page.route('**/api/v1/sessions/*/workflows/*/graph', (route) =>
     route.fulfill(envelope('/graph', graph))
   );
-  await page.route('**/api/sessions/*/workflows/*/executions', (route) =>
+  await page.route('**/api/v1/sessions/*/workflows/*/executions', (route) =>
     route.fulfill(envelope('/executions', executions))
   );
-  await page.route('**/api/executions/*/status/stream*', (route) =>
+  await page.route('**/api/v1/executions/*/status/stream*', (route) =>
     route.fulfill({
       status: 200,
       contentType: 'text/event-stream',
@@ -288,13 +288,13 @@ async function mockWorkflowApi(
     })
   );
   // The agent conversations of the run: none, so the stream is open and silent
-  await page.route('**/api/executions/*/conversations/stream*', (route) =>
+  await page.route('**/api/v1/executions/*/conversations/stream*', (route) =>
     route.fulfill({ status: 200, contentType: 'text/event-stream', body: '' })
   );
-  await page.route('**/api/executions/*', (route) =>
+  await page.route('**/api/v1/executions/*', (route) =>
     route.fulfill(envelope('/status', progress))
   );
-  await page.route('**/api/sessions/*/executions/*/logs/entries', (route) =>
+  await page.route('**/api/v1/executions/*/logs/entries?sessionId=*', (route) =>
     route.fulfill({
       status: 200,
       contentType: 'text/event-stream',
@@ -349,63 +349,70 @@ export const test = base.extend<TestFixtures>({
                   }
             )
       );
-    await quiet(/\/api\/(edition|me)$/, 404);
-    await quiet(/\/api\/plugins$/, 200, []);
-    await quiet(/\/api\/inputs(\?|$)/, 200, []);
-    await quiet(/\/api\/workers$/, 200, []);
-    await quiet(/\/api\/supervisors$/, 200, []);
-    await quiet(/\/api\/supervisors\/assignments(\?|$)/, 200, []);
-    await quiet(/\/api\/supervisors\/[^/]+\/assignments$/, 200, []);
-    await quiet(/\/api\/supervisors\/status$/, 200, []);
-    await quiet(/\/api\/supervisors\/decisions(\?|$)/, 200, []);
-    await quiet(/\/api\/supervisor-engines$/, 200, []);
+    await quiet(/\/api\/v1\/(edition|me)$/, 404);
+    await quiet(/\/api\/v1\/plugins$/, 200, []);
+    await quiet(/\/api\/v1\/inputs(\?|$)/, 200, []);
+    await quiet(/\/api\/v1\/workers$/, 200, []);
+    await quiet(/\/api\/v1\/supervisors$/, 200, []);
+    await quiet(/\/api\/v1\/supervisors\/assignments(\?|$)/, 200, []);
+    await quiet(/\/api\/v1\/supervisors\/[^/]+\/assignments$/, 200, []);
+    await quiet(/\/api\/v1\/supervisors\/status$/, 200, []);
+    await quiet(/\/api\/v1\/supervisors\/decisions(\?|$)/, 200, []);
+    await quiet(/\/api\/v1\/supervisor-engines$/, 200, []);
     // Supervision: nobody owns anything, people may do what their role allows
-    await quiet(/\/api\/supervision(\?|$)/, 200, {});
-    await quiet(/\/api\/supervision\/ownership(\?|$)/, 200, {
+    await quiet(/\/api\/v1\/supervision(\?|$)/, 200, {});
+    await quiet(/\/api\/v1\/supervision\/ownership(\?|$)/, 200, {
       sessionId: 's',
       workflowId: 'w',
       defaultSupervisor: true,
       run: 'default',
       nodes: {},
     });
-    await quiet(/\/api\/supervision\/summary$/, 200, {
+    await quiet(/\/api\/v1\/supervision\/summary$/, 200, {
       unowned: 0,
       unownedWorkflows: [],
     });
-    await quiet(/\/api\/control\/heartbeats$/, 200, []);
-    await quiet(/\/api\/sessions\/[^/]+\/inputs(\?|$)/, 200, []);
-    await quiet(/\/api\/sessions\/[^/]+\/workflows\/[^/]+\/versions/, 200, []);
-    await quiet(/\/api\/control\/audit/, 200, []);
-    // The Control dashboard's endpoints, empty. mockMetricsApi (utils.ts) fills them with data.
+    await quiet(/\/api\/v1\/control\/heartbeats$/, 200, []);
+    await quiet(/\/api\/v1\/sessions\/[^/]+\/inputs(\?|$)/, 200, []);
     await quiet(
-      /\/api\/metrics\/(heatmap|modules|nodes|workflows|annotations|runs\/live)(\?|$)/,
+      /\/api\/v1\/sessions\/[^/]+\/workflows\/[^/]+\/versions/,
       200,
       []
     );
-    await quiet(/\/api\/metrics\/snapshot(\?|$)/, 200, { time: 0, values: {} });
-    await quiet(/\/api\/metrics\/series(\?|$)/, 200, {
+    await quiet(/\/api\/v1\/control\/audit/, 200, []);
+    // The Control dashboard's endpoints, empty. mockMetricsApi (utils.ts) fills them with data.
+    await quiet(
+      /\/api\/v1\/metrics\/(heatmap|modules|nodes|workflows|annotations|runs\/live)(\?|$)/,
+      200,
+      []
+    );
+    await quiet(/\/api\/v1\/metrics\/snapshot(\?|$)/, 200, {
+      time: 0,
+      values: {},
+    });
+    await quiet(/\/api\/v1\/metrics\/series(\?|$)/, 200, {
       range: '1h',
       series: {},
     });
-    await quiet(/\/api\/admin\/drain$/, 200, {
+    await quiet(/\/api\/v1\/admin\/drain$/, 200, {
       draining: false,
       running: 0,
       queued: 0,
       idle: true,
     });
-    await quiet(/\/api\/scheduler\/limits$/, 200, {
+    await quiet(/\/api\/v1\/scheduler\/limits$/, 200, {
       maxConcurrent: 0,
       maxPerWorkflow: 0,
       running: 0,
       queued: 0,
       queueCapacity: 100,
     });
-    await page.route(/\/api\/metrics\/stream/, (route) =>
+    await page.route(/\/api\/v1\/metrics\/stream/, (route) =>
       route.fulfill({ status: 200, contentType: 'text/event-stream', body: '' })
     );
-    await quiet(/\/api\/plugins\/[^/]+\/usage$/, 200, []);
-    await quiet(/\/api\/executions(\?|$)/, 200, []);
-    await quiet(/\/api\/sessions\/[^/]+\/config$/, 200, {
+    await quiet(/\/api\/v1\/plugins\/[^/]+\/usage$/, 200, []);
+    await quiet(/\/api\/v1\/executions(\?|$)/, 200, []);
+    await quiet(/\/api\/v1\/sessions\/[^/]+\/config$/, 200, {
       sessionId: 'session',
       name: 'Session',
       description: '',
@@ -414,20 +421,20 @@ export const test = base.extend<TestFixtures>({
       projectPath: '/tmp',
       workflows: {},
     });
-    await quiet(/\/api\/sessions\/[^/]+\/workflows$/, 200, []);
-    await quiet(/\/api\/executions\/counts$/, 200, {
+    await quiet(/\/api\/v1\/sessions\/[^/]+\/workflows$/, 200, []);
+    await quiet(/\/api\/v1\/executions\/counts$/, 200, {
       running: 0,
       queued: 0,
       failed: 0,
     });
-    await quiet(/\/api\/scheduler\/limits/, 200, {
+    await quiet(/\/api\/v1\/scheduler\/limits/, 200, {
       maxConcurrent: 0,
       maxPerWorkflow: 0,
       running: 0,
       queued: 0,
       queueCapacity: 0,
     });
-    await quiet(/\/api\/sessions\/(?!summaries)[^/]+$/, 200, {
+    await quiet(/\/api\/v1\/sessions\/(?!summaries)[^/]+$/, 200, {
       sessionId: 'session',
       name: 'Session',
       description: '',
@@ -436,17 +443,17 @@ export const test = base.extend<TestFixtures>({
       projectPath: '/tmp',
       workflowIds: [],
     });
-    await quiet(/\/api\/events\/history(\?|$)/, 200, []);
-    await page.route(/\/api\/events\/stream/, (route) =>
+    await quiet(/\/api\/v1\/events\/history(\?|$)/, 200, []);
+    await page.route(/\/api\/v1\/events\/stream/, (route) =>
       route.fulfill({ status: 200, contentType: 'text/event-stream', body: '' })
     );
     // The bell and the inbox are on every page: an empty inbox, no live stream.
-    await quiet(/\/api\/notifications(\?|$)/, 200, []);
-    await quiet(/\/api\/notifications\/preferences$/, 200, {
+    await quiet(/\/api\/v1\/notifications(\?|$)/, 200, []);
+    await quiet(/\/api\/v1\/notifications\/preferences$/, 200, {
       levels: {},
       mutedSessions: [],
     });
-    await page.route(/\/api\/notifications\/stream/, (route) =>
+    await page.route(/\/api\/v1\/notifications\/stream/, (route) =>
       route.fulfill({ status: 200, contentType: 'text/event-stream', body: '' })
     );
     // Every test gets the happy-path mock by default; individual tests can

@@ -24,7 +24,7 @@ import reactor.core.publisher.Mono;
 
 /**
  * Answers an input request with the one-time token of a delivery. This is the only {@code
- * /api/inputs} path that needs no API key ({@code ApiKeyFilter} lets exactly this path through):
+ * /api/v1/inputs} path that needs no API key ({@code ApiKeyFilter} lets exactly this path through):
  * the token stands for the tier the request was delivered to. Use HTTPS only.
  *
  * <p>Calls are limited per client address and per request. Behind a proxy the address is the
@@ -34,12 +34,12 @@ import reactor.core.publisher.Mono;
  */
 @Slf4j
 @RestController
-@RequestMapping("/api/inputs")
+@RequestMapping("/api/v1/inputs")
 @Tag(name = "Input Requests API", description = "Answer an input request with a one-time token")
 public class TokenAnswerController {
 
   /** The path, which the key filter lets through. */
-  public static final String PATH = "/api/inputs/token-answer";
+  public static final String PATH = "/api/v1/inputs/token-answer";
 
   /** Calls allowed a minute from one address. */
   private static final int PER_ADDRESS = 30;

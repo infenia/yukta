@@ -29,35 +29,52 @@ const ok = (data: unknown) =>
   });
 
 const server = setupServer(
-  http.post('/api/workflow/start', async ({ request }) => {
-    calls.push(
-      `start ${request.headers.get('Idempotency-Key')} ${JSON.stringify(await request.json())}`
-    );
-    return ok({ executionId: 'e1' });
-  }),
-  http.post('/api/workflow/:sid/:wid/stop', ({ request }) => {
-    calls.push(`stop ${new URL(request.url).search}`);
-    return ok({ executionIds: ['e1'] });
-  }),
-  http.post('/api/executions/:id/restart/:node', ({ params }) => {
+  http.post(
+    '/api/v1/sessions/:sid/workflows/:wid/executions',
+    async ({ request }) => {
+      calls.push(
+        `start ${request.headers.get('Idempotency-Key')} ${JSON.stringify(await request.json())}`
+      );
+      return ok({ executionId: 'e1' });
+    }
+  ),
+  http.post(
+    '/api/v1/sessions/:sid/workflows/:wid/executions/stop',
+    ({ request }) => {
+      calls.push(`stop ${new URL(request.url).search}`);
+      return ok({ executionIds: ['e1'] });
+    }
+  ),
+  http.post('/api/v1/executions/:id/restart/:node', ({ params }) => {
     calls.push(`restart-from ${params.id} ${params.node}`);
     return ok({ executionId: 'e2' });
   }),
-  http.post('/api/executions/:id/nodes/:node/breakpoint', ({ request }) => {
+  http.post('/api/v1/executions/:id/nodes/:node/breakpoint', ({ request }) => {
     const url = new URL(request.url);
     calls.push(`POST ${url.pathname}${url.search}`);
     return ok({ executionId: 'e1' });
   }),
-  http.delete('/api/executions/:id/nodes/:node/breakpoint', ({ request }) => {
+  http.delete(
+    '/api/v1/executions/:id/nodes/:node/breakpoint',
+    ({ request }) => {
+      calls.push(`DELETE ${new URL(request.url).pathname}`);
+      return ok({ executionId: 'e1' });
+    }
+  ),
+  http.put('/api/v1/executions/:id/nodes/*', ({ request }) => {
+    calls.push(`PUT ${new URL(request.url).pathname}`);
+    return ok({ executionId: 'e1' });
+  }),
+  http.delete('/api/v1/executions/:id/nodes/:node/skip', ({ request }) => {
     calls.push(`DELETE ${new URL(request.url).pathname}`);
     return ok({ executionId: 'e1' });
   }),
-  http.post('/api/executions/:id/nodes/*', ({ request }) => {
+  http.post('/api/v1/executions/:id/nodes/*', ({ request }) => {
     const url = new URL(request.url);
     calls.push(url.pathname + url.search);
     return ok({ executionId: 'e1' });
   }),
-  http.post('/api/executions/:id/:action', ({ params }) => {
+  http.post('/api/v1/executions/:id/:action', ({ params }) => {
     calls.push(`${params.action} ${params.id}`);
     return ok({ executionId: 'e1' });
   })
@@ -74,7 +91,7 @@ describe('executionControl api', () => {
     const result = await startWorkflow('s 1', 'wf', { a: 1 }, 'key-1');
     expect(result.executionId).toBe('e1');
     expect(calls[0]).toBe(
-      'start key-1 {"sessionId":"s 1","workflowId":"wf","payload":{"a":1}}'
+      'start key-1 {"payload":{"a":1}}'
     );
   });
 
@@ -93,8 +110,8 @@ describe('executionControl api', () => {
     await setBreakpoint('e1', 'n 1', 'payload.status', 'a&b');
     await clearBreakpoint('e1', 'n 1');
     expect(calls).toEqual([
-      'POST /api/executions/e1/nodes/n%201/breakpoint?field=payload.status&equals=a%26b',
-      'DELETE /api/executions/e1/nodes/n%201/breakpoint',
+      'POST /api/v1/executions/e1/nodes/n%201/breakpoint?field=payload.status&equals=a%26b',
+      'DELETE /api/v1/executions/e1/nodes/n%201/breakpoint',
     ]);
   });
 
@@ -103,15 +120,15 @@ describe('executionControl api', () => {
     await stopNode('e1', 'n1', { immediate: true, reason: 'too slow' });
     await stopNode('e1', 'n1', { immediate: false, reason: '' });
     expect(calls).toEqual([
-      '/api/executions/e1/nodes/n%201/stop',
-      '/api/executions/e1/nodes/n1/stop?immediate=true&reason=too+slow',
-      '/api/executions/e1/nodes/n1/stop',
+      '/api/v1/executions/e1/nodes/n%201/stop',
+      '/api/v1/executions/e1/nodes/n1/stop?immediate=true&reason=too+slow',
+      '/api/v1/executions/e1/nodes/n1/stop',
     ]);
   });
 
   it('unskips a node', async () => {
     await unskipNode('e1', 'n1');
-    expect(calls).toEqual(['/api/executions/e1/nodes/n1/skip?skip=false']);
+    expect(calls).toEqual(['DELETE /api/v1/executions/e1/nodes/n1/skip']);
   });
 
   it('changes the priority of a run', async () => {
@@ -124,12 +141,12 @@ describe('executionControl api', () => {
     expect(calls).toEqual(['recover e 1']);
   });
 
-  it('calls node actions including the nested step paths', async () => {
+  it('calls node actions with their method and path', async () => {
     await nodeAction('e1', 'n1', 'stop');
     await nodeAction('e1', 'n1', 'step/enable');
     expect(calls).toEqual([
-      '/api/executions/e1/nodes/n1/stop',
-      '/api/executions/e1/nodes/n1/step/enable',
+      '/api/v1/executions/e1/nodes/n1/stop',
+      'PUT /api/v1/executions/e1/nodes/n1/step-mode',
     ]);
   });
 });

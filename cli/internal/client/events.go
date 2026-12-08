@@ -66,7 +66,7 @@ func IsTerminalStatus(status string) bool {
 	return true
 }
 
-// StreamEvents streams control-bus events (GET /api/events/stream) until ctx ends or onEvent
+// StreamEvents streams control-bus events (GET /api/v1/events/stream) until ctx ends or onEvent
 // returns an error. executionID, eventType and severity (the lowest wanted: INFO, WARN or ERROR) are
 // optional server-side filters.
 // Events are not replayed by the server, so subscribe before the action you want to observe. A
@@ -105,7 +105,7 @@ func (c *Client) StreamTreeEvents(
 	if severity != "" {
 		params.Set("severity", severity)
 	}
-	path := "/api/events/stream"
+	path := "/api/v1/events/stream"
 	if len(params) > 0 {
 		path += "?" + params.Encode()
 	}

@@ -112,7 +112,7 @@ import { Diagram } from "/snippets/diagram.jsx";
 
     ```bash
     curl -fsS -H "Authorization: Bearer $YUKTA_ADMIN_KEY" \
-      "$YUKTA_SERVER_URL/api/control/audit?limit=20"
+      "$YUKTA_SERVER_URL/api/v1/control/audit?limit=20"
     ```
 
     The list is newest first, with whether each command was applied or refused and why. Add `executionId=<id>` to follow one run. The web UI shows the same list on the Control page, on its **Audit** tab.
@@ -124,10 +124,10 @@ import { Diagram } from "/snippets/diagram.jsx";
 Call the server with each key and with none:
 
 ```bash
-curl -s -o /dev/null -w '%{http_code}\n' "$YUKTA_SERVER_URL/api/sessions"
-curl -s -H "Authorization: Bearer $CI_KEY" "$YUKTA_SERVER_URL/api/me"
+curl -s -o /dev/null -w '%{http_code}\n' "$YUKTA_SERVER_URL/api/v1/sessions"
+curl -s -H "Authorization: Bearer $CI_KEY" "$YUKTA_SERVER_URL/api/v1/me"
 curl -s -o /dev/null -w '%{http_code}\n' -X POST -H "Authorization: Bearer $VIEWER_KEY" \
-  "$YUKTA_SERVER_URL/api/executions/none/restart"
+  "$YUKTA_SERVER_URL/api/v1/executions/none/restart"
 ```
 
 The first prints `401` (no key). The second shows the CI key's name, role and sessions. The third prints `403`, because a `VIEWER` may not change anything. `yukta-cli whoami` shows the same as the second call. A refusal carries no JSON body: handle it by status code. `401` means no key or a wrong key, `403` means the role or session list does not allow the request, and `429` means the key made too many calls.

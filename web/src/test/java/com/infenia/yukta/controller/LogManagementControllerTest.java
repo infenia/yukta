@@ -97,7 +97,7 @@ class LogManagementControllerTest {
     final Instant now = Instant.now();
     when(logStore.readExecution("e1")).thenReturn(Flux.just(entry("one", now), entry("two", now)));
 
-    final String body = lines("/api/sessions/s1/executions/e1/logs");
+    final String body = lines("/api/v1/executions/e1/logs?sessionId=s1");
 
     assertThat(body).contains("one").contains("two");
   }
@@ -114,7 +114,7 @@ class LogManagementControllerTest {
             "\n",
             client
                 .get()
-                .uri("/api/sessions/s1/executions/e1/logs")
+                .uri("/api/v1/executions/e1/logs?sessionId=s1")
                 .header("Last-Event-ID", "1")
                 .exchange()
                 .expectStatus()
@@ -147,7 +147,7 @@ class LogManagementControllerTest {
     final var result =
         client
             .get()
-            .uri("/api/sessions/s1/executions/e1/logs")
+            .uri("/api/v1/executions/e1/logs?sessionId=s1")
             .exchange()
             .expectStatus()
             .isOk()
@@ -179,7 +179,7 @@ class LogManagementControllerTest {
     final var collected =
         client
             .get()
-            .uri("/api/sessions/s1/executions/e1/logs")
+            .uri("/api/v1/executions/e1/logs?sessionId=s1")
             .exchange()
             .expectStatus()
             .isOk()
@@ -217,13 +217,13 @@ class LogManagementControllerTest {
   void testForeignOrUnknownExecutionIs404() {
     client
         .get()
-        .uri("/api/sessions/s1/executions/ghost/logs")
+        .uri("/api/v1/executions/ghost/logs?sessionId=s1")
         .exchange()
         .expectStatus()
         .isNotFound();
     client
         .get()
-        .uri("/api/sessions/s1/executions/ghost/logs/entries")
+        .uri("/api/v1/executions/ghost/logs/entries?sessionId=s1")
         .exchange()
         .expectStatus()
         .isNotFound();
@@ -234,7 +234,7 @@ class LogManagementControllerTest {
     when(controlBus.getProgress("s1", "e1")).thenReturn(progress(TaskStatus.FAILURE));
     when(logStore.readExecution("e1")).thenReturn(Flux.just(entry("boom", Instant.now())));
 
-    assertThat(lines("/api/sessions/s1/executions/e1/logs/entries")).contains("boom");
+    assertThat(lines("/api/v1/executions/e1/logs/entries?sessionId=s1")).contains("boom");
   }
 
   @Test
@@ -250,7 +250,7 @@ class LogManagementControllerTest {
     final var lines =
         client
             .get()
-            .uri("/api/sessions/s1/executions/e1/logs")
+            .uri("/api/v1/executions/e1/logs?sessionId=s1")
             .exchange()
             .expectStatus()
             .isOk()

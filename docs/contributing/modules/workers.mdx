@@ -34,7 +34,7 @@ Some nodes are heavy or risky: they start programs, call models, run scripts or 
 
 | Layer | Role |
 |---|---|
-| Clients | REST (GET /api/workers), web UI, workflows with engine.placement |
+| Clients | REST (GET /api/v1/workers), web UI, workflows with engine.placement |
 | core | Engine, WorkerRegistry, RemoteNodes and RemoteProcessor, leader election |
 | workers | RSocket server and client, the node channel, drain. This page. (this module) |
 | plugin-spi + plugins | The processors that run on a worker |
@@ -171,7 +171,7 @@ Accepts or refuses a worker, keeps its lease alive, and removes it when it goes.
 - A worker opens one channel on the route `worker.session` and its first frame must be `REGISTER` with the shared token. The handler refuses (REJECT, then the stream ends) when the first frame is something else, when this server is not the leader, when the token differs (compared in constant time), or when the registry refuses (blank id, capacity below 1).
 - On success the handler stores the worker's connection, answers `ACK`, and then answers every `LEASE` frame: `ACK` if core's `WorkerRegistry` still knows the worker and renews its lease, `REJECT` ('lease expired, register again') if not. Any other frame is rejected.
 - When the stream ends, the handler removes the connection and the registry entry, but only the ones this registration made (compared by the registration time), so a worker that registered again is not removed by its own old stream.
-- Core's `WorkerRegistry` keeps each worker's pools, plugin types, capacity, used slots, draining flag and lease end; a lease lasts 15 s and expired workers vanish from `list()`. It feeds `GET /api/workers` and the gauges `yukta.workers` and `yukta.worker.slots`.
+- Core's `WorkerRegistry` keeps each worker's pools, plugin types, capacity, used slots, draining flag and lease end; a lease lasts 15 s and expired workers vanish from `list()`. It feeds `GET /api/v1/workers` and the gauges `yukta.workers` and `yukta.worker.slots`.
 - The leader check happens only at registration. A `LEASE` frame is answered without asking whether this server is still the leader.
 
 - **Guarantees.** A worker is listed only while its lease is fresh; a refused worker is told why.
@@ -344,7 +344,7 @@ A placed processor node from workflow preparation to its last output message.
 
 <Steps>
 <Step title="A worker joins">
-The agent connects, sends REGISTER and then a LEASE every 5 s. The registry lists the worker with its pools, plugin types, capacity and used slots (`GET /api/workers`).
+The agent connects, sends REGISTER and then a LEASE every 5 s. The registry lists the worker with its pools, plugin types, capacity and used slots (`GET /api/v1/workers`).
 </Step>
 <Step title="The workflow is prepared">
 A node has `engine.placement {pool}`. Core replaces its plugin with a `RemoteProcessor`; preparing fails if the workers module is not built in, or if the node is WAIT_FOR_SIGNAL or SUB_WORKFLOW.
@@ -461,7 +461,7 @@ What this module does, how, what it guarantees and where the guarantee stops.
 | Capability | What it does | How | Guarantee | Limit |
 |---|---|---|---|---|
 | Leases | Workers that go silent are removed after 15 s. | LEASE frames every 5 s; list() prunes expired entries. | Nothing is sent to a dead worker for long. | Memory only. |
-| Visibility | The list of workers with their load. | `GET /api/workers`, gauges `yukta.workers` and `yukta.worker.slots`. | Operators see capacity. | No per-worker history. |
+| Visibility | The list of workers with their load. | `GET /api/v1/workers`, gauges `yukta.workers` and `yukta.worker.slots`. | Operators see capacity. | No per-worker history. |
 
 ### Failure
 

@@ -22,7 +22,7 @@ func TestSearchLogs(t *testing.T) {
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
-	if method != "GET" || path != "/api/executions/e1/logs/search" {
+	if method != "GET" || path != "/api/v1/executions/e1/logs/search" {
 		t.Errorf("request = %s %s", method, path)
 	}
 	for _, want := range []string{"includeChildren=true", "nodes=b", "stream=stderr", "level=ERROR", "grep=a+b",
@@ -60,7 +60,7 @@ func TestGetDigest(t *testing.T) {
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
-	if path != "/api/executions/e1/digest" || out.Status != "FAILURE" || out.Findings[0].Line != 7 || *out.Next[0].Offset != 1 {
+	if path != "/api/v1/executions/e1/digest" || out.Status != "FAILURE" || out.Findings[0].Line != 7 || *out.Next[0].Offset != 1 {
 		t.Errorf("path=%s output=%+v", path, out)
 	}
 	if _, err := NewClient(server.URL).GetDigest(""); err == nil {

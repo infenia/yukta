@@ -14,13 +14,13 @@ func TestToken_overPlainHttpToARemoteHostIsRefused(t *testing.T) {
 	c := NewClient("http://prod.example.com")
 	c.Token = "secret"
 
-	_, err := c.newRequest("GET", "/api/sessions")
+	_, err := c.newRequest("GET", "/api/v1/sessions")
 
 	if err == nil || !strings.Contains(err.Error(), "--insecure-token") {
 		t.Fatalf("err=%v", err)
 	}
 	c.AllowInsecureToken = true
-	if _, err := c.newRequest("GET", "/api/sessions"); err != nil {
+	if _, err := c.newRequest("GET", "/api/v1/sessions"); err != nil {
 		t.Errorf("override ignored: %v", err)
 	}
 }

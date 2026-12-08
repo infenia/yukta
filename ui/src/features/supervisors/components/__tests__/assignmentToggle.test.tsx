@@ -36,7 +36,7 @@ let stored: AttachmentView[] = [];
 let put: unknown[] = [];
 let failPut = false;
 const server = setupServer(
-  http.get('/api/supervision/ownership', () =>
+  http.get('/api/v1/supervision/ownership', () =>
     ok({
       sessionId: 's',
       workflowId: 'w',
@@ -62,9 +62,9 @@ const server = setupServer(
       ),
     })
   ),
-  http.get('/api/supervisors/assignments', () => ok(stored)),
-  http.get('/api/supervisors/:id/assignments', () => ok(stored)),
-  http.put('/api/supervisors/:id/assignments', async ({ request }) => {
+  http.get('/api/v1/supervisors/assignments', () => ok(stored)),
+  http.get('/api/v1/supervisors/:id/assignments', () => ok(stored)),
+  http.put('/api/v1/supervisors/:id/assignments', async ({ request }) => {
     put.push(await request.json());
     if (failPut) {
       return HttpResponse.json(
@@ -142,7 +142,7 @@ describe('AssignmentCard', () => {
       release = resolve;
     });
     server.use(
-      http.put('/api/supervisors/:id/assignments', async () => {
+      http.put('/api/v1/supervisors/:id/assignments', async () => {
         await gate;
         return ok([]);
       })

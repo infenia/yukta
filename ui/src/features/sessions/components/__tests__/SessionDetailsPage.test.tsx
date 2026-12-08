@@ -28,7 +28,7 @@ vi.mock('react-router', async () => {
 });
 
 const server = setupServer(
-  http.get('/api/sessions/sess-123', () => {
+  http.get('/api/v1/sessions/sess-123', () => {
     return HttpResponse.json({
       status: 200,
       data: {
@@ -42,7 +42,7 @@ const server = setupServer(
       },
     });
   }),
-  http.get('/api/sessions/sess-123/workflows', () => {
+  http.get('/api/v1/sessions/sess-123/workflows', () => {
     return HttpResponse.json({
       status: 200,
       data: [
@@ -100,7 +100,7 @@ describe('SessionDetailsPage', () => {
 
   it('shows loading state initially', async () => {
     server.use(
-      http.get('/api/sessions/sess-123', async () => {
+      http.get('/api/v1/sessions/sess-123', async () => {
         await new Promise((resolve) => setTimeout(resolve, 100));
         return HttpResponse.json({
           status: 200,
@@ -138,7 +138,7 @@ describe('SessionDetailsPage', () => {
 
   it('says when the session does not exist', async () => {
     server.use(
-      http.get('/api/sessions/sess-123', () =>
+      http.get('/api/v1/sessions/sess-123', () =>
         HttpResponse.json({ message: 'Session not found' }, { status: 404 })
       )
     );
@@ -160,7 +160,7 @@ describe('SessionDetailsPage', () => {
 
   it('shows error state when session fetch fails', async () => {
     server.use(
-      http.get('/api/sessions/sess-123', () => {
+      http.get('/api/v1/sessions/sess-123', () => {
         return HttpResponse.json(
           { status: 500, message: 'Internal Server Error' },
           { status: 500 }
@@ -189,7 +189,7 @@ describe('SessionDetailsPage', () => {
 
   it('shows error state when workflows fetch fails', async () => {
     server.use(
-      http.get('/api/sessions/sess-123/workflows', () => {
+      http.get('/api/v1/sessions/sess-123/workflows', () => {
         return HttpResponse.json(
           { status: 500, message: 'Internal Server Error' },
           { status: 500 }
@@ -213,7 +213,7 @@ describe('SessionDetailsPage', () => {
 
   it('shows not found state when session is null', async () => {
     server.use(
-      http.get('/api/sessions/sess-123', () => {
+      http.get('/api/v1/sessions/sess-123', () => {
         return HttpResponse.json({ status: 200, data: null });
       })
     );

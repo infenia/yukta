@@ -60,7 +60,7 @@ import reactor.test.StepVerifier;
 class NotificationsControllerTest {
 
   private static final String KEY = "X-API-Key";
-  private static final String BASE = "/api/notifications";
+  private static final String BASE = "/api/v1/notifications";
   private static final Instant NOW = Instant.parse("2026-11-15T10:00:00Z");
   private static final Duration WAIT = Duration.ofSeconds(10);
 
@@ -152,6 +152,10 @@ class NotificationsControllerTest {
         .exchange();
   }
 
+  private WebTestClient.ResponseSpec delete(final String key, final String path) {
+    return keyed.delete().uri(path).header(KEY, key).exchange();
+  }
+
   // ---- visibility ----
 
   @Test
@@ -176,8 +180,8 @@ class NotificationsControllerTest {
   void sessionLimitedKeyAndViewerMayUseTheInboxWritesToo() {
     final Notification n = raise("a", "s1", "role:VIEWER");
 
-    post("s-key", BASE + "/read", "{\"ids\":[\"" + n.id() + "\"]}").expectStatus().isOk();
-    post("v-key", BASE + "/read", "{\"ids\":[\"" + n.id() + "\"]}").expectStatus().isOk();
+    post("s-key", BASE + "/reads", "{\"ids\":[\"" + n.id() + "\"]}").expectStatus().isOk();
+    post("v-key", BASE + "/reads", "{\"ids\":[\"" + n.id() + "\"]}").expectStatus().isOk();
     keyed
         .put()
         .uri(BASE + "/preferences")
@@ -304,19 +308,19 @@ class NotificationsControllerTest {
     final Notification b = raise("b", "s1", "role:VIEWER");
     final Notification secret = raise("c", "s2", "role:ADMIN");
 
-    post("s-key", BASE + "/read", "{\"ids\":[\"" + a.id() + "\",\"" + secret.id() + "\"]}")
+    post("s-key", BASE + "/reads", "{\"ids\":[\"" + a.id() + "\",\"" + secret.id() + "\"]}")
         .expectBody()
         .jsonPath("$.data.marked")
         .isEqualTo(1);
-    post("a-key", BASE + "/read", "{\"all\":true,\"upToSeq\":" + a.seq() + "}")
+    post("a-key", BASE + "/reads", "{\"all\":true,\"upToSeq\":" + a.seq() + "}")
         .expectBody()
         .jsonPath("$.data.marked")
         .isEqualTo(1);
-    post("a-key", BASE + "/read", "{\"all\":true}")
+    post("a-key", BASE + "/reads", "{\"all\":true}")
         .expectBody()
         .jsonPath("$.data.marked")
         .isEqualTo(2);
-    post("a-key", BASE + "/read", "{}").expectBody().jsonPath("$.data.marked").isEqualTo(0);
+    post("a-key", BASE + "/reads", "{}").expectBody().jsonPath("$.data.marked").isEqualTo(0);
     assertThat(b.id()).isNotEqualTo(a.id());
   }
 
@@ -326,13 +330,13 @@ class NotificationsControllerTest {
     final Notification act = action("input:x", "s1", "role:OPERATOR");
     final Notification other = raise("b", "s2", "role:VIEWER");
 
-    post("a-key", BASE + "/" + info.id() + "/dismiss", "{}").expectStatus().isOk();
+    delete("a-key", BASE + "/" + info.id()).expectStatus().isOk();
     get("a-key", BASE).expectBody().jsonPath("$.data.length()").isEqualTo(2);
-    post("a-key", BASE + "/" + act.id() + "/dismiss", "{}").expectStatus().isEqualTo(409);
-    post("s-key", BASE + "/" + other.id() + "/dismiss", "{}").expectStatus().isNotFound();
-    post("a-key", BASE + "/nope/dismiss", "{}").expectStatus().isNotFound();
+    delete("a-key", BASE + "/" + act.id()).expectStatus().isEqualTo(409);
+    delete("s-key", BASE + "/" + other.id()).expectStatus().isNotFound();
+    delete("a-key", BASE + "/nope").expectStatus().isNotFound();
     service.resolve("input:x", "answered").block();
-    post("a-key", BASE + "/" + act.id() + "/dismiss", "{}").expectStatus().isOk();
+    delete("a-key", BASE + "/" + act.id()).expectStatus().isOk();
   }
 
   // ---- preferences ----

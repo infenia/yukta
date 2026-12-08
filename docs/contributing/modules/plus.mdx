@@ -29,7 +29,7 @@ The `plus` directory holds everything that is not in the Community edition. It h
 3. It can provide an `AuditSink` bean to receive every control command (applied or not) besides the execution log.
 4. It runs the contract tests from `testFixtures(project(":plus"))` against its implementations.
 
-The build then reports the Enterprise edition through `GET /api/edition`. Settings that need a module that is not in the build stop start-up with a message that names the build switch (the `GATES` table in `FeatureGateEnvironmentPostProcessor`).
+The build then reports the Enterprise edition through `GET /api/v1/edition`. Settings that need a module that is not in the build stop start-up with a message that names the build switch (the `GATES` table in `FeatureGateEnvironmentPostProcessor`).
 
 ## Rules
 

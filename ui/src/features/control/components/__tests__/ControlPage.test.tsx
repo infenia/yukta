@@ -20,22 +20,22 @@ const ok = (data: unknown) =>
   });
 
 const server = setupServer(
-  http.get('/api/supervisors/status', () => ok([])),
-  http.get('/api/supervisors', () => ok([])),
-  http.get('/api/supervisors/assignments', () => ok([])),
-  http.get('/api/supervisors/decisions', () => ok([])),
-  http.get('/api/supervisor-engines', () => ok([])),
-  http.get('/api/sessions/summaries', () => ok([])),
-  http.get('/api/metrics/snapshot', () => ok({ time: 0, values: {} })),
-  http.get('/api/metrics/series', () => ok({ range: '1h', series: {} })),
-  http.get('/api/metrics/heatmap', () => ok([])),
-  http.get('/api/metrics/modules', () => ok([])),
-  http.get('/api/metrics/annotations', () => ok([])),
-  http.get('/api/metrics/runs/live', () => ok([])),
-  http.get('/api/control/audit', () => ok([])),
-  http.get('/api/inputs', () => ok([])),
-  http.get('/api/workers', () => ok([])),
-  http.get('/api/scheduler/limits', () =>
+  http.get('/api/v1/supervisors/status', () => ok([])),
+  http.get('/api/v1/supervisors', () => ok([])),
+  http.get('/api/v1/supervisors/assignments', () => ok([])),
+  http.get('/api/v1/supervisors/decisions', () => ok([])),
+  http.get('/api/v1/supervisor-engines', () => ok([])),
+  http.get('/api/v1/sessions/summaries', () => ok([])),
+  http.get('/api/v1/metrics/snapshot', () => ok({ time: 0, values: {} })),
+  http.get('/api/v1/metrics/series', () => ok({ range: '1h', series: {} })),
+  http.get('/api/v1/metrics/heatmap', () => ok([])),
+  http.get('/api/v1/metrics/modules', () => ok([])),
+  http.get('/api/v1/metrics/annotations', () => ok([])),
+  http.get('/api/v1/metrics/runs/live', () => ok([])),
+  http.get('/api/v1/control/audit', () => ok([])),
+  http.get('/api/v1/inputs', () => ok([])),
+  http.get('/api/v1/workers', () => ok([])),
+  http.get('/api/v1/scheduler/limits', () =>
     ok({
       maxConcurrent: 0,
       maxPerWorkflow: 0,
@@ -44,7 +44,7 @@ const server = setupServer(
       queueCapacity: 100,
     })
   ),
-  http.get('/api/edition', () =>
+  http.get('/api/v1/edition', () =>
     ok({ edition: 'PLUS', license: 'x', features: [], source: null })
   )
 );

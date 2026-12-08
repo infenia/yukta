@@ -51,7 +51,7 @@ async function mockImport(
 ): Promise<{ saves: unknown[]; validated: unknown[] }> {
   const saves: unknown[] = [];
   const validated: unknown[] = [];
-  await page.route('**/api/sessions/validate', (route) => {
+  await page.route('**/api/v1/sessions/validate', (route) => {
     validated.push(route.request().postDataJSON());
     return route.fulfill(
       envelope('/validate', {
@@ -61,7 +61,7 @@ async function mockImport(
       })
     );
   });
-  await page.route('**/api/sessions/imported/config', (route) =>
+  await page.route('**/api/v1/sessions/imported/config', (route) =>
     configStatus
       ? route.fulfill({
           status: configStatus,
@@ -72,7 +72,7 @@ async function mockImport(
         ? route.fulfill(envelope('/config', existing))
         : route.fulfill({ status: 404, body: '{"message":"none"}' })
   );
-  await page.route('**/api/sessions', (route) => {
+  await page.route('**/api/v1/sessions', (route) => {
     if (route.request().method() !== 'POST') return route.fallback();
     saves.push(route.request().postDataJSON());
     return saveStatus === 200
@@ -222,7 +222,7 @@ test.describe('Session import - checking', () => {
   test('a failing check call is reported against its workflow', async ({
     page,
   }) => {
-    await page.route('**/api/sessions/validate', (route) =>
+    await page.route('**/api/v1/sessions/validate', (route) =>
       route.fulfill({
         status: 500,
         contentType: 'application/json',

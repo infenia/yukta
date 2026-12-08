@@ -1,0 +1,43 @@
+---
+title: "Migrate to alpha.6"
+sidebarTitle: "Migrate to alpha.6"
+description: "What breaks when you upgrade from alpha.5: every REST path is under /api/v1, some paths changed shape, and two MCP tools have new names."
+keywords: ["migration", "upgrade", "breaking changes", "REST API", "api v1", "MCP"]
+---
+
+Before you start, take a copy of your configuration and read [Upgrade and roll back](/guides/operate/upgrade-and-roll-back). Upgrade `yukta-cli` together with the server.
+
+## REST paths are under `/api/v1`
+
+Put `/v1` after `/api` in every call. The old paths answer `404`; there are no aliases. `/api/agent/v1` and `/hooks` do not change.
+
+These paths also changed shape:
+
+| Before | Now |
+|---|---|
+| `POST /api/workflow/start` with `sessionId` and `workflowId` in the body | `POST /api/v1/sessions/{sessionId}/workflows/{workflowId}/executions`; the body is optional and takes `payload`, `initiator` and `options` |
+| `POST /api/workflow/{sessionId}/{workflowId}/stop` | `POST /api/v1/sessions/{sessionId}/workflows/{workflowId}/executions/stop` |
+| `GET /api/workflow/{sessionId}/history` | `GET /api/v1/sessions/{sessionId}/executions` |
+| `GET /api/sessions/{sessionId}/executions/{executionId}/logs`, `/logs/entries`, `/results` | `GET /api/v1/executions/{executionId}/logs`, `/logs/entries`, `/results`; add `?sessionId=` to read an older run |
+| `POST /api/control/workflows/{workflowId}/nodes/{nodeId}/command?sessionId=` | `POST /api/v1/sessions/{sessionId}/workflows/{workflowId}/nodes/{nodeId}/commands` |
+| `POST .../nodes/{nodeId}/skip?skip=true` and `?skip=false` | `PUT` and `DELETE .../nodes/{nodeId}/skip` |
+| `POST .../nodes/{nodeId}/step/enable` and `/step/disable` | `PUT` and `DELETE .../nodes/{nodeId}/step-mode` |
+| `POST .../nodes/{nodeId}/step` | `POST .../nodes/{nodeId}/steps` |
+| `POST /api/admin/drain` | `PUT /api/v1/admin/drain` |
+| `POST /api/notifications/read` | `POST /api/v1/notifications/reads` |
+| `POST /api/notifications/{id}/dismiss` | `DELETE /api/v1/notifications/{id}` |
+
+`GET /api/v1/meta` is new: it tells the server and API version and needs no key.
+
+## Keys limited to sessions can do more
+
+An `OPERATOR` key limited to sessions can now start workflows in its sessions. An `ADMIN` key limited to sessions can now send node commands in its sessions. Both were refused before.
+
+## Renamed MCP tools
+
+| Before | Now |
+|---|---|
+| `get_workflow_status` | `get_execution_status` |
+| `get_workflow_history` | `list_executions` |
+
+Change the names in permission lists and prompts of your assistants.

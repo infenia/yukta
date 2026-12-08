@@ -86,7 +86,7 @@ By default a request has one tier that any supervisor or operator may answer, wi
         Authorization: "Bearer ${SLACK_TOKEN}"
       timeout: 10s
       signing-secret: ${YUKTA_HOOK_SECRET}
-      answer-url: https://yukta.example.com/api/inputs/token-answer
+      answer-url: https://yukta.example.com/api/v1/inputs/token-answer
     yukta.input.token-secret: ${YUKTA_TOKEN_SECRET}
     ```
 
@@ -99,7 +99,7 @@ By default a request has one tier that any supervisor or operator may answer, wi
     The receiver answers without an API key, once, until `tokenExpires`:
 
     ```bash
-    curl -X POST https://yukta.example.com/api/inputs/token-answer \
+    curl -X POST https://yukta.example.com/api/v1/inputs/token-answer \
       -H 'Content-Type: application/json' \
       -d '{"requestId":"<requestId>","tier":"ops","expires":<tokenExpires>,"token":"<token>","decision":"approve"}'
     ```
@@ -108,7 +108,7 @@ By default a request has one tier that any supervisor or operator may answer, wi
   </Step>
 
   <Step title="Or let an agent pull">
-    An external agent that cannot be called lists open requests (`GET /api/inputs`, MCP `list_pending_inputs`), follows `GET /api/events/stream?type=InputRequested,InputEscalated`, and answers with `POST /api/executions/{executionId}/inputs/{requestId}/answer` and an `OPERATOR` key. [Example 07](https://github.com/infenia/yukta/tree/main/examples/1-standalone/07-input-pull) is a `curl` script that does it. Such a key counts as a person for the risk rule.
+    An external agent that cannot be called lists open requests (`GET /api/v1/inputs`, MCP `list_pending_inputs`), follows `GET /api/v1/events/stream?type=InputRequested,InputEscalated`, and answers with `POST /api/v1/executions/{executionId}/inputs/{requestId}/answer` and an `OPERATOR` key. [Example 07](https://github.com/infenia/yukta/tree/main/examples/1-standalone/07-input-pull) is a `curl` script that does it. Such a key counts as a person for the risk rule.
   </Step>
 </Steps>
 
@@ -117,10 +117,10 @@ By default a request has one tier that any supervisor or operator may answer, wi
 Start the `deploy` workflow with `"environment":"staging"` and a `LOW` request, then:
 
 ```bash
-curl -s "localhost:9858/api/sessions/approvals/inputs?state=OPEN,ESCALATED,ANSWERED"
+curl -s "localhost:9858/api/v1/sessions/approvals/inputs?state=OPEN,ESCALATED,ANSWERED"
 ```
 
-With the route above and a matching rule, the request is `ANSWERED` within the `auto` tier. Change the payload so the rule does not match: the supervisor escalates, or 30 seconds pass, and the request moves to the `ops` tier. The request keeps the way it came: `asked` lists each hand-up (`{who, said, reason, at}`, newest 20), and the Inputs panel shows it as the approval chain. `GET /api/supervisors/decisions` shows a refused answer as `rejected` with the rule that failed (`audience`, `tier`, `risk`, `scope` or `separation`), counted in `yukta.input.denied{rule}`, and the request stays open for the next responder. For a webhook, `yukta.input.delivery{responder,outcome}` and the log entries `INPUT_DELIVERED` and `INPUT_DELIVERY_FAILED` show whether it was sent.
+With the route above and a matching rule, the request is `ANSWERED` within the `auto` tier. Change the payload so the rule does not match: the supervisor escalates, or 30 seconds pass, and the request moves to the `ops` tier. The request keeps the way it came: `asked` lists each hand-up (`{who, said, reason, at}`, newest 20), and the Inputs panel shows it as the approval chain. `GET /api/v1/supervisors/decisions` shows a refused answer as `rejected` with the rule that failed (`audience`, `tier`, `risk`, `scope` or `separation`), counted in `yukta.input.denied{rule}`, and the request stays open for the next responder. For a webhook, `yukta.input.delivery{responder,outcome}` and the log entries `INPUT_DELIVERED` and `INPUT_DELIVERY_FAILED` show whether it was sent.
 
 ## Variations
 

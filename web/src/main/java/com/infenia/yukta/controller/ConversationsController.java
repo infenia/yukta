@@ -50,7 +50,7 @@ import reactor.core.publisher.Mono;
  * <p>The text of a conversation is written by an AI agent: show it as untrusted plain text.
  */
 @RestController
-@RequestMapping("/api")
+@RequestMapping("/api/v1")
 @RequiredArgsConstructor
 @ConditionalOnProperty(
     prefix = "yukta.agents",

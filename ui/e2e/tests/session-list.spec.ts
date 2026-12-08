@@ -29,7 +29,7 @@ test.describe('Session List Page - Mocked API', () => {
       mockSessions,
     }) => {
       const responsePromise = waitForApiResponse(page, {
-        url: '/api/sessions/summaries',
+        url: '/api/v1/sessions/summaries',
       });
       await page.reload();
       const response = await responsePromise;
@@ -188,7 +188,7 @@ test.describe('Session List Page - Mocked API', () => {
       // Held until the loading state has been seen: a timed delay can be missed on a slow runner
       let release!: () => void;
       const held = new Promise<void>((resolve) => (release = resolve));
-      await page.route('**/api/sessions/summaries*', async (route) => {
+      await page.route('**/api/v1/sessions/summaries*', async (route) => {
         await held;
         await route.fulfill({
           status: 200,
@@ -197,7 +197,7 @@ test.describe('Session List Page - Mocked API', () => {
             timestamp: new Date().toISOString(),
             status: 200,
             message: 'ok',
-            path: '/api/sessions/summaries',
+            path: '/api/v1/sessions/summaries',
             data: [],
           }),
         });
@@ -293,7 +293,7 @@ test.describe('Session page - Export', () => {
       name: 'Build Pipeline',
       workflows: {},
     };
-    await page.route('**/api/sessions/session-1/config', (route) =>
+    await page.route('**/api/v1/sessions/session-1/config', (route) =>
       route.fulfill({
         status: 200,
         contentType: 'application/json',
@@ -307,7 +307,7 @@ test.describe('Session page - Export', () => {
       })
     );
     // Export JSON is on the session's own page, not in a row menu
-    await page.route('**/api/sessions/session-1', (route) =>
+    await page.route('**/api/v1/sessions/session-1', (route) =>
       route.fulfill({
         status: 200,
         contentType: 'application/json',

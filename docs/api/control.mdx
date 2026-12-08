@@ -15,36 +15,37 @@ All responses use the [envelope](/api/overview#response-envelope). An unknown ex
 
 | Method and path | Purpose | Role |
 |---|---|---|
-| `POST /api/executions/{executionId}/pause` | Pause a run | `OPERATOR` |
-| `POST /api/executions/{executionId}/resume` | Resume a paused run | `OPERATOR` |
-| `POST /api/executions/{executionId}/nodes/{nodeId}/pause` | Pause a node | `OPERATOR` |
-| `POST /api/executions/{executionId}/nodes/{nodeId}/resume` | Resume a node | `OPERATOR` |
-| `POST /api/executions/{executionId}/nodes/{nodeId}/stop` | Stop a node | `OPERATOR` |
-| `POST /api/executions/{executionId}/nodes/{nodeId}/skip` | Skip or unskip a node | `OPERATOR` |
-| `POST /api/executions/{executionId}/nodes/{nodeId}/step/enable` | Turn on step mode | `OPERATOR` |
-| `POST /api/executions/{executionId}/nodes/{nodeId}/step/disable` | Turn off step mode | `OPERATOR` |
-| `POST /api/executions/{executionId}/nodes/{nodeId}/step` | Let one element through | `OPERATOR` |
-| `POST /api/executions/{executionId}/nodes/{nodeId}/retry` | Retry a failed node | `OPERATOR` |
-| `POST /api/executions/{executionId}/nodes/{nodeId}/breakpoint` | Set a breakpoint | `OPERATOR` |
-| `DELETE /api/executions/{executionId}/nodes/{nodeId}/breakpoint` | Clear a breakpoint | `OPERATOR` |
-| `POST /api/control/workflows/{workflowId}/nodes/{nodeId}/command?sessionId=&executionId=` | Send a command to a node | `ADMIN` |
-| `GET /api/control/audit` | List control commands | `VIEWER` |
+| `POST /api/v1/executions/{executionId}/pause` | Pause a run | `OPERATOR` |
+| `POST /api/v1/executions/{executionId}/resume` | Resume a paused run | `OPERATOR` |
+| `POST /api/v1/executions/{executionId}/nodes/{nodeId}/pause` | Pause a node | `OPERATOR` |
+| `POST /api/v1/executions/{executionId}/nodes/{nodeId}/resume` | Resume a node | `OPERATOR` |
+| `POST /api/v1/executions/{executionId}/nodes/{nodeId}/stop` | Stop a node | `OPERATOR` |
+| `PUT /api/v1/executions/{executionId}/nodes/{nodeId}/skip` | Skip a node | `OPERATOR` |
+| `DELETE /api/v1/executions/{executionId}/nodes/{nodeId}/skip` | Unskip a node | `OPERATOR` |
+| `PUT /api/v1/executions/{executionId}/nodes/{nodeId}/step-mode` | Turn on step mode | `OPERATOR` |
+| `DELETE /api/v1/executions/{executionId}/nodes/{nodeId}/step-mode` | Turn off step mode | `OPERATOR` |
+| `POST /api/v1/executions/{executionId}/nodes/{nodeId}/steps` | Let one element through | `OPERATOR` |
+| `POST /api/v1/executions/{executionId}/nodes/{nodeId}/retry` | Retry a failed node | `OPERATOR` |
+| `POST /api/v1/executions/{executionId}/nodes/{nodeId}/breakpoint` | Set a breakpoint | `OPERATOR` |
+| `DELETE /api/v1/executions/{executionId}/nodes/{nodeId}/breakpoint` | Clear a breakpoint | `OPERATOR` |
+| `POST /api/v1/sessions/{sessionId}/workflows/{workflowId}/nodes/{nodeId}/commands?executionId=` | Send a command to a node | `ADMIN` |
+| `GET /api/v1/control/audit` | List control commands | `VIEWER` |
 
-`sessionId` is required on the `/api/control/workflows/...` call, because workflow ids are only unique within a session. Give `executionId` too when the session has several live runs of the workflow; without it such a call answers `409`, and `404` when the session has no live run of it.
+Give `executionId` on the node command when the session has several live runs of the workflow; without it such a call answers `409`, and `404` when the session has no live run of it.
 
 Every execution and node control call, except retry, returns `data.executionId`, the id of the execution it acted on.
 
 ## Pause and resume a run
 
-`POST /api/executions/{executionId}/pause`
-`POST /api/executions/{executionId}/resume`
+`POST /api/v1/executions/{executionId}/pause`
+`POST /api/v1/executions/{executionId}/resume`
 
 Pausing applies backpressure to the whole run, so nodes stop taking new work until you resume. The run's `controlState` becomes `PAUSED`, then `RESUMED`.
 
 A run that waits on a [sub-workflow](/concepts/sub-workflows) only holds its own nodes: the child keeps running. Add `?tree=true` to pause or resume the run and every unfinished run it started, at any depth. The run itself goes first and its failure is the answer; a run below that already ended, or refuses, is skipped.
 
 ```http
-POST /api/executions/550e8400-e29b-41d4-a716-446655440000/pause
+POST /api/v1/executions/550e8400-e29b-41d4-a716-446655440000/pause
 ```
 
 ```json
@@ -58,14 +59,14 @@ POST /api/executions/550e8400-e29b-41d4-a716-446655440000/pause
 
 ## Pause and resume a node
 
-`POST /api/executions/{executionId}/nodes/{nodeId}/pause`
-`POST /api/executions/{executionId}/nodes/{nodeId}/resume`
+`POST /api/v1/executions/{executionId}/nodes/{nodeId}/pause`
+`POST /api/v1/executions/{executionId}/nodes/{nodeId}/resume`
 
 Pauses or resumes one node; the rest of the run keeps going. **Errors**: `404` if the node does not exist or cannot be paused.
 
 ## Stop a node
 
-`POST /api/executions/{executionId}/nodes/{nodeId}/stop`
+`POST /api/v1/executions/{executionId}/nodes/{nodeId}/stop`
 
 | Query parameter | Default | Meaning |
 |---|---|---|
@@ -76,27 +77,24 @@ Pauses or resumes one node; the rest of the run keeps going. **Errors**: `404` i
 
 ## Skip or unskip a node
 
-`POST /api/executions/{executionId}/nodes/{nodeId}/skip`
+`PUT /api/v1/executions/{executionId}/nodes/{nodeId}/skip`
+`DELETE /api/v1/executions/{executionId}/nodes/{nodeId}/skip`
 
-A skipped node passes its input through unchanged instead of running its plugin. Only processor nodes can be skipped.
-
-| Query parameter | Default | Meaning |
-|---|---|---|
-| `skip` | `true` | `true` skips the node, `false` resumes normal processing |
+A skipped node passes its input through unchanged instead of running its plugin. Only processor nodes can be skipped. `DELETE` returns the node to normal processing.
 
 **Errors**: `400` if the node is not a processor, `404` if the node does not exist.
 
 ## Step through a node
 
-`POST /api/executions/{executionId}/nodes/{nodeId}/step/enable`
-`POST /api/executions/{executionId}/nodes/{nodeId}/step/disable`
-`POST /api/executions/{executionId}/nodes/{nodeId}/step`
+`PUT /api/v1/executions/{executionId}/nodes/{nodeId}/step-mode`
+`DELETE /api/v1/executions/{executionId}/nodes/{nodeId}/step-mode`
+`POST /api/v1/executions/{executionId}/nodes/{nodeId}/steps`
 
-Step mode makes a node hold its input so you can watch it one element at a time. Enable it, call `step` once per element to let exactly one through, and disable it to return to normal flow.
+Step mode makes a node hold its input so you can watch it one element at a time. Enable it, call `steps` once per element to let exactly one through, and disable it to return to normal flow.
 
 ## Retry a failed node
 
-`POST /api/executions/{executionId}/nodes/{nodeId}/retry`
+`POST /api/v1/executions/{executionId}/nodes/{nodeId}/retry`
 
 Starts a new run from a node that ended `FAILURE` or `TIMED_OUT`. The nodes before it replay their recorded output; the node and everything behind it run again. The original run is left as it was.
 
@@ -105,7 +103,7 @@ Starts a new run from a node that ended `FAILURE` or `TIMED_OUT`. The nodes befo
 **Errors**: `404` if the run or node is unknown, `400` if the node did not fail.
 
 ```http
-POST /api/executions/550e8400-e29b-41d4-a716-446655440000/nodes/fetch/retry
+POST /api/v1/executions/550e8400-e29b-41d4-a716-446655440000/nodes/fetch/retry
 ```
 
 ```json
@@ -119,8 +117,8 @@ POST /api/executions/550e8400-e29b-41d4-a716-446655440000/nodes/fetch/retry
 
 ## Set and clear a breakpoint
 
-`POST /api/executions/{executionId}/nodes/{nodeId}/breakpoint`
-`DELETE /api/executions/{executionId}/nodes/{nodeId}/breakpoint`
+`POST /api/v1/executions/{executionId}/nodes/{nodeId}/breakpoint`
+`DELETE /api/v1/executions/{executionId}/nodes/{nodeId}/breakpoint`
 
 A breakpoint holds a node before the first element whose field equals a value. Resume the node to continue.
 
@@ -132,7 +130,7 @@ A breakpoint holds a node before the first element whose field equals a value. R
 `DELETE` takes no parameters. **Errors**: `404` if the node does not exist or cannot hold a breakpoint.
 
 ```http
-POST /api/executions/550e8400-e29b-41d4-a716-446655440000/nodes/deploy/breakpoint?field=payload.status&equals=error
+POST /api/v1/executions/550e8400-e29b-41d4-a716-446655440000/nodes/deploy/breakpoint?field=payload.status&equals=error
 ```
 
 
@@ -142,14 +140,14 @@ The `controlState` of an execution status reports the latest operator command. I
 
 ## Send a command to a node
 
-`POST /api/control/workflows/{workflowId}/nodes/{nodeId}/command`
+`POST /api/v1/sessions/{sessionId}/workflows/{workflowId}/nodes/{nodeId}/commands`
 
 Sends an administrative command to a node through the control bus and returns the node's answer. The body is a bare JSON object with 1 to 100 entries. Which commands a node understands depends on its plugin. Answers to input requests cannot be sent this way and are refused with `403`; use the [input requests](/concepts/who-decides).
 
 **Response `data`**: `payload`, what the node answered.
 
 ```http
-POST /api/control/workflows/greet/nodes/map/command
+POST /api/v1/sessions/{sessionId}/workflows/greet/nodes/map/commands
 Content-Type: application/json
 ```
 
@@ -159,7 +157,7 @@ Content-Type: application/json
 
 ## List control commands
 
-`GET /api/control/audit`
+`GET /api/v1/control/audit`
 
 Lists the newest control commands recorded in the execution log, whether applied or refused, with who sent them. Newest first.
 
@@ -180,7 +178,7 @@ Lists the newest control commands recorded in the execution log, whether applied
 | `reason` | string | Why it was refused. Absent when applied |
 
 ```http
-GET /api/control/audit?limit=2
+GET /api/v1/control/audit?limit=2
 ```
 
 ```json

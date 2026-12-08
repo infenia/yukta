@@ -7,7 +7,7 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * What this build is: its edition, licence and features. The default is {@link Edition#COMMUNITY};
- * the Plus module replaces it. Shown by {@code GET /api/edition} and {@code /actuator/info}.
+ * the Plus module replaces it. Shown by {@code GET /api/v1/edition} and {@code /actuator/info}.
  *
  * @param edition the edition
  * @param license the SPDX licence expression of the build

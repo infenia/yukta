@@ -72,14 +72,14 @@ func TestListOneSessionAsTable(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if rec.path != "/api/sessions/s1/inputs" || !strings.Contains(out, "gate") || !strings.Contains(out, "…") {
+	if rec.path != "/api/v1/sessions/s1/inputs" || !strings.Contains(out, "gate") || !strings.Contains(out, "…") {
 		t.Errorf("path %q, output %q", rec.path, out)
 	}
 }
 
 func TestListAllSessionsAsJSON(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path == "/api/sessions" {
+		if r.URL.Path == "/api/v1/sessions" {
 			_, _ = w.Write([]byte(`{"data":["s1"]}`))
 			return
 		}
@@ -109,7 +109,7 @@ func TestShowPrintsEveryPartWithoutControlCharacters(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if rec.path != "/api/executions/e1/inputs/r1" {
+	if rec.path != "/api/v1/executions/e1/inputs/r1" {
 		t.Errorf("path %q", rec.path)
 	}
 	for _, want := range []string{"Ship [31m it?", `{"a":"x","b":2}`, "ok (Go)", "HUMAN key:ann", "because",
@@ -157,7 +157,7 @@ func TestAnswerSendsEveryFlag(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := `{"decision":"ok","text":"fine","data":{"n":1},"rationale":"because","expectedVersion":1}`
-	if rec.method != "POST" || rec.path != "/api/executions/e1/inputs/r1/answer" || rec.body != want {
+	if rec.method != "POST" || rec.path != "/api/v1/executions/e1/inputs/r1/answer" || rec.body != want {
 		t.Errorf("%s %s %s", rec.method, rec.path, rec.body)
 	}
 	if !strings.Contains(out, "ANSWERED") {
@@ -202,7 +202,7 @@ func TestEscalate(t *testing.T) {
 		"--advice", "ask ops"); err != nil {
 		t.Fatal(err)
 	}
-	if rec.path != "/api/executions/e1/inputs/r2/escalate" || rec.body != `{"reason":"not mine","advice":"ask ops"}` {
+	if rec.path != "/api/v1/executions/e1/inputs/r2/escalate" || rec.body != `{"reason":"not mine","advice":"ask ops"}` {
 		t.Errorf("%s %s", rec.path, rec.body)
 	}
 	if _, err := run(t, rec.client(t, 403, `{"message":"rule tier"}`), "table", "escalate", "e1", "r2",

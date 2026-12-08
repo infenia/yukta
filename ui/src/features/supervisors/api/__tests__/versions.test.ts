@@ -25,7 +25,7 @@ const versions = [
 let requestedId: string | null = null;
 
 const server = setupServer(
-  http.get('/api/supervisors/:id/versions', ({ params }) => {
+  http.get('/api/v1/supervisors/:id/versions', ({ params }) => {
     requestedId = String(params.id);
     return envelope(versions);
   })

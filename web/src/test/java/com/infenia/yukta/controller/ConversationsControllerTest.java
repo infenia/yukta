@@ -198,7 +198,7 @@ class ConversationsControllerTest {
     conversation("root", "s1");
     conversation("root", "s1", AgentCapability.RESUME);
 
-    get("/api/conversations")
+    get("/api/v1/conversations")
         .expectStatus()
         .isOk()
         .expectBody()
@@ -223,10 +223,13 @@ class ConversationsControllerTest {
     running.state(AgentState.RUNNING, null);
     service.flush().block();
 
-    get("/api/conversations?state=running").expectBody().jsonPath("$.data.length()").isEqualTo(1);
-    get("/api/conversations?sessionId=s2").expectBody().jsonPath("$.data.length()").isEqualTo(1);
-    get("/api/conversations?limit=1").expectBody().jsonPath("$.data.length()").isEqualTo(1);
-    get("/api/conversations?state=sleeping").expectStatus().isBadRequest();
+    get("/api/v1/conversations?state=running")
+        .expectBody()
+        .jsonPath("$.data.length()")
+        .isEqualTo(1);
+    get("/api/v1/conversations?sessionId=s2").expectBody().jsonPath("$.data.length()").isEqualTo(1);
+    get("/api/v1/conversations?limit=1").expectBody().jsonPath("$.data.length()").isEqualTo(1);
+    get("/api/v1/conversations?state=sleeping").expectStatus().isBadRequest();
   }
 
   @Test
@@ -234,22 +237,25 @@ class ConversationsControllerTest {
     conversation("root", "s1");
     conversation("child-1", "s1");
 
-    get("/api/executions/root/conversations").expectBody().jsonPath("$.data.length()").isEqualTo(2);
-    get("/api/executions/root/conversations?tree=true")
+    get("/api/v1/executions/root/conversations")
         .expectBody()
         .jsonPath("$.data.length()")
         .isEqualTo(2);
-    get("/api/executions/root/conversations?limit=1")
+    get("/api/v1/executions/root/conversations?tree=true")
+        .expectBody()
+        .jsonPath("$.data.length()")
+        .isEqualTo(2);
+    get("/api/v1/executions/root/conversations?limit=1")
         .expectBody()
         .jsonPath("$.data.length()")
         .isEqualTo(1);
-    get("/api/executions/root/conversations?tree=false")
+    get("/api/v1/executions/root/conversations?tree=false")
         .expectBody()
         .jsonPath("$.data.length()")
         .isEqualTo(1)
         .jsonPath("$.data[0].executionId")
         .isEqualTo("root");
-    get("/api/conversations?executionId=root&tree=false")
+    get("/api/v1/conversations?executionId=root&tree=false")
         .expectBody()
         .jsonPath("$.data.length()")
         .isEqualTo(1);
@@ -257,8 +263,8 @@ class ConversationsControllerTest {
 
   @Test
   void unknownRunIsNotFound() {
-    get("/api/executions/nope/conversations").expectStatus().isNotFound();
-    get("/api/executions/nope/conversations/stream").expectStatus().isNotFound();
+    get("/api/v1/executions/nope/conversations").expectStatus().isNotFound();
+    get("/api/v1/executions/nope/conversations/stream").expectStatus().isNotFound();
   }
 
   // --- one conversation ---
@@ -267,7 +273,7 @@ class ConversationsControllerTest {
   void readsOneConversationAndAnUnknownOneIsNotFound() {
     final AgentConversationHandle handle = conversation("root", "s1");
 
-    get("/api/conversations/" + handle.id())
+    get("/api/v1/conversations/" + handle.id())
         .expectStatus()
         .isOk()
         .expectBody()
@@ -275,7 +281,7 @@ class ConversationsControllerTest {
         .isEqualTo(handle.id())
         .jsonPath("$.data.rootExecutionId")
         .isEqualTo("root");
-    get("/api/conversations/nope").expectStatus().isNotFound();
+    get("/api/v1/conversations/nope").expectStatus().isNotFound();
   }
 
   @Test
@@ -286,7 +292,7 @@ class ConversationsControllerTest {
     }
 
     final String next =
-        get("/api/conversations/" + handle.id() + "/events?limit=3")
+        get("/api/v1/conversations/" + handle.id() + "/events?limit=3")
             .expectStatus()
             .isOk()
             .expectHeader()
@@ -297,7 +303,7 @@ class ConversationsControllerTest {
             .returnResult()
             .getResponseHeaders()
             .getFirst(Pagination.NEXT_CURSOR);
-    get("/api/conversations/" + handle.id() + "/events?limit=100&after=" + next)
+    get("/api/v1/conversations/" + handle.id() + "/events?limit=100&after=" + next)
         .expectHeader()
         .doesNotExist(Pagination.NEXT_CURSOR)
         .expectBody()
@@ -310,7 +316,7 @@ class ConversationsControllerTest {
     final AgentConversationHandle handle = conversation("root", "s1");
     say(handle, "hello");
 
-    get("/api/conversations/" + handle.id() + "/events?kinds=message")
+    get("/api/v1/conversations/" + handle.id() + "/events?kinds=message")
         .expectBody()
         .jsonPath("$.data.length()")
         .isEqualTo(1)
@@ -318,8 +324,10 @@ class ConversationsControllerTest {
         .isEqualTo("MESSAGE")
         .jsonPath("$.data[0].data.text")
         .isEqualTo("hello");
-    get("/api/conversations/" + handle.id() + "/events?kinds=gossip").expectStatus().isBadRequest();
-    get("/api/conversations/nope/events").expectStatus().isNotFound();
+    get("/api/v1/conversations/" + handle.id() + "/events?kinds=gossip")
+        .expectStatus()
+        .isBadRequest();
+    get("/api/v1/conversations/nope/events").expectStatus().isNotFound();
   }
 
   // --- the stream ---
@@ -330,7 +338,7 @@ class ConversationsControllerTest {
     say(handle, "one");
 
     final List<ServerSentEvent<String>> events =
-        streamed("/api/executions/root/conversations/stream", null);
+        streamed("/api/v1/executions/root/conversations/stream", null);
 
     assertThat(events)
         .extracting(ServerSentEvent::event)
@@ -347,13 +355,13 @@ class ConversationsControllerTest {
     say(handle, "one");
     say(handle, "two");
     final List<ServerSentEvent<String>> first =
-        streamed("/api/executions/root/conversations/stream", null);
+        streamed("/api/v1/executions/root/conversations/stream", null);
     final String last = first.getLast().id();
 
     say(handle, "three");
     say(handle, "four");
     final List<ServerSentEvent<String>> resumed =
-        streamed("/api/executions/root/conversations/stream", last);
+        streamed("/api/v1/executions/root/conversations/stream", last);
 
     assertThat(resumed).extracting(ServerSentEvent::event).containsOnly("event");
     assertThat(resumed).hasSize(2);
@@ -367,8 +375,8 @@ class ConversationsControllerTest {
     final AgentConversationHandle handle = conversation("root", "s1");
     say(handle, "one");
 
-    assertThat(streamed("/api/executions/root/conversations/stream", "garbage")).hasSize(3);
-    assertThat(streamed("/api/executions/root/conversations/stream", "-4")).hasSize(3);
+    assertThat(streamed("/api/v1/executions/root/conversations/stream", "garbage")).hasSize(3);
+    assertThat(streamed("/api/v1/executions/root/conversations/stream", "-4")).hasSize(3);
   }
 
   @Test
@@ -377,7 +385,7 @@ class ConversationsControllerTest {
 
     final List<String> seen = new ArrayList<>();
     StepVerifier.create(
-            stream("/api/executions/root/conversations/stream", null)
+            stream("/api/v1/executions/root/conversations/stream", null)
                 .filter(event -> event.event() != null)
                 .doOnNext(event -> seen.add(event.event())))
         .expectNextCount(2)
@@ -402,7 +410,7 @@ class ConversationsControllerTest {
     mine.emit(AgentEventKind.TERMINAL, null, Map.of("data", bytes, "cols", 80, "rows", 24));
     service.flush().block();
 
-    final String base = "/api/executions/root/conversations/stream";
+    final String base = "/api/v1/executions/root/conversations/stream";
     final String everything =
         String.valueOf(streamed(base, null).stream().map(ServerSentEvent::data).toList());
 
@@ -430,7 +438,7 @@ class ConversationsControllerTest {
 
   @Test
   void unknownKindOnTheStreamIsTheBadRequest() {
-    get("/api/executions/root/conversations/stream?kinds=gossip").expectStatus().isBadRequest();
+    get("/api/v1/executions/root/conversations/stream?kinds=gossip").expectStatus().isBadRequest();
   }
 
   // --- who may read ---
@@ -443,7 +451,7 @@ class ConversationsControllerTest {
 
     keyed
         .get()
-        .uri("/api/executions/root/conversations")
+        .uri("/api/v1/executions/root/conversations")
         .header(KEY, "t-key")
         .exchange()
         .expectStatus()
@@ -453,21 +461,21 @@ class ConversationsControllerTest {
         .isEqualTo(1);
     keyed
         .get()
-        .uri("/api/executions/elsewhere/conversations")
+        .uri("/api/v1/executions/elsewhere/conversations")
         .header(KEY, "t-key")
         .exchange()
         .expectStatus()
         .isForbidden();
     keyed
         .get()
-        .uri("/api/conversations")
+        .uri("/api/v1/conversations")
         .header(KEY, "t-key")
         .exchange()
         .expectStatus()
         .isForbidden();
     keyed
         .get()
-        .uri("/api/conversations")
+        .uri("/api/v1/conversations")
         .header(KEY, "v-key")
         .exchange()
         .expectStatus()
@@ -475,7 +483,7 @@ class ConversationsControllerTest {
         .expectBody()
         .jsonPath("$.data.length()")
         .isEqualTo(2);
-    keyed.get().uri("/api/conversations").exchange().expectStatus().isUnauthorized();
+    keyed.get().uri("/api/v1/conversations").exchange().expectStatus().isUnauthorized();
   }
 
   @Test
@@ -499,22 +507,27 @@ class ConversationsControllerTest {
             .controllerAdvice(new GlobalExceptionHandler())
             .build();
 
-    scoped.get().uri("/api/conversations/" + foreign.id()).exchange().expectStatus().isNotFound();
     scoped
         .get()
-        .uri("/api/conversations/" + foreign.id() + "/events")
+        .uri("/api/v1/conversations/" + foreign.id())
         .exchange()
         .expectStatus()
         .isNotFound();
     scoped
         .get()
-        .uri("/api/executions/elsewhere/conversations")
+        .uri("/api/v1/conversations/" + foreign.id() + "/events")
         .exchange()
         .expectStatus()
         .isNotFound();
     scoped
         .get()
-        .uri("/api/conversations")
+        .uri("/api/v1/executions/elsewhere/conversations")
+        .exchange()
+        .expectStatus()
+        .isNotFound();
+    scoped
+        .get()
+        .uri("/api/v1/conversations")
         .exchange()
         .expectBody()
         .jsonPath("$.data.length()")

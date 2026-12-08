@@ -20,10 +20,10 @@ import { ReaderState } from "/snippets/reader-state.jsx";
 
 | Step | MCP tool | REST | CLI | Size |
 |---|---|---|---|---|
-| 1. Why did it fail? | `get_failure_digest` | `GET /api/executions/{id}/digest` | `yukta-cli digest <id>` | about 4 KB |
-| 2. Where are the lines? | `search_logs` (`mode=COUNT`, then `NODES`) | `GET /api/executions/{id}/logs/search` | `yukta-cli logs search <id>` | counts only |
+| 1. Why did it fail? | `get_failure_digest` | `GET /api/v1/executions/{id}/digest` | `yukta-cli digest <id>` | about 4 KB |
+| 2. Where are the lines? | `search_logs` (`mode=COUNT`, then `NODES`) | `GET /api/v1/executions/{id}/logs/search` | `yukta-cli logs search <id>` | counts only |
 | 3. Show me the lines | `search_logs` (`mode=LINES` with `nodes`, `level`, `grep`) | same, `mode=LINES` | `logs search --mode LINES` | at most 50 matches and 16 KB |
-| 4. Read around one spot | `get_node_output` (`offset`, `grep`, `context`) | `GET /api/executions/{id}/nodes/{node}/output` | `logs <session> <id> --node N` | a page |
+| 4. Read around one spot | `get_node_output` (`offset`, `grep`, `context`) | `GET /api/v1/executions/{id}/nodes/{node}/output` | `logs <session> <id> --node N` | a page |
 
 `get_execution_logs` stays for following a running run; without `tailLines` it returns only the last 100 lines (16 KB).
 

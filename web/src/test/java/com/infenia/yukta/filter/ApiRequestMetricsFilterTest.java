@@ -34,10 +34,10 @@ class ApiRequestMetricsFilterTest {
 
   @Test
   void timesCallsByWhatTheyDo() {
-    run(MockServerHttpRequest.get("/api/sessions"));
-    run(MockServerHttpRequest.get("/api/sessions/s"));
-    run(MockServerHttpRequest.post("/api/sessions/workflow/start"));
-    run(MockServerHttpRequest.delete("/api/sessions/s"));
+    run(MockServerHttpRequest.get("/api/v1/sessions"));
+    run(MockServerHttpRequest.get("/api/v1/sessions/s"));
+    run(MockServerHttpRequest.post("/api/v1/sessions/s/workflows/w/executions"));
+    run(MockServerHttpRequest.delete("/api/v1/sessions/s"));
 
     assertThat(count("read")).isEqualTo(2);
     assertThat(count("run")).isEqualTo(1);
@@ -46,9 +46,9 @@ class ApiRequestMetricsFilterTest {
 
   @Test
   void leavesOutTheMetricsEndpointsThePagesAndEventStreams() {
-    run(MockServerHttpRequest.get("/api/metrics/snapshot"));
+    run(MockServerHttpRequest.get("/api/v1/metrics/snapshot"));
     run(MockServerHttpRequest.get("/assets/app.js"));
-    run(MockServerHttpRequest.get("/api/events/stream").accept(MediaType.TEXT_EVENT_STREAM));
+    run(MockServerHttpRequest.get("/api/v1/events/stream").accept(MediaType.TEXT_EVENT_STREAM));
 
     assertThat(registry.getMeters()).isEmpty();
   }
@@ -56,7 +56,7 @@ class ApiRequestMetricsFilterTest {
   @Test
   void stillTimesCallsThatFail() {
     final MockServerWebExchange exchange =
-        MockServerWebExchange.from(MockServerHttpRequest.get("/api/sessions"));
+        MockServerWebExchange.from(MockServerHttpRequest.get("/api/v1/sessions"));
 
     filter
         .filter(exchange, _ -> Mono.error(new IllegalStateException("x")))

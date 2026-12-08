@@ -30,9 +30,9 @@ func TestDataCommandsHitExpectedPaths(t *testing.T) {
 		args []string
 		want string
 	}{
-		{[]string{"summaries"}, "/api/sessions/summaries"},
-		{[]string{"workflow", "graph", "s1", "w/1"}, "/api/sessions/s1/workflows/w%2F1/graph"},
-		{[]string{"workflow", "executions", "s1", "w1"}, "/api/sessions/s1/workflows/w1/executions"},
+		{[]string{"summaries"}, "/api/v1/sessions/summaries"},
+		{[]string{"workflow", "graph", "s1", "w/1"}, "/api/v1/sessions/s1/workflows/w%2F1/graph"},
+		{[]string{"workflow", "executions", "s1", "w1"}, "/api/v1/sessions/s1/workflows/w1/executions"},
 	}
 	for _, tt := range tests {
 		path = ""

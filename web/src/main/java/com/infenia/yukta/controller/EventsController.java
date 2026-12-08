@@ -24,7 +24,7 @@ import reactor.core.publisher.Flux;
 
 /** Live feed of what happens to all executions, for monitoring and external supervisors. */
 @RestController
-@RequestMapping("/api")
+@RequestMapping("/api/v1")
 @RequiredArgsConstructor
 @Tag(name = "Events API", description = "Live feed of execution events")
 // Jackson serializes the sealed ExecutionEvent subtypes, which AOT cannot see from Envelope.

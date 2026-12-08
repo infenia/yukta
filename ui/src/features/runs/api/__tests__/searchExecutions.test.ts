@@ -33,7 +33,7 @@ const filters = (status: string): RunFilters => ({
 let seen: URLSearchParams | undefined;
 
 const server = setupServer(
-  http.get('/api/executions', ({ request }) => {
+  http.get('/api/v1/executions', ({ request }) => {
     seen = new URL(request.url).searchParams;
     return HttpResponse.json(
       {
@@ -41,7 +41,7 @@ const server = setupServer(
         status: 200,
         message: 'ok',
         data: [hit('a', null)],
-        path: '/api/executions',
+        path: '/api/v1/executions',
       },
       { headers: { 'X-Total-Count': '57' } }
     );
@@ -81,7 +81,7 @@ describe('searching runs', () => {
 
   it('falls back to the page size when the server sends no total', async () => {
     server.use(
-      http.get('/api/executions', () =>
+      http.get('/api/v1/executions', () =>
         HttpResponse.json({ data: [hit('a', null)] })
       )
     );

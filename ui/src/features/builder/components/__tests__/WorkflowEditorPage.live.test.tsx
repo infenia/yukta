@@ -79,9 +79,9 @@ let validateFails = false;
 let firstCheckDelayMs = 0;
 let calls = 0;
 const server = setupServer(
-  http.get('/api/sessions/:sid/config', () => ok(session)),
-  http.get('/api/plugins', () => ok([{ type: 'X', category: 'PROCESSOR' }])),
-  http.get('/api/plugins/:type', () =>
+  http.get('/api/v1/sessions/:sid/config', () => ok(session)),
+  http.get('/api/v1/plugins', () => ok([{ type: 'X', category: 'PROCESSOR' }])),
+  http.get('/api/v1/plugins/:type', () =>
     ok({
       type: 'X',
       category: 'PROCESSOR',
@@ -91,7 +91,7 @@ const server = setupServer(
       outputPorts: [],
     })
   ),
-  http.post('/api/sessions/validate', async () => {
+  http.post('/api/v1/sessions/validate', async () => {
     calls += 1;
     if (calls === 1 && firstCheckDelayMs > 0) await delay(firstCheckDelayMs);
     return validateFails

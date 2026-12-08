@@ -82,7 +82,7 @@ async function startRun(page: Page, payload?: string): Promise<string> {
 }
 
 async function status(page: Page, executionId: string): Promise<string> {
-  const response = await page.request.get(`/api/executions/${executionId}`);
+  const response = await page.request.get(`/api/v1/executions/${executionId}`);
   return (
     ((await response.json()) as { data?: { status?: string } }).data?.status ??
     ''
@@ -93,12 +93,12 @@ test.describe('examples from the UI on a real server', () => {
   let templates: Template[] = [];
 
   test.beforeAll(async ({ request }) => {
-    const response = await request.get('/api/templates');
+    const response = await request.get('/api/v1/templates');
     templates = ((await response.json()) as { data: Template[] }).data;
   });
 
   test.afterAll(async ({ request }) => {
-    for (const id of created) await request.delete(`/api/sessions/${id}`);
+    for (const id of created) await request.delete(`/api/v1/sessions/${id}`);
   });
 
   test('the server offers the bundled examples as templates', () => {

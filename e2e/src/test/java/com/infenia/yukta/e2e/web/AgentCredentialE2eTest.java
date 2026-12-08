@@ -13,15 +13,15 @@ import org.junit.jupiter.api.Test;
 import tools.jackson.databind.JsonNode;
 
 /**
- * {@code /api/supervisors/{id}/credential}: issue, describe and revoke the credential of an {@code
- * http} supervisor.
+ * {@code /api/v1/supervisors/{id}/credential}: issue, describe and revoke the credential of an
+ * {@code http} supervisor.
  */
 @E2eTest
 @NoArgsConstructor
 @SuppressWarnings("PMD.UnitTestShouldIncludeAssert")
 class AgentCredentialE2eTest {
 
-  private static final String CREDENTIAL = "/api/supervisors/{id}/credential";
+  private static final String CREDENTIAL = "/api/v1/supervisors/{id}/credential";
 
   @Test
   void credentialIsIssuedDescribedAndRevoked(final Api api, final Scenarios scenarios) {
@@ -37,7 +37,7 @@ class AgentCredentialE2eTest {
     assertThat(described.has("lastUsedAt")).isTrue();
     assertThat(described.toString()).doesNotContain(issued.path("token").asString());
 
-    assertThat(api.call("DELETE", "/api/supervisors/" + id + "/credential", null).status())
+    assertThat(api.call("DELETE", "/api/v1/supervisors/" + id + "/credential", null).status())
         .isIn(200, 204);
     api.failure(api.client().get().uri(CREDENTIAL, id).exchange(), 404);
   }
@@ -53,7 +53,7 @@ class AgentCredentialE2eTest {
 
   @Test
   void anUnknownSupervisorIs404(final Api api) {
-    final Reply reply = api.call("POST", "/api/supervisors/e2e-nope/credential", null);
+    final Reply reply = api.call("POST", "/api/v1/supervisors/e2e-nope/credential", null);
 
     assertThat(reply.status()).as(reply.body()).isEqualTo(404);
   }

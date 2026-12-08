@@ -41,7 +41,7 @@ echo "    executionId=$eid"
 # (null endTime/controlState), so the MCP read happens only once the run is terminal.
 status=""
 for ((i = 0; i < 60; i++)); do
-  status=$(api GET "/api/executions/$eid" | jq -r .data.status)
+  status=$(api GET "/api/v1/executions/$eid" | jq -r .data.status)
   [[ $status =~ $TERMINAL_STATUSES ]] && break
   sleep 1
 done

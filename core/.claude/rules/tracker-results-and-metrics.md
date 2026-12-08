@@ -18,7 +18,7 @@ channel from logs: payloads are kept whole (not cut to 2,048 characters) and are
 stream is complete; only the replay buffer is bounded (`yukta.results.retained-events`, default 1000
 per run; `yukta.results.retention` 1h after last use; `yukta.results.max-executions` 200) and the
 end events carry `truncated` when it dropped anything. Clients: REST `GET
-/api/sessions/{s}/executions/{e}/results` (SSE, or JSON with `Accept: application/json` and
+/api/v1/executions/{e}/results` (SSE, or JSON with `Accept: application/json` and
 `afterCursor`), MCP `get_execution_result`, CLI `yukta-cli result`, and the RESULT block of the UI
 progress panel. Results are in memory only; they are gone after a restart.
 Resolved secrets (`SecretScrubber`, fed by `EnvSecretProvider`) are masked as `******` in log lines (`emitLogEvent`), status metadata (`emitTaskStatusEvent`, so a failed node's `error`) and result payloads (`ExecutionResultService.publish`, strings inside maps and lists, `scrubValue`); with nothing recorded the scrubber returns its input untouched.

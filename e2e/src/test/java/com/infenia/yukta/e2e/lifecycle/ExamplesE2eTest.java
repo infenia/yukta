@@ -126,7 +126,7 @@ class ExamplesE2eTest {
       final Scenarios scenarios, final String session, final String execution) {
     scenarios.awaitTerminal(execution, WAIT);
     return Api.eventsUntilEnd(
-        admin.client().get().uri("/api/sessions/{s}/executions/{e}/logs", session, execution),
+        admin.client().get().uri("/api/v1/executions/{e}/logs?sessionId={s}", session, execution),
         WAIT);
   }
 
@@ -145,7 +145,7 @@ class ExamplesE2eTest {
         .until(() -> {
           for (final JsonNode r :
               admin.data(
-                  admin.client().get().uri("/api/sessions/{s}/inputs", session).exchange())) {
+                  admin.client().get().uri("/api/v1/sessions/{s}/inputs", session).exchange())) {
             if (execution.equals(r.path("executionId").asString())
                 && node.equals(r.path("nodeId").asString())) {
               request[0] = r;
@@ -156,7 +156,7 @@ class ExamplesE2eTest {
     final Api.Reply answered =
         admin.call(
             "POST",
-            "/api/executions/"
+            "/api/v1/executions/"
                 + execution
                 + "/inputs/"
                 + request[0].path("id").asString()
@@ -210,7 +210,7 @@ class ExamplesE2eTest {
     await()
         .atMost(WAIT)
         .untilAsserted(() ->
-            assertThat(admin.call("GET", "/api/notifications?kind=INFO", null).body())
+            assertThat(admin.call("GET", "/api/v1/notifications?kind=INFO", null).body())
                 .contains("Nightly report ready"));
   }
 

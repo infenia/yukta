@@ -53,7 +53,7 @@ import reactor.core.publisher.Mono;
 class SessionConfigControllerTest {
 
   /** The apply endpoint. */
-  private static final String SESSIONS_URI = "/api/sessions";
+  private static final String SESSIONS_URI = "/api/v1/sessions";
 
   /** The content type header. */
   private static final String CONTENT_TYPE = "Content-Type";
@@ -130,7 +130,7 @@ class SessionConfigControllerTest {
 
     client
         .get()
-        .uri("/api/sessions/s1/config")
+        .uri("/api/v1/sessions/s1/config")
         .exchange()
         .expectBody()
         .jsonPath("$.data.workflows.wf.nodes[0].config.headers.Authorization")
@@ -141,7 +141,7 @@ class SessionConfigControllerTest {
         .isEqualTo("http://x");
     client
         .get()
-        .uri("/api/sessions/s1/workflows/wf")
+        .uri("/api/v1/sessions/s1/workflows/wf")
         .exchange()
         .expectBody()
         .jsonPath("$.data.nodes[0].config.headers.Authorization")
@@ -155,14 +155,14 @@ class SessionConfigControllerTest {
 
     client
         .get()
-        .uri("/api/sessions/s1")
+        .uri("/api/v1/sessions/s1")
         .exchange()
         .expectStatus()
         .isOk()
         .expectBody()
         .jsonPath("$.data.sessionId")
         .isEqualTo("s1");
-    client.get().uri("/api/sessions/nope").exchange().expectStatus().isNotFound();
+    client.get().uri("/api/v1/sessions/nope").exchange().expectStatus().isNotFound();
   }
 
   @Test
@@ -172,7 +172,7 @@ class SessionConfigControllerTest {
 
     client
         .get()
-        .uri("/api/sessions?limit=2")
+        .uri("/api/v1/sessions?limit=2")
         .exchange()
         .expectStatus()
         .isOk()
@@ -185,7 +185,7 @@ class SessionConfigControllerTest {
         .isEqualTo(2);
     client
         .get()
-        .uri("/api/sessions?limit=2&cursor=b")
+        .uri("/api/v1/sessions?limit=2&cursor=b")
         .exchange()
         .expectBody()
         .jsonPath("$.data[0]")
@@ -199,7 +199,7 @@ class SessionConfigControllerTest {
 
     client
         .get()
-        .uri("/api/sessions/summaries?limit=2")
+        .uri("/api/v1/sessions/summaries?limit=2")
         .exchange()
         .expectStatus()
         .isOk()
@@ -231,7 +231,7 @@ class SessionConfigControllerTest {
 
     client
         .get()
-        .uri("/api/sessions/summaries")
+        .uri("/api/v1/sessions/summaries")
         .exchange()
         .expectStatus()
         .isOk()
@@ -257,8 +257,8 @@ class SessionConfigControllerTest {
     when(sessionService.getSessionWorkflow("s1", "wf")).thenReturn(Mono.just(workflow("wf")));
     when(sessionService.getSessionWorkflow("s1", "no")).thenReturn(Mono.empty());
 
-    client.get().uri("/api/sessions/s1/workflows/wf").exchange().expectStatus().isOk();
-    client.get().uri("/api/sessions/s1/workflows/no").exchange().expectStatus().isNotFound();
+    client.get().uri("/api/v1/sessions/s1/workflows/wf").exchange().expectStatus().isOk();
+    client.get().uri("/api/v1/sessions/s1/workflows/no").exchange().expectStatus().isNotFound();
   }
 
   @Test
@@ -273,7 +273,7 @@ class SessionConfigControllerTest {
 
     client
         .get()
-        .uri("/api/sessions/s1/workflows")
+        .uri("/api/v1/sessions/s1/workflows")
         .exchange()
         .expectStatus()
         .isOk()
@@ -282,7 +282,7 @@ class SessionConfigControllerTest {
         .isEqualTo("wf")
         .jsonPath("$.data[0].status")
         .isEqualTo("SUCCESS");
-    client.get().uri("/api/sessions/nope/workflows").exchange().expectStatus().isNotFound();
+    client.get().uri("/api/v1/sessions/nope/workflows").exchange().expectStatus().isNotFound();
   }
 
   @Test
@@ -388,7 +388,7 @@ class SessionConfigControllerTest {
 
     client
         .get()
-        .uri("/api/sessions/s1/workflows")
+        .uri("/api/v1/sessions/s1/workflows")
         .exchange()
         .expectStatus()
         .isOk()
@@ -403,7 +403,7 @@ class SessionConfigControllerTest {
 
     client
         .get()
-        .uri("/api/sessions/summaries")
+        .uri("/api/v1/sessions/summaries")
         .exchange()
         .expectStatus()
         .isOk()
@@ -418,7 +418,7 @@ class SessionConfigControllerTest {
 
     client
         .get()
-        .uri("/api/sessions/s1/config")
+        .uri("/api/v1/sessions/s1/config")
         .exchange()
         .expectStatus()
         .isOk()
@@ -427,7 +427,7 @@ class SessionConfigControllerTest {
         .isEqualTo("v")
         .jsonPath("$.data.workflows.wf.workflowId")
         .isEqualTo("wf");
-    client.get().uri("/api/sessions/nope/config").exchange().expectStatus().isNotFound();
+    client.get().uri("/api/v1/sessions/nope/config").exchange().expectStatus().isNotFound();
   }
 
   @Test
@@ -435,10 +435,10 @@ class SessionConfigControllerTest {
     when(sessionService.deleteSession("s1", false)).thenReturn(Mono.empty());
     when(sessionService.deleteWorkflow("s1", "wf", true)).thenReturn(Mono.empty());
 
-    client.delete().uri("/api/sessions/s1").exchange().expectStatus().isNoContent();
+    client.delete().uri("/api/v1/sessions/s1").exchange().expectStatus().isNoContent();
     client
         .delete()
-        .uri("/api/sessions/s1/workflows/wf?force=true")
+        .uri("/api/v1/sessions/s1/workflows/wf?force=true")
         .exchange()
         .expectStatus()
         .isNoContent();
@@ -453,10 +453,10 @@ class SessionConfigControllerTest {
     when(sessionService.deleteSession("busy", false))
         .thenReturn(Mono.error(new ActiveRunsException(List.of("e1", "e2"), false)));
 
-    client.delete().uri("/api/sessions/nope").exchange().expectStatus().isNotFound();
+    client.delete().uri("/api/v1/sessions/nope").exchange().expectStatus().isNotFound();
     client
         .delete()
-        .uri("/api/sessions/busy")
+        .uri("/api/v1/sessions/busy")
         .exchange()
         .expectStatus()
         .isEqualTo(409)

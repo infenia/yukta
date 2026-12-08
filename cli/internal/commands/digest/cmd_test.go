@@ -19,7 +19,7 @@ import (
 func run(t *testing.T, body string, status int, format string) (string, error) {
 	t.Helper()
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path != "/api/executions/e1/digest" {
+		if r.URL.Path != "/api/v1/executions/e1/digest" && r.URL.Path != "/api/v1/meta" {
 			t.Errorf("unexpected path %s", r.URL.Path)
 		}
 		w.WriteHeader(status)

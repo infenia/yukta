@@ -84,10 +84,10 @@ import { Diagram } from "/snippets/diagram.jsx";
 ## Verify it worked
 
 ```bash
-curl -X POST localhost:9858/api/sessions -H 'Content-Type: application/json' -d @failures.json
-curl -s -X POST localhost:9858/api/workflow/start -H 'Content-Type: application/json' \
-  -d '{"sessionId":"failures","workflowId":"sort","payload":{"kind":"idea"}}'
-curl -s -H 'Accept: application/json' localhost:9858/api/sessions/failures/executions/$EXEC/results
+curl -X POST localhost:9858/api/v1/sessions -H 'Content-Type: application/json' -d @failures.json
+curl -s -X POST localhost:9858/api/v1/sessions/failures/workflows/sort/executions -H 'Content-Type: application/json' \
+  -d '{"payload":{"kind":"idea"}}'
+curl -s -H 'Accept: application/json' localhost:9858/api/v1/executions/$EXEC/results?sessionId=failures
 ```
 
 The `RESULT` event comes from `dead-letter`, and the message carries `failure.attempts` (2), `failure.exception` and `failure.message`; the run still ends `SUCCESS`. With `"kind":"bug"` it comes from `bugs`. Change `onError` to `FAIL` and the same ticket fails the node (`FAILURE`) and ends the run: that run is what the supervisor guide replays ([Replay a supervisor](/guides/supervise/replay-a-supervisor)).

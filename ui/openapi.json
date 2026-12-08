@@ -2917,6 +2917,49 @@
         },
         "type" : "object"
       },
+      "ApiResponseServerMeta" : {
+        "description" : "Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields.",
+        "properties" : {
+          "data" : {
+            "$ref" : "#/components/schemas/ServerMeta",
+            "description" : "The response data"
+          },
+          "error" : {
+            "description" : "The HTTP status error name",
+            "example" : "Bad Request",
+            "type" : "string"
+          },
+          "errors" : {
+            "description" : "The list of field validation errors",
+            "items" : {
+              "$ref" : "#/components/schemas/FieldError"
+            },
+            "type" : "array"
+          },
+          "message" : {
+            "description" : "A human-readable message",
+            "example" : "Operation successful",
+            "type" : "string"
+          },
+          "path" : {
+            "description" : "The request path",
+            "example" : "/api/files",
+            "type" : "string"
+          },
+          "status" : {
+            "description" : "The HTTP status code",
+            "example" : 200,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "timestamp" : {
+            "description" : "The time the response was generated",
+            "format" : "date-time",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "ApiResponseSessionConfigResponse" : {
         "description" : "Unified API response wrapper for both success and error responses. Success responses include data field; error responses include error, path, and errors fields.",
         "properties" : {
@@ -6058,6 +6101,27 @@
         },
         "type" : "object"
       },
+      "ServerMeta" : {
+        "properties" : {
+          "apiVersion" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "features" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "minClientVersion" : {
+            "type" : "string"
+          },
+          "serverVersion" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "ServerSentEventEnvelope" : { },
       "ServerSentEventLogEntryResponse" : { },
       "ServerSentEventMetricSample" : { },
@@ -7474,23 +7538,8 @@
             "additionalProperties" : { },
             "description" : "Optional trigger payload passed to the workflow's trigger node",
             "type" : "object"
-          },
-          "sessionId" : {
-            "description" : "The unique session identifier",
-            "example" : "session-123",
-            "maxLength" : 256,
-            "minLength" : 0,
-            "pattern" : "^(?!.*\\.\\.)[^/\\\\\\p{Cntrl}\\p{Cs}]*$",
-            "type" : "string"
-          },
-          "workflowId" : {
-            "description" : "The unique workflow identifier",
-            "example" : "quality-check",
-            "minLength" : 1,
-            "type" : "string"
           }
         },
-        "required" : [ "sessionId", "workflowId" ],
         "type" : "object"
       },
       "WorkflowStartResponse" : {
@@ -7668,61 +7717,6 @@
   },
   "openapi" : "3.1.0",
   "paths" : {
-    "/api/admin/drain" : {
-      "delete" : {
-        "operationId" : "undrain",
-        "responses" : {
-          "200" : {
-            "content" : {
-              "*/*" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/ApiResponseMapStringObject"
-                }
-              }
-            },
-            "description" : "OK"
-          }
-        },
-        "summary" : "Stop draining the server",
-        "tags" : [ "Execution Control API" ]
-      },
-      "get" : {
-        "description" : "idle is true once nothing runs or waits",
-        "operationId" : "drainStatus",
-        "responses" : {
-          "200" : {
-            "content" : {
-              "*/*" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/ApiResponseMapStringObject"
-                }
-              }
-            },
-            "description" : "OK"
-          }
-        },
-        "summary" : "Drain state",
-        "tags" : [ "Execution Control API" ]
-      },
-      "post" : {
-        "description" : "Refuses new starts (HTTP 429) while running ones carry on. Poll GET until idle is true, then swap the server; DELETE admits starts again. Admin keys only.",
-        "operationId" : "drain",
-        "responses" : {
-          "200" : {
-            "content" : {
-              "*/*" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/ApiResponseMapStringObject"
-                }
-              }
-            },
-            "description" : "OK"
-          }
-        },
-        "summary" : "Drain the server",
-        "tags" : [ "Execution Control API" ]
-      }
-    },
     "/api/agent/v1/delegations/{id}" : {
       "post" : {
         "operationId" : "delegation",
@@ -8145,7 +8139,62 @@
         "tags" : [ "Agent API" ]
       }
     },
-    "/api/ai/backends" : {
+    "/api/v1/admin/drain" : {
+      "delete" : {
+        "operationId" : "undrain",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseMapStringObject"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Stop draining the server",
+        "tags" : [ "Execution Control API" ]
+      },
+      "get" : {
+        "description" : "idle is true once nothing runs or waits",
+        "operationId" : "drainStatus",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseMapStringObject"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Drain state",
+        "tags" : [ "Execution Control API" ]
+      },
+      "put" : {
+        "description" : "Refuses new starts (HTTP 429) while running ones carry on. Poll GET until idle is true, then swap the server; DELETE admits starts again. Admin keys only.",
+        "operationId" : "drain",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseMapStringObject"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Drain the server",
+        "tags" : [ "Execution Control API" ]
+      }
+    },
+    "/api/v1/ai/backends" : {
       "get" : {
         "description" : "Lists the model and agent backends a plugin's backend option can select, each with the options it reads (name, type, default, description).",
         "operationId" : "list_6",
@@ -8165,7 +8214,7 @@
         "tags" : [ "AI Backend API" ]
       }
     },
-    "/api/assistant/proxy/{provider}" : {
+    "/api/v1/assistant/proxy/{provider}" : {
       "post" : {
         "description" : "Sends the body to Anthropic (provider anthropic) or an OpenAI-compatible endpoint (provider openai) with the key from X-Assistant-Key and streams the reply back. An OpenAI-compatible base URL (X-Assistant-Base-Url) must name a host in yukta.assistant.allowed-base-urls.",
         "operationId" : "proxy",
@@ -8187,10 +8236,10 @@
         "tags" : [ "Assistant API" ]
       }
     },
-    "/api/config" : {
+    "/api/v1/config" : {
       "get" : {
         "description" : "Returns, for each `key` asked for, the value the server uses and where it comes from (argument, system property, environment variable, configuration file). A key nothing sets has a null value and the source `default`: the built-in default applies. Keys must start with yukta., server., spring., management., logging. or springdoc.; at most 500. Secrets (keys, tokens, passwords, credentials, and passwords in URLs) are masked as ******. Needs an ADMIN key.",
-        "operationId" : "show_2",
+        "operationId" : "show_3",
         "parameters" : [ {
           "in" : "query",
           "name" : "key",
@@ -8218,7 +8267,7 @@
         "tags" : [ "Configuration API" ]
       }
     },
-    "/api/control/audit" : {
+    "/api/v1/control/audit" : {
       "get" : {
         "description" : "Lists the newest control commands recorded in the execution log (applied or refused), with the actor that sent them. Page back with before, the time of the oldest entry received",
         "operationId" : "list_5",
@@ -8263,76 +8312,7 @@
         "tags" : [ "Control audit API" ]
       }
     },
-    "/api/control/workflows/{workflowId}/nodes/{nodeId}/command" : {
-      "post" : {
-        "description" : "Sends an administrative command to a specific node in a workflow",
-        "operationId" : "sendCommand",
-        "parameters" : [ {
-          "in" : "path",
-          "name" : "workflowId",
-          "required" : true,
-          "schema" : {
-            "type" : "string"
-          }
-        }, {
-          "in" : "path",
-          "name" : "nodeId",
-          "required" : true,
-          "schema" : {
-            "type" : "string"
-          }
-        }, {
-          "in" : "query",
-          "name" : "sessionId",
-          "required" : true,
-          "schema" : {
-            "type" : "string"
-          }
-        }, {
-          "in" : "query",
-          "name" : "executionId",
-          "required" : false,
-          "schema" : {
-            "type" : "string"
-          }
-        } ],
-        "requestBody" : {
-          "content" : {
-            "application/json" : {
-              "schema" : {
-                "additionalProperties" : {
-                  "description" : "Command payload as a JSON object",
-                  "example" : {
-                    "action" : "flush"
-                  }
-                },
-                "description" : "Command payload as a JSON object",
-                "example" : {
-                  "action" : "flush"
-                },
-                "type" : "object"
-              }
-            }
-          },
-          "required" : true
-        },
-        "responses" : {
-          "200" : {
-            "content" : {
-              "*/*" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/ApiResponseNodeCommandResponse"
-                }
-              }
-            },
-            "description" : "OK"
-          }
-        },
-        "summary" : "Send command to node in workflow",
-        "tags" : [ "Monitoring API" ]
-      }
-    },
-    "/api/conversations" : {
+    "/api/v1/conversations" : {
       "get" : {
         "description" : "The conversations of all sessions the caller reaches, newest first. Narrow them with state, sessionId and executionId; with executionId, tree=true (the default) also lists those of the runs below it. limit defaults to 100, at most 500. An unknown state is a 400.",
         "operationId" : "listConversations",
@@ -8395,7 +8375,7 @@
         "tags" : [ "Agent Conversations API" ]
       }
     },
-    "/api/conversations/{id}" : {
+    "/api/v1/conversations/{id}" : {
       "get" : {
         "description" : "The conversation record. 404 when it is unknown or of an unreachable session.",
         "operationId" : "getConversation",
@@ -8424,7 +8404,7 @@
         "tags" : [ "Agent Conversations API" ]
       }
     },
-    "/api/conversations/{id}/events" : {
+    "/api/v1/conversations/{id}/events" : {
       "get" : {
         "description" : "A page of events in the order of their sequence numbers, after the event whose number is given in after (default: from the start). limit defaults to 100, at most 500. When more events follow, the X-Next-Cursor header holds the number to pass as after. Terminal output is kept in a ring of bytes, so an old chunk may be gone.",
         "operationId" : "getEvents",
@@ -8480,7 +8460,7 @@
         "tags" : [ "Agent Conversations API" ]
       }
     },
-    "/api/conversations/{id}/messages" : {
+    "/api/v1/conversations/{id}/messages" : {
       "post" : {
         "description" : "A control command: ordered, reviewed and audited. The message waits for the end of the agent's turn (queued) unless the agent takes it during the turn. 403 when the caller may not steer this conversation (role OPERATOR and the steerAudience), 404 when it is unknown or not reachable, 409 not_live or unsupported (with the capability), 413 over max-message-bytes, 429 over messages-per-minute.",
         "operationId" : "sendMessage",
@@ -8519,10 +8499,10 @@
         "tags" : [ "Agent Conversations API" ]
       }
     },
-    "/api/edition" : {
+    "/api/v1/edition" : {
       "get" : {
         "description" : "Returns the edition of this build (COMMUNITY, PLUS or ENTERPRISE), its licence, the optional features it has and, where the licence asks for it, where the source is",
-        "operationId" : "show_1",
+        "operationId" : "show_2",
         "responses" : {
           "200" : {
             "content" : {
@@ -8539,7 +8519,7 @@
         "tags" : [ "Edition API" ]
       }
     },
-    "/api/events/history" : {
+    "/api/v1/events/history" : {
       "get" : {
         "description" : "The newest events of the activity feed, kept in memory or, with PostgreSQL, durably. Log lines are not kept. Page back with before.",
         "operationId" : "history",
@@ -8592,7 +8572,7 @@
         "tags" : [ "Events API" ]
       }
     },
-    "/api/events/stream" : {
+    "/api/v1/events/stream" : {
       "get" : {
         "description" : "Live node and workflow status changes, control command outcomes, log lines and input request changes of all executions, each with a severity (INFO, WARN, ERROR). type takes a comma-separated list of kinds; an unknown kind is a 400 that lists the valid ones.",
         "operationId" : "stream_2",
@@ -8649,7 +8629,7 @@
         "tags" : [ "Events API" ]
       }
     },
-    "/api/executions" : {
+    "/api/v1/executions" : {
       "get" : {
         "description" : "Lists the runs of all sessions (or of sessionId), newest first, narrowed by workflowId, status (one or several, comma separated), text (in the execution, workflow or session id) and since/until (start time, ISO date-time). Page with limit and offset; X-Total-Count has the number of matching runs. The history of each session is bounded by yukta.execution-log.retained-runs.",
         "operationId" : "search",
@@ -8708,7 +8688,7 @@
         "tags" : [ "Execution Search API" ]
       }
     },
-    "/api/executions/counts" : {
+    "/api/v1/executions/counts" : {
       "get" : {
         "description" : "Across all sessions: runs RUNNING and QUEUED now, and runs with status FAILURE that started in the last `hours` (default 24). The history of each session is bounded by yukta.execution-log.retained-runs.",
         "operationId" : "counts",
@@ -8738,7 +8718,7 @@
         "tags" : [ "Execution Search API" ]
       }
     },
-    "/api/executions/{executionId}" : {
+    "/api/v1/executions/{executionId}" : {
       "get" : {
         "description" : "Pass sessionId to read a run older than the execution index from its session's history.",
         "operationId" : "getWorkflowStatus",
@@ -8775,7 +8755,7 @@
         "tags" : [ "Execution API" ]
       }
     },
-    "/api/executions/{executionId}/conversations" : {
+    "/api/v1/executions/{executionId}/conversations" : {
       "get" : {
         "description" : "The conversations of the run and, with tree=true (the default), of its child runs, newest first. 404 for an unknown run or one of a session the caller does not reach.",
         "operationId" : "listRunConversations",
@@ -8830,7 +8810,7 @@
         "tags" : [ "Agent Conversations API" ]
       }
     },
-    "/api/executions/{executionId}/conversations/stream" : {
+    "/api/v1/executions/{executionId}/conversations/stream" : {
       "get" : {
         "description" : "Server-sent events for the run and, with tree=true (the default), the runs below it. The event named conversation carries a conversation record (on connect one for each conversation, then on every change); the event named event carries a conversation event. The SSE id is the change sequence number, and Last-Event-ID resumes after it: a client gets exactly what it missed, no gap and no duplicate. For a terminal agent a new client gets the latest screen before the live output; terminal=false leaves out the output and sends screens only. The stream ends when the run does, and ends early for a client that falls too far behind, which resumes with Last-Event-ID.",
         "operationId" : "streamConversations",
@@ -8903,7 +8883,7 @@
         "tags" : [ "Agent Conversations API" ]
       }
     },
-    "/api/executions/{executionId}/digest" : {
+    "/api/v1/executions/{executionId}/digest" : {
       "get" : {
         "description" : "The run's status, its failed or timed-out nodes (also of failed sub-runs) with their error, the failures recognised in their output (tests, compile errors, lint violations, tasks, with file:line) and the reads that show more. 404 for an unknown execution.",
         "operationId" : "getDigest",
@@ -8932,7 +8912,7 @@
         "tags" : [ "Run Diagnosis API" ]
       }
     },
-    "/api/executions/{executionId}/inputs/{requestId}" : {
+    "/api/v1/executions/{executionId}/inputs/{requestId}" : {
       "get" : {
         "description" : "The request with its options, risk, tier, deadline, advice and, once answered, the answer. 404 when the run has no such request.",
         "operationId" : "getInput",
@@ -8969,7 +8949,7 @@
         "tags" : [ "Input Requests API" ]
       }
     },
-    "/api/executions/{executionId}/inputs/{requestId}/answer" : {
+    "/api/v1/executions/{executionId}/inputs/{requestId}/answer" : {
       "post" : {
         "description" : "Answers a request that waits, as a control command (ordered, reviewed and audited like the others). 403 when the rules do not let the caller answer it (the message names the rule), 409 when it is already answered (with the stored decision and responder), expired, cancelled or changed since expectedVersion, 422 when the answer does not fit the request, 503 on a standby server.",
         "operationId" : "answerInput",
@@ -9016,7 +8996,7 @@
         "tags" : [ "Input Requests API" ]
       }
     },
-    "/api/executions/{executionId}/inputs/{requestId}/escalate" : {
+    "/api/v1/executions/{executionId}/inputs/{requestId}/escalate" : {
       "post" : {
         "description" : "Hands a request that waits up to the next tier with a reason and optional advice, as a control command. Errors as for answering.",
         "operationId" : "escalateInput",
@@ -9063,7 +9043,101 @@
         "tags" : [ "Input Requests API" ]
       }
     },
-    "/api/executions/{executionId}/logs/search" : {
+    "/api/v1/executions/{executionId}/logs" : {
+      "get" : {
+        "description" : "Streams stored log lines first, then live ones. Stops when the execution reaches a terminal state. Answers 404 for an unknown execution or one of another session.",
+        "operationId" : "streamExecutionLogs",
+        "parameters" : [ {
+          "description" : "Session ID, to read a run older than the execution index from its session's history",
+          "in" : "query",
+          "name" : "sessionId",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "Execution identifier",
+          "in" : "path",
+          "name" : "executionId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "header",
+          "name" : "Last-Event-ID",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "text/event-stream" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/ServerSentEventString"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Stream execution logs with history",
+        "tags" : [ "Execution Logs API" ]
+      }
+    },
+    "/api/v1/executions/{executionId}/logs/entries" : {
+      "get" : {
+        "description" : "Streams stored structured entries first, then live ones. Stops when the execution reaches a terminal state. Answers 404 for an unknown execution or one of another session.",
+        "operationId" : "streamExecutionLogEntries",
+        "parameters" : [ {
+          "description" : "Session ID, to read a run older than the execution index from its session's history",
+          "in" : "query",
+          "name" : "sessionId",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "Execution identifier",
+          "in" : "path",
+          "name" : "executionId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "header",
+          "name" : "Last-Event-ID",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "text/event-stream" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/ServerSentEventLogEntryResponse"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Stream structured execution log entries with history",
+        "tags" : [ "Execution Logs API" ]
+      }
+    },
+    "/api/v1/executions/{executionId}/logs/search" : {
       "get" : {
         "description" : "COUNT (default) returns lines, errors, warnings and matches per node; NODES only the nodes that matched; LINES the matching lines with context from the same node, within maxMatches (default 50) and 16 KB, with nextCursor for the next page and a hint for the next search. 400 for a bad argument, 404 for an unknown execution.",
         "operationId" : "search_1",
@@ -9172,7 +9246,7 @@
         "tags" : [ "Run Diagnosis API" ]
       }
     },
-    "/api/executions/{executionId}/nodes/{nodeId}/breakpoint" : {
+    "/api/v1/executions/{executionId}/nodes/{nodeId}/breakpoint" : {
       "delete" : {
         "operationId" : "clearBreakpoint",
         "parameters" : [ {
@@ -9259,7 +9333,7 @@
         "tags" : [ "Execution Control API" ]
       }
     },
-    "/api/executions/{executionId}/nodes/{nodeId}/output" : {
+    "/api/v1/executions/{executionId}/nodes/{nodeId}/output" : {
       "get" : {
         "description" : "Returns numbered lines of what the node wrote: the tail, the head, a page (offset and limit, at most 500 lines) or only the lines matching a regular expression with context. Reports the total lines and bytes and whether lines were left out. 400 for a bad argument, 404 for an unknown execution or node.",
         "operationId" : "getOutput",
@@ -9358,7 +9432,7 @@
         "tags" : [ "Node Output API" ]
       }
     },
-    "/api/executions/{executionId}/nodes/{nodeId}/pause" : {
+    "/api/v1/executions/{executionId}/nodes/{nodeId}/pause" : {
       "post" : {
         "description" : "Pauses a single node via backpressure.",
         "operationId" : "pauseNode",
@@ -9395,7 +9469,7 @@
         "tags" : [ "Execution Control API" ]
       }
     },
-    "/api/executions/{executionId}/nodes/{nodeId}/resume" : {
+    "/api/v1/executions/{executionId}/nodes/{nodeId}/resume" : {
       "post" : {
         "description" : "Resumes a single paused node.",
         "operationId" : "resumeNode",
@@ -9432,7 +9506,7 @@
         "tags" : [ "Execution Control API" ]
       }
     },
-    "/api/executions/{executionId}/nodes/{nodeId}/retry" : {
+    "/api/v1/executions/{executionId}/nodes/{nodeId}/retry" : {
       "post" : {
         "description" : "Restarts the execution from a node that failed. Returns the new execution.",
         "operationId" : "retryNode",
@@ -9469,9 +9543,44 @@
         "tags" : [ "Execution Control API" ]
       }
     },
-    "/api/executions/{executionId}/nodes/{nodeId}/skip" : {
-      "post" : {
-        "description" : "Marks a node as skipped (passthrough) or not. Core currently rejects this for running executions..",
+    "/api/v1/executions/{executionId}/nodes/{nodeId}/skip" : {
+      "delete" : {
+        "description" : "Marks a node as not skipped. Core currently rejects this for running executions.",
+        "operationId" : "unskipNode",
+        "parameters" : [ {
+          "description" : "Execution ID",
+          "in" : "path",
+          "name" : "executionId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "Node ID",
+          "in" : "path",
+          "name" : "nodeId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseWorkflowStartResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Unskip a node",
+        "tags" : [ "Execution Control API" ]
+      },
+      "put" : {
+        "description" : "Marks a node as skipped (passthrough). Core currently rejects this for running executions.",
         "operationId" : "skipNode",
         "parameters" : [ {
           "description" : "Execution ID",
@@ -9489,14 +9598,42 @@
           "schema" : {
             "type" : "string"
           }
-        }, {
-          "description" : "True to skip, false to unskip",
-          "in" : "query",
-          "name" : "skip",
-          "required" : false,
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseWorkflowStartResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Skip a node",
+        "tags" : [ "Execution Control API" ]
+      }
+    },
+    "/api/v1/executions/{executionId}/nodes/{nodeId}/step-mode" : {
+      "delete" : {
+        "description" : "Disables step-through debug mode on a node.",
+        "operationId" : "disableStepMode",
+        "parameters" : [ {
+          "description" : "Execution ID",
+          "in" : "path",
+          "name" : "executionId",
+          "required" : true,
           "schema" : {
-            "default" : true,
-            "type" : "boolean"
+            "type" : "string"
+          }
+        }, {
+          "description" : "Node ID",
+          "in" : "path",
+          "name" : "nodeId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
           }
         } ],
         "responses" : {
@@ -9511,11 +9648,46 @@
             "description" : "OK"
           }
         },
-        "summary" : "Skip or unskip a node",
+        "summary" : "Disable step mode on a node",
+        "tags" : [ "Execution Control API" ]
+      },
+      "put" : {
+        "description" : "Enables step-through debug mode on a node.",
+        "operationId" : "enableStepMode",
+        "parameters" : [ {
+          "description" : "Execution ID",
+          "in" : "path",
+          "name" : "executionId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "Node ID",
+          "in" : "path",
+          "name" : "nodeId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseWorkflowStartResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Enable step mode on a node",
         "tags" : [ "Execution Control API" ]
       }
     },
-    "/api/executions/{executionId}/nodes/{nodeId}/step" : {
+    "/api/v1/executions/{executionId}/nodes/{nodeId}/steps" : {
       "post" : {
         "description" : "Lets exactly one element through a node in step-through mode.",
         "operationId" : "stepNode",
@@ -9552,81 +9724,7 @@
         "tags" : [ "Execution Control API" ]
       }
     },
-    "/api/executions/{executionId}/nodes/{nodeId}/step/disable" : {
-      "post" : {
-        "description" : "Disables step-through debug mode on a node.",
-        "operationId" : "disableStepMode",
-        "parameters" : [ {
-          "description" : "Execution ID",
-          "in" : "path",
-          "name" : "executionId",
-          "required" : true,
-          "schema" : {
-            "type" : "string"
-          }
-        }, {
-          "description" : "Node ID",
-          "in" : "path",
-          "name" : "nodeId",
-          "required" : true,
-          "schema" : {
-            "type" : "string"
-          }
-        } ],
-        "responses" : {
-          "200" : {
-            "content" : {
-              "*/*" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/ApiResponseWorkflowStartResponse"
-                }
-              }
-            },
-            "description" : "OK"
-          }
-        },
-        "summary" : "Disable step mode on a node",
-        "tags" : [ "Execution Control API" ]
-      }
-    },
-    "/api/executions/{executionId}/nodes/{nodeId}/step/enable" : {
-      "post" : {
-        "description" : "Enables step-through debug mode on a node.",
-        "operationId" : "enableStepMode",
-        "parameters" : [ {
-          "description" : "Execution ID",
-          "in" : "path",
-          "name" : "executionId",
-          "required" : true,
-          "schema" : {
-            "type" : "string"
-          }
-        }, {
-          "description" : "Node ID",
-          "in" : "path",
-          "name" : "nodeId",
-          "required" : true,
-          "schema" : {
-            "type" : "string"
-          }
-        } ],
-        "responses" : {
-          "200" : {
-            "content" : {
-              "*/*" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/ApiResponseWorkflowStartResponse"
-                }
-              }
-            },
-            "description" : "OK"
-          }
-        },
-        "summary" : "Enable step mode on a node",
-        "tags" : [ "Execution Control API" ]
-      }
-    },
-    "/api/executions/{executionId}/nodes/{nodeId}/stop" : {
+    "/api/v1/executions/{executionId}/nodes/{nodeId}/stop" : {
       "post" : {
         "description" : "Stops a single node, immediately or after draining inflight work.",
         "operationId" : "stopNode",
@@ -9681,7 +9779,7 @@
         "tags" : [ "Execution Control API" ]
       }
     },
-    "/api/executions/{executionId}/pause" : {
+    "/api/v1/executions/{executionId}/pause" : {
       "post" : {
         "description" : "Pauses a specific workflow execution via global backpressure; with tree=true also every run it started as a sub-workflow.",
         "operationId" : "pauseWorkflow",
@@ -9719,7 +9817,7 @@
         "tags" : [ "Execution Control API" ]
       }
     },
-    "/api/executions/{executionId}/priority" : {
+    "/api/v1/executions/{executionId}/priority" : {
       "post" : {
         "description" : "Rejected unless the execution is waiting for a slot",
         "operationId" : "changePriority",
@@ -9757,7 +9855,7 @@
         "tags" : [ "Execution Control API" ]
       }
     },
-    "/api/executions/{executionId}/recover" : {
+    "/api/v1/executions/{executionId}/recover" : {
       "post" : {
         "description" : "Continues a run that a server restart aborted as a new run: nodes that finished are replayed from their recorded output, the rest run again. Needs the file execution log and checkpoint directories. Answers 409 if the run was not aborted, was already resumed or its workflow changed.",
         "operationId" : "recoverExecution",
@@ -9786,7 +9884,7 @@
         "tags" : [ "Execution Control API" ]
       }
     },
-    "/api/executions/{executionId}/restart" : {
+    "/api/v1/executions/{executionId}/restart" : {
       "post" : {
         "description" : "Stops the execution and restarts the workflow with the original trigger payload.",
         "operationId" : "restartWorkflow",
@@ -9815,7 +9913,7 @@
         "tags" : [ "Execution API" ]
       }
     },
-    "/api/executions/{executionId}/restart/{fromNodeId}" : {
+    "/api/v1/executions/{executionId}/restart/{fromNodeId}" : {
       "post" : {
         "description" : "Restarts from a node, replaying the last checkpoints of its parents.",
         "operationId" : "restartFromNode",
@@ -9852,7 +9950,85 @@
         "tags" : [ "Execution API" ]
       }
     },
-    "/api/executions/{executionId}/resume" : {
+    "/api/v1/executions/{executionId}/results" : {
+      "get" : {
+        "description" : "Returns what the terminal nodes received so far; complete is true once the execution ended. The stdout and stderr fields of the payloads are left out unless named in include (stdout, stderr or stdout,stderr); fetch again to drill down. Answers 404 for an unknown execution or one of another session.",
+        "operationId" : "streamResults",
+        "parameters" : [ {
+          "description" : "Session ID, to read a run older than the execution index from its session's history",
+          "in" : "query",
+          "name" : "sessionId",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "Execution identifier",
+          "in" : "path",
+          "name" : "executionId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "Only this terminal node (the execution-end event always comes)",
+          "in" : "query",
+          "name" : "nodeId",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "header",
+          "name" : "Last-Event-ID",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "nextCursor of an earlier read",
+          "in" : "query",
+          "name" : "afterCursor",
+          "required" : false,
+          "schema" : {
+            "default" : 0,
+            "format" : "int64",
+            "type" : "integer"
+          }
+        }, {
+          "description" : "Output fields to keep in the payloads: stdout, stderr or both",
+          "in" : "query",
+          "name" : "include",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ExecutionResults"
+                }
+              },
+              "text/event-stream" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/ServerSentEventResultEvent"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Read the result of an execution",
+        "tags" : [ "Execution Results API" ]
+      }
+    },
+    "/api/v1/executions/{executionId}/resume" : {
       "post" : {
         "description" : "Resumes a specific paused workflow execution; with tree=true also every run it started",
         "operationId" : "resumeWorkflow",
@@ -9890,7 +10066,7 @@
         "tags" : [ "Execution Control API" ]
       }
     },
-    "/api/executions/{executionId}/start-payload" : {
+    "/api/v1/executions/{executionId}/start-payload" : {
       "get" : {
         "description" : "The start payload that ${start...} in a node's config reads, from the run's start in the execution log, with secrets masked and the engine's yukta.* entries left out. payload is null when the log no longer holds it",
         "operationId" : "getStartPayload",
@@ -9919,7 +10095,7 @@
         "tags" : [ "Execution API" ]
       }
     },
-    "/api/executions/{executionId}/status/stream" : {
+    "/api/v1/executions/{executionId}/status/stream" : {
       "get" : {
         "description" : "Streams progress via SSE.",
         "operationId" : "streamWorkflowStatus",
@@ -9967,7 +10143,7 @@
         "tags" : [ "Execution API" ]
       }
     },
-    "/api/executions/{executionId}/stop" : {
+    "/api/v1/executions/{executionId}/stop" : {
       "post" : {
         "description" : "With tree=true also every unfinished run it started as a sub-workflow.",
         "operationId" : "stopExecution",
@@ -10015,7 +10191,7 @@
         "tags" : [ "Execution API" ]
       }
     },
-    "/api/executions/{executionId}/tree" : {
+    "/api/v1/executions/{executionId}/tree" : {
       "get" : {
         "description" : "The execution and every run it started as a sub-workflow, at any depth, oldest first, each with its parentExecutionId and status",
         "operationId" : "getTree",
@@ -10044,7 +10220,7 @@
         "tags" : [ "Execution API" ]
       }
     },
-    "/api/inputs" : {
+    "/api/v1/inputs" : {
       "get" : {
         "description" : "The input requests of all sessions that wait for an answer (OPEN and ESCALATED), newest first, at most limit (default 100, up to 1000).",
         "operationId" : "listOpenInputs",
@@ -10074,7 +10250,7 @@
         "tags" : [ "Input Requests API" ]
       }
     },
-    "/api/inputs/token-answer" : {
+    "/api/v1/inputs/token-answer" : {
       "post" : {
         "description" : "No API key. The token of a delivery lets its receiver answer once, until the tier's deadline. An unknown request, a wrong tier, a bad, expired or used token all answer 403 'Invalid or expired token'. 429 when called too often.",
         "operationId" : "answer",
@@ -10104,7 +10280,7 @@
         "tags" : [ "Input Requests API" ]
       }
     },
-    "/api/me" : {
+    "/api/v1/me" : {
       "get" : {
         "description" : "The name, role and sessions of the API key of this request, and what it may do (start and control runs, edit and delete sessions, change limits, send commands). With no key configured the role is ADMIN and authEnabled is false. Never returns the key or its hash. `supervision` says whether the default supervisor carries what nobody owns and how many supervisors own something the key can reach.",
         "operationId" : "me",
@@ -10124,7 +10300,27 @@
         "tags" : [ "Session API" ]
       }
     },
-    "/api/metrics/annotations" : {
+    "/api/v1/meta" : {
+      "get" : {
+        "description" : "Returns the release of the server, the major version of the REST API, the oldest yukta-cli release that works with it and its optional features. Needs no key.",
+        "operationId" : "show_1",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseServerMeta"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Show the server and API version",
+        "tags" : [ "Edition API" ]
+      }
+    },
+    "/api/v1/metrics/annotations" : {
       "get" : {
         "description" : "Control commands, applied or rejected",
         "operationId" : "annotations",
@@ -10161,7 +10357,7 @@
         "tags" : [ "Metrics API" ]
       }
     },
-    "/api/metrics/catalog" : {
+    "/api/v1/metrics/catalog" : {
       "get" : {
         "operationId" : "catalog",
         "responses" : {
@@ -10180,7 +10376,7 @@
         "tags" : [ "Metrics API" ]
       }
     },
-    "/api/metrics/heatmap" : {
+    "/api/v1/metrics/heatmap" : {
       "get" : {
         "description" : "Runs and failures per minute",
         "operationId" : "heatmap",
@@ -10217,7 +10413,7 @@
         "tags" : [ "Metrics API" ]
       }
     },
-    "/api/metrics/modules" : {
+    "/api/v1/metrics/modules" : {
       "get" : {
         "description" : "Executions, failures, mean duration",
         "operationId" : "modules",
@@ -10254,7 +10450,7 @@
         "tags" : [ "Metrics API" ]
       }
     },
-    "/api/metrics/nodes" : {
+    "/api/v1/metrics/nodes" : {
       "get" : {
         "description" : "Runs, failures and duration percentiles per node of a workflow of a session",
         "operationId" : "nodes",
@@ -10300,7 +10496,7 @@
         "tags" : [ "Metrics API" ]
       }
     },
-    "/api/metrics/runs/live" : {
+    "/api/v1/metrics/runs/live" : {
       "get" : {
         "description" : "Running runs with progress and p95 baseline",
         "operationId" : "liveRuns",
@@ -10320,7 +10516,7 @@
         "tags" : [ "Metrics API" ]
       }
     },
-    "/api/metrics/series" : {
+    "/api/v1/metrics/series" : {
       "get" : {
         "description" : "Points of the named series over a range",
         "operationId" : "series",
@@ -10367,7 +10563,7 @@
         "tags" : [ "Metrics API" ]
       }
     },
-    "/api/metrics/snapshot" : {
+    "/api/v1/metrics/snapshot" : {
       "get" : {
         "operationId" : "snapshot",
         "parameters" : [ {
@@ -10395,7 +10591,7 @@
         "tags" : [ "Metrics API" ]
       }
     },
-    "/api/metrics/stream" : {
+    "/api/v1/metrics/stream" : {
       "get" : {
         "operationId" : "stream_1",
         "parameters" : [ {
@@ -10425,7 +10621,7 @@
         "tags" : [ "Metrics API" ]
       }
     },
-    "/api/metrics/workflows" : {
+    "/api/v1/metrics/workflows" : {
       "get" : {
         "description" : "Runs, failures and run-duration percentiles per workflow",
         "operationId" : "workflows",
@@ -10463,7 +10659,7 @@
         "tags" : [ "Metrics API" ]
       }
     },
-    "/api/notifications" : {
+    "/api/v1/notifications" : {
       "get" : {
         "description" : "The notifications the caller may see, newest change first, without those the caller dismissed. Each has read and dismissed and, for an action, the input request, so it can be answered without a second call. severity is a minimum. The total is in X-Total-Count. 503 on a standby server.",
         "operationId" : "list_4",
@@ -10547,7 +10743,7 @@
         "tags" : [ "Notifications API" ]
       }
     },
-    "/api/notifications/preferences" : {
+    "/api/v1/notifications/preferences" : {
       "get" : {
         "operationId" : "preferences",
         "responses" : {
@@ -10594,7 +10790,7 @@
         "tags" : [ "Notifications API" ]
       }
     },
-    "/api/notifications/read" : {
+    "/api/v1/notifications/reads" : {
       "post" : {
         "description" : "Marks the listed ids, or with all=true everything the caller sees (up to upToSeq when given), as read for the caller. An id the caller cannot see is ignored. Returns how many were marked.",
         "operationId" : "read",
@@ -10624,7 +10820,7 @@
         "tags" : [ "Notifications API" ]
       }
     },
-    "/api/notifications/stream" : {
+    "/api/v1/notifications/stream" : {
       "get" : {
         "description" : "created, updated, resolved and receipt events for the caller (the type is in the data; the events have no SSE name, so a browser EventSource delivers them to onmessage), with ids <epoch>-<seq>. A reconnect with Last-Event-ID replays the changes after it (at most 500); a position of another epoch (the server restarted) or too far back gets one reset event, and the client loads the list again. At most 8 streams per key; 503 on a standby server.",
         "operationId" : "stream",
@@ -10655,7 +10851,7 @@
         "tags" : [ "Notifications API" ]
       }
     },
-    "/api/notifications/summary" : {
+    "/api/v1/notifications/summary" : {
       "get" : {
         "description" : "Active actions for the caller, unread info notifications and the highest severity of those. 503 on a standby server.",
         "operationId" : "summary_1",
@@ -10675,8 +10871,8 @@
         "tags" : [ "Notifications API" ]
       }
     },
-    "/api/notifications/{id}/dismiss" : {
-      "post" : {
+    "/api/v1/notifications/{id}" : {
+      "delete" : {
         "description" : "Hides an info notification or a resolved action for the caller. An action that is still open cannot be dismissed (409); it goes when its request ends. 404 for an id the caller cannot see.",
         "operationId" : "dismiss",
         "parameters" : [ {
@@ -10704,7 +10900,7 @@
         "tags" : [ "Notifications API" ]
       }
     },
-    "/api/plugins" : {
+    "/api/v1/plugins" : {
       "get" : {
         "description" : "Lists all registered workflow plugins. Response is non-blocking and returned asynchronously via Mono.",
         "operationId" : "listPlugins",
@@ -10726,7 +10922,7 @@
         "tags" : [ "Plugin API" ]
       }
     },
-    "/api/plugins/{type}" : {
+    "/api/v1/plugins/{type}" : {
       "get" : {
         "description" : "Retrieves details of a specific plugin. Response is non-blocking and returned asynchronously via Mono.",
         "operationId" : "getPluginDetails",
@@ -10763,7 +10959,7 @@
         "tags" : [ "Plugin API" ]
       }
     },
-    "/api/plugins/{type}/usage" : {
+    "/api/v1/plugins/{type}/usage" : {
       "get" : {
         "description" : "Every workflow of every session with at least one node of the type, and how many, sorted by session and workflow ID. An unknown type is used nowhere.",
         "operationId" : "getPluginUsage",
@@ -10792,7 +10988,7 @@
         "tags" : [ "Plugin API" ]
       }
     },
-    "/api/scheduler/limits" : {
+    "/api/v1/scheduler/limits" : {
       "get" : {
         "description" : "The limits set at startup or by the last POST (0 means unlimited), with how many executions run and wait now",
         "operationId" : "getLimits",
@@ -10848,7 +11044,7 @@
         "tags" : [ "Execution Control API" ]
       }
     },
-    "/api/sessions" : {
+    "/api/v1/sessions" : {
       "get" : {
         "description" : "Lists session identifiers alphabetically. A further page is announced in the X-Next-Cursor header.",
         "operationId" : "listSessions",
@@ -10920,7 +11116,7 @@
         "tags" : [ "Session API" ]
       }
     },
-    "/api/sessions/summaries" : {
+    "/api/v1/sessions/summaries" : {
       "get" : {
         "description" : "Lean per-session rows for table display, alphabetical by session ID. Only the session settings and workflow counts are read, not the definitions. A further page is announced in the X-Next-Cursor header.",
         "operationId" : "listSessionSummaries",
@@ -10964,7 +11160,7 @@
         "tags" : [ "Session API" ]
       }
     },
-    "/api/sessions/validate" : {
+    "/api/v1/sessions/validate" : {
       "post" : {
         "description" : "Checks a draft workflow with the same rules as execution, without saving it. A failing draft is a 200 with valid=false. Also returns each node's output ports for its configuration, so an editor can offer the right edge ports.",
         "operationId" : "validateWorkflow",
@@ -10994,7 +11190,7 @@
         "tags" : [ "Session API" ]
       }
     },
-    "/api/sessions/validate/project-path" : {
+    "/api/v1/sessions/validate/project-path" : {
       "post" : {
         "description" : "Says whether the path exists on the server and is a directory. Nothing else about the file system is returned.",
         "operationId" : "checkProjectPath",
@@ -11024,7 +11220,7 @@
         "tags" : [ "Session API" ]
       }
     },
-    "/api/sessions/{sessionId}" : {
+    "/api/v1/sessions/{sessionId}" : {
       "delete" : {
         "description" : "Removes the session, its workflows and their versions. Run history and logs stay and age out with the log retention. Answers 409 with the run ids while runs are active, unless force=true, which cancels them first. ADMIN keys only; a key limited to sessions may delete only its own. Recorded in the control audit.",
         "operationId" : "deleteSession",
@@ -11082,9 +11278,9 @@
         "tags" : [ "Session API" ]
       }
     },
-    "/api/sessions/{sessionId}/config" : {
+    "/api/v1/sessions/{sessionId}/config" : {
       "get" : {
-        "description" : "The full configuration of a session including tag values and workflow definitions, so an editor can change it and send it back with POST /api/sessions",
+        "description" : "The full configuration of a session including tag values and workflow definitions, so an editor can change it and send it back with POST /api/v1/sessions",
         "operationId" : "getSessionConfig",
         "parameters" : [ {
           "description" : "The unique identifier of the session",
@@ -11111,12 +11307,12 @@
         "tags" : [ "Session API" ]
       }
     },
-    "/api/sessions/{sessionId}/executions/{executionId}/logs" : {
+    "/api/v1/sessions/{sessionId}/executions" : {
       "get" : {
-        "description" : "Streams stored log lines first, then live ones. Stops when the execution reaches a terminal state. Answers 404 for an unknown execution or one of another session.",
-        "operationId" : "streamExecutionLogs",
+        "description" : "Lists the executions of a session, newest first. A further page is announced in the X-Next-Cursor header. Narrow it with workflowId, status, text (text in the execution id) and since/until (start time range, ISO date-time).",
+        "operationId" : "getWorkflowHistory",
         "parameters" : [ {
-          "description" : "Session identifier",
+          "description" : "Session ID",
           "in" : "path",
           "name" : "sessionId",
           "required" : true,
@@ -11124,166 +11320,45 @@
             "type" : "string"
           }
         }, {
-          "description" : "Execution identifier",
-          "in" : "path",
-          "name" : "executionId",
-          "required" : true,
-          "schema" : {
-            "type" : "string"
-          }
-        }, {
-          "in" : "header",
-          "name" : "Last-Event-ID",
-          "required" : false,
-          "schema" : {
-            "type" : "string"
-          }
-        } ],
-        "responses" : {
-          "200" : {
-            "content" : {
-              "text/event-stream" : {
-                "schema" : {
-                  "items" : {
-                    "$ref" : "#/components/schemas/ServerSentEventString"
-                  },
-                  "type" : "array"
-                }
-              }
-            },
-            "description" : "OK"
-          }
-        },
-        "summary" : "Stream execution logs with history",
-        "tags" : [ "Execution Logs API" ]
-      }
-    },
-    "/api/sessions/{sessionId}/executions/{executionId}/logs/entries" : {
-      "get" : {
-        "description" : "Streams stored structured entries first, then live ones. Stops when the execution reaches a terminal state. Answers 404 for an unknown execution or one of another session.",
-        "operationId" : "streamExecutionLogEntries",
-        "parameters" : [ {
-          "description" : "Session identifier",
-          "in" : "path",
-          "name" : "sessionId",
-          "required" : true,
-          "schema" : {
-            "type" : "string"
-          }
-        }, {
-          "description" : "Execution identifier",
-          "in" : "path",
-          "name" : "executionId",
-          "required" : true,
-          "schema" : {
-            "type" : "string"
-          }
-        }, {
-          "in" : "header",
-          "name" : "Last-Event-ID",
-          "required" : false,
-          "schema" : {
-            "type" : "string"
-          }
-        } ],
-        "responses" : {
-          "200" : {
-            "content" : {
-              "text/event-stream" : {
-                "schema" : {
-                  "items" : {
-                    "$ref" : "#/components/schemas/ServerSentEventLogEntryResponse"
-                  },
-                  "type" : "array"
-                }
-              }
-            },
-            "description" : "OK"
-          }
-        },
-        "summary" : "Stream structured execution log entries with history",
-        "tags" : [ "Execution Logs API" ]
-      }
-    },
-    "/api/sessions/{sessionId}/executions/{executionId}/results" : {
-      "get" : {
-        "description" : "Returns what the terminal nodes received so far; complete is true once the execution ended. The stdout and stderr fields of the payloads are left out unless named in include (stdout, stderr or stdout,stderr); fetch again to drill down. Answers 404 for an unknown execution or one of another session.",
-        "operationId" : "streamResults",
-        "parameters" : [ {
-          "description" : "Session identifier",
-          "in" : "path",
-          "name" : "sessionId",
-          "required" : true,
-          "schema" : {
-            "type" : "string"
-          }
-        }, {
-          "description" : "Execution identifier",
-          "in" : "path",
-          "name" : "executionId",
-          "required" : true,
-          "schema" : {
-            "type" : "string"
-          }
-        }, {
-          "description" : "Only this terminal node (the execution-end event always comes)",
           "in" : "query",
-          "name" : "nodeId",
+          "name" : "limit",
           "required" : false,
           "schema" : {
-            "type" : "string"
-          }
-        }, {
-          "in" : "header",
-          "name" : "Last-Event-ID",
-          "required" : false,
-          "schema" : {
-            "type" : "string"
-          }
-        }, {
-          "description" : "nextCursor of an earlier read",
-          "in" : "query",
-          "name" : "afterCursor",
-          "required" : false,
-          "schema" : {
-            "default" : 0,
-            "format" : "int64",
+            "format" : "int32",
             "type" : "integer"
           }
         }, {
-          "description" : "Output fields to keep in the payloads: stdout, stderr or both",
           "in" : "query",
-          "name" : "include",
+          "name" : "cursor",
           "required" : false,
           "schema" : {
             "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "filter",
+          "required" : true,
+          "schema" : {
+            "$ref" : "#/components/schemas/HistoryFilter"
           }
         } ],
         "responses" : {
           "200" : {
             "content" : {
-              "application/json" : {
+              "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/ExecutionResults"
-                }
-              },
-              "text/event-stream" : {
-                "schema" : {
-                  "items" : {
-                    "$ref" : "#/components/schemas/ServerSentEventResultEvent"
-                  },
-                  "type" : "array"
+                  "$ref" : "#/components/schemas/ApiResponseListWorkflowExecutionSummary"
                 }
               }
             },
             "description" : "OK"
           }
         },
-        "summary" : "Read the result of an execution",
-        "tags" : [ "Execution Results API" ]
+        "summary" : "Get workflow history",
+        "tags" : [ "Workflow API" ]
       }
     },
-    "/api/sessions/{sessionId}/inputs" : {
+    "/api/v1/sessions/{sessionId}/inputs" : {
       "get" : {
         "description" : "The input requests of the session, newest first, by default those that wait for an answer (state=OPEN,ESCALATED). state takes a comma-separated list of OPEN, ESCALATED, ANSWERED, EXPIRED and CANCELLED; an unknown state is a 400. Finished requests are kept up to yukta.input.memory-max. Paged with limit and cursor (X-Next-Cursor header).",
         "operationId" : "listInputs",
@@ -11353,7 +11428,7 @@
         "tags" : [ "Input Requests API" ]
       }
     },
-    "/api/sessions/{sessionId}/test-runs" : {
+    "/api/v1/sessions/{sessionId}/test-runs" : {
       "post" : {
         "description" : "Runs a draft, a node and the nodes before it, or one node alone, without saving it. The run is invisible to history, search, recovery, supervisors and analytics; read its progress and node outputs through the execution endpoints. Answers 404 for an unknown session, 400 with the problems when the part to run does not validate and 429 when the execution limit is reached.",
         "operationId" : "testRun",
@@ -11394,7 +11469,7 @@
         "tags" : [ "Session API" ]
       }
     },
-    "/api/sessions/{sessionId}/workflows" : {
+    "/api/v1/sessions/{sessionId}/workflows" : {
       "get" : {
         "description" : "All workflows of a session with node/edge counts and the latest execution status",
         "operationId" : "getSessionWorkflows",
@@ -11423,7 +11498,7 @@
         "tags" : [ "Session API" ]
       }
     },
-    "/api/sessions/{sessionId}/workflows/{workflowId}" : {
+    "/api/v1/sessions/{sessionId}/workflows/{workflowId}" : {
       "delete" : {
         "description" : "Removes the workflow and its versions. Its runs stay readable. Answers 409 with the run ids while its runs are active, unless force=true. ADMIN keys only. Recorded in the control audit.",
         "operationId" : "deleteWorkflow",
@@ -11497,7 +11572,7 @@
         "tags" : [ "Session API" ]
       }
     },
-    "/api/sessions/{sessionId}/workflows/{workflowId}/executions" : {
+    "/api/v1/sessions/{sessionId}/workflows/{workflowId}/executions" : {
       "get" : {
         "description" : "Execution summaries of a single workflow, most recent first. An empty list means the workflow has never been executed. A further page is announced in the X-Next-Cursor header.",
         "operationId" : "getWorkflowExecutions",
@@ -11547,9 +11622,115 @@
         },
         "summary" : "Get the execution history for a workflow",
         "tags" : [ "Workflow Details API" ]
+      },
+      "post" : {
+        "description" : "Starts the execution of a DAG workflow for a session. Answers 404 for an unknown session or workflow and 429 when the execution limit is reached. 202 with the execution id; with wait=<seconds>, 200 with the run's REPLY when it answers in time (capped by yukta.reply.max-wait).",
+        "operationId" : "startWorkflow",
+        "parameters" : [ {
+          "description" : "Session ID",
+          "in" : "path",
+          "name" : "sessionId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "Workflow ID",
+          "in" : "path",
+          "name" : "workflowId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "header",
+          "name" : "Idempotency-Key",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "wait",
+          "required" : false,
+          "schema" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/WorkflowStartRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseWorkflowStartResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Start a workflow",
+        "tags" : [ "Workflow API" ]
       }
     },
-    "/api/sessions/{sessionId}/workflows/{workflowId}/graph" : {
+    "/api/v1/sessions/{sessionId}/workflows/{workflowId}/executions/stop" : {
+      "post" : {
+        "description" : "Stops all active executions of a workflow and severs the trigger plugin input stream",
+        "operationId" : "stopWorkflow",
+        "parameters" : [ {
+          "description" : "Session ID",
+          "in" : "path",
+          "name" : "sessionId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "Workflow ID",
+          "in" : "path",
+          "name" : "workflowId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "DRAIN lets in-flight work finish (default), CANCEL cancels it, KILL stops at once",
+          "in" : "query",
+          "name" : "mode",
+          "required" : false,
+          "schema" : {
+            "default" : "DRAIN",
+            "enum" : [ "DRAIN", "CANCEL", "KILL" ],
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseWorkflowStopResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Stop all workflow executions",
+        "tags" : [ "Workflow API" ]
+      }
+    },
+    "/api/v1/sessions/{sessionId}/workflows/{workflowId}/graph" : {
       "get" : {
         "description" : "Nodes and edges enriched with plugin category, description, UI design and config-aware output ports, plus the topological execution order",
         "operationId" : "getWorkflowGraph",
@@ -11586,7 +11767,76 @@
         "tags" : [ "Workflow Details API" ]
       }
     },
-    "/api/sessions/{sessionId}/workflows/{workflowId}/rollback" : {
+    "/api/v1/sessions/{sessionId}/workflows/{workflowId}/nodes/{nodeId}/commands" : {
+      "post" : {
+        "description" : "Sends an administrative command to a specific node in a workflow",
+        "operationId" : "sendCommand",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "sessionId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "workflowId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "nodeId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "executionId",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "additionalProperties" : {
+                  "description" : "Command payload as a JSON object",
+                  "example" : {
+                    "action" : "flush"
+                  }
+                },
+                "description" : "Command payload as a JSON object",
+                "example" : {
+                  "action" : "flush"
+                },
+                "type" : "object"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseNodeCommandResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Send command to node in workflow",
+        "tags" : [ "Monitoring API" ]
+      }
+    },
+    "/api/v1/sessions/{sessionId}/workflows/{workflowId}/rollback" : {
       "post" : {
         "operationId" : "rollback_1",
         "parameters" : [ {
@@ -11630,7 +11880,7 @@
         "tags" : [ "Workflow Versions API" ]
       }
     },
-    "/api/sessions/{sessionId}/workflows/{workflowId}/test" : {
+    "/api/v1/sessions/{sessionId}/workflows/{workflowId}/test" : {
       "post" : {
         "description" : "Runs the saved workflow once. Triggers emit the input (or their stub), terminals do nothing and processors with a stub emit it instead of running; the others run for real, so stub every node with a side effect, or list the ones that may run in allow. Payload assertions name a terminal node. A failing assertion is a 200 with passed=false.",
         "operationId" : "runTest",
@@ -11675,7 +11925,7 @@
         "tags" : [ "Workflow tests" ]
       }
     },
-    "/api/sessions/{sessionId}/workflows/{workflowId}/versions" : {
+    "/api/v1/sessions/{sessionId}/workflows/{workflowId}/versions" : {
       "get" : {
         "description" : "Newest first; the newest 20 saves are kept",
         "operationId" : "versions_1",
@@ -11712,7 +11962,7 @@
         "tags" : [ "Workflow Versions API" ]
       }
     },
-    "/api/sessions/{sessionId}/workflows/{workflowId}/versions/diff" : {
+    "/api/v1/sessions/{sessionId}/workflows/{workflowId}/versions/diff" : {
       "get" : {
         "description" : "Nodes added, removed or changed, and edges added or removed",
         "operationId" : "diff",
@@ -11765,7 +12015,7 @@
         "tags" : [ "Workflow Versions API" ]
       }
     },
-    "/api/sessions/{sessionId}/workflows/{workflowId}/versions/note" : {
+    "/api/v1/sessions/{sessionId}/workflows/{workflowId}/versions/note" : {
       "post" : {
         "description" : "Send {version, note} as the JSON body; a blank note clears it. The query parameters version and note still work but put the note in access logs and URL limits.",
         "operationId" : "note",
@@ -11828,7 +12078,7 @@
         "tags" : [ "Workflow Versions API" ]
       }
     },
-    "/api/supervision" : {
+    "/api/v1/supervision" : {
       "get" : {
         "operationId" : "supervision",
         "parameters" : [ {
@@ -11876,7 +12126,7 @@
         "tags" : [ "Supervision API" ]
       }
     },
-    "/api/supervision/ownership" : {
+    "/api/v1/supervision/ownership" : {
       "get" : {
         "description" : "The supervisor that carries the run level and each node of a workflow, or 'default' for a unit that nobody owns, and whether the default supervisor is on.",
         "operationId" : "ownership",
@@ -11911,7 +12161,7 @@
         "tags" : [ "Supervision API" ]
       }
     },
-    "/api/supervision/summary" : {
+    "/api/v1/supervision/summary" : {
       "get" : {
         "operationId" : "summary",
         "responses" : {
@@ -11930,7 +12180,7 @@
         "tags" : [ "Supervision API" ]
       }
     },
-    "/api/supervisor-contract" : {
+    "/api/v1/supervisor-contract" : {
       "get" : {
         "operationId" : "get_3",
         "responses" : {
@@ -11949,7 +12199,7 @@
         "tags" : [ "Supervisor contract API" ]
       }
     },
-    "/api/supervisor-engines" : {
+    "/api/v1/supervisor-engines" : {
       "get" : {
         "operationId" : "list_3",
         "responses" : {
@@ -11968,7 +12218,7 @@
         "tags" : [ "Supervisor types API" ]
       }
     },
-    "/api/supervisor-engines/{type}" : {
+    "/api/v1/supervisor-engines/{type}" : {
       "get" : {
         "operationId" : "get_2",
         "parameters" : [ {
@@ -11995,7 +12245,7 @@
         "tags" : [ "Supervisor types API" ]
       }
     },
-    "/api/supervisor-engines/{type}/presets" : {
+    "/api/v1/supervisor-engines/{type}/presets" : {
       "get" : {
         "operationId" : "presets",
         "parameters" : [ {
@@ -12022,7 +12272,7 @@
         "tags" : [ "Supervisor types API" ]
       }
     },
-    "/api/supervisor-engines/{type}/usage" : {
+    "/api/v1/supervisor-engines/{type}/usage" : {
       "get" : {
         "operationId" : "usage",
         "parameters" : [ {
@@ -12049,7 +12299,7 @@
         "tags" : [ "Supervisor types API" ]
       }
     },
-    "/api/supervisors" : {
+    "/api/v1/supervisors" : {
       "get" : {
         "operationId" : "list",
         "responses" : {
@@ -12095,7 +12345,7 @@
         "tags" : [ "Supervisors API" ]
       }
     },
-    "/api/supervisors/assignments" : {
+    "/api/v1/supervisors/assignments" : {
       "get" : {
         "operationId" : "assignments",
         "parameters" : [ {
@@ -12136,7 +12386,7 @@
         "tags" : [ "Supervisors API" ]
       }
     },
-    "/api/supervisors/decisions" : {
+    "/api/v1/supervisors/decisions" : {
       "get" : {
         "operationId" : "decisions",
         "parameters" : [ {
@@ -12179,7 +12429,7 @@
         "tags" : [ "Supervisors API" ]
       }
     },
-    "/api/supervisors/status" : {
+    "/api/v1/supervisors/status" : {
       "get" : {
         "description" : "Lists the supervisors and control-plane plugins running on the control bus, in review order, with how many commands each applied, had refused, only recorded (dry-run) or dropped (rate limit) since startup",
         "operationId" : "status",
@@ -12199,7 +12449,7 @@
         "tags" : [ "Supervisors API" ]
       }
     },
-    "/api/supervisors/validate" : {
+    "/api/v1/supervisors/validate" : {
       "post" : {
         "description" : "Checks the type, the settings and what the type itself checks, without saving. Always 200: look at valid and errors.",
         "operationId" : "validate",
@@ -12229,7 +12479,7 @@
         "tags" : [ "Supervisors API" ]
       }
     },
-    "/api/supervisors/{id}" : {
+    "/api/v1/supervisors/{id}" : {
       "delete" : {
         "operationId" : "delete",
         "parameters" : [ {
@@ -12316,7 +12566,7 @@
         "tags" : [ "Supervisors API" ]
       }
     },
-    "/api/supervisors/{id}/assignments" : {
+    "/api/v1/supervisors/{id}/assignments" : {
       "get" : {
         "operationId" : "assignmentsOf",
         "parameters" : [ {
@@ -12390,7 +12640,7 @@
         "tags" : [ "Supervisors API" ]
       }
     },
-    "/api/supervisors/{id}/assignments/check" : {
+    "/api/v1/supervisors/{id}/assignments/check" : {
       "post" : {
         "operationId" : "checkAssignments",
         "parameters" : [ {
@@ -12430,7 +12680,7 @@
         "tags" : [ "Supervisors API" ]
       }
     },
-    "/api/supervisors/{id}/credential" : {
+    "/api/v1/supervisors/{id}/credential" : {
       "delete" : {
         "operationId" : "revoke",
         "parameters" : [ {
@@ -12525,7 +12775,7 @@
         "tags" : [ "Agent credentials" ]
       }
     },
-    "/api/supervisors/{id}/engine/rules" : {
+    "/api/v1/supervisors/{id}/engine/rules" : {
       "get" : {
         "operationId" : "rules",
         "parameters" : [ {
@@ -12552,7 +12802,7 @@
         "tags" : [ "Supervisors API" ]
       },
       "put" : {
-        "description" : "Validates the rules, keeps the supervisor's other settings, saves a new version and swaps the running rules; the common settings (allowedCommands, initiative, ...) change through PUT /api/supervisors/{id}",
+        "description" : "Validates the rules, keeps the supervisor's other settings, saves a new version and swaps the running rules; the common settings (allowedCommands, initiative, ...) change through PUT /api/v1/supervisors/{id}",
         "operationId" : "saveRules",
         "parameters" : [ {
           "in" : "path",
@@ -12589,7 +12839,7 @@
         "tags" : [ "Supervisors API" ]
       }
     },
-    "/api/supervisors/{id}/engine/rules/replay" : {
+    "/api/v1/supervisors/{id}/engine/rules/replay" : {
       "post" : {
         "operationId" : "replayRules",
         "parameters" : [ {
@@ -12626,7 +12876,7 @@
         "tags" : [ "Supervisors API" ]
       }
     },
-    "/api/supervisors/{id}/replay" : {
+    "/api/v1/supervisors/{id}/replay" : {
       "post" : {
         "operationId" : "replay",
         "parameters" : [ {
@@ -12663,7 +12913,7 @@
         "tags" : [ "Supervisors API" ]
       }
     },
-    "/api/supervisors/{id}/rollback" : {
+    "/api/v1/supervisors/{id}/rollback" : {
       "post" : {
         "operationId" : "rollback",
         "parameters" : [ {
@@ -12698,7 +12948,7 @@
         "tags" : [ "Supervisors API" ]
       }
     },
-    "/api/supervisors/{id}/versions" : {
+    "/api/v1/supervisors/{id}/versions" : {
       "get" : {
         "operationId" : "versions",
         "parameters" : [ {
@@ -12725,7 +12975,7 @@
         "tags" : [ "Supervisors API" ]
       }
     },
-    "/api/templates" : {
+    "/api/v1/templates" : {
       "get" : {
         "description" : "The bundled examples in display order: id, title, a one-line summary, the category with its label and meaning, and the plugin types used",
         "operationId" : "list_2",
@@ -12745,7 +12995,7 @@
         "tags" : [ "Templates API" ]
       }
     },
-    "/api/templates/{id}" : {
+    "/api/v1/templates/{id}" : {
       "get" : {
         "description" : "The README (markdown) and the session definition to apply. 404 if unknown",
         "operationId" : "get_1",
@@ -12774,7 +13024,7 @@
         "tags" : [ "Templates API" ]
       }
     },
-    "/api/workers" : {
+    "/api/v1/workers" : {
       "get" : {
         "description" : "Lists the workers that are connected and keep their lease, ordered by id, with the pools they serve, the plugin types they may run, their capacity and the slots in use at their last heartbeat",
         "operationId" : "list_1",
@@ -12794,7 +13044,7 @@
         "tags" : [ "Workers API" ]
       }
     },
-    "/api/workers/pools" : {
+    "/api/v1/workers/pools" : {
       "get" : {
         "description" : "Lists every pool that has a connected worker with the attempts waiting for a slot, the slots in use and the free slots that take new attempts, for an autoscaler",
         "operationId" : "pools",
@@ -12812,150 +13062,6 @@
         },
         "summary" : "List worker pool load",
         "tags" : [ "Workers API" ]
-      }
-    },
-    "/api/workflow/start" : {
-      "post" : {
-        "description" : "Starts the execution of a DAG workflow for a session. Answers 404 for an unknown session or workflow and 429 when the execution limit is reached. 202 with the execution id; with wait=<seconds>, 200 with the run's REPLY when it answers in time (capped by yukta.reply.max-wait).",
-        "operationId" : "startWorkflow",
-        "parameters" : [ {
-          "in" : "header",
-          "name" : "Idempotency-Key",
-          "required" : false,
-          "schema" : {
-            "type" : "string"
-          }
-        }, {
-          "in" : "query",
-          "name" : "wait",
-          "required" : false,
-          "schema" : {
-            "format" : "int32",
-            "type" : [ "integer", "null" ]
-          }
-        } ],
-        "requestBody" : {
-          "content" : {
-            "application/json" : {
-              "schema" : {
-                "$ref" : "#/components/schemas/WorkflowStartRequest"
-              }
-            }
-          },
-          "required" : true
-        },
-        "responses" : {
-          "200" : {
-            "content" : {
-              "*/*" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/ApiResponseWorkflowStartResponse"
-                }
-              }
-            },
-            "description" : "OK"
-          }
-        },
-        "summary" : "Start a workflow",
-        "tags" : [ "Workflow API" ]
-      }
-    },
-    "/api/workflow/{sessionId}/history" : {
-      "get" : {
-        "description" : "Lists the executions of a session, newest first. A further page is announced in the X-Next-Cursor header. Narrow it with workflowId, status, text (text in the execution id) and since/until (start time range, ISO date-time).",
-        "operationId" : "getWorkflowHistory",
-        "parameters" : [ {
-          "description" : "Session ID",
-          "in" : "path",
-          "name" : "sessionId",
-          "required" : true,
-          "schema" : {
-            "type" : "string"
-          }
-        }, {
-          "in" : "query",
-          "name" : "limit",
-          "required" : false,
-          "schema" : {
-            "format" : "int32",
-            "type" : "integer"
-          }
-        }, {
-          "in" : "query",
-          "name" : "cursor",
-          "required" : false,
-          "schema" : {
-            "type" : "string"
-          }
-        }, {
-          "in" : "query",
-          "name" : "filter",
-          "required" : true,
-          "schema" : {
-            "$ref" : "#/components/schemas/HistoryFilter"
-          }
-        } ],
-        "responses" : {
-          "200" : {
-            "content" : {
-              "*/*" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/ApiResponseListWorkflowExecutionSummary"
-                }
-              }
-            },
-            "description" : "OK"
-          }
-        },
-        "summary" : "Get workflow history",
-        "tags" : [ "Workflow API" ]
-      }
-    },
-    "/api/workflow/{sessionId}/{workflowId}/stop" : {
-      "post" : {
-        "description" : "Stops all active executions of a workflow and severs the trigger plugin input stream",
-        "operationId" : "stopWorkflow",
-        "parameters" : [ {
-          "description" : "Session ID",
-          "in" : "path",
-          "name" : "sessionId",
-          "required" : true,
-          "schema" : {
-            "type" : "string"
-          }
-        }, {
-          "description" : "Workflow ID",
-          "in" : "path",
-          "name" : "workflowId",
-          "required" : true,
-          "schema" : {
-            "type" : "string"
-          }
-        }, {
-          "description" : "DRAIN lets in-flight work finish (default), CANCEL cancels it, KILL stops at once",
-          "in" : "query",
-          "name" : "mode",
-          "required" : false,
-          "schema" : {
-            "default" : "DRAIN",
-            "enum" : [ "DRAIN", "CANCEL", "KILL" ],
-            "type" : "string"
-          }
-        } ],
-        "responses" : {
-          "200" : {
-            "content" : {
-              "*/*" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/ApiResponseWorkflowStopResponse"
-                }
-              }
-            },
-            "description" : "OK"
-          }
-        },
-        "summary" : "Stop all workflow executions",
-        "tags" : [ "Workflow API" ]
       }
     },
     "/hooks/{sessionId}/{path}" : {
@@ -13078,11 +13184,11 @@
     "description" : "The secret an agent uses on /api/agent/v1",
     "name" : "Agent credentials"
   }, {
-    "description" : "List the saved versions and roll back",
-    "name" : "Workflow Versions API"
-  }, {
     "description" : "Endpoints for starting workflows and listing their executions",
     "name" : "Workflow API"
+  }, {
+    "description" : "List the saved versions and roll back",
+    "name" : "Workflow Versions API"
   }, {
     "description" : "Stop, restart and observe workflow executions",
     "name" : "Execution API"

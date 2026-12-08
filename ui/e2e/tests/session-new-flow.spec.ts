@@ -59,7 +59,7 @@ async function mockNew(
   } = {}
 ): Promise<{ saves: Saved[] }> {
   const saves: Saved[] = [];
-  await page.route('**/api/plugins', (route) =>
+  await page.route('**/api/v1/plugins', (route) =>
     route.fulfill(
       envelope('/plugins', [
         { type: 'CONSTANT_SOURCE', category: 'TRIGGER' },
@@ -67,16 +67,16 @@ async function mockNew(
       ])
     )
   );
-  await page.route('**/api/templates', (route) =>
+  await page.route('**/api/v1/templates', (route) =>
     route.fulfill(envelope('/templates', templates))
   );
-  await page.route('**/api/templates/01-hello-world', (route) =>
+  await page.route('**/api/v1/templates/01-hello-world', (route) =>
     route.fulfill(envelope('/templates/01-hello-world', TEMPLATE_DETAIL))
   );
-  await page.route('**/api/sessions/validate/project-path', (route) =>
+  await page.route('**/api/v1/sessions/validate/project-path', (route) =>
     route.fulfill(envelope('/project-path', directory))
   );
-  await page.route('**/api/sessions', (route) => {
+  await page.route('**/api/v1/sessions', (route) => {
     if (route.request().method() !== 'POST') return route.fallback();
     saves.push(route.request().postDataJSON());
     return route.fulfill(envelope('/sessions', null));
@@ -128,7 +128,7 @@ test.describe('New session - choosing a start', () => {
 
   test('shows a loading state while the templates load', async ({ page }) => {
     await mockNew(page);
-    await page.route('**/api/templates', async (route) => {
+    await page.route('**/api/v1/templates', async (route) => {
       await new Promise((resolve) => setTimeout(resolve, 800));
       return route.fulfill(envelope('/templates', [TEMPLATE]));
     });
@@ -144,7 +144,7 @@ test.describe('New session - choosing a start', () => {
     page,
   }) => {
     await mockNew(page);
-    await page.route('**/api/templates', (route) =>
+    await page.route('**/api/v1/templates', (route) =>
       route.fulfill({
         status: 500,
         contentType: 'application/json',
@@ -176,7 +176,7 @@ test.describe('New session - choosing a start', () => {
 
   test('a template that cannot be fetched shows why', async ({ page }) => {
     await mockNew(page);
-    await page.route('**/api/templates/01-hello-world', (route) =>
+    await page.route('**/api/v1/templates/01-hello-world', (route) =>
       route.fulfill({
         status: 404,
         contentType: 'application/json',
@@ -291,7 +291,7 @@ test.describe('New session - the form', () => {
     page,
   }) => {
     const { saves } = await mockNew(page, { templates: [] });
-    await page.route('**/api/sessions/pay/config', (route) =>
+    await page.route('**/api/v1/sessions/pay/config', (route) =>
       route.fulfill(
         envelope('/config', {
           sessionId: 'pay',
@@ -348,7 +348,7 @@ test.describe('New session - the form', () => {
     page,
   }) => {
     await startBlank(page);
-    await page.route('**/api/sessions', (route) =>
+    await page.route('**/api/v1/sessions', (route) =>
       route.request().method() === 'POST'
         ? route.fulfill({
             status: 400,
@@ -401,7 +401,7 @@ test.describe('New session - tags', () => {
     page,
   }) => {
     const { saves } = await mockNew(page, { templates: [] });
-    await page.route('**/api/sessions/t/config', (route) =>
+    await page.route('**/api/v1/sessions/t/config', (route) =>
       route.fulfill(
         envelope('/config', {
           sessionId: 't',
@@ -508,9 +508,12 @@ test.describe('New session - supervisors', () => {
 
   test.beforeEach(async ({ page }) => {
     await mockNew(page, { templates: [] });
-    await page.route('**/api/supervisors', (route) =>
+    await page.route('**/api/v1/supervisors', (route) =>
       route.fulfill(
-        envelope('/api/supervisors', [supervisor('gate'), supervisor('audit')])
+        envelope('/api/v1/supervisors', [
+          supervisor('gate'),
+          supervisor('audit'),
+        ])
       )
     );
   });
@@ -546,7 +549,7 @@ test.describe('New session - supervisors', () => {
     page,
   }) => {
     const { saves } = await mockNew(page, { templates: [] });
-    await page.route('**/api/sessions/s/config', (route) =>
+    await page.route('**/api/v1/sessions/s/config', (route) =>
       route.fulfill(
         envelope('/config', {
           sessionId: 's',
@@ -575,8 +578,8 @@ test.describe('New session - supervisors', () => {
   test('Add supervisor is disabled when the server has none to attach', async ({
     page,
   }) => {
-    await page.route('**/api/supervisors', (route) =>
-      route.fulfill(envelope('/api/supervisors', []))
+    await page.route('**/api/v1/supervisors', (route) =>
+      route.fulfill(envelope('/api/v1/supervisors', []))
     );
     await startBlank(page);
 
@@ -616,7 +619,7 @@ test.describe('New session - the scripted panel', () => {
       'true'
     );
     await expect(page.getByText(/curl -X POST/)).toBeVisible();
-    await expect(page.getByText('/api/sessions')).toBeVisible();
+    await expect(page.getByText('/api/v1/sessions')).toBeVisible();
 
     await page.getByRole('tab', { name: 'CLI' }).click();
     await expect(page.getByText(/yukta-cli session apply/)).toBeVisible();
@@ -638,9 +641,9 @@ test.describe('New session - the scripted panel', () => {
 test.describe('New session - a VIEWER key', () => {
   test('cannot create a session', async ({ page }) => {
     await mockNew(page, { templates: [] });
-    await page.route('**/api/me', (route) =>
+    await page.route('**/api/v1/me', (route) =>
       route.fulfill(
-        envelope('/api/me', {
+        envelope('/api/v1/me', {
           authenticated: true,
           keyName: 'reader',
           role: 'VIEWER',

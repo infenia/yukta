@@ -109,7 +109,7 @@ import { Diagram } from "/snippets/diagram.jsx";
   <Step title="Check the server on the host">
     ```bash
     curl -fsS http://127.0.0.1:9858/actuator/health
-    curl -fsS -H "Authorization: Bearer $YUKTA_KEY" http://127.0.0.1:9858/api/me
+    curl -fsS -H "Authorization: Bearer $YUKTA_KEY" http://127.0.0.1:9858/api/v1/me
     ```
 
     The first call returns `{"status":"UP"}` and needs no key. The second shows the name and role of your key.
@@ -147,7 +147,7 @@ import { Diagram } from "/snippets/diagram.jsx";
       </Tab>
     </Tabs>
 
-    These are examples; adapt them to your proxy. When you set a key, the `Host` and `Origin` check that protects a keyless local server is off, so no extra setting is needed for the host name. The one-time-token answer path (`/api/inputs/token-answer`) rate-limits by caller address; for that to be the caller and not the proxy, set `server.forward-headers-strategy=framework` and make the proxy replace `X-Forwarded-For` as shown.
+    These are examples; adapt them to your proxy. When you set a key, the `Host` and `Origin` check that protects a keyless local server is off, so no extra setting is needed for the host name. The one-time-token answer path (`/api/v1/inputs/token-answer`) rate-limits by caller address; for that to be the caller and not the proxy, set `server.forward-headers-strategy=framework` and make the proxy replace `X-Forwarded-For` as shown.
   </Step>
   <Step title="Tell clients where the server is">
     ```bash
@@ -169,8 +169,8 @@ From another machine:
 
 ```bash
 curl -fsS https://yukta.example.com/actuator/health
-curl -s -o /dev/null -w '%{http_code}\n' https://yukta.example.com/api/sessions
-curl -fsS -H "Authorization: Bearer $YUKTA_KEY" https://yukta.example.com/api/me
+curl -s -o /dev/null -w '%{http_code}\n' https://yukta.example.com/api/v1/sessions
+curl -fsS -H "Authorization: Bearer $YUKTA_KEY" https://yukta.example.com/api/v1/me
 ```
 
 The health call returns `{"status":"UP"}`. The second call prints `401`, because it sent no key. The third returns your key's name and role. If the container or service exits at start, read its log: "Refusing to listen on ... without an API key" means no key reached the server. See [Troubleshoot](/guides/operate/troubleshoot).

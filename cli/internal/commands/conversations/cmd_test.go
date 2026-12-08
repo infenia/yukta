@@ -59,7 +59,7 @@ func (s *server) client() *client.Client {
 				_, _ = io.WriteString(w, s.streams[n])
 			}
 			return
-		case r.Method == "GET" && strings.HasPrefix(r.URL.Path, "/api/executions/") && !strings.Contains(r.URL.Path, "/inputs"):
+		case r.Method == "GET" && strings.HasPrefix(r.URL.Path, "/api/v1/executions/") && !strings.Contains(r.URL.Path, "/inputs"):
 			status := "RUNNING"
 			if s.done != nil && s.done() {
 				status = "SUCCESS"
@@ -70,7 +70,7 @@ func (s *server) client() *client.Client {
 		s.requests = append(s.requests, r.Method+" "+r.URL.RequestURI()+" "+string(body))
 		w.Header().Set("Content-Type", "application/json")
 		switch {
-		case r.URL.Path == "/api/conversations":
+		case r.URL.Path == "/api/v1/conversations":
 			_, _ = io.WriteString(w, `{"data":[`+conv1+`,`+conv2+`]}`)
 		case strings.HasSuffix(r.URL.Path, "/events"):
 			w.Header().Set("X-Next-Cursor", "7")
@@ -80,7 +80,7 @@ func (s *server) client() *client.Client {
 			_, _ = io.WriteString(w, `{"data":{"queued":true}}`)
 		case strings.HasSuffix(r.URL.Path, "/answer"):
 			_, _ = io.WriteString(w, `{"data":{"id":"r1","state":"ANSWERED"}}`)
-		case strings.HasPrefix(r.URL.Path, "/api/conversations/"):
+		case strings.HasPrefix(r.URL.Path, "/api/v1/conversations/"):
 			_, _ = io.WriteString(w, `{"data":`+conv1+`}`)
 		default:
 			w.WriteHeader(http.StatusNotFound)
@@ -130,10 +130,10 @@ func TestListShowSend(t *testing.T) {
 	}
 
 	want := []string{
-		"GET /api/conversations?executionId=e1&state=RUNNING ",
-		"GET /api/conversations/c1 ",
-		"GET /api/conversations/c1/events?after=3 ",
-		`POST /api/conversations/c1/messages {"text":"do it"}`,
+		"GET /api/v1/conversations?executionId=e1&state=RUNNING ",
+		"GET /api/v1/conversations/c1 ",
+		"GET /api/v1/conversations/c1/events?after=3 ",
+		`POST /api/v1/conversations/c1/messages {"text":"do it"}`,
 	}
 	if len(s.requests) != len(want) {
 		t.Fatalf("requests = %q", s.requests)
@@ -256,8 +256,8 @@ func TestTypedLinesGoToTheSelectedAgentAndApproveAnswersItsRequest(t *testing.T)
 
 	joined := strings.Join(s.requests, "\n")
 	for _, want := range []string{
-		`POST /api/conversations/c2/messages {"text":"please continue"}`,
-		`POST /api/executions/e2/inputs/r1/answer {"decision":"approve","rationale":"fine by me"}`,
+		`POST /api/v1/conversations/c2/messages {"text":"please continue"}`,
+		`POST /api/v1/executions/e2/inputs/r1/answer {"decision":"approve","rationale":"fine by me"}`,
 	} {
 		if !strings.Contains(joined, want) {
 			t.Errorf("missing request %q in:\n%s", want, joined)

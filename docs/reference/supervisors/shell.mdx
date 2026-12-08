@@ -19,7 +19,7 @@ The shell is the part of a supervisor that Yukta enforces: it holds the common s
 
 ## Supervisor object
 
-Body of `PUT /api/supervisors/{id}`, and the arguments of `save_supervisor`.
+Body of `PUT /api/v1/supervisors/{id}`, and the arguments of `save_supervisor`.
 
 ### `id`
 - **Type:** string
@@ -134,7 +134,7 @@ Keys in `settings` that the server reads for every engine type.
 
 ## Assignments
 
-An assignment says what a supervisor owns. Body of `PUT /api/supervisors/{id}/assignments` is a list of these.
+An assignment says what a supervisor owns. Body of `PUT /api/v1/supervisors/{id}/assignments` is a list of these.
 
 ### `target`
 - **Type:** string
@@ -215,16 +215,16 @@ See [Configuration reference](/reference/configuration) for every property.
 
 | Endpoint | Purpose |
 |---|---|
-| `GET /api/supervisors`, `GET /api/supervisors/{id}` | List and read. |
-| `PUT /api/supervisors/{id}`, `DELETE /api/supervisors/{id}` | Save and delete. |
-| `POST /api/supervisors/validate` | Check a draft without saving. |
-| `GET\|PUT /api/supervisors/{id}/assignments`, `POST /api/supervisors/{id}/assignments/check`, `GET /api/supervisors/assignments` | Assignments. |
-| `GET /api/supervisors/{id}/versions`, `POST /api/supervisors/{id}/rollback` | Versions. |
-| `POST /api/supervisors/{id}/replay` | Dry-run replay on a past run. |
-| `GET\|PUT /api/supervisors/{id}/engine/rules`, `POST /api/supervisors/{id}/engine/rules/replay` | Rules document of a `rules` supervisor. |
-| `POST\|GET\|DELETE /api/supervisors/{id}/credential` | Credential of an `http` supervisor. |
-| `GET /api/supervisors/decisions`, `GET /api/supervisors/status` | Recent decisions; running supervisors. |
-| `GET /api/supervisor-contract` | Contract version and operation names. |
+| `GET /api/v1/supervisors`, `GET /api/v1/supervisors/{id}` | List and read. |
+| `PUT /api/v1/supervisors/{id}`, `DELETE /api/v1/supervisors/{id}` | Save and delete. |
+| `POST /api/v1/supervisors/validate` | Check a draft without saving. |
+| `GET\|PUT /api/v1/supervisors/{id}/assignments`, `POST /api/v1/supervisors/{id}/assignments/check`, `GET /api/v1/supervisors/assignments` | Assignments. |
+| `GET /api/v1/supervisors/{id}/versions`, `POST /api/v1/supervisors/{id}/rollback` | Versions. |
+| `POST /api/v1/supervisors/{id}/replay` | Dry-run replay on a past run. |
+| `GET\|PUT /api/v1/supervisors/{id}/engine/rules`, `POST /api/v1/supervisors/{id}/engine/rules/replay` | Rules document of a `rules` supervisor. |
+| `POST\|GET\|DELETE /api/v1/supervisors/{id}/credential` | Credential of an `http` supervisor. |
+| `GET /api/v1/supervisors/decisions`, `GET /api/v1/supervisors/status` | Recent decisions; running supervisors. |
+| `GET /api/v1/supervisor-contract` | Contract version and operation names. |
 
 ## Related
 

@@ -9,7 +9,7 @@ Rules for this module: nothing outside `boot` may depend on it, and every file k
 
 ## Extending (integration layer)
 
-- `EnterpriseModule` (`com.infenia.yukta.plus.ext`): register a bean to declare a module, its `requiresPlusApi()` (checked against `PlusApi.VERSION`) and its `features()`. `EnterpriseModuleRegistry` refuses a module built for another API version, asks a `LicenseVerifier` (a bean; without one it warns) and `PlusConfiguration` then reports `ENTERPRISE` and the features through `GET /api/edition` and `/actuator/info`.
+- `EnterpriseModule` (`com.infenia.yukta.plus.ext`): register a bean to declare a module, its `requiresPlusApi()` (checked against `PlusApi.VERSION`) and its `features()`. `EnterpriseModuleRegistry` refuses a module built for another API version, asks a `LicenseVerifier` (a bean; without one it warns) and `PlusConfiguration` then reports `ENTERPRISE` and the features through `GET /api/v1/edition` and `/actuator/info`.
 - A module replaces a default by providing a bean of the same type and declaring `@AutoConfiguration(before = DefaultsAutoConfiguration.class)`; `DefaultsAutoConfiguration` is in `core`.
 - Contract tests: `testImplementation(testFixtures(project(":plus")))`, then extend `SessionConfigStoreContract`, `ExecutionLogStoreContract`, `NodeCheckpointStoreContract`, `WorkflowDefinitionStoreContract` or `LeaderElectionContract` and return your implementation (see `ContractsTest`). `SessionConfigStoreContract` covers `SessionConfigStore`; it leaves out what a setter does to a value that is already set, because the stores disagree (bug B31).
 - Audit: provide an `AuditSink` bean (core) to receive every control command, applied or not, besides the execution log; a failing sink is logged and ignored.

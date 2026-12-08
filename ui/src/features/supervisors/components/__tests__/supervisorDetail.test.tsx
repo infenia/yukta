@@ -68,15 +68,15 @@ let mine: unknown[] = [];
 let decisions: unknown[] = [];
 
 const server = setupServer(
-  http.get('/api/supervisors', () => ok(supervisors)),
-  http.get('/api/supervisors/assignments', () => ok([])),
-  http.get('/api/supervisors/:id/assignments', () => ok(mine)),
-  http.get('/api/supervisor-engines', () =>
+  http.get('/api/v1/supervisors', () => ok(supervisors)),
+  http.get('/api/v1/supervisors/assignments', () => ok([])),
+  http.get('/api/v1/supervisors/:id/assignments', () => ok(mine)),
+  http.get('/api/v1/supervisor-engines', () =>
     ok([
       { type: 'rules', displayName: 'Rules', category: 'RULES', icon: 'rule' },
     ])
   ),
-  http.get('/api/supervisor-engines/:type', () =>
+  http.get('/api/v1/supervisor-engines/:type', () =>
     ok({
       type: 'rules',
       displayName: 'Rules',
@@ -87,7 +87,7 @@ const server = setupServer(
       commonSchema: [],
     })
   ),
-  http.get('/api/supervision/ownership', ({ request }) => {
+  http.get('/api/v1/supervision/ownership', ({ request }) => {
     const url = new URL(request.url);
     return ok({
       sessionId: url.searchParams.get('session'),
@@ -97,13 +97,13 @@ const server = setupServer(
       nodes: {},
     });
   }),
-  http.get('/api/supervision/summary', () =>
+  http.get('/api/v1/supervision/summary', () =>
     ok({
       unowned: 1,
       unownedWorkflows: [{ sessionId: 's1', workflowId: 'w1' }],
     })
   ),
-  http.get('/api/supervisors/decisions', () => ok(decisions))
+  http.get('/api/v1/supervisors/decisions', () => ok(decisions))
 );
 
 beforeAll(() => server.listen());
@@ -197,7 +197,7 @@ describe('the supervisor detail', () => {
 
   it('explains direct control in its operations and decision maker tabs', async () => {
     server.use(
-      http.get('/api/supervision/ownership', () =>
+      http.get('/api/v1/supervision/ownership', () =>
         ok({
           sessionId: null,
           workflowId: null,
@@ -228,7 +228,7 @@ describe('the supervisor detail', () => {
 
   it('counts no rules when the rules document lists none', async () => {
     server.use(
-      http.get('/api/supervisors/:id/engine/rules', () =>
+      http.get('/api/v1/supervisors/:id/engine/rules', () =>
         ok({ version: 3, rules: { schemaVersion: 1 } })
       )
     );
@@ -240,7 +240,7 @@ describe('the supervisor detail', () => {
 
   it('says the rules could not be read when the rules request fails', async () => {
     server.use(
-      http.get('/api/supervisors/:id/engine/rules', () =>
+      http.get('/api/v1/supervisors/:id/engine/rules', () =>
         HttpResponse.json(
           { timestamp: 't', status: 500, message: 'boom', path: '/' },
           { status: 500 }
@@ -444,7 +444,7 @@ describe('the supervisor detail', () => {
         },
       ];
       server.use(
-        http.get('/api/supervision/ownership', () =>
+        http.get('/api/v1/supervision/ownership', () =>
           ok({
             sessionId: 's1',
             workflowId: 'w0',

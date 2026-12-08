@@ -19,7 +19,7 @@ const envelope = (data: unknown) => ({
 });
 
 const server = setupServer(
-  http.get('/api/plugins', () =>
+  http.get('/api/v1/plugins', () =>
     HttpResponse.json(
       envelope([
         {
@@ -31,7 +31,7 @@ const server = setupServer(
       ])
     )
   ),
-  http.get('/api/plugins/:type', ({ params }) =>
+  http.get('/api/v1/plugins/:type', ({ params }) =>
     HttpResponse.json(
       envelope({
         type: params.type,
@@ -72,8 +72,8 @@ describe('PluginsPage header', () => {
       restricted: false,
     };
     server.use(
-      http.get('/api/plugins', () => HttpResponse.json(envelope([plain]))),
-      http.get('/api/plugins/:type', () =>
+      http.get('/api/v1/plugins', () => HttpResponse.json(envelope([plain]))),
+      http.get('/api/v1/plugins/:type', () =>
         HttpResponse.json(
           envelope({
             ...plain,

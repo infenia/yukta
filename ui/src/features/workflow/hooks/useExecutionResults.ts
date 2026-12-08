@@ -73,7 +73,7 @@ export function useExecutionResults(
   const [me] = useState(() => ({}));
   const url =
     sessionId && executionId
-      ? api`/api/sessions/${sessionId}/executions/${executionId}/results`
+      ? api`/api/v1/executions/${executionId}/results?sessionId=${sessionId}`
       : null;
 
   useEffect(() => {

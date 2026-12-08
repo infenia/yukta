@@ -30,9 +30,9 @@ import org.springframework.web.bind.annotation.RestController;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
-/** Execution lifecycle and status, at {@code /api/executions/{executionId}/…}. */
+/** Execution lifecycle and status, at {@code /api/v1/executions/{executionId}/…}. */
 @RestController
-@RequestMapping("/api")
+@RequestMapping("/api/v1")
 @RequiredArgsConstructor
 @Tag(name = "Execution API", description = "Stop, restart and observe workflow executions")
 public class ExecutionController {

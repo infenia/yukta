@@ -38,9 +38,9 @@ import reactor.core.scheduler.Schedulers;
 import tools.jackson.databind.ObjectMapper;
 
 /**
- * Applies every session file ({@code *.json}, the body of {@code POST /api/sessions}) in the folder
- * {@code yukta.bootstrap.dir} when the server starts, in name order. State kept in memory is lost
- * on restart, so this lets definitions live in files (for example in git) and come back by
+ * Applies every session file ({@code *.json}, the body of {@code POST /api/v1/sessions}) in the
+ * folder {@code yukta.bootstrap.dir} when the server starts, in name order. State kept in memory is
+ * lost on restart, so this lets definitions live in files (for example in git) and come back by
  * themselves. A file that cannot be read, is invalid or cannot be applied is logged and skipped; it
  * never stops start-up.
  *

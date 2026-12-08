@@ -25,7 +25,7 @@ describe('streamProxy', () => {
 
     expect(out).toEqual(['a', 'b']);
     const [url, init] = fetchMock.mock.calls[0];
-    expect(url).toBe('/api/assistant/proxy/anthropic');
+    expect(url).toBe('/api/v1/assistant/proxy/anthropic');
     expect(init.headers).toEqual({
       'Content-Type': 'application/json',
       'X-Assistant-Key': 'sk',

@@ -9,7 +9,7 @@ keywords: ["supervisor engine", "rules", "http", "workflow", "process", "agent A
 
 An engine decides for a supervisor: it receives signals and returns directives, one engine per supervisor. This page lists each engine's settings; the settings every engine takes are in [Supervisor shell](/reference/supervisors/shell#common-settings).
 
-The catalog is at `GET /api/supervisor-engines` (`GET /api/supervisor-engines/{type}`, `/{type}/usage`, `/{type}/presets`), and in MCP `list_supervisor_engines` and `get_supervisor_engine`.
+The catalog is at `GET /api/v1/supervisor-engines` (`GET /api/v1/supervisor-engines/{type}`, `/{type}/usage`, `/{type}/presets`), and in MCP `list_supervisor_engines` and `get_supervisor_engine`.
 
 ## Overview
 
@@ -50,7 +50,7 @@ Reacts to events and timers with a JSON rule document. The document format is in
 }
 ```
 
-Presets (`GET /api/supervisor-engines/rules/presets`, `list_supervisor_presets`): `failure-guard`, `approval-gate`, `stall-watchdog`, `too-many-running`.
+Presets (`GET /api/v1/supervisor-engines/rules/presets`, `list_supervisor_presets`): `failure-guard`, `approval-gate`, `stall-watchdog`, `too-many-running`.
 
 ## `http`
 
@@ -97,9 +97,9 @@ A failed post is logged without its headers and not retried; the system reads th
 
 | Operation | REST | MCP | CLI |
 |---|---|---|---|
-| Issue or rotate (token shown once) | `POST /api/supervisors/{id}/credential?ttlHours=&allowedAddresses=` | `create_credential` | `supervisors credential create <id>` |
-| Show metadata (never the secret) | `GET /api/supervisors/{id}/credential` | `get_supervisor` | `supervisors credential show <id>` |
-| Revoke | `DELETE /api/supervisors/{id}/credential` | `revoke_credential` | `supervisors credential revoke <id>` |
+| Issue or rotate (token shown once) | `POST /api/v1/supervisors/{id}/credential?ttlHours=&allowedAddresses=` | `create_credential` | `supervisors credential create <id>` |
+| Show metadata (never the secret) | `GET /api/v1/supervisors/{id}/credential` | `get_supervisor` | `supervisors credential show <id>` |
+| Revoke | `DELETE /api/v1/supervisors/{id}/credential` | `revoke_credential` | `supervisors credential revoke <id>` |
 
 Issuing again stops the earlier credential. The credential works on the agent API only; no API key of a person works there.
 

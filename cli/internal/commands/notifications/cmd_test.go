@@ -115,7 +115,7 @@ func TestRead(t *testing.T) {
 func TestDismiss(t *testing.T) {
 	var seen []string
 	out, err := run(t, NotificationsCmd(server(t, 200, "{}", &seen)), "table", "dismiss", "n1")
-	if err != nil || !strings.Contains(out, "Dismissed n1") || seen[0] != "POST /api/notifications/n1/dismiss" {
+	if err != nil || !strings.Contains(out, "Dismissed n1") || seen[0] != "DELETE /api/v1/notifications/n1" {
 		t.Errorf("out = %q, err = %v, seen = %v", out, err, seen)
 	}
 	_, err = run(t, NotificationsCmd(server(t, 409, `{"message":"open"}`, nil)), "table", "dismiss", "n1")
@@ -151,7 +151,7 @@ func frame(event, data string) string {
 func streamServer(t *testing.T, prefs string, frames ...string) *client.Client {
 	t.Helper()
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path == "/api/notifications/preferences" {
+		if r.URL.Path == "/api/v1/notifications/preferences" {
 			if prefs == "" {
 				w.WriteHeader(500)
 				return
@@ -338,7 +338,7 @@ func TestNotify_resetReadsThePreferencesAgain(t *testing.T) {
 	var reads int
 	var mu sync.Mutex
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path == "/api/notifications/preferences" {
+		if r.URL.Path == "/api/v1/notifications/preferences" {
 			mu.Lock()
 			reads++
 			mu.Unlock()

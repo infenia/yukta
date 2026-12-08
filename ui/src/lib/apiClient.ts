@@ -40,7 +40,7 @@ export class ApiError extends Error {
 /** How long a read may wait for the server's answer. */
 export const READ_TIMEOUT_MS = 30_000;
 
-/** Tagged template that URL-encodes every interpolated value: api`/api/sessions/${id}`. */
+/** Tagged template that URL-encodes every interpolated value: api`/api/v1/sessions/${id}`. */
 export function api(
   strings: TemplateStringsArray,
   ...values: unknown[]

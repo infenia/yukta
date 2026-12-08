@@ -65,7 +65,7 @@ const posts: { url: string; body: Record<string, unknown> }[] = [];
 const queries: string[] = [];
 
 const server = setupServer(
-  http.get('/api/sessions/s1/inputs', ({ request: req }) => {
+  http.get('/api/v1/sessions/s1/inputs', ({ request: req }) => {
     const url = new URL(req.url);
     queries.push(url.search);
     if (listFails) {
@@ -73,9 +73,9 @@ const server = setupServer(
     }
     return ok(url.searchParams.get('state')?.includes('OPEN') ? open : history);
   }),
-  http.get('/api/executions/e1/inputs/r1', () => ok(request())),
+  http.get('/api/v1/executions/e1/inputs/r1', () => ok(request())),
   http.post(
-    '/api/executions/:e/inputs/:r/:action',
+    '/api/v1/executions/:e/inputs/:r/:action',
     async ({ request: req, params }) => {
       posts.push({
         url: `${String(params.e)}/${String(params.r)}/${String(params.action)}`,

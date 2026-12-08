@@ -19,7 +19,7 @@ import tools.jackson.databind.ObjectMapper;
 
 /** Past events of the activity feed. */
 @RestController
-@RequestMapping("/api")
+@RequestMapping("/api/v1")
 @RequiredArgsConstructor
 @Tag(name = "Events API", description = "Execution events")
 public class ActivityHistoryController {
@@ -34,7 +34,7 @@ public class ActivityHistoryController {
    *
    * @param limit how many, 1 to 500
    * @param before only events with a lower {@code seq}, to read the next older page
-   * @param type only these kinds, comma-separated (see {@code /api/events/stream})
+   * @param type only these kinds, comma-separated (see {@code /api/v1/events/stream})
    * @param severity only these severities, comma-separated
    * @return the events
    */

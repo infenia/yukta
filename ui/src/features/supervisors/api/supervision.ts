@@ -7,7 +7,7 @@ import type { Ownership } from '../types';
 /** Who owns the run level and each node of a workflow. */
 export const getOwnership = (session: string, workflow: string) =>
   fetchApi<Ownership>(
-    api`/api/supervision/ownership?session=${session}&workflow=${workflow}`
+    api`/api/v1/supervision/ownership?session=${session}&workflow=${workflow}`
   );
 
 /** Whether people may send one command here, who carries it, and why not. */
@@ -38,7 +38,7 @@ export const getSupervision = (target: ControlTarget) => {
   if (target.workflow) query.set('workflow', target.workflow);
   const text = query.toString();
   return fetchApi<Record<string, Capability>>(
-    `/api/supervision${text ? `?${text}` : ''}`
+    `/api/v1/supervision${text ? `?${text}` : ''}`
   );
 };
 
@@ -49,4 +49,4 @@ export interface SupervisionSummary {
 }
 
 export const getSupervisionSummary = () =>
-  fetchApi<SupervisionSummary>('/api/supervision/summary');
+  fetchApi<SupervisionSummary>('/api/v1/supervision/summary');

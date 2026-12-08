@@ -28,7 +28,7 @@ import reactor.core.publisher.Mono;
 
 /** Workflow DAG graph with plugin metadata, and the per-workflow execution history. */
 @RestController
-@RequestMapping("/api/sessions/{sessionId}/workflows/{workflowId}")
+@RequestMapping("/api/v1/sessions/{sessionId}/workflows/{workflowId}")
 @RequiredArgsConstructor
 @Tag(
     name = "Workflow Details API",

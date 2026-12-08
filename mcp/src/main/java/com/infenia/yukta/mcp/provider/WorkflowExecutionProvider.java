@@ -116,8 +116,7 @@ public class WorkflowExecutionProvider {
    * @param workflowId the workflow identifier
    * @param idempotencyKey optional key; a repeat with the same key (same session and workflow,
    *     within the server's window) returns the first execution instead of starting another
-   * @param input the payload the trigger emits, as {@code POST /api/workflow/start} takes it; null
-   *     for none
+   * @param input the payload the trigger emits, as a REST start takes it; null for none
    * @return Mono containing the start result with the new execution ID
    */
   public Mono<WorkflowStartResult> startWorkflow(

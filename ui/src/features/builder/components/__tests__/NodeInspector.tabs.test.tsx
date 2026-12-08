@@ -12,7 +12,7 @@ import type { DraftEdge, DraftNode } from '../../types';
 import { NodeInspector } from '../NodeInspector';
 
 const server = setupServer(
-  http.get('/api/plugins/:type', ({ params }) =>
+  http.get('/api/v1/plugins/:type', ({ params }) =>
     HttpResponse.json({
       timestamp: 't',
       status: 200,

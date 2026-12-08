@@ -11,7 +11,7 @@ import lombok.NoArgsConstructor;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.JsonNode;
 
-/** {@code /api/supervision}: who owns what, and what the caller may command. */
+/** {@code /api/v1/supervision}: who owns what, and what the caller may command. */
 @E2eTest
 @NoArgsConstructor
 @SuppressWarnings("PMD.UnitTestShouldIncludeAssert")
@@ -20,7 +20,7 @@ class SupervisionE2eTest {
   @Test
   void theSummaryCountsWhatNobodyOwns(final Api api) {
     final JsonNode summary =
-        api.data(api.client().get().uri("/api/supervision/summary").exchange());
+        api.data(api.client().get().uri("/api/v1/supervision/summary").exchange());
 
     assertThat(summary.path("unowned").isNumber()).isTrue();
     assertThat(summary.path("unownedWorkflows").isArray()).isTrue();
@@ -28,13 +28,16 @@ class SupervisionE2eTest {
 
   @Test
   void ownershipNeedsSessionAndWorkflow(final Api api) {
-    api.failure(api.client().get().uri("/api/supervision/ownership").exchange(), 400);
+    api.failure(api.client().get().uri("/api/v1/supervision/ownership").exchange(), 400);
   }
 
   @Test
   void ownershipOfAnUnknownWorkflowIs404(final Api api) {
     api.failure(
-        api.client().get().uri("/api/supervision/ownership?session=e2e-nope&workflow=w").exchange(),
+        api.client()
+            .get()
+            .uri("/api/v1/supervision/ownership?session=e2e-nope&workflow=w")
+            .exchange(),
         404);
   }
 
@@ -47,7 +50,7 @@ class SupervisionE2eTest {
         api.data(
             api.client()
                 .get()
-                .uri("/api/supervision/ownership?session={s}&workflow=w", session)
+                .uri("/api/v1/supervision/ownership?session={s}&workflow=w", session)
                 .exchange());
 
     assertThat(owner.isObject()).isTrue();
@@ -55,7 +58,7 @@ class SupervisionE2eTest {
 
   @Test
   void whatTheCallerMayDoIsListedPerCommand(final Api api) {
-    final JsonNode all = api.data(api.client().get().uri("/api/supervision").exchange());
+    final JsonNode all = api.data(api.client().get().uri("/api/v1/supervision").exchange());
 
     assertThat(all.path("drain").path("allowed").asBoolean()).isTrue();
     assertThat(all.path("setLimits").has("via")).isTrue();

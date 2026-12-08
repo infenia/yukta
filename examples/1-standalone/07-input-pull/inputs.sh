@@ -16,7 +16,7 @@ call() { curl -fsS "${auth[@]+"${auth[@]}"}" "$@"; }
 
 case "${1:-list}" in
   list)
-    call "${YUKTA_URL}/api/inputs?limit=${LIMIT:-50}" |
+    call "${YUKTA_URL}/api/v1/inputs?limit=${LIMIT:-50}" |
       jq -r '.data[] | [.id, .executionId, .risk, .tier, (.prompt | .[0:60])] | @tsv'
     ;;
   answer)
@@ -24,7 +24,7 @@ case "${1:-list}" in
     body=$(jq -nc --arg d "$4" --arg t "${5:-}" \
       '{decision: $d} + (if $t == "" then {} else {text: $t} end)')
     call -X POST -H 'Content-Type: application/json' -d "${body}" \
-      "${YUKTA_URL}/api/executions/$2/inputs/$3/answer" | jq -r '.message'
+      "${YUKTA_URL}/api/v1/executions/$2/inputs/$3/answer" | jq -r '.message'
     ;;
   *)
     echo "usage: $0 list | answer EXECUTION REQUEST DECISION [TEXT]" >&2

@@ -37,7 +37,7 @@ func (c *Client) TestWorkflow(sessionID, workflowID string, spec map[string]any)
 		return TestReport{}, fmt.Errorf("failed to encode the test: %w", err)
 	}
 	req, err := c.newRequestWithBody(
-		"POST", apiPath("/api/sessions/%s/workflows/%s/test", sessionID, workflowID), body)
+		"POST", apiPath("/api/v1/sessions/%s/workflows/%s/test", sessionID, workflowID), body)
 	if err != nil {
 		return TestReport{}, err
 	}

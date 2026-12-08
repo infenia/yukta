@@ -19,6 +19,7 @@ import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -26,10 +27,10 @@ import reactor.core.publisher.Mono;
 
 /**
  * Pause, resume and per-node control of a running execution, at {@code
- * /api/executions/{executionId}/…}.
+ * /api/v1/executions/{executionId}/…}.
  */
 @RestController
-@RequestMapping("/api")
+@RequestMapping("/api/v1")
 @RequiredArgsConstructor
 @Tag(name = "Execution Control API", description = "Pause, resume, step and stop nodes")
 @SuppressWarnings("PMD.TooManyMethods")
@@ -150,26 +151,39 @@ public class ExecutionControlController {
         () -> control.stopNode(executionId, nodeId, immediate, reason));
   }
 
-  /** Skip or unskip a node. */
-  @PostMapping({"/executions/{executionId}/nodes/{nodeId}/skip"})
+  /** Skip a node. */
+  @PutMapping("/executions/{executionId}/nodes/{nodeId}/skip")
   @Operation(
-      summary = "Skip or unskip a node",
+      summary = "Skip a node",
       description =
-          "Marks a node as skipped (passthrough) or not. Core currently rejects this for running"
-              + " executions..")
+          "Marks a node as skipped (passthrough). Core currently rejects this for running"
+              + " executions.")
   public Mono<ApiResponse<WorkflowStartResponse>> skipNode(
       @Parameter(description = EXECUTION_ID) @PathVariable final String executionId,
-      @Parameter(description = NODE_ID) @PathVariable final String nodeId,
-      @Parameter(description = "True to skip, false to unskip") @RequestParam(defaultValue = "true")
-          final boolean skip) {
+      @Parameter(description = NODE_ID) @PathVariable final String nodeId) {
     return signal(
         executionId,
         "Node skip signal accepted",
-        () -> control.skipNode(executionId, nodeId, skip));
+        () -> control.skipNode(executionId, nodeId, true));
+  }
+
+  /** Take back the skip of a node. */
+  @DeleteMapping("/executions/{executionId}/nodes/{nodeId}/skip")
+  @Operation(
+      summary = "Unskip a node",
+      description =
+          "Marks a node as not skipped. Core currently rejects this for running executions.")
+  public Mono<ApiResponse<WorkflowStartResponse>> unskipNode(
+      @Parameter(description = EXECUTION_ID) @PathVariable final String executionId,
+      @Parameter(description = NODE_ID) @PathVariable final String nodeId) {
+    return signal(
+        executionId,
+        "Node skip signal accepted",
+        () -> control.skipNode(executionId, nodeId, false));
   }
 
   /** Enable step mode on a node. */
-  @PostMapping({"/executions/{executionId}/nodes/{nodeId}/step/enable"})
+  @PutMapping("/executions/{executionId}/nodes/{nodeId}/step-mode")
   @Operation(
       summary = "Enable step mode on a node",
       description = "Enables step-through debug mode on a node.")
@@ -183,7 +197,7 @@ public class ExecutionControlController {
   }
 
   /** Disable step mode on a node. */
-  @PostMapping({"/executions/{executionId}/nodes/{nodeId}/step/disable"})
+  @DeleteMapping("/executions/{executionId}/nodes/{nodeId}/step-mode")
   @Operation(
       summary = "Disable step mode on a node",
       description = "Disables step-through debug mode on a node.")
@@ -197,7 +211,7 @@ public class ExecutionControlController {
   }
 
   /** Step a node. */
-  @PostMapping({"/executions/{executionId}/nodes/{nodeId}/step"})
+  @PostMapping("/executions/{executionId}/nodes/{nodeId}/steps")
   @Operation(
       summary = "Step a node",
       description = "Lets exactly one element through a node in step-through mode.")
@@ -304,7 +318,7 @@ public class ExecutionControlController {
   }
 
   /** Refuse new starts so the server can be swapped; the runs already going are not touched. */
-  @PostMapping("/admin/drain")
+  @PutMapping("/admin/drain")
   @Operation(
       summary = "Drain the server",
       description =

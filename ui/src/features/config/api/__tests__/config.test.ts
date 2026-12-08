@@ -38,6 +38,6 @@ describe('getConfigValues', () => {
     await getConfigValues(['yukta.api-keys[0].key']);
 
     const [url] = vi.mocked(fetchApi).mock.calls[0];
-    expect(url).toBe('/api/config?key=yukta.api-keys%5B0%5D.key');
+    expect(url).toBe('/api/v1/config?key=yukta.api-keys%5B0%5D.key');
   });
 });

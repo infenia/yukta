@@ -75,7 +75,7 @@ func TestListConversationsSendsTheFilter(t *testing.T) {
 	if err != nil || len(got) != 2 {
 		t.Fatalf("got %v, %v", got, err)
 	}
-	if s.path != "/api/conversations" || s.query != "executionId=e&limit=5&sessionId=s&state=RUNNING%2CIDLE" {
+	if s.path != "/api/v1/conversations" || s.query != "executionId=e&limit=5&sessionId=s&state=RUNNING%2CIDLE" {
 		t.Errorf("request = %s?%s", s.path, s.query)
 	}
 	if _, err := c.ListConversations(ConversationListOptions{}); err != nil || s.query != "" {
@@ -99,7 +99,7 @@ func TestGetConversationReadsTheData(t *testing.T) {
 	if err != nil || got.ID != "c1" || !got.Can("terminal") {
 		t.Fatalf("got %+v, %v", got, err)
 	}
-	if s.path != "/api/conversations/c%201" {
+	if s.path != "/api/v1/conversations/c%201" {
 		t.Errorf("path = %s", s.path)
 	}
 }
@@ -178,16 +178,16 @@ func TestSendInterruptEndAndTerminalCallsPostTheirBody(t *testing.T) {
 	c := s.start(t, 202, `{"data":{"queued":true}}`)
 
 	queued, err := c.SendConversationMessage("c1", "go on", true)
-	if err != nil || !queued || s.method != "POST" || s.path != "/api/conversations/c1/messages" || s.body != `{"text":"go on","interrupt":true}` {
+	if err != nil || !queued || s.method != "POST" || s.path != "/api/v1/conversations/c1/messages" || s.body != `{"text":"go on","interrupt":true}` {
 		t.Errorf("send: %v %v %s %s %s", queued, err, s.method, s.path, s.body)
 	}
-	if err := c.InterruptConversation("c1"); err != nil || s.path != "/api/conversations/c1/interrupt" {
+	if err := c.InterruptConversation("c1"); err != nil || s.path != "/api/v1/conversations/c1/interrupt" {
 		t.Errorf("interrupt: %v %s", err, s.path)
 	}
 	if err := c.EndConversation("c1", "failure", "slow"); err != nil || s.body != `{"outcome":"failure","reason":"slow"}` {
 		t.Errorf("end: %v %s", err, s.body)
 	}
-	if err := c.TerminalInput("c1", []byte("ls\r")); err != nil || s.path != "/api/conversations/c1/terminal/input" || s.body != `{"data":"bHMN"}` {
+	if err := c.TerminalInput("c1", []byte("ls\r")); err != nil || s.path != "/api/v1/conversations/c1/terminal/input" || s.body != `{"data":"bHMN"}` {
 		t.Errorf("input: %v %s %s", err, s.path, s.body)
 	}
 	if err := c.ResizeTerminal("c1", 100, 30); err != nil || s.body != `{"cols":100,"rows":30}` {
@@ -214,7 +214,7 @@ func TestSendInterruptEndAndTerminalCallsReportARefusal(t *testing.T) {
 func TestStreamConversationsDeliversBothKindsAndResumes(t *testing.T) {
 	var lastID, query string
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if strings.HasPrefix(r.URL.Path, "/api/executions/e1") && !strings.HasSuffix(r.URL.Path, "/stream") {
+		if strings.HasPrefix(r.URL.Path, "/api/v1/executions/e1") && !strings.HasSuffix(r.URL.Path, "/stream") {
 			_, _ = io.WriteString(w, `{"data":{"status":"SUCCESS"}}`)
 			return
 		}

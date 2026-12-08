@@ -69,9 +69,9 @@ let marks: unknown[] = [];
 let approvals: unknown[] = [];
 
 const server = setupServer(
-  http.get('/api/scheduler/limits', () => ok(limits)),
-  http.get('/api/admin/drain', () => ok(drain)),
-  http.get('/api/workers', () =>
+  http.get('/api/v1/scheduler/limits', () => ok(limits)),
+  http.get('/api/v1/admin/drain', () => ok(drain)),
+  http.get('/api/v1/workers', () =>
     ok([
       {
         workerId: 'w1',
@@ -85,7 +85,7 @@ const server = setupServer(
       },
     ])
   ),
-  http.get('/api/sessions/summaries', () =>
+  http.get('/api/v1/sessions/summaries', () =>
     ok([
       {
         sessionId: 's1',
@@ -94,11 +94,11 @@ const server = setupServer(
       },
     ])
   ),
-  http.get('/api/sessions/:id', ({ params }) =>
+  http.get('/api/v1/sessions/:id', ({ params }) =>
     ok({ sessionId: String(params.id), name: 'Alpha', workflowIds: ['wf-own'] })
   ),
-  http.get('/api/inputs', () => ok(approvals)),
-  http.get('/api/metrics/snapshot', ({ request }) =>
+  http.get('/api/v1/inputs', () => ok(approvals)),
+  http.get('/api/v1/metrics/snapshot', ({ request }) =>
     metricsFail
       ? HttpResponse.json({ message: 'down' }, { status: 500 })
       : ok({
@@ -120,7 +120,7 @@ const server = setupServer(
           },
         })
   ),
-  http.get('/api/metrics/series', ({ request }) => {
+  http.get('/api/v1/metrics/series', ({ request }) => {
     const names = new URL(request.url).searchParams.get('names') ?? '';
     return ok({
       range: '1h',
@@ -147,15 +147,15 @@ const server = setupServer(
             : {},
     });
   }),
-  http.get('/api/metrics/heatmap', () => ok(heat)),
-  http.get('/api/metrics/modules', () => ok(modules)),
-  http.get('/api/metrics/nodes', () => ok(nodes)),
-  http.get('/api/metrics/workflows', () => ok(workflows)),
-  http.get('/api/edition', () =>
+  http.get('/api/v1/metrics/heatmap', () => ok(heat)),
+  http.get('/api/v1/metrics/modules', () => ok(modules)),
+  http.get('/api/v1/metrics/nodes', () => ok(nodes)),
+  http.get('/api/v1/metrics/workflows', () => ok(workflows)),
+  http.get('/api/v1/edition', () =>
     ok({ edition: 'PLUS', license: 'x', features: [], source: null })
   ),
-  http.get('/api/metrics/annotations', () => ok(marks)),
-  http.get('/api/metrics/runs/live', () => ok(liveRuns))
+  http.get('/api/v1/metrics/annotations', () => ok(marks)),
+  http.get('/api/v1/metrics/runs/live', () => ok(liveRuns))
 );
 
 beforeAll(() => server.listen());

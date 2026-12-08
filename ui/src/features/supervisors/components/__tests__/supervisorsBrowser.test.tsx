@@ -55,11 +55,11 @@ const types = [
 ];
 
 const server = setupServer(
-  http.get('/api/supervisors', () => ok(supervisors)),
-  http.get('/api/supervisors/assignments', () => ok(assignments)),
-  http.get('/api/supervisors/:id/assignments', () => ok(mine)),
-  http.get('/api/supervisor-engines', () => ok(types)),
-  http.get('/api/supervisor-engines/:type', () =>
+  http.get('/api/v1/supervisors', () => ok(supervisors)),
+  http.get('/api/v1/supervisors/assignments', () => ok(assignments)),
+  http.get('/api/v1/supervisors/:id/assignments', () => ok(mine)),
+  http.get('/api/v1/supervisor-engines', () => ok(types)),
+  http.get('/api/v1/supervisor-engines/:type', () =>
     ok({
       ...types[0],
       defaultAllowedCommands: ['*'],
@@ -67,7 +67,7 @@ const server = setupServer(
       commonSchema: [],
     })
   ),
-  http.get('/api/supervision/ownership', ({ request }) => {
+  http.get('/api/v1/supervision/ownership', ({ request }) => {
     const url = new URL(request.url);
     return ok({
       sessionId: url.searchParams.get('session'),
@@ -81,7 +81,7 @@ const server = setupServer(
       },
     });
   }),
-  http.get('/api/supervisors/decisions', () => ok([]))
+  http.get('/api/v1/supervisors/decisions', () => ok([]))
 );
 beforeAll(() => server.listen());
 afterEach(() => {
@@ -123,7 +123,7 @@ describe('a supervisor whose type the catalog does not list', () => {
   it('opens the first decision maker for an old link to an unknown type', async () => {
     const asked: string[] = [];
     server.use(
-      http.get('/api/supervisor-engines/:type', ({ params }) => {
+      http.get('/api/v1/supervisor-engines/:type', ({ params }) => {
         asked.push(String(params.type));
         return ok({
           ...types[0],
@@ -368,7 +368,7 @@ describe('the Supervisors tab', () => {
   it('the Decision maker section of a rules supervisor gives the rule count and version', async () => {
     supervisors = [sup('lead', { type: 'rules' })];
     server.use(
-      http.get('/api/supervisors/:id/engine/rules', () =>
+      http.get('/api/v1/supervisors/:id/engine/rules', () =>
         ok({
           version: 7,
           rules: { schemaVersion: 1, rules: [{ id: 'a' }, { id: 'b' }] },
@@ -378,7 +378,7 @@ describe('the Supervisors tab', () => {
     renderAt('/supervisors?supervisor=lead&section=decision-maker');
     expect(await screen.findByText('2 · version 7')).toBeInTheDocument();
     expect(
-      screen.getByText('GET/PUT /api/supervisors/lead/engine/rules')
+      screen.getByText('GET/PUT /api/v1/supervisors/lead/engine/rules')
     ).toBeInTheDocument();
   });
 
@@ -393,7 +393,7 @@ describe('the Supervisors tab', () => {
       sup('agent', { parents: ['lead', 'ops'] }),
       sup('guard', { parents: ['lead'] }),
     ];
-    server.use(http.get('/api/supervisors/assignments', () => failed()));
+    server.use(http.get('/api/v1/supervisors/assignments', () => failed()));
     renderAt('/supervisors?supervisor=nope');
     expect(
       await screen.findByRole('heading', { name: 'agent' })
@@ -438,7 +438,7 @@ describe('the Supervisors tab', () => {
 
   it('shows the loading, failed and empty states of what it owns', async () => {
     supervisors = [sup('lead')];
-    server.use(http.get('/api/supervisors/:id/assignments', () => failed()));
+    server.use(http.get('/api/v1/supervisors/:id/assignments', () => failed()));
     renderAt();
     expect(
       await screen.findByText('Failed to load what it owns.')
@@ -456,7 +456,7 @@ describe('the Supervisors tab', () => {
         source: 'MANUAL',
       },
     ];
-    server.use(http.get('/api/supervision/ownership', () => failed()));
+    server.use(http.get('/api/v1/supervision/ownership', () => failed()));
     renderAt();
     expect(
       await screen.findByText('Could not load the owners of this workflow.')
@@ -471,7 +471,7 @@ describe('the Supervisors tab', () => {
 
   it('offers a retry when the supervisors cannot be read', async () => {
     const user = userEvent.setup();
-    server.use(http.get('/api/supervisors', () => failed()));
+    server.use(http.get('/api/v1/supervisors', () => failed()));
     renderAt();
     expect(
       await screen.findByText('Failed to load the supervisors.')
@@ -530,7 +530,7 @@ describe('the Supervisors tab', () => {
   it('shows how many workflows nobody supervises on Direct control', async () => {
     supervisors = [sup('alpha')];
     server.use(
-      http.get('/api/supervision/summary', () =>
+      http.get('/api/v1/supervision/summary', () =>
         ok({ unowned: 5, unownedWorkflows: [] })
       )
     );
@@ -622,7 +622,7 @@ describe('the Supervisors tab', () => {
   it('sorts decision makers by category, then by name within a category', async () => {
     supervisors = [sup('lead')];
     server.use(
-      http.get('/api/supervisor-engines', () =>
+      http.get('/api/v1/supervisor-engines', () =>
         ok([
           {
             type: 'zeta',

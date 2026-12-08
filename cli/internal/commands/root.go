@@ -42,6 +42,7 @@ func RootCmd(c *client.Client) *cobra.Command {
 		c.StreamReconnects = n
 	}
 
+	c.Version = Version
 	cmd := &cobra.Command{
 		Use:     "yukta-cli",
 		Version: Version,

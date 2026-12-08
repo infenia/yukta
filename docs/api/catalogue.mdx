@@ -13,20 +13,21 @@ The catalogue endpoints describe what the server offers and who is attached to i
 
 | Method and path | Purpose |
 |---|---|
-| `GET /api/plugins` | List plugin types |
-| `GET /api/plugins/{type}` | Describe one plugin type |
-| `GET /api/ai/backends` | List the model and agent backends a plugin can use, with their options |
-| `GET /api/supervisors/status` | List running supervisors |
-| `GET /api/supervisor-engines` | List the engines a supervisor can have; `GET /api/supervisor-engines/{type}` describes one |
-| `GET /api/supervisors` | List the configured supervisors (see [Supervisors](/concepts/supervisors)) |
-| `GET /api/workers` | List connected remote workers |
-| `GET /api/templates` | List the example sessions bundled with the server |
-| `GET /api/templates/{id}` | Read one example: its README and session definition |
-| `GET /api/edition` | Show the edition, licence and features of this build |
+| `GET /api/v1/plugins` | List plugin types |
+| `GET /api/v1/plugins/{type}` | Describe one plugin type |
+| `GET /api/v1/ai/backends` | List the model and agent backends a plugin can use, with their options |
+| `GET /api/v1/supervisors/status` | List running supervisors |
+| `GET /api/v1/supervisor-engines` | List the engines a supervisor can have; `GET /api/v1/supervisor-engines/{type}` describes one |
+| `GET /api/v1/supervisors` | List the configured supervisors (see [Supervisors](/concepts/supervisors)) |
+| `GET /api/v1/workers` | List connected remote workers |
+| `GET /api/v1/templates` | List the example sessions bundled with the server |
+| `GET /api/v1/templates/{id}` | Read one example: its README and session definition |
+| `GET /api/v1/edition` | Show the edition, licence and features of this build |
+| `GET /api/v1/meta` | Show the server and API version; needs no key |
 
 ## List plugins
 
-`GET /api/plugins`
+`GET /api/v1/plugins`
 
 Returns every registered plugin type with its category. Use the `type` values as the `type` of a node in a workflow.
 
@@ -38,7 +39,7 @@ Returns every registered plugin type with its category. Use the `type` values as
 | `category` | string | `TRIGGER`, `PROCESSOR` or `TERMINAL` |
 
 ```http
-GET /api/plugins
+GET /api/v1/plugins
 ```
 
 ```json
@@ -56,7 +57,7 @@ GET /api/plugins
 
 ## Get a plugin
 
-`GET /api/plugins/{type}`
+`GET /api/v1/plugins/{type}`
 
 Returns what a plugin does, how to configure it and what it can output. Editors use `configSchema` to build a form for a node.
 
@@ -92,7 +93,7 @@ A `SECRET` option takes a reference such as `decrypted:<key>` rather than the se
 **Errors**: `404` if no plugin has that type. The error lists a field error on `type`.
 
 ```http
-GET /api/plugins/MAPPER
+GET /api/v1/plugins/MAPPER
 ```
 
 The response below is abridged: `usagePattern` and the HTML of `uiDesign` are shortened and some descriptions are reworded.
@@ -123,19 +124,19 @@ The plugin pages describe each built-in type: [Plugins overview](/reference/plug
 
 ## List the workflows that use a plugin
 
-`GET /api/plugins/{type}/usage`
+`GET /api/v1/plugins/{type}/usage`
 
 Returns every workflow of every session that has at least one node of the type, with how many, sorted by session and workflow id. Each entry has `sessionId`, `workflowId` and `nodes`. A type that is not installed is used nowhere, so the list is empty.
 
 ## List the supervisors of a type
 
-`GET /api/supervisor-engines/{type}/usage`
+`GET /api/v1/supervisor-engines/{type}/usage`
 
 Returns the ids of the supervisors of an engine type. Answers `404` when the type is unknown.
 
 ## List supervisors
 
-`GET /api/supervisors/status`
+`GET /api/v1/supervisors/status`
 
 Lists the supervisors running on the control bus. The counts start at zero when the server starts. See [Supervisors](/concepts/supervisors).
 
@@ -178,7 +179,7 @@ An empty array means none is configured.
 
 ## List workers
 
-`GET /api/workers`
+`GET /api/v1/workers`
 
 Lists the remote workers that are connected and keep their lease, ordered by worker id. See [Remote workers](/guides/operate/add-remote-workers).
 
@@ -217,13 +218,13 @@ Lists the remote workers that are connected and keep their lease, ordered by wor
 
 ## Templates
 
-`GET /api/templates` lists the example sessions bundled with the server. Each entry has `id`, `title`, `summary`, `category` (the `examples/` folder it sits in, such as `1-standalone`) and `pluginTypes`, the plugin types its workflows use.
+`GET /api/v1/templates` lists the example sessions bundled with the server. Each entry has `id`, `title`, `summary`, `category` (the `examples/` folder it sits in, such as `1-standalone`) and `pluginTypes`, the plugin types its workflows use.
 
-`GET /api/templates/{id}` adds `readme` (markdown) and `session`, a session definition you can apply as it is. An unknown `id` answers `404`.
+`GET /api/v1/templates/{id}` adds `readme` (markdown) and `session`, a session definition you can apply as it is. An unknown `id` answers `404`.
 
 ## Show the edition
 
-`GET /api/edition`
+`GET /api/v1/edition`
 
 Tells which edition of Yukta this server is, under which licence, and which optional features it has. See [Licensing and editions](/reference/licensing).
 
@@ -249,6 +250,21 @@ Tells which edition of Yukta this server is, under which licence, and which opti
   }
 }
 ```
+
+## Show the server and API version
+
+`GET /api/v1/meta`
+
+Needs no key, so a client can check that it fits the server before it signs in. `yukta-cli` asks it when a call is refused, and says which side to upgrade.
+
+**Response `data`**:
+
+| Field | Type | Meaning |
+|---|---|---|
+| `serverVersion` | string | The release of the server |
+| `apiVersion` | number | The major version of the REST API, `1` |
+| `minClientVersion` | string | The oldest `yukta-cli` release that works with this server |
+| `features` | array | The optional features present, as in the edition |
 
 ## Next steps
 

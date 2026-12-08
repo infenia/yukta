@@ -36,7 +36,7 @@ import reactor.core.publisher.Mono;
 @SuppressWarnings({"PMD.UnitTestShouldIncludeAssert", "PMD.TooManyStaticImports"})
 class DraftRunControllerTest {
 
-  private static final String URI = "/api/sessions/s1/test-runs";
+  private static final String URI = "/api/v1/sessions/s1/test-runs";
 
   private static final String DRAFT =
       """

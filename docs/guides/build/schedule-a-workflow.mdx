@@ -85,9 +85,9 @@ import { Diagram } from "/snippets/diagram.jsx";
 
   <Step title="Apply it and start it once">
     ```bash
-    curl -X POST localhost:9858/api/sessions -H 'Content-Type: application/json' -d @uptime.json
-    curl -s -X POST localhost:9858/api/workflow/start -H 'Content-Type: application/json' \
-      -H 'Idempotency-Key: uptime-start' -d '{"sessionId":"uptime-watch","workflowId":"probe"}'
+    curl -X POST localhost:9858/api/v1/sessions -H 'Content-Type: application/json' -d @uptime.json
+    curl -s -X POST localhost:9858/api/v1/sessions/uptime-watch/workflows/probe/executions -H 'Content-Type: application/json' \
+      -H 'Idempotency-Key: uptime-start' -d '{}'
     ```
 
     Starting twice gives two runs and two independent schedules, so start it once; the `Idempotency-Key` makes a retried start return the first run.
@@ -97,7 +97,7 @@ import { Diagram } from "/snippets/diagram.jsx";
     A run with a schedule stays open until you stop it, the trigger reaches `maxRuns`, or the server stops. The default `DRAIN` mode stops the trigger and lets in-flight work finish:
 
     ```bash
-    curl -s -X POST localhost:9858/api/workflow/uptime-watch/probe/stop
+    curl -s -X POST localhost:9858/api/v1/sessions/uptime-watch/workflows/probe/executions/stop
     ```
 
     CLI: `yukta-cli workflow stop uptime-watch probe`.
@@ -110,7 +110,7 @@ After a minute and a bit, the run is still `RUNNING` and the `ok` terminal has r
 
 ## Variations
 
-- **A schedule that survives restarts.** The schedule position is not stored: after a restart nothing starts the workflow, missed ticks are not replayed, and a resumed run starts its schedule again from the beginning. Run the clock outside Yukta instead: start a run per tick with `POST /api/workflow/start`, `yukta-cli workflow start <session> <workflow> --payload '{...}'` or the MCP tool `start_workflow`, from a workflow that begins with `API_TRIGGER`. An `Idempotency-Key` such as `nightly-2026-10-15` stops a retried start from running twice.
+- **A schedule that survives restarts.** The schedule position is not stored: after a restart nothing starts the workflow, missed ticks are not replayed, and a resumed run starts its schedule again from the beginning. Run the clock outside Yukta instead: start a run per tick with `POST /api/v1/sessions/{sessionId}/workflows/{workflowId}/executions`, `yukta-cli workflow start <session> <workflow> --payload '{...}'` or the MCP tool `start_workflow`, from a workflow that begins with `API_TRIGGER`. An `Idempotency-Key` such as `nightly-2026-10-15` stops a retried start from running twice.
 - **Ticks arrive faster than the work.** All ticks belong to one run and an interval tick that arrives while the previous start is still running is dropped and logged; keep the interval longer than the work, or put `engine.edgeBuffer` on the slow node ([Delivery and back-pressure](/concepts/delivery-and-backpressure)).
 - **Limits on concurrent runs.** A schedule holds one slot all the time: [Tune capacity and limits](/guides/operate/tune-capacity-and-limits).
 

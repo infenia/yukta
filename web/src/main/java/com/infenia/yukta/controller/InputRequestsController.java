@@ -31,7 +31,7 @@ import reactor.core.publisher.Mono;
 
 /**
  * Lists, reads, answers and hands up the input requests of running nodes. Reading needs VIEWER,
- * answering and handing up OPERATOR: the writes live under {@code /api/executions/}, where the
+ * answering and handing up OPERATOR: the writes live under {@code /api/v1/executions/}, where the
  * roles let OPERATOR control runs and a key limited to sessions reaches only the runs of its
  * sessions. Who may answer a given request is decided by the engine's rules (403 with the rule).
  *
@@ -39,7 +39,7 @@ import reactor.core.publisher.Mono;
  * show them as untrusted text.
  */
 @RestController
-@RequestMapping("/api")
+@RequestMapping("/api/v1")
 @RequiredArgsConstructor
 @Tag(name = "Input Requests API", description = "List, read, answer and escalate input requests")
 public class InputRequestsController {

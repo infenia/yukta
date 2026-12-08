@@ -40,7 +40,7 @@ describe('useExecutionLogs', () => {
     );
 
     expect(MockEventSource.latest().url).toBe(
-      '/api/sessions/s1/executions/exec-091-qp-55/logs/entries'
+      '/api/v1/executions/exec-091-qp-55/logs/entries?sessionId=s1'
     );
 
     act(() => {

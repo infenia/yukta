@@ -40,7 +40,7 @@ func TestDeleteSessionWithYesDeletesWithoutAsking(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(calls) != 1 || calls[0] != "DELETE /api/sessions/s1" {
+	if len(calls) != 1 || calls[0] != "DELETE /api/v1/sessions/s1" {
 		t.Errorf("calls = %v", calls)
 	}
 	if !strings.Contains(out, "Deleted session s1") || errOut != "" {
@@ -67,7 +67,7 @@ func TestDeleteWorkflowSendsForce(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(calls) != 1 || calls[0] != "DELETE /api/sessions/s1/workflows/wf%201?force=true" {
+	if len(calls) != 1 || calls[0] != "DELETE /api/v1/sessions/s1/workflows/wf%201?force=true" {
 		t.Errorf("calls = %v", calls)
 	}
 	if !strings.Contains(out, "Deleted workflow wf 1 of session s1") {

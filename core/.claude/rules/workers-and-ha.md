@@ -10,7 +10,7 @@ Reference for workers (phases 1 and 2) and the active/standby leader lease. Move
 
 ### Workers (remote workers, phases 1 and 2)
 `WorkerRegistry` (`service/worker`) lists the connected workers; a registration or heartbeat renews a
-lease (`yukta.workers.lease`, default 15s), a worker that misses it is dropped, `GET /api/workers` and
+lease (`yukta.workers.lease`, default 15s), a worker that misses it is dropped, `GET /api/v1/workers` and
 the gauges `yukta.workers` and `yukta.worker.slots` report them. The optional `workers` module (build with
 `-Pyukta.workers=true`) carries them over RSocket: the control plane sets `yukta.workers.token` and
 `spring.rsocket.server.port`; a worker sets `yukta.workers.control-plane=host:port`, `yukta.workers.token`,

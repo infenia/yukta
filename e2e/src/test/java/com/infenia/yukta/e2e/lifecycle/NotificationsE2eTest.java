@@ -52,7 +52,7 @@ class NotificationsE2eTest {
         .atMost(WAIT)
         .until(() -> {
           for (final JsonNode item :
-              admin.data(admin.client().get().uri("/api/notifications?kind=INFO").exchange())) {
+              admin.data(admin.client().get().uri("/api/v1/notifications?kind=INFO").exchange())) {
             if (title.equals(item.path("title").asString())) {
               found[0] = item;
             }
@@ -78,7 +78,7 @@ class NotificationsE2eTest {
 
     final long unread =
         admin
-            .data(admin.client().get().uri("/api/notifications/summary").exchange())
+            .data(admin.client().get().uri("/api/v1/notifications/summary").exchange())
             .path("unread")
             .asLong();
     assertThat(unread).isPositive();
@@ -87,35 +87,34 @@ class NotificationsE2eTest {
             admin
                 .client()
                 .post()
-                .uri("/api/notifications/read")
+                .uri("/api/v1/notifications/reads")
                 .header("Content-Type", "application/json")
                 .bodyValue("{\"ids\":[\"" + id + "\"]}")
                 .exchange());
     assertThat(marked.path("marked").asInt()).isEqualTo(1);
     assertThat(
             admin
-                .data(admin.client().get().uri("/api/notifications/summary").exchange())
+                .data(admin.client().get().uri("/api/v1/notifications/summary").exchange())
                 .path("unread")
                 .asLong())
         .isLessThan(unread);
 
-    assertThat(admin.call("POST", "/api/notifications/" + id + "/dismiss", null).status())
-        .isEqualTo(200);
-    assertThat(admin.call("POST", "/api/notifications/e2e-nope/dismiss", null).status())
+    assertThat(admin.call("DELETE", "/api/v1/notifications/" + id, null).status()).isEqualTo(200);
+    assertThat(admin.call("DELETE", "/api/v1/notifications/e2e-nope", null).status())
         .isEqualTo(404);
   }
 
   @Test
   void thePreferencesAreReadAndSaved() {
     final JsonNode preferences =
-        admin.data(admin.client().get().uri("/api/notifications/preferences").exchange());
+        admin.data(admin.client().get().uri("/api/v1/notifications/preferences").exchange());
 
     assertThat(preferences.has("levels")).isTrue();
     assertThat(preferences.has("mutedSessions")).isTrue();
     final Reply saved =
         admin.call(
             "PUT",
-            "/api/notifications/preferences",
+            "/api/v1/notifications/preferences",
             "{\"levels\":" + preferences.path("levels") + ",\"mutedSessions\":[]}");
     assertThat(saved.status()).as(saved.body()).isEqualTo(200);
   }
@@ -127,7 +126,7 @@ class NotificationsE2eTest {
     final java.util.concurrent.CompletableFuture<String> stream =
         java.util.concurrent.CompletableFuture.supplyAsync(() ->
             Api.events(
-                admin.client().get().uri("/api/notifications/stream"), Duration.ofSeconds(2)));
+                admin.client().get().uri("/api/v1/notifications/stream"), Duration.ofSeconds(2)));
 
     await()
         .atMost(WAIT)

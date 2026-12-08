@@ -25,13 +25,13 @@ const mockSessions = createMockSessions(3, {
 });
 
 const server = setupServer(
-  http.get('/api/sessions/summaries', () => {
+  http.get('/api/v1/sessions/summaries', () => {
     return HttpResponse.json({
       timestamp: new Date().toISOString(),
       status: 200,
       message: 'Session summaries retrieved successfully',
       data: mockSessions,
-      path: '/api/sessions/summaries',
+      path: '/api/v1/sessions/summaries',
     });
   })
 );
@@ -156,7 +156,7 @@ describe('SessionListPage', () => {
 
     it('should filter by description, skipping sessions without one', async () => {
       server.use(
-        http.get('/api/sessions/summaries', () =>
+        http.get('/api/v1/sessions/summaries', () =>
           HttpResponse.json({
             status: 200,
             data: [

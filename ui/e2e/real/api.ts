@@ -79,7 +79,7 @@ export class RealApi {
   async applySession(session: Json): Promise<string> {
     const id = session['sessionId'] as string;
     await this.data(
-      await this.request.post('/api/sessions', { data: session })
+      await this.request.post('/api/v1/sessions', { data: session })
     );
     this.sessions.push(id);
     return id;
@@ -96,9 +96,12 @@ export class RealApi {
 
   async startWorkflow(session: string, payload: Json = {}): Promise<string> {
     const started = await this.data<{ executionId: string }>(
-      await this.request.post('/api/workflow/start', {
-        data: { sessionId: session, workflowId: 'w', payload },
-      })
+      await this.request.post(
+        `/api/v1/sessions/${session}/workflows/w/executions`,
+        {
+          data: { payload },
+        }
+      )
     );
     return started.executionId;
   }
@@ -106,7 +109,7 @@ export class RealApi {
   async execution(
     id: string
   ): Promise<{ status: string; controlState?: string }> {
-    return this.data(await this.request.get(`/api/executions/${id}`));
+    return this.data(await this.request.get(`/api/v1/executions/${id}`));
   }
 
   async post(path: string): Promise<void> {
@@ -115,7 +118,7 @@ export class RealApi {
 
   async createSupervisor(id: string): Promise<string> {
     await this.data(
-      await this.request.post('/api/supervisors', {
+      await this.request.post('/api/v1/supervisors', {
         data: { id, type: 'rules', settings: { rules: [] } },
       })
     );
@@ -126,9 +129,12 @@ export class RealApi {
   async assign(supervisor: string, session: string): Promise<void> {
     expect(
       (
-        await this.request.put(`/api/supervisors/${supervisor}/assignments`, {
-          data: [{ target: `session:${session}`, locked: false }],
-        })
+        await this.request.put(
+          `/api/v1/supervisors/${supervisor}/assignments`,
+          {
+            data: [{ target: `session:${session}`, locked: false }],
+          }
+        )
       ).ok()
     ).toBeTruthy();
   }
@@ -136,11 +142,13 @@ export class RealApi {
   /** Unassigns and deletes (force cancels the runs of) everything this helper made. */
   async cleanup(): Promise<void> {
     for (const s of this.supervisors.splice(0)) {
-      await this.request.put(`/api/supervisors/${s}/assignments`, { data: [] });
-      await this.request.delete(`/api/supervisors/${s}`);
+      await this.request.put(`/api/v1/supervisors/${s}/assignments`, {
+        data: [],
+      });
+      await this.request.delete(`/api/v1/supervisors/${s}`);
     }
     for (const s of this.sessions.splice(0)) {
-      await this.request.delete(`/api/sessions/${s}?force=true`);
+      await this.request.delete(`/api/v1/sessions/${s}?force=true`);
     }
   }
 }

@@ -24,7 +24,7 @@ const requests: URLSearchParams[] = [];
 let runs: unknown[] = [];
 
 const server = setupServer(
-  http.get('/api/executions', ({ request }) => {
+  http.get('/api/v1/executions', ({ request }) => {
     requests.push(new URL(request.url).searchParams);
     return ok(runs);
   })

@@ -145,7 +145,7 @@ if [[ $type == notifications ]]; then
   for n in $(seq 0 $((STREAMS - 1))); do
     # every line gets the time it arrived ($EPOCHREALTIME, no fork), to measure the delivery lag
     ( curl -sN -m 3600 -H "Authorization: Bearer stream-key-$((n / 8 + 1))-$API_KEY" \
-        -w '%{http_code}\n' localhost:$PORT/api/notifications/stream 2>/dev/null |
+        -w '%{http_code}\n' localhost:$PORT/api/v1/notifications/stream 2>/dev/null |
       while IFS= read -r line; do printf '%s %s\n' "$EPOCHREALTIME" "$line"; done > "$dir/stream-$n.out" ) &
     stream_pids+=($!)
   done

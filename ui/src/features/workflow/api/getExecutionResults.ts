@@ -22,7 +22,7 @@ export async function getExecutionResults(
   afterCursor = 0
 ): Promise<ExecutionResults> {
   const response = await fetch(
-    `${api`/api/sessions/${sessionId}/executions/${executionId}/results`}?afterCursor=${afterCursor}`,
+    `${api`/api/v1/executions/${executionId}/results?sessionId=${sessionId}`}&afterCursor=${afterCursor}`,
     { headers: { Accept: 'application/json', ...authHeaders() } }
   );
   if (!response.ok) {

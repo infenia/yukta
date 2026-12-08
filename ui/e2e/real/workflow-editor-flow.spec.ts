@@ -46,7 +46,7 @@ test('a node and an edge are added, validated and saved, and the server keeps th
   await expect(page).toHaveURL(new RegExp(`/sessions/${id}/workflow/w$`));
 
   const body = (await (
-    await request.get(`/api/sessions/${id}/config`)
+    await request.get(`/api/v1/sessions/${id}/config`)
   ).json()) as {
     data: {
       workflows: {
@@ -84,7 +84,7 @@ test('the server rejects a workflow that is not valid and nothing is saved', asy
   await expect(page.getByRole('alert')).toBeVisible();
   await expect(page).toHaveURL(/\/edit$/);
   const body = (await (
-    await request.get(`/api/sessions/${id}/config`)
+    await request.get(`/api/v1/sessions/${id}/config`)
   ).json()) as {
     data: { workflows: { w: { nodes: unknown[] } } };
   };

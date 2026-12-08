@@ -284,7 +284,7 @@ Lets automated decision makers (rule engines, models, custom code) watch executi
 - **Ceiling.** decide() handles one event at a time per plugin, so the speed of one slow decision (a model call) caps the plugin's event rate. The event feed has no replay.
 - **On failure.** review() has no timeout in the contract or in core's reviewer; a review that never completes blocks later commands for that run. A decide() that never completes stalls all later events for that plugin. The Javadoc asks authors to bound both.
 
-**Settings:** `yukta.supervisor.max-commands-per-second (core, default 20)`, `yukta.supervisor.dry-run (core, default false)`, `GET /api/supervisors (core)`
+**Settings:** `yukta.supervisor.max-commands-per-second (core, default 20)`, `yukta.supervisor.dry-run (core, default false)`, `GET /api/v1/supervisors (core)`
 
 ### Store SPIs
 

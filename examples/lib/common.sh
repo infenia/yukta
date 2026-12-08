@@ -27,12 +27,12 @@ api() {
 
 # require_server: fails fast with a clear message when the server is down.
 require_server() {
-  api GET /api/plugins >/dev/null || exit 2
+  api GET /api/v1/plugins >/dev/null || exit 2
 }
 
 # require_plugin TYPE: exit 3 (SKIP) when the running server has no such plugin.
 require_plugin() {
-  if ! api GET "/api/plugins/$1" >/dev/null 2>&1; then
+  if ! api GET "/api/v1/plugins/$1" >/dev/null 2>&1; then
     echo "SKIP: plugin '$1' is not available on this server (disabled by default? start it with YUKTA_PLUGINS_ENABLED=all, or name the plugin)"
     exit 3
   fi
@@ -40,14 +40,14 @@ require_plugin() {
 
 # apply_session FILE: registers (or replaces) the session described by FILE.
 apply_session() {
-  api POST /api/sessions "$(cat "$1")" >/dev/null
+  api POST /api/v1/sessions "$(cat "$1")" >/dev/null
   echo "applied session $(jq -r .sessionId "$1") from $(basename "$(dirname "$1")")/$(basename "$1")"
 }
 
 # apply_supervisor FILE: creates (or replaces) the supervisor described by FILE (PUT is an upsert, so re-runs work).
 # Create it before applying a session that declares it: a declared supervisor must already exist.
 apply_supervisor() {
-  api PUT "/api/supervisors/$(jq -r .id "$1")" "$(cat "$1")" >/dev/null
+  api PUT "/api/v1/supervisors/$(jq -r .id "$1")" "$(cat "$1")" >/dev/null
   echo "applied supervisor $(jq -r .id "$1") from $(basename "$(dirname "$1")")/$(basename "$1")"
 }
 
@@ -59,25 +59,25 @@ run_workflow() {
   local dir=$1 wf=$2 want_status=$3 want_text=$4 payload=${5:-}
   local sid body eid status logs i
   sid=$(jq -r .sessionId "$dir/session.json")
-  body=$(jq -n --arg s "$sid" --arg w "$wf" '{sessionId: $s, workflowId: $w}')
+  body='{}'
   if [[ -n "$payload" ]]; then
     body=$(jq --argjson p "$(cat "$payload")" '. + {payload: $p}' <<<"$body")
   fi
 
   echo "--> start $wf"
-  echo "    curl -X POST $YUKTA_URL/api/workflow/start -H 'Content-Type: application/json' -d '$(jq -c . <<<"$body")'"
-  eid=$(api POST /api/workflow/start "$body" | jq -r .data.executionId)
+  echo "    curl -X POST $YUKTA_URL/api/v1/sessions/$sid/workflows/$wf/executions -H 'Content-Type: application/json' -d '$(jq -c . <<<"$body")'"
+  eid=$(api POST "/api/v1/sessions/$sid/workflows/$wf/executions" "$body" | jq -r .data.executionId)
 
   status=""
   for ((i = 0; i < ${WAIT_SECONDS:-60}; i++)); do
     # The execution can 404 for a moment right after start; keep polling.
-    status=$(api GET "/api/executions/$eid" 2>/dev/null | jq -r .data.status || true)
+    status=$(api GET "/api/v1/executions/$eid" 2>/dev/null | jq -r .data.status || true)
     [[ $status =~ $TERMINAL_STATUSES ]] && break
     sleep 1
   done
 
   # The log stream closes itself once the execution is terminal; -m caps a stuck run.
-  logs=$(curl -s -m 15 ${YUKTA_API_KEY:+-H "X-API-Key: $YUKTA_API_KEY"} "$YUKTA_URL/api/sessions/$sid/executions/$eid/logs" | sed -n 's/^data://p' || true)
+  logs=$(curl -s -m 15 ${YUKTA_API_KEY:+-H "X-API-Key: $YUKTA_API_KEY"} "$YUKTA_URL/api/v1/executions/$eid/logs?sessionId=$sid" | sed -n 's/^data://p' || true)
   echo "    logs:"
   sed 's/^/      /' <<<"$logs"
 
@@ -102,7 +102,7 @@ require_tools() {
 # temp folder (${sys.java.io.tmpdir}). Looks in the logs and in the task errors of the run in $EID.
 skip_if_refused() {
   local all
-  all="$1 $(api GET "/api/executions/${EID:-none}" 2>/dev/null | jq -c '[.data.tasks[]?.metadata.error]' 2>/dev/null || true)"
+  all="$1 $(api GET "/api/v1/executions/${EID:-none}" 2>/dev/null | jq -c '[.data.tasks[]?.metadata.error]' 2>/dev/null || true)"
   if grep -qE "is not in yukta.process.allowed-commands|Process execution is off" <<<"$all"; then
     echo "SKIP: the server does not allow a command this example runs ($(grep -oE "Command '[^']*' is not in" <<<"$all" | head -1 | sed "s/ is not in//"))."
     echo "      Start it with YUKTA_PROCESS_ALLOWED_COMMANDS naming it; examples/README.md lists what each example needs."
@@ -118,7 +118,7 @@ skip_if_refused() {
 # missing, and print what it said. The title and text are read from session.json in the example's folder (the script's directory).
 skip_on_notice() {
   local n
-  n=$(api GET "/api/executions/$1" 2>/dev/null | jq -r '[.data.tasks[]? | select((.nodeId | startswith("notify-")) and .status == "SUCCESS") | .nodeId][0] // empty' || true)
+  n=$(api GET "/api/v1/executions/$1" 2>/dev/null | jq -r '[.data.tasks[]? | select((.nodeId | startswith("notify-")) and .status == "SUCCESS") | .nodeId][0] // empty' || true)
   [[ -n "$n" ]] || return 0
   echo "SKIP: the preflight check '$n' found a missing tool; the run told the inbox:"
   jq -r --arg n "$n" '[.workflows[].nodes[] | select(.nodeId == $n)][0].config | "      \(.title): \(.text)"' session.json

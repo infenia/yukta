@@ -26,21 +26,21 @@ const session = {
 
 test.describe('Session import', () => {
   test('checks, reviews and imports a new session', async ({ page }) => {
-    await page.route('**/api/sessions/validate', (route) =>
+    await page.route('**/api/v1/sessions/validate', (route) =>
       route.fulfill(
         envelope('/validate', { valid: true, message: null, outputPorts: {} })
       )
     );
-    await page.route('**/api/sessions/imported/config', (route) =>
+    await page.route('**/api/v1/sessions/imported/config', (route) =>
       route.fulfill({ status: 404, body: '{"message":"none"}' })
     );
     let saved: unknown;
-    await page.route('**/api/sessions', (route) => {
+    await page.route('**/api/v1/sessions', (route) => {
       if (route.request().method() !== 'POST') return route.fallback();
       saved = route.request().postDataJSON();
       return route.fulfill(envelope('/sessions', {}));
     });
-    await page.route('**/api/sessions/imported', (route) =>
+    await page.route('**/api/v1/sessions/imported', (route) =>
       route.fulfill({ status: 404, body: '{"message":"none"}' })
     );
     await page.goto('/sessions/import');

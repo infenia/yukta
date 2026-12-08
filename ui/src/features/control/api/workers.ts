@@ -16,7 +16,7 @@ export interface Worker {
   leaseUntil: string;
 }
 
-export const getWorkers = () => fetchApi<Worker[]>('/api/workers');
+export const getWorkers = () => fetchApi<Worker[]>('/api/v1/workers');
 
 /** The connected workers, refreshed every 5 s unless `live` is false (a paused dashboard). */
 export const useWorkers = (live = true) =>

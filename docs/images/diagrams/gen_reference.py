@@ -255,7 +255,7 @@ def ops_write_a_plugin():
     d.node("b", 345, 70, 190, 76, "processor", "Server build", ["boot registers it"], "wrench",
            step=1)
     d.node("s", 660, 70, 190, 76, "processor", "Server", ["restarted"], "server", step=2)
-    d.node("c", 660, 270, 190, 76, "terminal", "Catalogue", ["GET /api/plugins"], "list", step=3)
+    d.node("c", 660, 270, 190, 76, "terminal", "Catalogue", ["GET /api/v1/plugins"], "list", step=3)
     d.node("w", 345, 270, 190, 76, "terminal", "Workflow node", ["type: SHOUT"], "graph")
     d.edge("m", "b", label="register")
     d.edge("b", "s", label="build, restart")

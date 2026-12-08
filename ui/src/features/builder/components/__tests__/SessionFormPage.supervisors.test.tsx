@@ -37,14 +37,14 @@ const stored = (): SessionDraft => ({
 const posted: SessionDraft[] = [];
 let refuse = false;
 const server = setupServer(
-  http.get('/api/templates', () => ok([])),
-  http.get('/api/plugins', () => ok([])),
-  http.post('/api/sessions/validate/project-path', () =>
+  http.get('/api/v1/templates', () => ok([])),
+  http.get('/api/v1/plugins', () => ok([])),
+  http.post('/api/v1/sessions/validate/project-path', () =>
     ok({ exists: true, directory: true })
   ),
-  http.get('/api/supervisors', () => ok([{ id: 'guard', type: 't' }])),
-  http.get('/api/sessions/:sid/config', () => ok(stored())),
-  http.post('/api/sessions', async ({ request }) => {
+  http.get('/api/v1/supervisors', () => ok([{ id: 'guard', type: 't' }])),
+  http.get('/api/v1/sessions/:sid/config', () => ok(stored())),
+  http.post('/api/v1/sessions', async ({ request }) => {
     if (refuse) {
       return HttpResponse.json(
         {

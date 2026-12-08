@@ -46,10 +46,10 @@ const plugins: Record<string, object> = {
 };
 
 async function mockEditorApi(page: Page) {
-  await page.route('**/api/plugins', (route) =>
+  await page.route('**/api/v1/plugins', (route) =>
     route.fulfill(
       envelope(
-        '/api/plugins',
+        '/api/v1/plugins',
         Object.values(plugins).map((p) => ({
           type: (p as { type: string }).type,
           category: (p as { category: string }).category,
@@ -57,18 +57,18 @@ async function mockEditorApi(page: Page) {
       )
     )
   );
-  await page.route('**/api/plugins/*', (route) => {
+  await page.route('**/api/v1/plugins/*', (route) => {
     const type = decodeURIComponent(
       new URL(route.request().url()).pathname.split('/').pop() ?? ''
     );
-    return route.fulfill(envelope(`/api/plugins/${type}`, plugins[type]));
+    return route.fulfill(envelope(`/api/v1/plugins/${type}`, plugins[type]));
   });
   // The editor checks the draft a moment after it opens and shows the result; these shots are
   // of the layout, so the check fails (which the editor ignores) and nothing shifts mid-shot.
-  await page.route('**/api/sessions/validate', (route) => route.abort());
-  await page.route('**/api/sessions/session-1/config', (route) =>
+  await page.route('**/api/v1/sessions/validate', (route) => route.abort());
+  await page.route('**/api/v1/sessions/session-1/config', (route) =>
     route.fulfill(
-      envelope('/api/sessions/session-1/config', {
+      envelope('/api/v1/sessions/session-1/config', {
         sessionId: 'session-1',
         name: 'Build Pipeline',
         description: '',

@@ -78,14 +78,14 @@ const detail = (id: string, types: string[]) => ({
 });
 
 const server = setupServer(
-  http.get('/api/templates', () => ok(templates)),
-  http.get('/api/templates/files', () =>
+  http.get('/api/v1/templates', () => ok(templates)),
+  http.get('/api/v1/templates/files', () =>
     ok(detail('files', ['FILE_WRITE', 'FILE_READ']))
   ),
-  http.get('/api/templates/:id', ({ params }) =>
+  http.get('/api/v1/templates/:id', ({ params }) =>
     ok(detail(String(params['id']), ['API_TRIGGER']))
   ),
-  http.get('/api/plugins', () => ok(plugins))
+  http.get('/api/v1/plugins', () => ok(plugins))
 );
 
 beforeAll(() => server.listen());

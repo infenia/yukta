@@ -3,6 +3,7 @@
 package com.infenia.yukta.security;
 
 import java.util.List;
+import java.util.regex.Pattern;
 import org.springframework.http.HttpMethod;
 
 /**
@@ -20,19 +21,23 @@ public enum ApiRole {
 
   /** Mutating paths an operator may call. */
   private static final List<String> OPERATOR_PATHS =
-      List.of("/api/executions/", "/api/workflow/", "/api/conversations/");
+      List.of("/api/v1/executions/", "/api/v1/conversations/");
+
+  /** Starting a workflow and stopping its runs: the only session paths an operator may change. */
+  private static final Pattern RUNS_PATH =
+      Pattern.compile("^/api/v1/sessions/[^/]+/workflows/[^/]+/executions(?:/stop)?$");
 
   /** What a person does with their own inbox: any role may, nobody else's state is touched. */
-  private static final String INBOX_PATH = "/api/notifications/";
+  private static final String INBOX_PATH = "/api/v1/notifications/";
 
   /**
    * The experimental assistant's model relay: it changes nothing in Yukta, and the MCP tools the
    * assistant calls check the key's role themselves.
    */
-  private static final String ASSISTANT_PATH = "/api/assistant/";
+  private static final String ASSISTANT_PATH = "/api/v1/assistant/";
 
   /** The effective configuration: paths, hosts and allow-lists, so reading it needs ADMIN. */
-  private static final String CONFIG_PATH = "/api/config";
+  private static final String CONFIG_PATH = "/api/v1/config";
 
   /**
    * Whether this role may make the request.
@@ -54,6 +59,7 @@ public enum ApiRole {
             && !path.contains(".."))
         || (this == OPERATOR
             && !path.contains("..")
-            && OPERATOR_PATHS.stream().anyMatch(path::startsWith));
+            && (OPERATOR_PATHS.stream().anyMatch(path::startsWith)
+                || (HttpMethod.POST.equals(method) && RUNS_PATH.matcher(path).matches())));
   }
 }

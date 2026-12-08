@@ -20,7 +20,7 @@ import reactor.core.publisher.Mono;
 /** The workers connected to the control plane. */
 @RegisterReflectionForBinding(PoolLoad.class)
 @RestController
-@RequestMapping("/api")
+@RequestMapping("/api/v1")
 @RequiredArgsConstructor
 @Tag(name = "Workers API", description = "Workers connected to the control plane")
 public class WorkersController {

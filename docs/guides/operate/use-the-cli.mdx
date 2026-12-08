@@ -159,7 +159,7 @@ Both answer with your key's details and a list of plugin types. A `401` means th
 ## Variations that matter
 
 - **Two servers.** Keep one environment per server (a small script that exports the two variables), or pass `--url` and `--token-file` on each command.
-- **No command exists.** Draining the server (`/api/admin/drain`), templates and metrics have no command. Use the [REST API](/api/overview). [Client parity](/reference/client-parity) lists every task across the four clients.
+- **No command exists.** Draining the server (`/api/v1/admin/drain`), templates and metrics have no command. Use the [REST API](/api/overview). [Client parity](/reference/client-parity) lists every task across the four clients.
 - **Output you can parse.** Some commands print JSON in both formats because their data is nested (`session summaries`, `session workflow get`, `session workflow graph`, `session workflow executions`).
 
 ## Related

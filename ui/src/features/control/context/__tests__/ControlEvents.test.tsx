@@ -73,7 +73,7 @@ describe('ControlEventsProvider', () => {
   it('does not ask for an older page while one is already loading', async () => {
     const asked = vi.fn();
     server.use(
-      http.get('/api/events/history', ({ request }) => {
+      http.get('/api/v1/events/history', ({ request }) => {
         asked(new URL(request.url).search);
         return HttpResponse.json([]);
       })
@@ -94,7 +94,7 @@ describe('ControlEventsProvider', () => {
   });
 
   it('catches up after a reconnect, not on the first connect', async () => {
-    server.use(http.get('/api/events/history', () => HttpResponse.json([])));
+    server.use(http.get('/api/v1/events/history', () => HttpResponse.json([])));
     const client = createTestQueryClient();
     const invalidate = vi.spyOn(client, 'invalidateQueries');
     renderHook(() => useControlEvents(), {
@@ -104,18 +104,18 @@ describe('ControlEventsProvider', () => {
         </QueryClientProvider>
       ),
     });
-    act(() => MockEventSource.byUrl('/api/events/stream').open());
+    act(() => MockEventSource.byUrl('/api/v1/events/stream').open());
     await new Promise((resolve) => setTimeout(resolve, 400));
     expect(invalidate).not.toHaveBeenCalled();
 
-    const stream = MockEventSource.byUrl('/api/events/stream');
+    const stream = MockEventSource.byUrl('/api/v1/events/stream');
     act(() => stream.emitDrop());
     act(() => stream.open());
     await vi.waitFor(() => expect(invalidate).toHaveBeenCalledTimes(5));
   });
 
   it('refetches once per flush however many events arrive', async () => {
-    server.use(http.get('/api/events/history', () => HttpResponse.json([])));
+    server.use(http.get('/api/v1/events/history', () => HttpResponse.json([])));
     const client = createTestQueryClient();
     const invalidate = vi.spyOn(client, 'invalidateQueries');
     renderHook(() => useControlEvents(), {
@@ -125,7 +125,7 @@ describe('ControlEventsProvider', () => {
         </QueryClientProvider>
       ),
     });
-    const stream = MockEventSource.byUrl('/api/events/stream');
+    const stream = MockEventSource.byUrl('/api/v1/events/stream');
     act(() => {
       stream.open();
       for (let i = 0; i < 20; i++) {

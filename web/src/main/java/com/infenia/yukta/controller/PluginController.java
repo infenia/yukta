@@ -29,7 +29,7 @@ import reactor.core.publisher.Mono;
 /** Controller for plugin information. */
 @Validated
 @RestController
-@RequestMapping("/api/plugins")
+@RequestMapping("/api/v1/plugins")
 @RequiredArgsConstructor
 @Tag(name = "Plugin API", description = "Endpoints for discovering workflow plugins")
 public class PluginController {

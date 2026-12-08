@@ -9,6 +9,6 @@ export async function getWorkflowExecutions(
   workflowId: string
 ): Promise<ExecutionSummary[]> {
   return fetchApi<ExecutionSummary[]>(
-    api`/api/sessions/${sessionId}/workflows/${workflowId}/executions`
+    api`/api/v1/sessions/${sessionId}/workflows/${workflowId}/executions`
   );
 }

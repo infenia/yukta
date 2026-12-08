@@ -2,8 +2,8 @@
 
 Three tests share one engine (`k6/lib.js`; the input requests test below has its own script): `perf.js` (baseline latency at a fixed rate, for comparing commits),
 `load.js` (ramp to a peak rate) and `soak.js` (steady rate for hours, with JVM trend). Each registers one session
-per workflow from `k6/workflows.js`, then picks one in turn (round-robin), `POST /api/workflow/start` and polls
-`GET /api/executions/{id}` until it ends. Select with `-e WORKFLOWS=mapper,chain10`. Default:
+per workflow from `k6/workflows.js`, then picks one in turn (round-robin), `POST /api/v1/sessions/{sessionId}/workflows/{workflowId}/executions` and polls
+`GET /api/v1/executions/{id}` until it ends. Select with `-e WORKFLOWS=mapper,chain10`. Default:
 `trigger-terminal,mapper,filter,chain10,fanout`. Also available: `process` (spawns `echo`, heavy). To cover
 another plugin, add an entry to `CATALOG`.
 
@@ -60,7 +60,7 @@ to compare against, not this.
 
 `perf/run.sh notifications` is the input requests test plus what people do with the inbox: it opens 1,000 questions, then
 `SCENARIO=steady` (default; 5 answers a second for 2 minutes, 10 readers every 5 s) or `SCENARIO=burst` (500 answers in 10 s,
-50 readers every second) while `STREAMS` clients follow `/api/notifications/stream` (default 100 on 2 vCPU, 200 on 4; one key per 8
+50 readers every second) while `STREAMS` clients follow `/api/v1/notifications/stream` (default 100 on 2 vCPU, 200 on 4; one key per 8
 streams, because the server allows 8 per key). k6 cannot read a stream, so `run.sh` starts the clients with curl, stamps each line with
 its arrival time and `perf/stream-lag.py` turns that into the delay between a change and its arrival. Fails when an event was dropped
 (`yukta.notifications.tap.dropped`), a question is missing from the inbox, a stream got nothing or a reset, the stream lag p95 is above

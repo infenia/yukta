@@ -122,7 +122,9 @@ describe('LogsPanel raw mode', () => {
     const user = userEvent.setup();
     render(panel());
     await toggleRaw(user);
-    const source = MockEventSource.byUrl('/api/sessions/s1/executions/e1/logs');
+    const source = MockEventSource.byUrl(
+      '/api/v1/executions/e1/logs?sessionId=s1'
+    );
     expect(source.url).not.toContain('/entries');
 
     act(() => {

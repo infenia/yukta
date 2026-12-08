@@ -20,26 +20,26 @@ SID=$(jq -r .sessionId session.json)
 APP=http://127.0.0.1:5173
 EID=""
 cleanup() {
-  [[ -z "$EID" ]] || api POST "/api/executions/$EID/stop?mode=KILL" >/dev/null 2>&1 || true
+  [[ -z "$EID" ]] || api POST "/api/v1/executions/$EID/stop?mode=KILL" >/dev/null 2>&1 || true
   sleep 2
 }
 trap cleanup EXIT
 
 apply_session session.json
 echo "--> start run (it clones into the temp folder; the first run downloads the packages)"
-EID=$(api POST /api/workflow/start "$(jq -n --arg s "$SID" '{sessionId:$s,workflowId:"run"}')" | jq -r .data.executionId)
+EID=$(api POST "/api/v1/sessions/$SID/workflows/run/executions" "$(jq -n '{}')" | jq -r .data.executionId)
 
 # up: the page, and the backend behind its proxy
 up=false
 for ((i = 0; i < ${WAIT_SECONDS:-180}; i++)); do
   curl -sf -m 3 "$APP/api/todos" >/dev/null 2>&1 && { up=true; break; }
   skip_on_notice "$EID"
-  STATUS=$(api GET "/api/executions/$EID" 2>/dev/null | jq -r .data.status || true)
+  STATUS=$(api GET "/api/v1/executions/$EID" 2>/dev/null | jq -r .data.status || true)
   [[ $STATUS =~ $TERMINAL_STATUSES ]] && break
   sleep 1
 done
 if [[ $up != true ]]; then
-  LOGS=$(curl -s -m 15 ${YUKTA_API_KEY:+-H "X-API-Key: $YUKTA_API_KEY"} "$YUKTA_URL/api/sessions/$SID/executions/$EID/logs" | sed -n 's/^data://p' || true)
+  LOGS=$(curl -s -m 15 ${YUKTA_API_KEY:+-H "X-API-Key: $YUKTA_API_KEY"} "$YUKTA_URL/api/v1/executions/$EID/logs?sessionId=$SID" | sed -n 's/^data://p' || true)
   skip_if_refused "$LOGS"
   skip_on_notice "$EID"
   echo "    FAIL: the app did not come up (status=${STATUS:-RUNNING})"; sed 's/^/      /' <<<"$LOGS" | tail -30; exit 1

@@ -18,7 +18,7 @@ import (
 // answerDone replies to the "has the execution ended?" check that follows a stream with a finished
 // execution, and returns true; any other request is left to the caller.
 func answerDone(w http.ResponseWriter, r *http.Request) bool {
-	if !strings.HasPrefix(r.URL.Path, "/api/executions/") || strings.HasSuffix(r.URL.Path, "/stream") {
+	if strings.Count(r.URL.Path, "/") != 4 {
 		return false
 	}
 	_, _ = w.Write([]byte(`{"data":{"status":"SUCCESS"}}`))
@@ -46,7 +46,7 @@ func TestLogs_reconnectWithLastEventID_untilTheExecutionIsDone(t *testing.T) {
 	var connections atomic.Int32
 	var sentIDs []string
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if strings.HasPrefix(r.URL.Path, "/api/executions/") {
+		if strings.Count(r.URL.Path, "/") == 4 {
 			status := "RUNNING"
 			if connections.Load() >= 2 {
 				status = "SUCCESS"
@@ -80,7 +80,7 @@ func TestLogs_reconnectWithLastEventID_untilTheExecutionIsDone(t *testing.T) {
 
 func TestLogs_streamThatNeverFinishes_failsAfterTheReconnectBudget(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if strings.HasPrefix(r.URL.Path, "/api/executions/") {
+		if strings.Count(r.URL.Path, "/") == 4 {
 			_, _ = w.Write([]byte(`{"data":{"status":"RUNNING"}}`))
 			return
 		}
@@ -100,7 +100,7 @@ func TestLogs_streamThatNeverFinishes_failsAfterTheReconnectBudget(t *testing.T)
 func TestStream_silentConnectionIsDroppedAfterTheIdleTimeout(t *testing.T) {
 	var connections atomic.Int32
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if strings.HasPrefix(r.URL.Path, "/api/executions/") {
+		if strings.Count(r.URL.Path, "/") == 4 {
 			_, _ = w.Write([]byte(`{"data":{"status":"SUCCESS"}}`))
 			return
 		}
@@ -178,7 +178,7 @@ func TestFollow_callbackErrorEndsTheStreamWithThatError(t *testing.T) {
 
 func TestFollow_cancelledContext_stopsReconnecting(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if strings.HasPrefix(r.URL.Path, "/api/executions/") {
+		if strings.Count(r.URL.Path, "/") == 4 {
 			_, _ = w.Write([]byte(`{"data":{"status":"RUNNING"}}`))
 			return
 		}

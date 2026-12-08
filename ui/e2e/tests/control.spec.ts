@@ -10,13 +10,13 @@ import { ControlPage } from '../pages/ControlPage';
 const ok = (data: unknown) => envelope('/api', data);
 
 async function mockControlApi(page: Page, workers: unknown[]) {
-  await page.route('**/api/supervisors/status', (route) =>
+  await page.route('**/api/v1/supervisors/status', (route) =>
     route.fulfill(envelope('/supervisors/status', []))
   );
-  await page.route('**/api/control/audit*', (route) =>
+  await page.route('**/api/v1/control/audit*', (route) =>
     route.fulfill(envelope('/audit', []))
   );
-  await page.route('**/api/edition', (route) =>
+  await page.route('**/api/v1/edition', (route) =>
     route.fulfill(
       envelope('/edition', {
         edition: 'PLUS',
@@ -26,7 +26,7 @@ async function mockControlApi(page: Page, workers: unknown[]) {
       })
     )
   );
-  await page.route('**/api/workers', (route) =>
+  await page.route('**/api/v1/workers', (route) =>
     route.fulfill(envelope('/workers', workers))
   );
 }
@@ -70,7 +70,7 @@ test.describe('Control page', () => {
     await mockControlApi(page, []);
     const frame = (type: string, severity: string, event: object) =>
       `data: ${JSON.stringify({ type, severity, rootExecutionId: 'r', depth: 0, event })}\n\n`;
-    await page.route('**/api/events/stream*', (route) =>
+    await page.route('**/api/v1/events/stream*', (route) =>
       route.fulfill({
         status: 200,
         contentType: 'text/event-stream',
@@ -112,7 +112,7 @@ test.describe('Control page', () => {
       queueCapacity: 100,
     };
     let posted = '';
-    await page.route('**/api/scheduler/limits*', (route) => {
+    await page.route('**/api/v1/scheduler/limits*', (route) => {
       if (route.request().method() === 'POST') {
         posted = new URL(route.request().url()).search;
         limits = { ...limits, maxConcurrent: 8, maxPerWorkflow: 2 };
@@ -136,7 +136,7 @@ test.describe('Control page', () => {
     page,
   }) => {
     await mockControlApi(page, []);
-    await page.route('**/api/metrics/snapshot*', (route) =>
+    await page.route('**/api/v1/metrics/snapshot*', (route) =>
       route.fulfill(
         envelope('/metrics/snapshot', {
           time: Date.now(),
@@ -147,7 +147,7 @@ test.describe('Control page', () => {
         })
       )
     );
-    await page.route('**/api/metrics/runs/live', (route) =>
+    await page.route('**/api/v1/metrics/runs/live', (route) =>
       route.fulfill(
         envelope('/metrics/runs/live', [
           {
@@ -165,14 +165,14 @@ test.describe('Control page', () => {
         ])
       )
     );
-    await page.route('**/api/metrics/heatmap*', (route) =>
+    await page.route('**/api/v1/metrics/heatmap*', (route) =>
       route.fulfill(
         envelope('/metrics/heatmap', [
           { time: Date.now(), runs: 10, failed: 1, failedRuns: ['x'] },
         ])
       )
     );
-    await page.route('**/api/scheduler/limits*', (route) =>
+    await page.route('**/api/v1/scheduler/limits*', (route) =>
       route.fulfill(
         envelope('/scheduler/limits', {
           maxConcurrent: 4,
@@ -205,7 +205,7 @@ test.describe('Control page', () => {
     page,
   }) => {
     await mockControlApi(page, []);
-    await page.route('**/api/supervisors/status', (route) =>
+    await page.route('**/api/v1/supervisors/status', (route) =>
       route.fulfill(
         envelope('/supervisors/status', [
           { id: 'guard', kind: 'SUPERVISOR' },
@@ -213,7 +213,7 @@ test.describe('Control page', () => {
         ])
       )
     );
-    await page.route('**/api/supervisors/decisions*', (route) =>
+    await page.route('**/api/v1/supervisors/decisions*', (route) =>
       route.fulfill(
         envelope('/decisions', [
           {
@@ -227,7 +227,7 @@ test.describe('Control page', () => {
         ])
       )
     );
-    await page.route('**/api/supervision/summary', (route) =>
+    await page.route('**/api/v1/supervision/summary', (route) =>
       route.fulfill(
         envelope('/supervision/summary', {
           unowned: 2,
@@ -311,7 +311,7 @@ test.describe('Control page', () => {
     page,
   }) => {
     await mockControlApi(page, []);
-    await page.route('**/api/sessions/summaries*', (route) =>
+    await page.route('**/api/v1/sessions/summaries*', (route) =>
       route.fulfill(
         ok([
           {
@@ -340,12 +340,12 @@ test.describe('Control page', () => {
     await expectOptions(scope, ['Workflow wf-nightly'], 'contains');
     const heatmap = page.waitForRequest(
       (r) =>
-        r.url().includes('/api/metrics/heatmap') &&
+        r.url().includes('/api/v1/metrics/heatmap') &&
         new URL(r.url()).searchParams.get('scope') === 'workflow:wf-nightly'
     );
     const modules = page.waitForRequest(
       (r) =>
-        r.url().includes('/api/metrics/modules') &&
+        r.url().includes('/api/v1/metrics/modules') &&
         new URL(r.url()).searchParams.get('scope') === 'workflow:wf-nightly'
     );
     await choose(scope, 'workflow:wf-nightly');
@@ -369,10 +369,10 @@ test.describe('Control page', () => {
       name: 'approve',
       since: new Date().toISOString(),
     });
-    await page.route(/\/api\/inputs(\?|$)/, (route) =>
+    await page.route(/\/api\/v1\/inputs(\?|$)/, (route) =>
       route.fulfill(ok([waiting('gate-1'), waiting('gate-2')]))
     );
-    await page.route('**/api/metrics/snapshot*', (route) =>
+    await page.route('**/api/v1/metrics/snapshot*', (route) =>
       route.fulfill(
         ok({
           time: Date.now(),
@@ -397,7 +397,7 @@ test.describe('Control page', () => {
 
   test('shows a paused live run without a resume button', async ({ page }) => {
     await mockControlApi(page, []);
-    await page.route('**/api/metrics/runs/live', (route) =>
+    await page.route('**/api/v1/metrics/runs/live', (route) =>
       route.fulfill(
         ok([
           {

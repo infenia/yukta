@@ -45,7 +45,7 @@ type treeServer struct {
 func (s *treeServer) handler(t *testing.T) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch {
-		case r.URL.Path == "/api/events/stream":
+		case r.URL.Path == "/api/v1/events/stream":
 			s.mu.Lock()
 			s.queries = append(s.queries, r.URL.RawQuery)
 			s.mu.Unlock()
@@ -53,15 +53,15 @@ func (s *treeServer) handler(t *testing.T) http.Handler {
 			_, _ = io.WriteString(w, s.streams[r.URL.Query().Get("executionId")])
 			w.(http.Flusher).Flush()
 			<-r.Context().Done()
-		case strings.HasPrefix(r.URL.Path, "/api/executions/"):
-			id := strings.TrimPrefix(r.URL.Path, "/api/executions/")
+		case strings.HasPrefix(r.URL.Path, "/api/v1/executions/"):
+			id := strings.TrimPrefix(r.URL.Path, "/api/v1/executions/")
 			status := s.status[id]
 			if status == "" {
 				status = "RUNNING"
 			}
 			w.Header().Set("Content-Type", "application/json")
 			_, _ = io.WriteString(w, `{"data":{"executionId":"`+id+`","sessionId":"s","workflowId":"w","status":"`+status+`"}}`)
-		case r.URL.Path == "/api/workflow/s/history":
+		case r.URL.Path == "/api/v1/sessions/s/executions":
 			w.Header().Set("Content-Type", "application/json")
 			_, _ = io.WriteString(w, `{"data":[`+s.history+`]}`)
 		default:

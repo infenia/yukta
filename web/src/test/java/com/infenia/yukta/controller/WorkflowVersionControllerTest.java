@@ -36,7 +36,7 @@ class WorkflowVersionControllerTest {
 
   private static final String VERSION_B = "0002-b";
 
-  private static final String BASE = "/api/sessions/s1/workflows/w1";
+  private static final String BASE = "/api/v1/sessions/s1/workflows/w1";
 
   private final WorkflowDefinitionStore definitions = mock(WorkflowDefinitionStore.class);
   private final ControlBusGateway controlBus = mock(ControlBusGateway.class);

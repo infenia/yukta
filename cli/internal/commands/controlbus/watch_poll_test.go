@@ -22,7 +22,7 @@ func pollServer(t *testing.T, status, failures int) *httptest.Server {
 	var calls atomic.Int32
 	release := make(chan struct{})
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path == "/api/events/stream" {
+		if r.URL.Path == "/api/v1/events/stream" {
 			w.Header().Set("Content-Type", "text/event-stream")
 			w.(http.Flusher).Flush()
 			select {

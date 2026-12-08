@@ -3,7 +3,7 @@
 
 // Notifications under load (#2360): OPEN_REQUESTS runs each wait on an ASK_INPUT node (one open
 // question each) while people read their inbox and, started by perf/run.sh, stream clients follow
-// `/api/notifications/stream` (k6 cannot read a stream: run.sh starts them with curl and measures
+// `/api/v1/notifications/stream` (k6 cannot read a stream: run.sh starts them with curl and measures
 // how long each event took to arrive).
 //   SCENARIO=steady (default)  ANSWERS answers spread over ANSWER_SECONDS (run.sh: 5 a second for 2 minutes), 10 readers every 5 s
 //   SCENARIO=burst             ANSWERS answers within ANSWER_SECONDS (500 in 10 s), 50 readers every second
@@ -63,9 +63,9 @@ export const options = {
 };
 
 export function read() {
-  const list = http.get(`${BASE_URL}/api/notifications?size=200`, { headers, tags: { op: 'inbox' } });
+  const list = http.get(`${BASE_URL}/api/v1/notifications?size=200`, { headers, tags: { op: 'inbox' } });
   inboxMs.add(list.timings.duration);
-  const sum = http.get(`${BASE_URL}/api/notifications/summary`, { headers, tags: { op: 'summary' } });
+  const sum = http.get(`${BASE_URL}/api/v1/notifications/summary`, { headers, tags: { op: 'summary' } });
   summaryMs.add(sum.timings.duration);
   check(list, { 'inbox 200': (r) => r.status === 200 });
   check(sum, { 'summary 200': (r) => r.status === 200 });

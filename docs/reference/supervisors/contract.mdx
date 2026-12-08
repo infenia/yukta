@@ -9,7 +9,7 @@ keywords: ["supervisor contract", "decision engine", "signals", "directives", "o
 
 This is contract version 1: the operations, signals, directives, causes and outcomes between a supervisor and its engine. Within a major version changes are additive only; a client must ignore fields and signal kinds it does not know.
 
-`GET /api/supervisor-contract` and the MCP tool `get_supervisor_contract` return the version and the operation names. Every response of the agent API carries the header `Yukta-Supervisor-Contract: 1`, and every line the process engine writes carries `"v": 1`.
+`GET /api/v1/supervisor-contract` and the MCP tool `get_supervisor_contract` return the version and the operation names. Every response of the agent API carries the header `Yukta-Supervisor-Contract: 1`, and every line the process engine writes carries `"v": 1`.
 
 The wire shapes are JSON Schemas: [`signal.schema.json`](https://github.com/infenia/yukta/blob/main/plugin-spi/src/main/resources/schema/supervisor/v1/signal.schema.json) and [`directive.schema.json`](https://github.com/infenia/yukta/blob/main/plugin-spi/src/main/resources/schema/supervisor/v1/directive.schema.json). A test checks the server's output and the examples on this page against them.
 

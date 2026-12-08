@@ -44,10 +44,10 @@ async function mockPalette(
   { sessions = SESSIONS }: { sessions?: ReturnType<typeof session>[] } = {}
 ): Promise<Mock> {
   const searches: URL[] = [];
-  await page.route('**/api/sessions/summaries*', (r) =>
+  await page.route('**/api/v1/sessions/summaries*', (r) =>
     r.fulfill(envelope('/s', sessions))
   );
-  await page.route(/\/api\/sessions\/[^/]+\/workflows$/, (r) => {
+  await page.route(/\/api\/v1\/sessions\/[^/]+\/workflows$/, (r) => {
     const id = new URL(r.request().url()).pathname.split('/')[3];
     return r.fulfill(
       envelope('/w', [
@@ -61,10 +61,10 @@ async function mockPalette(
       ])
     );
   });
-  await page.route('**/api/templates', (r) =>
+  await page.route('**/api/v1/templates', (r) =>
     r.fulfill(envelope('/templates', []))
   );
-  await page.route('**/api/supervisors', (r) =>
+  await page.route('**/api/v1/supervisors', (r) =>
     r.fulfill(
       envelope('/supervisors', [
         supervisor('release-guard', 'Pauses bad releases'),
@@ -72,7 +72,7 @@ async function mockPalette(
       ])
     )
   );
-  await page.route('**/api/executions?*', (r) => {
+  await page.route('**/api/v1/executions?*', (r) => {
     const url = new URL(r.request().url());
     searches.push(url);
     return r.fulfill(
@@ -381,7 +381,7 @@ test.describe('Command palette - on a run view', () => {
     await mockWorkflowApi(page);
     await mockPalette(page);
     const stops: string[] = [];
-    await page.route(/\/api\/executions\/[^/]+\/stop/, (r) => {
+    await page.route(/\/api\/v1\/executions\/[^/]+\/stop/, (r) => {
       stops.push(new URL(r.request().url()).pathname);
       return r.fulfill(envelope('/stop', {}));
     });
@@ -408,7 +408,7 @@ test.describe('Command palette - on a run view', () => {
     await option(page, 'Press again to stop run exec-091').click();
     await expect
       .poll(() => stops)
-      .toEqual(['/api/executions/exec-091-qp-55/stop']);
+      .toEqual(['/api/v1/executions/exec-091-qp-55/stop']);
   });
 
   test('Who owns this workflow? opens the supervision panel', async ({
@@ -432,7 +432,7 @@ test.describe('Command palette - on a run view', () => {
       progress: { ...defaultProgress, status: 'SUCCESS' },
     });
     await mockPalette(page);
-    await page.route('**/api/sessions/*/workflows/*/executions', (r) =>
+    await page.route('**/api/v1/sessions/*/workflows/*/executions', (r) =>
       r.fulfill(
         envelope('/executions', [
           {

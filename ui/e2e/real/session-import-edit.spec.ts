@@ -37,7 +37,7 @@ test('a session is imported, then replaced with a reviewed diff', async ({
   await expect(page).toHaveURL(new RegExp(`/sessions/${id}$`));
 
   const body = (await (
-    await request.get(`/api/sessions/${id}/config`)
+    await request.get(`/api/v1/sessions/${id}/config`)
   ).json()) as {
     data: { workflows: { w: { description: string } } };
   };
@@ -91,7 +91,7 @@ test('editing a session changes its name and tags and keeps its workflows', asyn
   await expect
     .poll(async () => {
       const body = (await (
-        await request.get(`/api/sessions/${id}/config`)
+        await request.get(`/api/v1/sessions/${id}/config`)
       ).json()) as {
         data: {
           name: string;
@@ -121,11 +121,11 @@ test('a session that changed while it was open is not overwritten', async ({
 
   // someone else saves in the meantime
   const current = (await (
-    await request.get(`/api/sessions/${id}/config`)
+    await request.get(`/api/v1/sessions/${id}/config`)
   ).json()) as { data: Record<string, unknown> };
   expect(
     (
-      await request.post('/api/sessions', {
+      await request.post('/api/v1/sessions', {
         data: { ...current.data, description: 'changed elsewhere' },
       })
     ).ok()

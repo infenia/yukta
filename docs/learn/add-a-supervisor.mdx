@@ -51,7 +51,7 @@ A supervisor has two layers. The **shell** is what Yukta enforces: what the supe
     ```
 
     ```bash
-    curl -X POST http://localhost:9858/api/sessions \
+    curl -X POST http://localhost:9858/api/v1/sessions \
       -H "Content-Type: application/json" -d @nightly.json
     ```
 
@@ -68,16 +68,16 @@ A supervisor has two layers. The **shell** is what Yukta enforces: what the supe
     Start a run, then kill it:
 
     ```bash
-    curl -X POST http://localhost:9858/api/workflow/start \
+    curl -X POST http://localhost:9858/api/v1/sessions/nightly/workflows/job/executions \
       -H "Content-Type: application/json" \
-      -d '{"sessionId":"nightly","workflowId":"job"}'
+      -d '{}'
     ```
 
     Put the `executionId` from the answer in a variable, then stop the run with mode `KILL`:
 
     ```bash
     EXEC=<the executionId you got>
-    curl -i -X POST "http://localhost:9858/api/executions/$EXEC/stop?mode=KILL"
+    curl -i -X POST "http://localhost:9858/api/v1/executions/$EXEC/stop?mode=KILL"
     ```
 
     You should see the server accept it. Nobody owns this workflow yet, so the **default supervisor** carried the command: it lets people act as they always could. The `Yukta-Via` header says who carried it:
@@ -117,7 +117,7 @@ A supervisor has two layers. The **shell** is what Yukta enforces: what the supe
     The rule reads: refuse a `run.stop` command when its `mode` is `KILL`, and tell the caller why. Save it:
 
     ```bash
-    curl -X PUT http://localhost:9858/api/supervisors/no-kill \
+    curl -X PUT http://localhost:9858/api/v1/supervisors/no-kill \
       -H "Content-Type: application/json" -d @no-kill.json
     ```
 
@@ -130,7 +130,7 @@ A supervisor has two layers. The **shell** is what Yukta enforces: what the supe
     A supervisor reviews only what it **owns**. An **assignment** says what: here, every workflow of the session `nightly`.
 
     ```bash
-    curl -X PUT http://localhost:9858/api/supervisors/no-kill/assignments \
+    curl -X PUT http://localhost:9858/api/v1/supervisors/no-kill/assignments \
       -H "Content-Type: application/json" \
       -d '[{"target":"session:nightly"}]'
     ```
@@ -144,7 +144,7 @@ A supervisor has two layers. The **shell** is what Yukta enforces: what the supe
     Start a new run, set `EXEC` to its id, and send the same command:
 
     ```bash
-    curl -i -X POST "http://localhost:9858/api/executions/$EXEC/stop?mode=KILL"
+    curl -i -X POST "http://localhost:9858/api/v1/executions/$EXEC/stop?mode=KILL"
     ```
 
     You should see the refusal, with your reason in the message, and the supervisor's name in `Yukta-Via` (the body is shortened):
@@ -159,7 +159,7 @@ A supervisor has two layers. The **shell** is what Yukta enforces: what the supe
     The run keeps going. Now stop it the way the reason suggests:
 
     ```bash
-    curl -X POST "http://localhost:9858/api/executions/$EXEC/stop?mode=CANCEL"
+    curl -X POST "http://localhost:9858/api/v1/executions/$EXEC/stop?mode=CANCEL"
     ```
 
     ```json

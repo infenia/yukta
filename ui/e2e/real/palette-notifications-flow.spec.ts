@@ -80,7 +80,7 @@ test('on a run view the palette offers this workflow and its actions', async ({
     })
   ).toBeVisible();
   await page.keyboard.press('Escape');
-  await api.post(`/api/executions/${run}/stop?mode=KILL`);
+  await api.post(`/api/v1/executions/${run}/stop?mode=KILL`);
 });
 
 test('a question waiting for a person shows on the bell and in its popover', async ({
@@ -126,14 +126,14 @@ test('notification preferences are saved by the server and read back', async ({
     ).toHaveAttribute('data-value', next);
   } finally {
     const stored = (await (
-      await request.get('/api/notifications/preferences')
+      await request.get('/api/v1/notifications/preferences')
     ).json()) as {
       data: { levels: Record<string, string>; mutedSessions: string[] };
     };
     const levels = { ...stored.data.levels };
     if (before === 'INBOX') delete levels['run.finished'];
     else levels['run.finished'] = before;
-    await request.put('/api/notifications/preferences', {
+    await request.put('/api/v1/notifications/preferences', {
       data: { levels, mutedSessions: stored.data.mutedSessions },
     });
   }

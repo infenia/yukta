@@ -17,10 +17,10 @@ const run = (n: number, status: string) => ({
 
 test.describe('Runs page', () => {
   test.beforeEach(async ({ page }) => {
-    await page.route('**/api/sessions/summaries*', (route) =>
+    await page.route('**/api/v1/sessions/summaries*', (route) =>
       route.fulfill(envelope('/summaries', []))
     );
-    await page.route('**/api/executions?*', (route) => {
+    await page.route('**/api/v1/executions?*', (route) => {
       const url = new URL(route.request().url());
       const status = url.searchParams.get('status');
       const limit = Number(url.searchParams.get('limit'));

@@ -50,7 +50,7 @@ const me = (role: Role, over: Partial<Me> = {}): Me => ({
 
 let reply: Response | null = null;
 const server = setupServer(
-  http.get('/api/me', () => reply ?? HttpResponse.error())
+  http.get('/api/v1/me', () => reply ?? HttpResponse.error())
 );
 beforeAll(() => server.listen());
 afterEach(() => {

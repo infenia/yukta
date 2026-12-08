@@ -59,22 +59,22 @@ reason. `session.json` stays a plain template; `run.sh` creates the supervisor f
 saved) and adds the declaration to the workflow:
 
 ```bash
-curl -X PUT localhost:9858/api/supervisors/example-02-release-guard -H 'Content-Type: application/json' -d @supervisor.json
-curl -X POST localhost:9858/api/sessions -H 'Content-Type: application/json' \
+curl -X PUT localhost:9858/api/v1/supervisors/example-02-release-guard -H 'Content-Type: application/json' -d @supervisor.json
+curl -X POST localhost:9858/api/v1/sessions -H 'Content-Type: application/json' \
   -d "$(jq '.workflows.release.assignments = [{supervisor: "example-02-release-guard"}]' session.json)"
 ```
 
-`run.sh` sends `POST /api/executions/<e>/stop?mode=KILL` while a release waits for approval and expects `403`; the release then carries on.
+`run.sh` sends `POST /api/v1/executions/<e>/stop?mode=KILL` while a release waits for approval and expects `403`; the release then carries on.
 Make it yours: add `deny` rules for other commands (`if` can read `mode`, `actor`, `nodeId`), or `requireApproval` to hold a command until a person approves it.
 
 ## Trigger
 
 ```bash
-curl -X POST localhost:9858/api/workflow/start -H 'Content-Type: application/json' \
-  -d "{\"sessionId\":\"example-02-release-approval\",\"workflowId\":\"release\",\"payload\":$(cat payload.json)}"
+curl -X POST localhost:9858/api/v1/sessions/example-02-release-approval/workflows/release/executions -H 'Content-Type: application/json' \
+  -d "{\"payload\":$(cat payload.json)}"
 
-curl localhost:9858/api/sessions/example-02-release-approval/inputs?state=OPEN
-curl -X POST "localhost:9858/api/executions/<executionId>/inputs/<requestId>/answer" \
+curl localhost:9858/api/v1/sessions/example-02-release-approval/inputs?state=OPEN
+curl -X POST "localhost:9858/api/v1/executions/<executionId>/inputs/<requestId>/answer" \
   -H 'Content-Type: application/json' -d '{"decision":"approve"}'
 ```
 

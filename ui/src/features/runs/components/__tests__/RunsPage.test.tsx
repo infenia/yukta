@@ -63,14 +63,14 @@ let aborted = false;
 const recovered: string[] = [];
 
 const server = setupServer(
-  http.get('/api/sessions/summaries', () =>
+  http.get('/api/v1/sessions/summaries', () =>
     ok([
       createMockSession({ sessionId: 's1', name: 'One' }),
       createMockSession({ sessionId: 's2', name: '' }),
     ])
   ),
-  http.get('/api/sessions/s1/workflows', () => ok([{ workflowId: 'wf' }])),
-  http.get('/api/executions', ({ request }) => {
+  http.get('/api/v1/sessions/s1/workflows', () => ok([{ workflowId: 'wf' }])),
+  http.get('/api/v1/executions', ({ request }) => {
     const params = new URL(request.url).searchParams;
     requests.push(params);
     if (fail) return HttpResponse.json({ message: 'down' }, { status: 500 });
@@ -93,10 +93,10 @@ const server = setupServer(
       )
     );
   }),
-  http.get('/api/executions/counts', () =>
+  http.get('/api/v1/executions/counts', () =>
     ok({ running: 2, queued: 1, failed: 3 })
   ),
-  http.post('/api/executions/:id/recover', ({ params }) => {
+  http.post('/api/v1/executions/:id/recover', ({ params }) => {
     recovered.push(params.id as string);
     return ok({ executionId: 'new-run' });
   })
@@ -189,7 +189,7 @@ describe('RunsPage', () => {
 
   it('names a session without a name by its ID, and counts one run', async () => {
     server.use(
-      http.get('/api/executions', () => ok([hit(0, { sessionId: 's2' })]))
+      http.get('/api/v1/executions', () => ok([hit(0, { sessionId: 's2' })]))
     );
     renderAt('/runs?range=24h');
     await screen.findByRole('link', { name: '0000xyz-' });
@@ -243,7 +243,7 @@ describe('RunsPage', () => {
 
   it('shows who started each run in an Initiator column, between Duration and Actions', async () => {
     server.use(
-      http.get('/api/executions', () =>
+      http.get('/api/v1/executions', () =>
         ok([
           hit(0, { initiator: 'yk check' }),
           hit(1),
@@ -279,7 +279,7 @@ describe('RunsPage', () => {
     await screen.findByRole('link', { name: '0000xyz-' });
     expect(screen.queryByTestId('runs-live')).toBeNull();
 
-    MockEventSource.byUrl('/api/events/stream').open();
+    MockEventSource.byUrl('/api/v1/events/stream').open();
     expect(await screen.findByTestId('runs-live')).toHaveTextContent(
       'Updates live · filters are kept in the URL'
     );
@@ -291,7 +291,7 @@ describe('RunsPage', () => {
     await screen.findByRole('link', { name: '0000xyz-' });
     const before = requests.length;
 
-    const stream = MockEventSource.byUrl('/api/events/stream');
+    const stream = MockEventSource.byUrl('/api/v1/events/stream');
     stream.open();
     stream.emit({
       type: 'WorkflowStatusChanged',

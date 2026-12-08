@@ -28,7 +28,7 @@ import reactor.core.publisher.Mono;
 
 /** Saved versions of a workflow definition, and going back to one of them. */
 @RestController
-@RequestMapping("/api/sessions/{sessionId}/workflows/{workflowId}")
+@RequestMapping("/api/v1/sessions/{sessionId}/workflows/{workflowId}")
 @RequiredArgsConstructor
 @Tag(name = "Workflow Versions API", description = "List the saved versions and roll back")
 public class WorkflowVersionController {

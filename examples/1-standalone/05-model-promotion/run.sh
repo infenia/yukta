@@ -11,24 +11,22 @@ ANSWERED=" "
 
 # start_run WORKFLOW PAYLOAD_FILE -> prints the execution id
 start_run() {
-  local body
-  body=$(jq -n --arg s "$SID" --arg w "$1" --slurpfile p "$2" '{sessionId: $s, workflowId: $w, payload: $p[0]}')
-  api POST /api/workflow/start "$body" | jq -r .data.executionId
+  api POST "/api/v1/sessions/$SID/workflows/$1/executions" "$(jq -n --slurpfile p "$2" '{payload: $p[0]}')" | jq -r .data.executionId
 }
 
 # signal EXECUTION REQUEST VERSION DECISION [TEXT]: what the reviewer's button does.
 signal() {
-  api POST "/api/executions/$1/inputs/$2/answer" "$(jq -n --arg d "$4" --arg t "${5:-}" --argjson v "$3" '{decision: $d, expectedVersion: $v} + (if $t == "" then {} else {text: $t} end)')" >/dev/null
+  api POST "/api/v1/executions/$1/inputs/$2/answer" "$(jq -n --arg d "$4" --arg t "${5:-}" --argjson v "$3" '{decision: $d, expectedVersion: $v} + (if $t == "" then {} else {text: $t} end)')" >/dev/null
 }
 
 # answer NAME DECISION [DATA]: wait for the next open approval called NAME, then answer it.
 answer() {
   local name=$1 row eid node i
   for ((i = 0; i < 60; i++)); do
-    row=$(api GET "/api/sessions/$SID/inputs?state=OPEN" | jq -c --arg n "$name" '[.data[] | select(.context.signal == $n)][]' | while read -r r; do
+    row=$(api GET "/api/v1/sessions/$SID/inputs?state=OPEN" | jq -c --arg n "$name" '[.data[] | select(.context.signal == $n)][]' | while read -r r; do
       e=$(jq -r .executionId <<<"$r"); [[ "$ANSWERED" == *" $e "* ]] && continue
       # only approvals that belong to this run (a round is a child execution of RUN)
-      [[ "$(api GET "/api/executions/$e" | jq -r .data.rootExecutionId)" == "$RUN" ]] && { echo "$r"; break; }
+      [[ "$(api GET "/api/v1/executions/$e" | jq -r .data.rootExecutionId)" == "$RUN" ]] && { echo "$r"; break; }
     done)
     [[ -n "$row" ]] && break
     sleep 0.5
@@ -44,11 +42,11 @@ answer() {
 finish() {
   local i
   for ((i = 0; i < 60; i++)); do
-    STATUS=$(api GET "/api/executions/$1" 2>/dev/null | jq -r .data.status || true)
+    STATUS=$(api GET "/api/v1/executions/$1" 2>/dev/null | jq -r .data.status || true)
     [[ $STATUS =~ $TERMINAL_STATUSES ]] && break
     sleep 1
   done
-  LOGS=$(curl -s -m 15 ${YUKTA_API_KEY:+-H "X-API-Key: $YUKTA_API_KEY"} "$YUKTA_URL/api/sessions/$SID/executions/$1/logs" | sed -n 's/^data://p' || true)
+  LOGS=$(curl -s -m 15 ${YUKTA_API_KEY:+-H "X-API-Key: $YUKTA_API_KEY"} "$YUKTA_URL/api/v1/executions/$1/logs?sessionId=$SID" | sed -n 's/^data://p' || true)
 }
 
 # expect LABEL CONDITION...: PASS/FAIL line for one assertion
@@ -67,7 +65,7 @@ scenario() {
   rm -rf "$OUT"; mkdir -p "$OUT"
   jq -n "$2" > "$OUT/payload.json"
   RUN=$(start_run review "$OUT/payload.json")
-  echo "    curl -X POST $YUKTA_URL/api/workflow/start -H 'Content-Type: application/json' -d '$(jq -nc --arg s "$SID" --slurpfile p "$OUT/payload.json" '{sessionId: $s, workflowId: "review", payload: $p[0]}')'"
+  echo "    curl -X POST $YUKTA_URL/api/v1/sessions/$SID/workflows/review/executions -H 'Content-Type: application/json' -d '$(jq -nc --slurpfile p "$OUT/payload.json" '{payload: $p[0]}')'"
 }
 
 apply_session session.json

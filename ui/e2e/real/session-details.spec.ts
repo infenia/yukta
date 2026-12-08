@@ -105,7 +105,7 @@ test('Delete removes the session and returns to the list', async ({
 
   await expect(page).toHaveURL(/\/sessions$/);
   await expect
-    .poll(async () => (await request.get(`/api/sessions/${id}`)).status())
+    .poll(async () => (await request.get(`/api/v1/sessions/${id}`)).status())
     .toBe(404);
 });
 

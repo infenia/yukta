@@ -27,7 +27,7 @@ const ok = (data: unknown) =>
   });
 
 const server = setupServer(
-  http.get('/api/plugins/:type', ({ params }) =>
+  http.get('/api/v1/plugins/:type', ({ params }) =>
     ok({
       type: params.type,
       category: 'PROCESSOR',

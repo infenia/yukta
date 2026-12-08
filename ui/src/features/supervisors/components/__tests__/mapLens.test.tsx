@@ -48,26 +48,26 @@ let failing = false;
 let ownershipAsked: string[] = [];
 
 const server = setupServer(
-  http.get('/api/supervisors', () => ok(supervisors)),
-  http.get('/api/supervisors/assignments', () =>
+  http.get('/api/v1/supervisors', () => ok(supervisors)),
+  http.get('/api/v1/supervisors/assignments', () =>
     failing
       ? HttpResponse.json({ message: 'boom' }, { status: 500 })
       : ok(assignments)
   ),
-  http.get('/api/supervisors/:id/assignments', () => ok([])),
-  http.get('/api/supervisor-engines', () =>
+  http.get('/api/v1/supervisors/:id/assignments', () => ok([])),
+  http.get('/api/v1/supervisor-engines', () =>
     ok([
       { type: 'rules', displayName: 'Rules', category: 'RULES', icon: 'rule' },
     ])
   ),
-  http.get('/api/supervisors/decisions', () => ok([])),
-  http.get('/api/supervision/summary', () =>
+  http.get('/api/v1/supervisors/decisions', () => ok([])),
+  http.get('/api/v1/supervision/summary', () =>
     ok({
       unowned: 1,
       unownedWorkflows: [{ sessionId: 'u', workflowId: 'free' }],
     })
   ),
-  http.get('/api/supervision/ownership', ({ request }) => {
+  http.get('/api/v1/supervision/ownership', ({ request }) => {
     const url = new URL(request.url);
     ownershipAsked.push(
       `${url.searchParams.get('session')}/${url.searchParams.get('workflow')}`
@@ -217,7 +217,7 @@ describe('the supervision overview', () => {
   it('says when there is nothing to map, and when it cannot be loaded, with retry', async () => {
     const user = userEvent.setup();
     server.use(
-      http.get('/api/supervision/summary', () =>
+      http.get('/api/v1/supervision/summary', () =>
         ok({ unowned: 0, unownedWorkflows: [] })
       )
     );

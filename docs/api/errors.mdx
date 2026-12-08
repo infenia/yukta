@@ -21,7 +21,7 @@ Errors use the [response envelope](/api/overview#response-envelope) with error f
   "status": 404,
   "error": "Not Found",
   "message": "Session not found: demo",
-  "path": "/api/sessions/demo"
+  "path": "/api/v1/sessions/demo"
 }
 ```
 
@@ -48,7 +48,7 @@ A `400` caused by invalid input lists each problem in `errors`. Each entry names
   "status": 400,
   "error": "Bad Request",
   "message": "Validation failed",
-  "path": "/api/sessions",
+  "path": "/api/v1/sessions",
   "errors": [
     { "field": "workflows", "message": "At least one workflow definition is required" }
   ]
@@ -63,7 +63,7 @@ A request body with a field the API does not know is rejected the same way, with
   "status": 400,
   "error": "Bad Request",
   "message": "Invalid request body",
-  "path": "/api/workflow/start",
+  "path": "/api/v1/sessions/{sessionId}/workflows/{workflowId}/executions",
   "errors": [{ "field": "workflowID", "message": "Unknown field: 'workflowID'" }]
 }
 ```
@@ -72,12 +72,12 @@ A request body with a field the API does not know is rejected the same way, with
 
 | Status | Cause | What to do |
 |---|---|---|
-| `400` Bad Request | Invalid input: a field fails validation, the body is not valid JSON or has an unknown field, a required query parameter is missing or has the wrong type, or the workflow failed validation (for example a cycle, an unknown plugin type, or no trigger node). Also an action that does not apply, such as skipping a node that is not a processor, or restarting from an unknown node | Read `message` and `errors`, fix the request and send it again. Use `POST /api/sessions/validate` to check a workflow before you save it |
+| `400` Bad Request | Invalid input: a field fails validation, the body is not valid JSON or has an unknown field, a required query parameter is missing or has the wrong type, or the workflow failed validation (for example a cycle, an unknown plugin type, or no trigger node). Also an action that does not apply, such as skipping a node that is not a processor, or restarting from an unknown node | Read `message` and `errors`, fix the request and send it again. Use `POST /api/v1/sessions/validate` to check a workflow before you save it |
 | `401` Unauthorized | A key is required and none, or an unknown one, was sent. The response carries `WWW-Authenticate: Bearer` | Send the key as `Authorization: Bearer <key>` or `X-API-Key: <key>` |
 | `403` Forbidden | One of: the key's role is too low for the call; the key is limited to other sessions; the `Host` or `Origin` check failed on a server without a key; a supervisor or rule refused a control command; or a command sent to a node carried an approval signal | Use a key with a higher role, a key for the session, or the right host name. For a refused command, read `message` and the [control audit](/api/control#list-control-commands) |
 | `404` Not Found | The session, workflow, execution, node, plugin type or workflow version does not exist. An execution that belongs to another session is reported the same way, so one session cannot probe another | Check the identifiers. Run ids are only kept as long as the history keeps them |
 | `405` Method Not Allowed | The path exists but not for that HTTP method | Use the method the endpoint page lists |
-| `409` Conflict | The target's current state does not allow the request. An answer to an input request gives it when the request already ended or was answered (the body carries the stored decision). `recover` answers it when the run was not aborted, was already recovered, has no recorded start payload, its workflow changed since it started, or every node had already finished | Read `message`; for an input request, read the request first (`GET /api/executions/{executionId}/inputs/{requestId}`) |
+| `409` Conflict | The target's current state does not allow the request. An answer to an input request gives it when the request already ended or was answered (the body carries the stored decision). `recover` answers it when the run was not aborted, was already recovered, has no recorded start payload, its workflow changed since it started, or every node had already finished | Read `message`; for an input request, read the request first (`GET /api/v1/executions/{executionId}/inputs/{requestId}`) |
 | `413` Content Too Large | The request body is larger than the limit (`1MB` by default) | Send a smaller body, or raise `YUKTA_LIMITS_MAX_BODY` |
 | `429` Too Many Requests | A start was refused because the execution limit is reached and the queue is full (or queueing is off), or because the server is shutting down | Retry later with the same `Idempotency-Key`. See [Admission and limits](/guides/operate/tune-capacity-and-limits) |
 | `500` Internal Server Error | An unexpected failure. The message is `An unexpected error occurred. Reference: <request id>`; the cause is only in the server log | Report the request id from the message or the `X-Request-ID` header |
@@ -89,11 +89,11 @@ Other client errors raised while handling the request, such as an unsupported me
 
 | Call | Common errors |
 |---|---|
-| `POST /api/sessions` | `400` validation or workflow validation, `403` role |
-| `POST /api/workflow/start` | `400`, `404` unknown session or workflow, `429` limit reached, `503` standby |
+| `POST /api/v1/sessions` | `400` validation or workflow validation, `403` role |
+| `POST /api/v1/sessions/{sessionId}/workflows/{workflowId}/executions` | `400`, `404` unknown session or workflow, `429` limit reached, `503` standby |
 | Execution reads and controls | `404` unknown execution, `409` for `signal` and `recover` |
 | Node controls | `404` unknown node, or a node that cannot be paused or stopped; `400` when a skip targets a node that is not a processor |
-| `POST /api/executions/{executionId}/priority` | `400` when the run is not waiting for a slot |
+| `POST /api/v1/executions/{executionId}/priority` | `400` when the run is not waiting for a slot |
 | Version calls | `404` unknown version, `400` missing parameter |
 
 ## Retry guidance

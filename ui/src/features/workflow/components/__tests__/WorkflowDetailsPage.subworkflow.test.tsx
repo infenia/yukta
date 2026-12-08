@@ -66,17 +66,17 @@ const runs = {
 };
 
 const server = setupServer(
-  http.get('/api/sessions/:s/workflows/:w/graph', ({ params }) =>
+  http.get('/api/v1/sessions/:s/workflows/:w/graph', ({ params }) =>
     ok(graphs[params.w as 'parent' | 'child'])
   ),
-  http.get('/api/sessions/:s/workflows/:w/executions', ({ params }) =>
+  http.get('/api/v1/sessions/:s/workflows/:w/executions', ({ params }) =>
     ok([runs[params.w as 'parent' | 'child']])
   ),
-  http.get('/api/sessions/:s/inputs', () => ok([])),
-  http.get('/api/executions/:id/tree', () =>
+  http.get('/api/v1/sessions/:s/inputs', () => ok([])),
+  http.get('/api/v1/executions/:id/tree', () =>
     ok([{ ...runs.child, parentExecutionId: 'exec-parent' }])
   ),
-  http.get('/api/executions/:id', ({ params }) => {
+  http.get('/api/v1/executions/:id', ({ params }) => {
     const child = params.id === 'exec-child';
     return ok(
       createMockProgress({

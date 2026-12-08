@@ -43,6 +43,7 @@ import org.springframework.aot.hint.annotation.RegisterReflectionForBinding;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.codec.ServerSentEvent;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -61,13 +62,13 @@ import reactor.core.publisher.Sinks;
  * The inbox of the caller: what Yukta tells them and what it needs from them. Every endpoint and
  * the stream show only what the caller may see: the session must be reachable by the key and an
  * audience selector must match ({@link Recipients}). Seeing an item never allows answering it:
- * answers stay on {@code POST /api/executions/{id}/inputs/{id}/answer}, which has its own rules.
+ * answers stay on {@code POST /api/v1/executions/{id}/inputs/{id}/answer}, which has its own rules.
  *
  * <p>Titles and bodies can come from a workflow or an AI agent: show them as untrusted text. On a
  * standby server every call is a 503, like the input endpoints.
  */
 @RestController
-@RequestMapping("/api/notifications")
+@RequestMapping("/api/v1/notifications")
 @RequiredArgsConstructor
 @Tag(name = "Notifications API", description = "The caller's inbox of alerts and questions")
 @RegisterReflectionForBinding({
@@ -190,7 +191,7 @@ public class NotificationsController {
   }
 
   /** Marks notifications read. */
-  @PostMapping("/read")
+  @PostMapping("/reads")
   @Operation(
       summary = "Mark notifications read",
       description =
@@ -222,7 +223,7 @@ public class NotificationsController {
   }
 
   /** Hides a notification for the caller. */
-  @PostMapping("/{id}/dismiss")
+  @DeleteMapping("/{id}")
   @Operation(
       summary = "Dismiss a notification",
       description =

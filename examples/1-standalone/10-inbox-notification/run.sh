@@ -7,5 +7,5 @@ require_server
 apply_session session.json
 run_workflow . report SUCCESS "nightly report ready"
 echo "--> the inbox"
-api GET "/api/notifications?kind=INFO" | jq -e '.data[] | select(.title == "Nightly report ready" and .category == "workflow")' >/dev/null \
+api GET "/api/v1/notifications?kind=INFO" | jq -e '.data[] | select(.title == "Nightly report ready" and .category == "workflow")' >/dev/null \
   && echo "    found: Nightly report ready"

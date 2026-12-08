@@ -15,17 +15,17 @@ const json = (method: string, body: unknown): RequestInit => ({
 });
 
 export const getSupervisors = () =>
-  fetchApi<SupervisorView[]>('/api/supervisors');
+  fetchApi<SupervisorView[]>('/api/v1/supervisors');
 
 export const getSupervisor = (id: string) =>
-  fetchApi<SupervisorView>(api`/api/supervisors/${id}`);
+  fetchApi<SupervisorView>(api`/api/v1/supervisors/${id}`);
 
 export const createSupervisor = (draft: SupervisorDraft) =>
-  fetchApi<SupervisorView>('/api/supervisors', json('POST', draft));
+  fetchApi<SupervisorView>('/api/v1/supervisors', json('POST', draft));
 
 export const replaceSupervisor = (draft: SupervisorDraft & { id: string }) =>
   fetchApi<SupervisorView>(
-    api`/api/supervisors/${draft.id}`,
+    api`/api/v1/supervisors/${draft.id}`,
     json('PUT', draft)
   );
 
@@ -39,7 +39,7 @@ export interface AttachmentFilter {
 export const getAttachments = (filter: AttachmentFilter = {}) => {
   if (filter.supervisor) {
     return fetchApi<AttachmentView[]>(
-      api`/api/supervisors/${filter.supervisor}/assignments`
+      api`/api/v1/supervisors/${filter.supervisor}/assignments`
     );
   }
   const query = new URLSearchParams();
@@ -48,7 +48,7 @@ export const getAttachments = (filter: AttachmentFilter = {}) => {
   if (filter.source) query.set('source', filter.source);
   const text = query.toString();
   return fetchApi<AttachmentView[]>(
-    `/api/supervisors/assignments${text ? `?${text}` : ''}`
+    `/api/v1/supervisors/assignments${text ? `?${text}` : ''}`
   );
 };
 
@@ -72,7 +72,7 @@ const manualAssignments = async (supervisorId: string) =>
 
 const putAssignments = (supervisorId: string, wanted: AssignmentBody[]) =>
   fetchApi<AttachmentView[]>(
-    api`/api/supervisors/${supervisorId}/assignments`,
+    api`/api/v1/supervisors/${supervisorId}/assignments`,
     json(
       'PUT',
       wanted.map(({ target, enabled, locked }) => ({ target, enabled, locked }))
@@ -101,7 +101,7 @@ export const setAttachmentEnabled = async (id: string, enabled: boolean) => {
 export const getSupervisorDecisions = (supervisor?: string, limit = 50) => {
   const query = new URLSearchParams({ limit: String(limit) });
   if (supervisor) query.set('supervisor', supervisor);
-  return fetchApi<Decision[]>(`/api/supervisors/decisions?${query}`);
+  return fetchApi<Decision[]>(`/api/v1/supervisors/decisions?${query}`);
 };
 
 /** What the control bus reports about each running supervisor. */
@@ -112,7 +112,7 @@ export interface RunningSupervisor {
 }
 
 export const getRunningSupervisors = () =>
-  fetchApi<RunningSupervisor[]>('/api/supervisors/status');
+  fetchApi<RunningSupervisor[]>('/api/v1/supervisors/status');
 
 /** One kept version of a supervisor, newest first. */
 export interface SupervisorVersion {
@@ -122,7 +122,7 @@ export interface SupervisorVersion {
 }
 
 export const getSupervisorVersions = (id: string) =>
-  fetchApi<SupervisorVersion[]>(api`/api/supervisors/${id}/versions`);
+  fetchApi<SupervisorVersion[]>(api`/api/v1/supervisors/${id}/versions`);
 
 /** Saves a kept version again as the newest. */
 export const rollbackSupervisor = ({
@@ -133,7 +133,7 @@ export const rollbackSupervisor = ({
   version: number;
 }) =>
   fetchApi<SupervisorView>(
-    api`/api/supervisors/${id}/rollback?version=${version}`,
+    api`/api/v1/supervisors/${id}/rollback?version=${version}`,
     {
       method: 'POST',
     }
@@ -146,7 +146,7 @@ export interface RulesView {
 }
 
 export const getRules = (id: string) =>
-  fetchApi<RulesView>(api`/api/supervisors/${id}/engine/rules`);
+  fetchApi<RulesView>(api`/api/v1/supervisors/${id}/engine/rules`);
 
 /** What a command would have been, had the supervisor run on a past run. */
 export interface ReplayDecision {
@@ -161,7 +161,7 @@ export interface ReplayDecision {
 /** The stored rules tried on a past run, in dry run: nothing is sent. */
 export const replayRules = (id: string, executionId: string) =>
   fetchApi<ReplayDecision[]>(
-    api`/api/supervisors/${id}/engine/rules/replay`,
+    api`/api/v1/supervisors/${id}/engine/rules/replay`,
     json('POST', { executionId })
   );
 
@@ -175,7 +175,7 @@ export interface CredentialMetadata {
 }
 
 export const getCredential = (id: string) =>
-  fetchApi<CredentialMetadata>(api`/api/supervisors/${id}/credential`);
+  fetchApi<CredentialMetadata>(api`/api/v1/supervisors/${id}/credential`);
 
 /** Issues a credential, or rotates it: the earlier one stops at once. The token is shown once. */
 export const issueCredential = (
@@ -189,12 +189,12 @@ export const issueCredential = (
     query.append('allowedAddresses', address);
   const text = query.toString();
   return fetchApi<{ token: string; expiresAt: string | null }>(
-    `${api`/api/supervisors/${id}/credential`}${text ? `?${text}` : ''}`,
+    `${api`/api/v1/supervisors/${id}/credential`}${text ? `?${text}` : ''}`,
     { method: 'POST' }
   );
 };
 
 export const revokeCredential = (id: string) =>
-  fetchApi<unknown>(api`/api/supervisors/${id}/credential`, {
+  fetchApi<unknown>(api`/api/v1/supervisors/${id}/credential`, {
     method: 'DELETE',
   });

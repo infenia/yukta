@@ -13,8 +13,8 @@ import (
 // TestGetSessions_success_returnsSessionList tests successful session retrieval.
 func TestGetSessions_success_returnsSessionList(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path != "/api/sessions" {
-			t.Errorf("expected path /api/sessions, got %s", r.URL.Path)
+		if r.URL.Path != "/api/v1/sessions" {
+			t.Errorf("expected path /api/v1/sessions, got %s", r.URL.Path)
 		}
 		if r.Method != "GET" {
 			t.Errorf("expected GET method, got %s", r.Method)
@@ -137,8 +137,8 @@ func TestGetSessionDetails_emptySessionID_returnsError(t *testing.T) {
 // TestGetSessionDetails_success_returnsDetails tests successful session details retrieval.
 func TestGetSessionDetails_success_returnsDetails(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path != "/api/sessions/session-123" {
-			t.Errorf("expected path /api/sessions/session-123, got %s", r.URL.Path)
+		if r.URL.Path != "/api/v1/sessions/session-123" {
+			t.Errorf("expected path /api/v1/sessions/session-123, got %s", r.URL.Path)
 		}
 		w.WriteHeader(http.StatusOK)
 		_, _ = w.Write([]byte(`{"data":{"sessionId":"session-123","workflowIds":["workflow-1","workflow-2"]}}`))
@@ -262,7 +262,7 @@ func TestGetWorkflow_emptyWorkflowID_returnsError(t *testing.T) {
 // TestGetWorkflow_success_returnsWorkflow tests successful workflow retrieval.
 func TestGetWorkflow_success_returnsWorkflow(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		expectedPath := "/api/sessions/session-123/workflows/workflow-456"
+		expectedPath := "/api/v1/sessions/session-123/workflows/workflow-456"
 		if r.URL.Path != expectedPath {
 			t.Errorf("expected path %s, got %s", expectedPath, r.URL.Path)
 		}
@@ -371,8 +371,8 @@ func TestApplyConfig_emptyJSON_returnsError(t *testing.T) {
 // TestApplyConfig_success_noError tests successful configuration application.
 func TestApplyConfig_success_noError(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path != "/api/sessions" {
-			t.Errorf("expected path /api/sessions, got %s", r.URL.Path)
+		if r.URL.Path != "/api/v1/sessions" {
+			t.Errorf("expected path /api/v1/sessions, got %s", r.URL.Path)
 		}
 		if r.Method != "POST" {
 			t.Errorf("expected POST method, got %s", r.Method)
@@ -522,7 +522,7 @@ func TestGetData_endpoints(t *testing.T) {
 	c := NewClient(srv.URL)
 
 	calls := map[string]func() (any, error){
-		"/api/sessions/s/workflows/w/graph": func() (any, error) { return c.GetWorkflowGraph("s", "w") },
+		"/api/v1/sessions/s/workflows/w/graph": func() (any, error) { return c.GetWorkflowGraph("s", "w") },
 	}
 	for want, call := range calls {
 		data, err := call()
@@ -545,8 +545,8 @@ func TestGetData_listEndpoints(t *testing.T) {
 	c := NewClient(srv.URL)
 
 	calls := map[string]func() (any, error){
-		"/api/sessions/summaries": c.GetSessionSummaries,
-		"/api/sessions/s/workflows/w/executions": func() (any, error) {
+		"/api/v1/sessions/summaries": c.GetSessionSummaries,
+		"/api/v1/sessions/s/workflows/w/executions": func() (any, error) {
 			return c.GetWorkflowExecutions("s", "w")
 		},
 	}

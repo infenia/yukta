@@ -19,7 +19,7 @@ import reactor.core.publisher.Mono;
 
 /** How long each workflow takes, for the Control dashboard. */
 @RestController
-@RequestMapping("/api/metrics")
+@RequestMapping("/api/v1/metrics")
 @RequiredArgsConstructor
 @Tag(name = "Metrics API", description = "Recent history of server metrics")
 @RegisterReflectionForBinding({RunAnalytics.WorkflowRow.class})

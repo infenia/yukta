@@ -7,5 +7,5 @@ import type { SessionDetails } from '../types/session';
 export async function getSessionDetails(
   sessionId: string
 ): Promise<SessionDetails> {
-  return fetchApi<SessionDetails>(api`/api/sessions/${sessionId}`);
+  return fetchApi<SessionDetails>(api`/api/v1/sessions/${sessionId}`);
 }

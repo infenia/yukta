@@ -8,6 +8,8 @@
  * The curl commands carry `$YUKTA_TOKEN`, never a real key.
  */
 
+import { NODE_ROUTES } from '@/features/workflow/api/executionControl';
+
 export type StopMode = 'DRAIN' | 'CANCEL' | 'KILL';
 
 export type CommandAction =
@@ -171,38 +173,41 @@ function nodeCli(action: Extract<CommandAction, { kind: 'node' }>): string {
 }
 
 /** The REST path (and body, for a start) the action calls. */
-function rest(action: CommandAction): { path: string; body?: string } {
+function rest(action: CommandAction): {
+  method?: string;
+  path: string;
+  body?: string;
+} {
   switch (action.kind) {
     case 'start':
       return {
-        path: '/api/workflow/start',
-        body: JSON.stringify({
-          sessionId: action.sessionId,
-          workflowId: action.workflowId,
-          payload: action.payload ?? {},
-        }),
+        path: `/api/v1/sessions/${enc(action.sessionId)}/workflows/${enc(action.workflowId)}/executions`,
+        body: JSON.stringify({ payload: action.payload ?? {} }),
       };
     case 'stopAll':
       return {
-        path: `/api/workflow/${enc(action.sessionId)}/${enc(action.workflowId)}/stop?mode=${action.mode}`,
+        path: `/api/v1/sessions/${enc(action.sessionId)}/workflows/${enc(action.workflowId)}/executions/stop?mode=${action.mode}`,
       };
     case 'run':
       return {
-        path: `/api/executions/${enc(action.executionId)}/${action.verb}`,
+        path: `/api/v1/executions/${enc(action.executionId)}/${action.verb}`,
       };
     case 'restartFromNode':
       return {
-        path: `/api/executions/${enc(action.executionId)}/restart/${enc(action.nodeId)}`,
+        path: `/api/v1/executions/${enc(action.executionId)}/restart/${enc(action.nodeId)}`,
       };
-    case 'node':
+    case 'node': {
+      const route = NODE_ROUTES[action.verb];
       return {
-        path: `/api/executions/${enc(action.executionId)}/nodes/${enc(action.nodeId)}/${action.verb}`,
+        method: route?.method,
+        path: `/api/v1/executions/${enc(action.executionId)}/nodes/${enc(action.nodeId)}/${route?.path ?? action.verb}`,
       };
+    }
     case 'createSession':
-      return { path: '/api/sessions', body: JSON.stringify(action.session) };
+      return { path: '/api/v1/sessions', body: JSON.stringify(action.session) };
     case 'answerInput':
       return {
-        path: `/api/executions/${enc(action.executionId)}/inputs/${enc(action.requestId)}/answer`,
+        path: `/api/v1/executions/${enc(action.executionId)}/inputs/${enc(action.requestId)}/answer`,
         body: JSON.stringify({ decision: action.decision }),
       };
   }
@@ -210,9 +215,9 @@ function rest(action: CommandAction): { path: string; body?: string } {
 
 /** A `curl` command for the action against `baseUrl`, with the key left as `$YUKTA_TOKEN`. */
 export function toCurl(action: CommandAction, baseUrl: string): string {
-  const { path, body } = rest(action);
+  const { method = 'POST', path, body } = rest(action);
   const parts = [
-    `curl -X POST ${shellQuote(baseUrl.replace(/\/$/, '') + path)}`,
+    `curl -X ${method} ${shellQuote(baseUrl.replace(/\/$/, '') + path)}`,
     '-H "Authorization: Bearer $YUKTA_TOKEN"',
   ];
   if (body !== undefined) {

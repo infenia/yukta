@@ -18,6 +18,6 @@ describe('getEdition', () => {
     vi.mocked(fetchApi).mockResolvedValue(info);
 
     await expect(getEdition()).resolves.toEqual(info);
-    expect(fetchApi).toHaveBeenCalledWith('/api/edition');
+    expect(fetchApi).toHaveBeenCalledWith('/api/v1/edition');
   });
 });

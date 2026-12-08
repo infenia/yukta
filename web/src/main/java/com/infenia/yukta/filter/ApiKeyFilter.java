@@ -58,9 +58,9 @@ import reactor.core.publisher.Mono;
  * </pre>
  *
  * <p>A key whose role or sessions do not allow the request gets 403. A session-limited key reaches
- * {@code /api/sessions/{session}/**}, {@code /api/workflow/{session}/**} and the {@code
- * /api/executions/{id}/**} of runs in its sessions. With named keys, the control commands a request
- * sends are recorded with the actor {@code key:<name>}.
+ * {@code /api/v1/sessions/{session}/**} and the {@code /api/v1/executions/{id}/**} of runs in its
+ * sessions. With named keys, the control commands a request sends are recorded with the actor
+ * {@code key:<name>}.
  *
  * <p>Each key may make {@code yukta.rate-limit-per-minute} {@code /api} requests per minute (system
  * property, default 1200; 0 turns it off); the next one gets 429 with {@code Retry-After}.
@@ -79,16 +79,18 @@ public class ApiKeyFilter implements WebFilter {
   /** The one actuator endpoint that needs no key (liveness probes). */
   private static final String HEALTH = "/actuator/health";
 
+  /** The server and API version, public. */
+  private static final String META_PATH = "/api/v1/meta";
+
   /** The one public input path. */
-  private static final String TOKEN_ANSWER_PATH = "/api/inputs/token-answer";
+  private static final String TOKEN_ANSWER_PATH = "/api/v1/inputs/token-answer";
 
   /** The execution of an execution-scoped API path. */
   private static final Pattern EXECUTION_PATH =
-      Pattern.compile("^/api/executions/([^/]+)(?:/.*)?$");
+      Pattern.compile("^/api/v1/executions/([^/]+)(?:/.*)?$");
 
   /** The session of a session-scoped API path. */
-  private static final Pattern SESSION_PATH =
-      Pattern.compile("^/api/(?:sessions|workflow)/([^/]+)(?:/.*)?$");
+  private static final Pattern SESSION_PATH = Pattern.compile("^/api/v1/sessions/([^/]+)(?:/.*)?$");
 
   /** Requests per key and minute when {@code yukta.rate-limit-per-minute} is not set. */
   private static final int DEFAULT_RATE_LIMIT = 1200;
@@ -128,7 +130,7 @@ public class ApiKeyFilter implements WebFilter {
    *
    * @param authenticator identifies the caller (API keys by default)
    * @param controlBus finds the session of an execution; without it a session-limited key cannot
-   *     reach {@code /api/executions/{id}/**}
+   *     reach {@code /api/v1/executions/{id}/**}
    * @param executionLog finds the session of a run that left the tracker, or null
    */
   @Autowired
@@ -173,8 +175,12 @@ public class ApiKeyFilter implements WebFilter {
       // a supervisor's credential, checked by AgentCredentialFilter; no human key works there
       return chain.filter(exchange);
     }
+    if (isMeta(exchange, path)) {
+      // a client checks the version before it has a key
+      return chain.filter(exchange);
+    }
     if (isTokenAnswer(exchange, path)) {
-      // the one /api/inputs call that needs no key: a one-time token stands for the tier; the
+      // the one /api/v1/inputs call that needs no key: a one-time token stands for the tier; the
       // controller limits it per address and per request
       return chain.filter(exchange);
     }
@@ -213,7 +219,7 @@ public class ApiKeyFilter implements WebFilter {
       exchange.getResponse().getHeaders().set(HttpHeaders.RETRY_AFTER, "60");
       return reject(exchange, HttpStatus.TOO_MANY_REQUESTS, "Too many requests, slow down");
     }
-    // the resolved key goes into the context once, for /api/me and anything that asks who is
+    // the resolved key goes into the context once, for /api/v1/me and anything that asks who is
     // calling
     return chain
         .filter(exchange)
@@ -227,6 +233,11 @@ public class ApiKeyFilter implements WebFilter {
   private static String remote(final ServerWebExchange exchange) {
     final InetSocketAddress address = exchange.getRequest().getRemoteAddress();
     return address == null ? "unknown" : address.getAddress().getHostAddress();
+  }
+
+  /** The server's version: exactly this path, by GET. */
+  private static boolean isMeta(final ServerWebExchange exchange, final String path) {
+    return HttpMethod.GET.equals(exchange.getRequest().getMethod()) && META_PATH.equals(path);
   }
 
   /** The answer with a one-time token: exactly this path, by POST. */
@@ -264,8 +275,8 @@ public class ApiKeyFilter implements WebFilter {
     }
     // the inbox is filtered per caller and session by Recipients, not by path
     if (match.sessions().isEmpty()
-        || "/api/me".equals(path)
-        || isUnder(path, "/api/notifications")) {
+        || "/api/v1/me".equals(path)
+        || isUnder(path, "/api/v1/notifications")) {
       return Mono.just(true);
     }
     final Matcher session = SESSION_PATH.matcher(path);

@@ -10,13 +10,13 @@ import { createTestWrapper } from '@/test/utils/testUtils';
 import { createMockGraph } from '@/test/factories/workflowFactory';
 
 const server = setupServer(
-  http.get('/api/sessions/:sessionId/workflows/:workflowId/graph', () =>
+  http.get('/api/v1/sessions/:sessionId/workflows/:workflowId/graph', () =>
     HttpResponse.json({
       timestamp: '2026-07-26T00:00:00Z',
       status: 200,
       message: 'Workflow graph retrieved',
       data: createMockGraph(),
-      path: '/api/sessions/s1/workflows/wf-982-xk-11/graph',
+      path: '/api/v1/sessions/s1/workflows/wf-982-xk-11/graph',
     })
   )
 );

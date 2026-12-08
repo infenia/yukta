@@ -83,14 +83,19 @@ class WorkflowDetailsControllerTest {
 
     client
         .get()
-        .uri("/api/sessions/s1/workflows/wf/graph")
+        .uri("/api/v1/sessions/s1/workflows/wf/graph")
         .exchange()
         .expectStatus()
         .isOk()
         .expectBody()
         .jsonPath("$.data.workflowId")
         .isEqualTo("wf");
-    client.get().uri("/api/sessions/s1/workflows/no/graph").exchange().expectStatus().isNotFound();
+    client
+        .get()
+        .uri("/api/v1/sessions/s1/workflows/no/graph")
+        .exchange()
+        .expectStatus()
+        .isNotFound();
   }
 
   @Test
@@ -107,7 +112,7 @@ class WorkflowDetailsControllerTest {
 
     client
         .get()
-        .uri("/api/sessions/s1/workflows/wf/executions?limit=1")
+        .uri("/api/v1/sessions/s1/workflows/wf/executions?limit=1")
         .exchange()
         .expectStatus()
         .isOk()
@@ -118,7 +123,7 @@ class WorkflowDetailsControllerTest {
         .isEqualTo("e2");
     client
         .get()
-        .uri("/api/sessions/s1/workflows/no/executions")
+        .uri("/api/v1/sessions/s1/workflows/no/executions")
         .exchange()
         .expectStatus()
         .isNotFound();
@@ -130,7 +135,7 @@ class WorkflowDetailsControllerTest {
 
     client
         .get()
-        .uri("/api/sessions/s1/workflows/wf2/graph")
+        .uri("/api/v1/sessions/s1/workflows/wf2/graph")
         .exchange()
         .expectStatus()
         .isOk()
@@ -160,7 +165,7 @@ class WorkflowDetailsControllerTest {
 
     client
         .get()
-        .uri("/api/sessions/s1/workflows/wf3/graph")
+        .uri("/api/v1/sessions/s1/workflows/wf3/graph")
         .exchange()
         .expectStatus()
         .isOk()
@@ -193,7 +198,7 @@ class WorkflowDetailsControllerTest {
 
     client
         .get()
-        .uri("/api/sessions/s1/workflows/wf4/graph")
+        .uri("/api/v1/sessions/s1/workflows/wf4/graph")
         .exchange()
         .expectStatus()
         .isOk()
@@ -222,7 +227,7 @@ class WorkflowDetailsControllerTest {
 
     client
         .get()
-        .uri("/api/sessions/s1/workflows/wf5/graph")
+        .uri("/api/v1/sessions/s1/workflows/wf5/graph")
         .exchange()
         .expectStatus()
         .isOk()

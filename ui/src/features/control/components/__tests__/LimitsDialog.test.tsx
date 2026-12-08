@@ -30,7 +30,7 @@ let postStatus = 200;
 const posts: string[] = [];
 
 const server = setupServer(
-  http.post('/api/scheduler/limits', ({ request }) => {
+  http.post('/api/v1/scheduler/limits', ({ request }) => {
     posts.push(new URL(request.url).search);
     return postStatus === 200
       ? HttpResponse.json({

@@ -80,9 +80,9 @@ import { Diagram } from "/snippets/diagram.jsx";
 
   <Step title="Apply and start the parent">
     ```bash
-    curl -X POST localhost:9858/api/sessions -H 'Content-Type: application/json' -d @pipeline.json
-    curl -s -X POST localhost:9858/api/workflow/start -H 'Content-Type: application/json' \
-      -d '{"sessionId":"pipeline","workflowId":"release"}'
+    curl -X POST localhost:9858/api/v1/sessions -H 'Content-Type: application/json' -d @pipeline.json
+    curl -s -X POST localhost:9858/api/v1/sessions/pipeline/workflows/release/executions -H 'Content-Type: application/json' \
+      -d '{}'
     ```
   </Step>
 </Steps>
@@ -90,8 +90,8 @@ import { Diagram } from "/snippets/diagram.jsx";
 ## Verify it worked
 
 ```bash
-curl -s -H 'Accept: application/json' localhost:9858/api/sessions/pipeline/executions/$EXEC/results
-curl -s localhost:9858/api/executions/$EXEC/tree
+curl -s -H 'Accept: application/json' localhost:9858/api/v1/executions/$EXEC/results?sessionId=pipeline
+curl -s localhost:9858/api/v1/executions/$EXEC/tree
 ```
 
 The `RESULT` event comes from `ship`, with a payload `{executionId, results, status, outcome}` where `outcome` is `SUCCESS` and `executionId` is the child's. The tree lists the parent and the child run. Change the command to `exit 3`, apply again and start: the result now comes from `stop-here`, and the parent run still ends `SUCCESS`, because the failure was routed, not raised.

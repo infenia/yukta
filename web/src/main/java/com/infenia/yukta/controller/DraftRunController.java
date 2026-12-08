@@ -34,7 +34,7 @@ import reactor.core.publisher.Mono;
 /** Runs a draft workflow, or part of it, without saving it. */
 @Validated
 @RestController
-@RequestMapping("/api/sessions/{sessionId}/test-runs")
+@RequestMapping("/api/v1/sessions/{sessionId}/test-runs")
 @RequiredArgsConstructor
 @Tag(name = "Session API", description = "Run a draft workflow without saving it")
 public class DraftRunController {

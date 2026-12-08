@@ -381,10 +381,10 @@ func TestJSONOutputHasTheFieldsOfTheRESTResponse(t *testing.T) {
 		args []string
 		gaps []string
 	}{
-		{"whoami", "/api/me", []string{"whoami"}, []string{"supervision"}},
-		{"workflow status", "/api/executions/" + execution, []string{"workflow", "status", id, execution},
+		{"whoami", "/api/v1/me", []string{"whoami"}, []string{"supervision"}},
+		{"workflow status", "/api/v1/executions/" + execution, []string{"workflow", "status", id, execution},
 			[]string{"definitionVersion", "traceId"}},
-		{"scheduler limits", "/api/scheduler/limits", []string{"scheduler", "limits"}, nil},
+		{"scheduler limits", "/api/v1/scheduler/limits", []string{"scheduler", "limits"}, nil},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {

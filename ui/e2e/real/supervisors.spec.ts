@@ -21,7 +21,7 @@ test('a supervisor is created, edited and assigned', async ({
   await editor.settings.fill('{"rules":[]}');
   await editor.button('Save').click();
   await expect
-    .poll(async () => (await request.get(`/api/supervisors/${id}`)).status())
+    .poll(async () => (await request.get(`/api/v1/supervisors/${id}`)).status())
     .toBe(200);
   api.trackSupervisor(id);
 
@@ -30,7 +30,9 @@ test('a supervisor is created, edited and assigned', async ({
   await editor.button('Save').click();
   await expect
     .poll(async () =>
-      JSON.stringify(await (await request.get(`/api/supervisors/${id}`)).json())
+      JSON.stringify(
+        await (await request.get(`/api/v1/supervisors/${id}`)).json()
+      )
     )
     .toContain('edited by e2e');
 

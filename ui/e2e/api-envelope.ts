@@ -9,7 +9,7 @@ const FIXED_TIMESTAMP = '2026-07-26T14:23:23';
  * `route.fulfill(...)`. One copy for every spec; a status of 400 or more gives an error message.
  *
  * @example
- * await page.route('**\/api/sessions', (route) => route.fulfill(envelope('/api/sessions', [])));
+ * await page.route('**\/api\/v1/sessions', (route) => route.fulfill(envelope('/api/v1/sessions', [])));
  */
 export const envelope = (path: string, data: unknown, status = 200) => ({
   status,

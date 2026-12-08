@@ -48,20 +48,20 @@ const ok = (data: unknown) =>
 let auditCalls = 0;
 let supervisorCalls = 0;
 const server = setupServer(
-  http.get('/api/supervision/summary', () => {
+  http.get('/api/v1/supervision/summary', () => {
     supervisorCalls++;
     return ok({ unowned: 0, unownedWorkflows: [] });
   }),
-  http.get('/api/supervisors/decisions', () => ok([])),
-  http.get('/api/supervisors/assignments', () => ok([])),
-  http.get('/api/supervisors', () => ok([])),
-  http.get('/api/events/history', () => ok([])),
-  http.get('/api/control/audit', () => {
+  http.get('/api/v1/supervisors/decisions', () => ok([])),
+  http.get('/api/v1/supervisors/assignments', () => ok([])),
+  http.get('/api/v1/supervisors', () => ok([])),
+  http.get('/api/v1/events/history', () => ok([])),
+  http.get('/api/v1/control/audit', () => {
     auditCalls++;
     return ok([]);
   }),
-  http.get('/api/workers', () => ok([])),
-  http.get('/api/scheduler/limits', () =>
+  http.get('/api/v1/workers', () => ok([])),
+  http.get('/api/v1/scheduler/limits', () =>
     ok({
       maxConcurrent: 0,
       maxPerWorkflow: 0,
@@ -70,7 +70,7 @@ const server = setupServer(
       queueCapacity: 100,
     })
   ),
-  http.get('/api/edition', () =>
+  http.get('/api/v1/edition', () =>
     ok({ edition: 'PLUS', license: 'x', features: [], source: null })
   )
 );
@@ -131,7 +131,7 @@ function renderActivity(search = '?tab=activity') {
     </QueryClientProvider>
   );
 }
-const stream = () => MockEventSource.byUrl('/api/events/stream');
+const stream = () => MockEventSource.byUrl('/api/v1/events/stream');
 async function push(...events: ActivityEvent[]) {
   stream().open();
   await act(async () => {
@@ -499,7 +499,7 @@ describe('activity history', () => {
 
   it('shows the events from before the page was opened, without any live event', async () => {
     server.use(
-      http.get('/api/events/history', () =>
+      http.get('/api/v1/events/history', () =>
         ok([
           row(2, 'newer', '2026-07-26T11:00:01'),
           row(1, 'older', '2026-07-26T11:00:00'),
@@ -523,7 +523,7 @@ describe('activity history', () => {
       )
     );
     server.use(
-      http.get('/api/events/history', ({ request }) => {
+      http.get('/api/v1/events/history', ({ request }) => {
         asked.push(new URL(request.url).search);
         return ok(
           asked.length === 1 ? full : [row(5, 'last', '2026-07-25T10:00:00')]
@@ -553,7 +553,7 @@ describe('activity history', () => {
       )
     );
     server.use(
-      http.get('/api/events/history', ({ request }) => {
+      http.get('/api/v1/events/history', ({ request }) => {
         asked.push(new URL(request.url).search);
         return ok(full);
       })
@@ -573,7 +573,7 @@ describe('activity history', () => {
   });
 
   it('shows no button and no error when the history cannot be read', async () => {
-    server.use(http.get('/api/events/history', () => HttpResponse.error()));
+    server.use(http.get('/api/v1/events/history', () => HttpResponse.error()));
     renderActivity();
 
     expect(await screen.findByText('No events yet.')).toBeTruthy();

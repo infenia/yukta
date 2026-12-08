@@ -52,18 +52,18 @@ A missing or unknown key is answered with `401` and a `WWW-Authenticate: Bearer`
 | Role | May call |
 |---|---|
 | `VIEWER` | Every `GET` request, including the event streams |
-| `OPERATOR` | Everything `VIEWER` can, plus every non-`GET` request under `/api/executions/`, `/api/workflow/` and `/api/conversations/`: start and stop workflows, pause, resume, restart, recover, change priority, per-node controls, breakpoints and signals |
-| `ADMIN` | Everything, including applying sessions (`POST /api/sessions`), validating drafts, rolling back versions, writing version notes, changing scheduler limits and sending control-bus node commands |
+| `OPERATOR` | Everything `VIEWER` can, plus every non-`GET` request under `/api/v1/executions/` and `/api/v1/conversations/`, plus starting a workflow and stopping its runs (`POST /api/v1/sessions/{sessionId}/workflows/{workflowId}/executions` and `/executions/stop`): start and stop workflows, pause, resume, restart, recover, change priority, per-node controls, breakpoints and signals |
+| `ADMIN` | Everything, including applying sessions (`POST /api/v1/sessions`), validating drafts, rolling back versions, writing version notes, changing scheduler limits and sending control-bus node commands |
 
 ### Who am I
 
-`GET /api/me` (any key, including a session-limited one) answers with the caller: `authenticated`, `keyName`, `role`, `sessions` (`null` for all), `authEnabled`, and `permissions`: `startRuns`, `controlRuns`, `editSessions`, `deleteSessions`, `changeLimits` and `sendCommands`, each `true` or `false`. With no key configured it answers `authEnabled: false` and the `ADMIN` role. It never returns the key or its hash. The CLI's `yukta-cli whoami` and the MCP `whoami` tool return the same.
+`GET /api/v1/me` (any key, including a session-limited one) answers with the caller: `authenticated`, `keyName`, `role`, `sessions` (`null` for all), `authEnabled`, and `permissions`: `startRuns`, `controlRuns`, `editSessions`, `deleteSessions`, `changeLimits` and `sendCommands`, each `true` or `false`. With no key configured it answers `authEnabled: false` and the `ADMIN` role. It never returns the key or its hash. The CLI's `yukta-cli whoami` and the MCP `whoami` tool return the same.
 
 Each endpoint page names the role it needs. When keys are configured, a request path that uses `..` segments, encoded separators or path parameters is refused with `400`, so no spelling of a path bypasses the check.
 
 ### Keys limited to sessions
 
-A key can be limited to a list of sessions. It then reaches only `/api/sessions/{sessionId}/...` and `/api/workflow/{sessionId}/...` for its own sessions, and `/api/executions/{executionId}/...` for runs of its sessions. Every other path answers `403`, except `GET /api/me`: the session listings, the plugin catalogue, the event stream and the control-bus views. `POST /api/workflow/start` names its session in the body rather than the path, so a session-limited key cannot call it. The MCP `start_workflow` tool accepts such a key.
+A key can be limited to a list of sessions. It then reaches only `/api/v1/sessions/{sessionId}/...` for its own sessions, and `/api/v1/executions/{executionId}/...` for runs of its sessions. Every other path answers `403`, except `GET /api/v1/me`: the session listings, the plugin catalogue, the event stream and the control-bus views. `POST /api/v1/sessions/{sessionId}/workflows/{workflowId}/executions` names its session in the body rather than the path, so a session-limited key cannot call it. The MCP `start_workflow` tool accepts such a key.
 
 With named keys, the control commands a request sends are recorded under the actor `key:<name>` in the [control audit](/api/control).
 
@@ -109,7 +109,7 @@ Most endpoints wrap their result in one envelope.
 
 Empty fields are left out. Error responses use the same envelope with `error`, `path` and, for validation problems, `errors` instead of `data`; see [Errors](/api/errors).
 
-Two kinds of response do not use the envelope: the event streams, and `GET /api/sessions/{sessionId}/executions/{executionId}/results`, which returns the results object directly.
+Two kinds of response do not use the envelope: the event streams, and `GET /api/v1/executions/{executionId}/results`, which returns the results object directly.
 
 ## Paging
 
@@ -122,10 +122,10 @@ List endpoints that can grow large are paged with a cursor.
 
 When more items remain, the response carries an `X-Next-Cursor` header holding the cursor for the next page. When the header is absent, you have the last page. A cursor that matches no item returns the first page again.
 
-Paged endpoints: `GET /api/sessions`, `GET /api/sessions/summaries`, `GET /api/workflow/{sessionId}/history` and `GET /api/sessions/{sessionId}/workflows/{workflowId}/executions`. Two other lists take only a `limit` and no cursor: `GET /api/executions` (default 100, maximum 1000) and `GET /api/control/audit` (default 100, maximum 500).
+Paged endpoints: `GET /api/v1/sessions`, `GET /api/v1/sessions/summaries`, `GET /api/v1/sessions/{sessionId}/executions` and `GET /api/v1/sessions/{sessionId}/workflows/{workflowId}/executions`. Two other lists take only a `limit` and no cursor: `GET /api/v1/executions` (default 100, maximum 1000) and `GET /api/v1/control/audit` (default 100, maximum 500).
 
 ```http
-GET /api/sessions?limit=2
+GET /api/v1/sessions?limit=2
 ```
 
 ```http
@@ -134,15 +134,15 @@ X-Next-Cursor: build-b
 ```
 
 ```http
-GET /api/sessions?limit=2&cursor=build-b
+GET /api/v1/sessions?limit=2&cursor=build-b
 ```
 
 ## Idempotent start
 
-`POST /api/workflow/start` accepts an optional `Idempotency-Key` header. A repeat of the request with the same key, for the same session and workflow, within the window returns the execution id of the first start instead of starting a second run. A start that failed is forgotten, so retrying it runs again.
+`POST /api/v1/sessions/{sessionId}/workflows/{workflowId}/executions` accepts an optional `Idempotency-Key` header. A repeat of the request with the same key, for the same session and workflow, within the window returns the execution id of the first start instead of starting a second run. A start that failed is forgotten, so retrying it runs again.
 
 ```http
-POST /api/workflow/start
+POST /api/v1/sessions/{sessionId}/workflows/{workflowId}/executions
 Idempotency-Key: nightly-2026-07-19
 Content-Type: application/json
 ```
@@ -156,7 +156,7 @@ Streams share these conventions; the [Streams](/api/streams) page has the detail
 - Each event has an `id` that counts from 0 within the stream.
 - A client that reconnects sends the last id it saw in the `Last-Event-ID` header. The stream then skips what the client already received.
 - An idle stream sends a comment line (`: ping`) every 15 seconds so proxies keep the connection open.
-- Status, log and result streams end when the execution ends. The event feed (`/api/events/stream`) never ends on its own.
+- Status, log and result streams end when the execution ends. The event feed (`/api/v1/events/stream`) never ends on its own.
 
 ## Request size
 
@@ -164,9 +164,9 @@ The server reads request bodies up to `1MB`. A larger body is answered with `413
 
 ## Execution endpoints
 
-Execution endpoints live at `/api/executions/{executionId}/...`. The old `/api/workflow/{sessionId}/status/...`, `/api/workflow/executions/...` and `/api/workflow/{sessionId}/{executionId}/...` aliases were removed.
+Execution endpoints live at `/api/v1/executions/{executionId}/...`.
 
-The execution index behind `/api/executions/{executionId}` keeps a finished run for `yukta.tracker.cleanup-ttl` (default `10m`). To read an older run from the session history, add the session: `GET /api/executions/{executionId}?sessionId={sessionId}`. That form also checks that the run belongs to the session.
+The execution index behind `/api/v1/executions/{executionId}` keeps a finished run for `yukta.tracker.cleanup-ttl` (default `10m`). To read an older run from the session history, add the session: `GET /api/v1/executions/{executionId}?sessionId={sessionId}`. That form also checks that the run belongs to the session.
 
 ## Next steps
 

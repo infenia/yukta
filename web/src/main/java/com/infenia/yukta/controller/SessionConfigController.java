@@ -44,7 +44,7 @@ import reactor.core.publisher.Mono;
 @Validated
 @SuppressWarnings("PMD.ExcessiveImports")
 @RestController
-@RequestMapping("/api/sessions")
+@RequestMapping("/api/v1/sessions")
 @RequiredArgsConstructor
 @Slf4j
 @Tag(
@@ -147,7 +147,7 @@ public class SessionConfigController {
   }
 
   /**
-   * Get one session's complete configuration, the shape {@code POST /api/sessions} accepts.
+   * Get one session's complete configuration, the shape {@code POST /api/v1/sessions} accepts.
    *
    * @param sessionId the session
    * @return its metadata, tags with values, and every workflow definition
@@ -157,7 +157,7 @@ public class SessionConfigController {
       summary = "Get session configuration",
       description =
           "The full configuration of a session including tag values and workflow definitions,"
-              + " so an editor can change it and send it back with POST /api/sessions")
+              + " so an editor can change it and send it back with POST /api/v1/sessions")
   public Mono<ApiResponse<SessionConfigResponse>> getSessionConfig(
       @Parameter(description = SESSION_ID) @PathVariable final String sessionId) {
     return sessionService

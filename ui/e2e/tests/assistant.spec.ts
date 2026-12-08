@@ -56,10 +56,10 @@ async function mockAssistant(
         );
     });
   }
-  await page.route('**/api/sessions/summaries*', (r) =>
+  await page.route('**/api/v1/sessions/summaries*', (r) =>
     r.fulfill(envelope('/s', []))
   );
-  await page.route('**/api/assistant/proxy/anthropic', (r) => {
+  await page.route('**/api/v1/assistant/proxy/anthropic', (r) => {
     mock.proxyBodies.push(r.request().postDataJSON());
     return r.fulfill({
       contentType: 'text/event-stream',
@@ -126,7 +126,7 @@ test.describe('Assistant', () => {
   test('sends the key in a header, never in the body', async ({ page }) => {
     const mock = await mockAssistant(page, [text('OK')]);
     const header = page.waitForRequest((req) =>
-      req.url().includes('/api/assistant/proxy/anthropic')
+      req.url().includes('/api/v1/assistant/proxy/anthropic')
     );
     await setUp(page);
     expect((await header).headers()['x-assistant-key']).toBe('sk-test');

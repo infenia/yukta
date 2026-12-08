@@ -44,9 +44,9 @@ class McpEndpointFilterTest {
 
   @Test
   void testOtherPathsUntouchedAndUnguarded() {
-    final var exchange = run("secret", MockServerHttpRequest.get("/api/sessions"));
+    final var exchange = run("secret", MockServerHttpRequest.get("/api/v1/sessions"));
 
-    assertThat(seenPath.get()).isEqualTo("/api/sessions");
+    assertThat(seenPath.get()).isEqualTo("/api/v1/sessions");
     assertThat(exchange.getResponse().getStatusCode()).isNull();
   }
 

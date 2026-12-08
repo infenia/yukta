@@ -13,7 +13,7 @@ import lombok.NoArgsConstructor;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.JsonNode;
 
-/** {@code GET /api/control/audit} lists the control commands recorded for runs. */
+/** {@code GET /api/v1/control/audit} lists the control commands recorded for runs. */
 @E2eTest
 @NoArgsConstructor
 class ControlAuditE2eTest {
@@ -22,7 +22,8 @@ class ControlAuditE2eTest {
   void theListIsAnArrayAndTheLimitIsHonoured() {
     final Api api = Api.forRole(ApiRole.ADMIN);
 
-    final JsonNode all = api.data(api.client().get().uri("/api/control/audit?limit=1").exchange());
+    final JsonNode all =
+        api.data(api.client().get().uri("/api/v1/control/audit?limit=1").exchange());
 
     assertThat(all.isArray()).isTrue();
     assertThat(all.size()).isLessThanOrEqualTo(1);
@@ -33,11 +34,11 @@ class ControlAuditE2eTest {
     final String session = Scenarios.unique("audit");
     scenarios.applySession(SupervisionE2eTest.session(session));
     final String execution = scenarios.startWorkflow(session, "w", Map.of());
-    api.call("POST", "/api/executions/" + execution + "/stop", null);
+    api.call("POST", "/api/v1/executions/" + execution + "/stop", null);
 
     final JsonNode entries =
         api.data(
-            api.client().get().uri("/api/control/audit?executionId={e}", execution).exchange());
+            api.client().get().uri("/api/v1/control/audit?executionId={e}", execution).exchange());
 
     assertThat(entries).isNotEmpty();
     assertThat(entries.get(0).path("executionId").asString()).isEqualTo(execution);

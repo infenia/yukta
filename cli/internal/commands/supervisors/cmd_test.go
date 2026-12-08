@@ -27,21 +27,21 @@ func TestSupervisorsCommands(t *testing.T) {
 		args []string
 		want string
 	}{
-		{nil, "/api/supervisors/status"},
-		{[]string{"list"}, "/api/supervisors"},
-		{[]string{"show", "s1"}, "/api/supervisors/s1"},
-		{[]string{"presets", "rules"}, "/api/supervisor-engines/rules/presets"},
-		{[]string{"versions", "s1"}, "/api/supervisors/s1/versions"},
-		{[]string{"rollback", "s1", "--version", "2"}, "/api/supervisors/s1/rollback"},
-		{[]string{"replay", "s1", "--execution", "e1", "--settings", "{}"}, "/api/supervisors/s1/replay"},
-		{[]string{"credential", "create", "s1", "--ttl-hours", "3"}, "/api/supervisors/s1/credential"},
-		{[]string{"credential", "revoke", "s1"}, "/api/supervisors/s1/credential"},
-		{[]string{"engines"}, "/api/supervisor-engines"},
-		{[]string{"engines", "http"}, "/api/supervisor-engines/http"},
-		{[]string{"assignments", "s1"}, "/api/supervisors/s1/assignments"},
-		{[]string{"credential", "show", "s1"}, "/api/supervisors/s1/credential"},
-		{[]string{"decisions", "--supervisor", "s1", "--limit", "5"}, "/api/supervisors/decisions"},
-		{[]string{"delete", "s1"}, "/api/supervisors/s1"},
+		{nil, "/api/v1/supervisors/status"},
+		{[]string{"list"}, "/api/v1/supervisors"},
+		{[]string{"show", "s1"}, "/api/v1/supervisors/s1"},
+		{[]string{"presets", "rules"}, "/api/v1/supervisor-engines/rules/presets"},
+		{[]string{"versions", "s1"}, "/api/v1/supervisors/s1/versions"},
+		{[]string{"rollback", "s1", "--version", "2"}, "/api/v1/supervisors/s1/rollback"},
+		{[]string{"replay", "s1", "--execution", "e1", "--settings", "{}"}, "/api/v1/supervisors/s1/replay"},
+		{[]string{"credential", "create", "s1", "--ttl-hours", "3"}, "/api/v1/supervisors/s1/credential"},
+		{[]string{"credential", "revoke", "s1"}, "/api/v1/supervisors/s1/credential"},
+		{[]string{"engines"}, "/api/v1/supervisor-engines"},
+		{[]string{"engines", "http"}, "/api/v1/supervisor-engines/http"},
+		{[]string{"assignments", "s1"}, "/api/v1/supervisors/s1/assignments"},
+		{[]string{"credential", "show", "s1"}, "/api/v1/supervisors/s1/credential"},
+		{[]string{"decisions", "--supervisor", "s1", "--limit", "5"}, "/api/v1/supervisors/decisions"},
+		{[]string{"delete", "s1"}, "/api/v1/supervisors/s1"},
 	}
 	for _, tt := range tests {
 		cmd := SupervisorsCmd(client.NewClient(srv.URL))
@@ -97,8 +97,8 @@ func TestSaveAndValidateSendTheFile(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, tt := range []struct{ name, wantPath, wantMethod string }{
-		{"save", "/api/supervisors/s9", "PUT"},
-		{"validate", "/api/supervisors/validate", "POST"},
+		{"save", "/api/v1/supervisors/s9", "PUT"},
+		{"validate", "/api/v1/supervisors/validate", "POST"},
 	} {
 		cmd := SupervisorsCmd(client.NewClient(srv.URL))
 		cmd.SetArgs([]string{tt.name, "-f", file})
@@ -133,16 +133,16 @@ func TestSupervisionAndContractRead(t *testing.T) {
 	defer srv.Close()
 	cmd := SupervisionCmd(client.NewClient(srv.URL))
 	cmd.SetArgs([]string{"--session", "s", "--workflow", "w", "--node", "n"})
-	if err := cmd.Execute(); err != nil || got != "/api/supervision?node=n&session=s&workflow=w" {
+	if err := cmd.Execute(); err != nil || got != "/api/v1/supervision?node=n&session=s&workflow=w" {
 		t.Errorf("got %q (%v)", got, err)
 	}
 	cmd = SupervisionCmd(client.NewClient(srv.URL))
 	cmd.SetArgs(nil)
-	if err := cmd.Execute(); err != nil || got != "/api/supervision" {
+	if err := cmd.Execute(); err != nil || got != "/api/v1/supervision" {
 		t.Errorf("got %q (%v)", got, err)
 	}
 	cmd = ContractCmd(client.NewClient(srv.URL))
-	if err := cmd.Execute(); err != nil || got != "/api/supervisor-contract" {
+	if err := cmd.Execute(); err != nil || got != "/api/v1/supervisor-contract" {
 		t.Errorf("got %q (%v)", got, err)
 	}
 }
@@ -156,7 +156,7 @@ func TestSummaryReadsTheSupervisionSummary(t *testing.T) {
 	defer srv.Close()
 	cmd := SummaryCmd(client.NewClient(srv.URL))
 	cmd.SetArgs(nil)
-	if err := cmd.Execute(); err != nil || got != "/api/supervision/summary" {
+	if err := cmd.Execute(); err != nil || got != "/api/v1/supervision/summary" {
 		t.Errorf("got %q (%v)", got, err)
 	}
 }
@@ -170,7 +170,7 @@ func TestOwnershipNeedsASessionAndAWorkflow(t *testing.T) {
 	defer srv.Close()
 	cmd := OwnershipCmd(client.NewClient(srv.URL))
 	cmd.SetArgs([]string{"--session", "s", "--workflow", "w"})
-	if err := cmd.Execute(); err != nil || got != "/api/supervision/ownership?session=s&workflow=w" {
+	if err := cmd.Execute(); err != nil || got != "/api/v1/supervision/ownership?session=s&workflow=w" {
 		t.Errorf("got %q (%v)", got, err)
 	}
 	cmd = OwnershipCmd(client.NewClient(srv.URL))
@@ -188,10 +188,10 @@ func assignmentServer(t *testing.T, calls *[]string) *httptest.Server {
 		body, _ := io.ReadAll(r.Body)
 		*calls = append(*calls, r.Method+" "+r.URL.RequestURI()+" "+string(body))
 		switch {
-		case r.Method == "GET" && r.URL.Path == "/api/supervisors/s1/assignments":
+		case r.Method == "GET" && r.URL.Path == "/api/v1/supervisors/s1/assignments":
 			_, _ = w.Write([]byte(`{"data":[{"scope":"server","enabled":true,"source":"MANUAL","locked":true},` +
 				`{"scope":"session:a","enabled":true,"source":"DEFINITION"}]}`))
-		case r.Method == "GET" && r.URL.Path == "/api/supervisors/s1":
+		case r.Method == "GET" && r.URL.Path == "/api/v1/supervisors/s1":
 			_, _ = w.Write([]byte(`{"data":{"type":"rules","settings":{},"dryRun":false,` +
 				`"delegation":{"INPUT":{"mode":"UNANIMOUS"}}}}`))
 		default:
@@ -214,16 +214,16 @@ func TestAssignmentAndParentCommands(t *testing.T) {
 		want string
 	}{
 		{[]string{"assign", "s1", "run:s/w", "--locked"},
-			`PUT /api/supervisors/s1/assignments [{"target":"server","enabled":true,"locked":true},{"target":"run:s/w","enabled":true,"locked":true}]`},
+			`PUT /api/v1/supervisors/s1/assignments [{"target":"server","enabled":true,"locked":true},{"target":"run:s/w","enabled":true,"locked":true}]`},
 		{[]string{"assign", "s1", "server", "--disabled"},
-			`PUT /api/supervisors/s1/assignments [{"target":"server","enabled":false,"locked":false}]`},
-		{[]string{"unassign", "s1", "server", "--unlock"}, `PUT /api/supervisors/s1/assignments?unlock=true []`},
+			`PUT /api/v1/supervisors/s1/assignments [{"target":"server","enabled":false,"locked":false}]`},
+		{[]string{"unassign", "s1", "server", "--unlock"}, `PUT /api/v1/supervisors/s1/assignments?unlock=true []`},
 		{[]string{"check-assign", "s1", "run:s/w", "workflow:s/x"},
-			`POST /api/supervisors/s1/assignments/check [{"target":"server","enabled":true,"locked":true},` +
+			`POST /api/v1/supervisors/s1/assignments/check [{"target":"server","enabled":true,"locked":true},` +
 				`{"target":"run:s/w","enabled":true,"locked":false},{"target":"workflow:s/x","enabled":true,"locked":false}]`},
-		{[]string{"set-assignments", "s1", "-f", file}, `PUT /api/supervisors/s1/assignments [{"target":"run:s/w"}]`},
+		{[]string{"set-assignments", "s1", "-f", file}, `PUT /api/v1/supervisors/s1/assignments [{"target":"run:s/w"}]`},
 		{[]string{"parents", "set", "s1", "--parent", "lead", "--mode", "approval=first"},
-			`PUT /api/supervisors/s1 {"delegation":{"APPROVAL":{"mode":"FIRST"},"INPUT":{"mode":"UNANIMOUS"}},` +
+			`PUT /api/v1/supervisors/s1 {"delegation":{"APPROVAL":{"mode":"FIRST"},"INPUT":{"mode":"UNANIMOUS"}},` +
 				`"description":null,"dryRun":false,"id":"s1","parents":["lead"],"settings":{},"type":"rules"}`},
 	}
 	for _, tt := range tests {
@@ -271,10 +271,10 @@ func TestRulesCommands(t *testing.T) {
 		args                     []string
 		wantMethod, wantPath, in string
 	}{
-		{[]string{"rules", "get", "s1"}, "GET", "/api/supervisors/s1/engine/rules", ""},
-		{[]string{"rules", "set", "s1", "-f", file}, "PUT", "/api/supervisors/s1/engine/rules", `"rules":["a"]`},
-		{[]string{"rules", "replay", "s1", "--execution", "e1"}, "POST", "/api/supervisors/s1/engine/rules/replay", `"executionId":"e1"`},
-		{[]string{"rules", "replay", "s1", "--execution", "e1", "-f", file}, "POST", "/api/supervisors/s1/engine/rules/replay", `"settings":{"rules":["a"]}`},
+		{[]string{"rules", "get", "s1"}, "GET", "/api/v1/supervisors/s1/engine/rules", ""},
+		{[]string{"rules", "set", "s1", "-f", file}, "PUT", "/api/v1/supervisors/s1/engine/rules", `"rules":["a"]`},
+		{[]string{"rules", "replay", "s1", "--execution", "e1"}, "POST", "/api/v1/supervisors/s1/engine/rules/replay", `"executionId":"e1"`},
+		{[]string{"rules", "replay", "s1", "--execution", "e1", "-f", file}, "POST", "/api/v1/supervisors/s1/engine/rules/replay", `"settings":{"rules":["a"]}`},
 	} {
 		cmd := SupervisorsCmd(client.NewClient(srv.URL))
 		cmd.SetArgs(tt.args)

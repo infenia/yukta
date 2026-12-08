@@ -13,7 +13,7 @@ import (
 	"time"
 )
 
-// Notification is one item of the caller's inbox (GET /api/notifications). The title and the body
+// Notification is one item of the caller's inbox (GET /api/v1/notifications). The title and the body
 // are written by a workflow, a rule or an AI agent: untrusted text.
 type Notification struct {
 	ID             string `json:"id"`
@@ -93,7 +93,7 @@ func (c *Client) ListNotifications(q NotificationQuery) ([]Notification, error) 
 	if q.Size > 0 {
 		params.Set("size", strconv.Itoa(q.Size))
 	}
-	path := "/api/notifications"
+	path := "/api/v1/notifications"
 	if len(params) > 0 {
 		path += "?" + params.Encode()
 	}
@@ -124,7 +124,7 @@ func (c *Client) MarkNotificationsRead(ids []string, all bool) (int, error) {
 		IDs []string `json:"ids,omitempty"`
 		All bool     `json:"all,omitempty"`
 	}{ids, all}) // strings and a bool always encode
-	req, err := c.newRequestWithBody("POST", "/api/notifications/read", body)
+	req, err := c.newRequestWithBody("POST", "/api/v1/notifications/reads", body)
 	if err != nil {
 		return 0, err
 	}
@@ -149,7 +149,7 @@ func (c *Client) DismissNotification(id string) error {
 	if id == "" {
 		return errors.New("notification id cannot be empty")
 	}
-	req, err := c.newRequestWithBody("POST", apiPath("/api/notifications/%s/dismiss", id), []byte("{}"))
+	req, err := c.newRequest("DELETE", apiPath("/api/v1/notifications/%s", id))
 	if err != nil {
 		return err
 	}
@@ -159,7 +159,7 @@ func (c *Client) DismissNotification(id string) error {
 
 // GetNotificationPreferences reads what the caller wants to be told.
 func (c *Client) GetNotificationPreferences() (NotificationPreferences, error) {
-	req, err := c.newRequest("GET", "/api/notifications/preferences")
+	req, err := c.newRequest("GET", "/api/v1/notifications/preferences")
 	if err != nil {
 		return NotificationPreferences{}, err
 	}
@@ -191,7 +191,7 @@ func (c *Client) StreamNotifications(ctx context.Context, onEvent func(Notificat
 	var fatal error
 	failures := 0
 	for {
-		err := c.followSSEFrom(ctx, "/api/notifications/stream", func() bool { return false }, &lastID,
+		err := c.followSSEFrom(ctx, "/api/v1/notifications/stream", func() bool { return false }, &lastID,
 			func(sse SSEEvent) error {
 				var event NotificationEvent
 				if err := json.Unmarshal([]byte(sse.Data), &event); err != nil {

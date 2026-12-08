@@ -50,12 +50,12 @@ func TestTreeControl_asksForTheTree_onlyWhenAsked(t *testing.T) {
 		}
 	}
 	want := []string{
-		"POST /api/executions/e1/pause?tree=true",
-		"POST /api/executions/e1/resume?tree=true",
-		"POST /api/executions/e1/stop?tree=true",
-		"POST /api/executions/e1/pause?",
-		"POST /api/executions/e1/stop?mode=KILL",
-		"POST /api/executions/e1/stop?mode=CANCEL&tree=true",
+		"POST /api/v1/executions/e1/pause?tree=true",
+		"POST /api/v1/executions/e1/resume?tree=true",
+		"POST /api/v1/executions/e1/stop?tree=true",
+		"POST /api/v1/executions/e1/pause?",
+		"POST /api/v1/executions/e1/stop?mode=KILL",
+		"POST /api/v1/executions/e1/stop?mode=CANCEL&tree=true",
 	}
 	if strings.Join(seen, "\n") != strings.Join(want, "\n") {
 		t.Errorf("requests:\n%s\nwant:\n%s", strings.Join(seen, "\n"), strings.Join(want, "\n"))

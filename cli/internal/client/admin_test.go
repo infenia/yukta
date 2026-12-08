@@ -22,18 +22,18 @@ func TestAdminCalls(t *testing.T) {
 		want string
 		call func() (any, error)
 	}{
-		{"GET /api/supervisors/status", c.GetSupervisors},
-		{"GET /api/supervisors", c.ListSupervisors},
-		{"GET /api/supervisors/s%2F1", func() (any, error) { return c.GetSupervisor("s/1") }},
-		{"GET /api/supervisor-engines", c.GetSupervisorEngines},
-		{"GET /api/supervisor-engines/rules", func() (any, error) { return c.GetSupervisorEngine("rules") }},
-		{"GET /api/workers", c.GetWorkers},
-		{"GET /api/sessions/s/config", func() (any, error) { return c.GetSessionConfig("s") }},
-		{"GET /api/control/audit", func() (any, error) { return c.GetControlAudit(0, "") }},
-		{"GET /api/control/audit?executionId=e&limit=5", func() (any, error) { return c.GetControlAudit(5, "e") }},
-		{"GET /api/executions?filter=f&limit=2&sessionId=s", func() (any, error) { return c.SearchExecutions("s", "f", 2) }},
-		{"POST /api/executions/e/recover", func() (any, error) { return c.RecoverExecution("e") }},
-		{"POST /api/executions/e/priority?priority=7", func() (any, error) { return c.SetExecutionPriority("e", 7) }},
+		{"GET /api/v1/supervisors/status", c.GetSupervisors},
+		{"GET /api/v1/supervisors", c.ListSupervisors},
+		{"GET /api/v1/supervisors/s%2F1", func() (any, error) { return c.GetSupervisor("s/1") }},
+		{"GET /api/v1/supervisor-engines", c.GetSupervisorEngines},
+		{"GET /api/v1/supervisor-engines/rules", func() (any, error) { return c.GetSupervisorEngine("rules") }},
+		{"GET /api/v1/workers", c.GetWorkers},
+		{"GET /api/v1/sessions/s/config", func() (any, error) { return c.GetSessionConfig("s") }},
+		{"GET /api/v1/control/audit", func() (any, error) { return c.GetControlAudit(0, "") }},
+		{"GET /api/v1/control/audit?executionId=e&limit=5", func() (any, error) { return c.GetControlAudit(5, "e") }},
+		{"GET /api/v1/executions?filter=f&limit=2&sessionId=s", func() (any, error) { return c.SearchExecutions("s", "f", 2) }},
+		{"POST /api/v1/executions/e/recover", func() (any, error) { return c.RecoverExecution("e") }},
+		{"POST /api/v1/executions/e/priority?priority=7", func() (any, error) { return c.SetExecutionPriority("e", 7) }},
 	}
 	for _, tt := range tests {
 		if _, err := tt.call(); err != nil || got != tt.want {

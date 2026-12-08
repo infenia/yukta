@@ -26,11 +26,14 @@ import reactor.core.publisher.Mono;
  * sequential IDs, so {@code Last-Event-ID} resumes a dropped connection.
  */
 @RestController
-@RequestMapping("/api/sessions/{sessionId}/executions/{executionId}/results")
+@RequestMapping("/api/v1/executions/{executionId}/results")
 @Tag(name = "Execution Results API", description = "Follow the result of an execution")
 @RequiredArgsConstructor
 @SuppressWarnings("PMD.UseObjectForClearerAPI")
 public class ExecutionResultController {
+
+  private static final String SESSION =
+      "Session ID, to read a run older than the execution index from its session's history";
 
   /** Records the results. */
   private final ExecutionResultService results;
@@ -41,7 +44,7 @@ public class ExecutionResultController {
   /**
    * Stream the results of an execution.
    *
-   * @param sessionId the owning session
+   * @param sessionId the owning session, or null; finds a run the execution index has dropped
    * @param executionId the execution
    * @param nodeId optional terminal node to follow
    * @param lastEventId the {@code Last-Event-ID} of a reconnecting client
@@ -55,7 +58,7 @@ public class ExecutionResultController {
               + " EXECUTION_END. Kept events are replayed first, then new ones follow until the"
               + " execution ends. Answers 404 for an unknown execution or one of another session.")
   public Flux<ServerSentEvent<ResultEvent>> streamResults(
-      @Parameter(description = "Session identifier") @PathVariable final String sessionId,
+      @Parameter(description = SESSION) @RequestParam(required = false) final String sessionId,
       @Parameter(description = "Execution identifier") @PathVariable final String executionId,
       @Parameter(description = "Only this terminal node (the execution-end event always comes)")
           @RequestParam(required = false)
@@ -82,7 +85,7 @@ public class ExecutionResultController {
   /**
    * Read the results recorded so far.
    *
-   * @param sessionId the owning session
+   * @param sessionId the owning session, or null; finds a run the execution index has dropped
    * @param executionId the execution
    * @param afterCursor the {@code nextCursor} of an earlier read, to get only newer events
    * @return the results and the cursor to continue from
@@ -96,7 +99,7 @@ public class ExecutionResultController {
               + " include (stdout, stderr or stdout,stderr); fetch again to drill down."
               + " Answers 404 for an unknown execution or one of another session.")
   public Mono<ExecutionResults> getResults(
-      @Parameter(description = "Session identifier") @PathVariable final String sessionId,
+      @Parameter(description = SESSION) @RequestParam(required = false) final String sessionId,
       @Parameter(description = "Execution identifier") @PathVariable final String executionId,
       @Parameter(description = "nextCursor of an earlier read") @RequestParam(defaultValue = "0")
           final long afterCursor,

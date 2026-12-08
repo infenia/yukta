@@ -61,7 +61,7 @@ import reactor.core.publisher.Mono;
   "PMD.LinguisticNaming",
   "PMD.TooManyMethods"
 })
-@RequestMapping("/api/supervisors")
+@RequestMapping("/api/v1/supervisors")
 @RequiredArgsConstructor
 @Tag(name = "Supervisors API", description = "Supervisors, what they own and their decisions")
 @RegisterReflectionForBinding({
@@ -236,7 +236,7 @@ public class SupervisorsController {
       description =
           "Validates the rules, keeps the supervisor's other settings, saves a new version and"
               + " swaps the running rules; the common settings (allowedCommands, initiative, ...)"
-              + " change through PUT /api/supervisors/{id}")
+              + " change through PUT /api/v1/supervisors/{id}")
   public Mono<ApiResponse<RulesView>> saveRules(
       @PathVariable final String id, @RequestBody final Map<String, Object> rules) {
     return SupervisorRules.save(service, id, rules)

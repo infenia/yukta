@@ -54,7 +54,7 @@ class ControlBusControllerTest {
     final var result =
         webClient
             .post()
-            .uri("/api/control/workflows/wf1/nodes/n1/command?sessionId=s1")
+            .uri("/api/v1/sessions/s1/workflows/wf1/nodes/n1/commands")
             .contentType(MediaType.APPLICATION_JSON)
             .bodyValue(Map.of("cmd", "reset"))
             .exchange()
@@ -74,7 +74,7 @@ class ControlBusControllerTest {
   void testEmptyCommandPayloadIsRejected() {
     webClient
         .post()
-        .uri("/api/control/workflows/wf1/nodes/n1/command?sessionId=s1")
+        .uri("/api/v1/sessions/s1/workflows/wf1/nodes/n1/commands")
         .contentType(MediaType.APPLICATION_JSON)
         .bodyValue("{}")
         .exchange()

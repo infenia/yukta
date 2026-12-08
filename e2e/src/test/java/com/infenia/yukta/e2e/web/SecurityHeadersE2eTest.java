@@ -29,7 +29,7 @@ class SecurityHeadersE2eTest {
   void anApiResponseHasThem() {
     final Api api = Api.forRole(ApiRole.ADMIN);
 
-    assertHardened(api.client().get().uri("/api/sessions").exchange());
+    assertHardened(api.client().get().uri("/api/v1/sessions").exchange());
   }
 
   @Test
@@ -60,7 +60,7 @@ class SecurityHeadersE2eTest {
 
     api.client()
         .get()
-        .uri("/api/sessions")
+        .uri("/api/v1/sessions")
         .header("X-Forwarded-Proto", "https")
         .exchange()
         .expectHeader()

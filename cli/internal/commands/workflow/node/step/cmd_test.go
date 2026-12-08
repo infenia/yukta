@@ -14,9 +14,9 @@ func TestStepCommands(t *testing.T) {
 	tests := []struct {
 		verb, wantReq, wantOut string
 	}{
-		{"enable", "POST /api/executions/e/nodes/n/step/enable", "Step mode enabled for node: n"},
-		{"disable", "POST /api/executions/e/nodes/n/step/disable", "Step mode disabled for node: n"},
-		{"next", "POST /api/executions/e/nodes/n/step", "Stepped to next execution in node: n"},
+		{"enable", "PUT /api/v1/executions/e/nodes/n/step-mode", "Step mode enabled for node: n"},
+		{"disable", "DELETE /api/v1/executions/e/nodes/n/step-mode", "Step mode disabled for node: n"},
+		{"next", "POST /api/v1/executions/e/nodes/n/steps", "Stepped to next execution in node: n"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.verb, func(t *testing.T) {

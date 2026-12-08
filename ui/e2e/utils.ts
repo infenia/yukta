@@ -12,7 +12,7 @@ import {
  * Wait for API response with optional URL/method filtering
  *
  * @example
- * const response = await waitForApiResponse(page, { url: '/api/sessions' });
+ * const response = await waitForApiResponse(page, { url: '/api/v1/sessions' });
  * const data = await response.json();
  */
 export async function waitForApiResponse(
@@ -115,7 +115,7 @@ export async function countTableRows(page: Page): Promise<number> {
  * MSW handles the actual mocking; this is a placeholder for custom overrides
  *
  * @example
- * await mockApiResponse(page, '/api/sessions');
+ * await mockApiResponse(page, '/api/v1/sessions');
  */
 export async function mockApiResponse(
   page: Page,
@@ -129,7 +129,7 @@ export async function mockApiResponse(
 }
 
 /**
- * Mock `/api/metrics/*` with fixed data, so a dashboard spec makes no unmocked `/api` call.
+ * Mock `/api/v1/metrics/*` with fixed data, so a dashboard spec makes no unmocked `/api` call.
  * `values` are the series keys of the snapshot (and of each series, which gets a 12-point ramp
  * ending at that value); the stream answers one sample and stays open until the page closes.
  *
@@ -147,17 +147,17 @@ export async function mockMetricsApi(
       status: 200,
       message: 'ok',
       data,
-      path: '/api/metrics',
+      path: '/api/v1/metrics',
     }),
   });
   const now = Date.now();
-  await page.route('**/api/metrics/snapshot*', (route) =>
+  await page.route('**/api/v1/metrics/snapshot*', (route) =>
     route.fulfill(ok({ time: now, values }))
   );
-  await page.route('**/api/metrics/catalog', (route) =>
+  await page.route('**/api/v1/metrics/catalog', (route) =>
     route.fulfill(ok({ series: Object.keys(values).sort() }))
   );
-  await page.route('**/api/metrics/series?*', (route) => {
+  await page.route('**/api/v1/metrics/series?*', (route) => {
     const url = new URL(route.request().url());
     const names = (url.searchParams.get('names') ?? '').split(',');
     const series = Object.fromEntries(
@@ -173,7 +173,7 @@ export async function mockMetricsApi(
     );
     return route.fulfill(ok({ range: url.searchParams.get('range'), series }));
   });
-  await page.route('**/api/metrics/stream', (route) =>
+  await page.route('**/api/v1/metrics/stream', (route) =>
     route.fulfill({
       contentType: 'text/event-stream',
       body: `id: 0\ndata: ${JSON.stringify({ time: now, values })}\n\n`,

@@ -882,7 +882,7 @@ public class AppMcpTools {
               required = false,
               description =
                   "Optional JSON object the workflow's trigger emits as its first message, the "
-                      + "same payload POST /api/workflow/start takes")
+                      + "same payload a REST start takes")
           final Map<String, Object> payload) {
     return Refusals.named(
         workflowExecutionProvider.startWorkflow(sessionId, workflowId, idempotencyKey, payload));

@@ -22,7 +22,10 @@ func runSearch(t *testing.T, body string, status int, format string, flags ...st
 	t.Helper()
 	var query string
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path != "/api/executions/e1/logs/search" {
+		if r.URL.Path == "/api/v1/meta" {
+			return
+		}
+		if r.URL.Path != "/api/v1/executions/e1/logs/search" {
 			t.Errorf("unexpected path %s", r.URL.Path)
 		}
 		query = r.URL.RawQuery

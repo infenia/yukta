@@ -30,7 +30,7 @@ const enter = (value: string) => {
 };
 
 describe('ApiKeyPrompt', () => {
-  it('checks the key against /api/me, then stores it and reloads', async () => {
+  it('checks the key against /api/v1/me, then stores it and reloads', async () => {
     const reload = vi.fn();
     const fetchMock = answer(200);
     vi.stubGlobal('location', { ...window.location, reload });
@@ -41,7 +41,7 @@ describe('ApiKeyPrompt', () => {
     enter(' secret ');
 
     await vi.waitFor(() => expect(reload).toHaveBeenCalledOnce());
-    expect(fetchMock).toHaveBeenCalledWith('/api/me', {
+    expect(fetchMock).toHaveBeenCalledWith('/api/v1/me', {
       headers: { Authorization: 'Bearer secret' },
     });
     expect(getApiKey()).toBe('secret');

@@ -13,11 +13,11 @@ Streams push updates as they happen over server-sent events (SSE), so a client d
 
 | Method and path | Carries |
 |---|---|
-| `GET /api/executions/{executionId}/status/stream` | Progress snapshots of one run |
-| `GET /api/sessions/{sessionId}/executions/{executionId}/logs` | Log lines as text |
-| `GET /api/sessions/{sessionId}/executions/{executionId}/logs/entries` | Log entries as JSON |
-| `GET /api/sessions/{sessionId}/executions/{executionId}/results` | What reaches the terminal nodes |
-| `GET /api/events/stream` | Events of all runs: status changes, control outcomes and log lines |
+| `GET /api/v1/executions/{executionId}/status/stream` | Progress snapshots of one run |
+| `GET /api/v1/executions/{executionId}/logs` | Log lines as text |
+| `GET /api/v1/executions/{executionId}/logs/entries` | Log entries as JSON |
+| `GET /api/v1/executions/{executionId}/results` | What reaches the terminal nodes |
+| `GET /api/v1/events/stream` | Events of all runs: status changes, control outcomes and log lines |
 
 ## Common behaviour
 
@@ -43,22 +43,22 @@ The `data` of the example above is shortened. The sections below show the full s
 
 ## Stream the status of a run
 
-`GET /api/executions/{executionId}/status/stream`
+`GET /api/v1/executions/{executionId}/status/stream`
 
-Sends a progress snapshot every time the run or one of its nodes changes. Each event's `data` is the same object that [`GET /api/executions/{executionId}`](/api/executions#get-the-status-of-a-run) returns, so a client can use one parser for both. The stream completes when the run ends.
+Sends a progress snapshot every time the run or one of its nodes changes. Each event's `data` is the same object that [`GET /api/v1/executions/{executionId}`](/api/executions#get-the-status-of-a-run) returns, so a client can use one parser for both. The stream completes when the run ends.
 
 | Query parameter | Default | Meaning |
 |---|---|---|
 | `includeHistory` | `true` | Replay the updates of the last few minutes first (`yukta.streaming.status-history-ttl-minutes`, default 5), then follow live. Keep it `true` when you resume with `Last-Event-ID`, so the ids line up |
 
 ```http
-GET /api/executions/550e8400-e29b-41d4-a716-446655440000/status/stream
+GET /api/v1/executions/550e8400-e29b-41d4-a716-446655440000/status/stream
 Accept: text/event-stream
 ```
 
 ## Stream the logs of a run
 
-`GET /api/sessions/{sessionId}/executions/{executionId}/logs`
+`GET /api/v1/executions/{executionId}/logs`
 
 Sends the stored log lines of the run first, then live lines until the run reaches a final state. For a run that has already finished, it sends the stored lines and ends. The server subscribes to live lines before it reads the stored ones, so a line written while the history loads is neither lost nor sent twice. Each event's `data` is one formatted line.
 
@@ -74,7 +74,7 @@ How long stored lines are kept depends on the log store; see [Observability](/gu
 
 ## Stream structured log entries
 
-`GET /api/sessions/{sessionId}/executions/{executionId}/logs/entries`
+`GET /api/v1/executions/{executionId}/logs/entries`
 
 The same lines as JSON objects, for clients that filter by node or level. It behaves exactly like the text stream.
 
@@ -95,7 +95,7 @@ data: {"executionId":"550e8400-e29b-41d4-a716-446655440000","pluginId":"map","pl
 
 ## Stream the results of a run
 
-`GET /api/sessions/{sessionId}/executions/{executionId}/results`
+`GET /api/v1/executions/{executionId}/results`
 
 Sends what reaches the terminal nodes: kept events first, then new ones until the run ends. The same path returns JSON when you ask for `application/json`; see [Read the result of a run](/api/executions#read-the-result-of-a-run).
 
@@ -115,7 +115,7 @@ data: {"kind":"EXECUTION_END","sequence":2,"status":"SUCCESS","truncated":false,
 
 ## Stream events of all runs
 
-`GET /api/events/stream`
+`GET /api/v1/events/stream`
 
 A live feed of what happens across the server, for monitors and external supervisors. It does not replay past events, and a reader that cannot keep up misses events. It has no `Last-Event-ID` support and does not end on its own.
 
@@ -138,7 +138,7 @@ Each event's `data` is an envelope with the event `type`, its `severity` and the
 **Severity.** A node or run that ends `FAILURE`, `TIMED_OUT` or `ABORTED` is `ERROR`. One that ends `CANCELLED` is `WARN`. A node that ends `UPSTREAM_FAILED` stays `INFO`, because it only reflects the node before it. A control command that was not applied is `WARN`. A log line has a `level` (`DEBUG`, `INFO`, `WARN` or `ERROR`) and takes it as its severity, `DEBUG` counting as `INFO`. A plugin may report the level of a line. Otherwise the server rates each line once, as it is logged: `ERROR` if it contains words such as `error`, `failed`, `failure`, `exception` or `What went wrong` (and the few lines after that one), `WARN` if it contains `warn`, `warning` or `deprecat`, and `INFO` otherwise. A multi-line message becomes one `LogLine` per line. The metadata of a failed node has `problems`, the `{level, line}` pairs the server rated in its `error` text, next to the text itself.
 
 ```http
-GET /api/events/stream?executionId=550e8400-e29b-41d4-a716-446655440000&severity=WARN
+GET /api/v1/events/stream?executionId=550e8400-e29b-41d4-a716-446655440000&severity=WARN
 Accept: text/event-stream
 ```
 

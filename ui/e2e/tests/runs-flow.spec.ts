@@ -54,7 +54,7 @@ const SESSIONS = [
 ];
 
 interface Mock {
-  /** Every GET /api/executions the page made, newest last. */
+  /** Every GET /api/v1/executions the page made, newest last. */
   searches: URL[];
   /** Replaces the runs the server holds, for the next searches. */
   set: (runs: Run[]) => void;
@@ -68,10 +68,10 @@ async function mockRuns(
 ): Promise<Mock> {
   let runs = initial;
   const searches: URL[] = [];
-  await page.route('**/api/sessions/summaries*', (route) =>
+  await page.route('**/api/v1/sessions/summaries*', (route) =>
     route.fulfill(envelope('/summaries', SESSIONS))
   );
-  await page.route('**/api/sessions/build/workflows', (route) =>
+  await page.route('**/api/v1/sessions/build/workflows', (route) =>
     route.fulfill(
       envelope('/workflows', [
         {
@@ -91,10 +91,10 @@ async function mockRuns(
       ])
     )
   );
-  await page.route('**/api/executions/counts', (route) =>
+  await page.route('**/api/v1/executions/counts', (route) =>
     route.fulfill(envelope('/counts', counts))
   );
-  await page.route('**/api/executions?*', (route) => {
+  await page.route('**/api/v1/executions?*', (route) => {
     const url = new URL(route.request().url());
     searches.push(url);
     const q = url.searchParams;
@@ -204,7 +204,7 @@ test.describe('Runs - the table', () => {
       page.getByText('Change the filters, or run a workflow.')
     ).toBeVisible();
 
-    await page.route('**/api/executions?*', (route) =>
+    await page.route('**/api/v1/executions?*', (route) =>
       route.fulfill({
         status: 500,
         contentType: 'application/json',
@@ -214,7 +214,7 @@ test.describe('Runs - the table', () => {
     await page.reload();
     await expect(page.getByText('Failed to load runs')).toBeVisible();
 
-    await page.route('**/api/executions?*', (route) =>
+    await page.route('**/api/v1/executions?*', (route) =>
       route.fulfill(envelope('/executions', [run(7)]))
     );
     await page.getByRole('button', { name: 'Retry' }).click();
@@ -224,7 +224,7 @@ test.describe('Runs - the table', () => {
 
   test('shows a loading state while the runs load', async ({ page }) => {
     await mockRuns(page, [run(1)]);
-    await page.route('**/api/executions?*', async (route) => {
+    await page.route('**/api/v1/executions?*', async (route) => {
       await new Promise((resolve) => setTimeout(resolve, 800));
       return route.fulfill(envelope('/executions', [run(1)]));
     });
@@ -572,7 +572,7 @@ test.describe('Runs - recovering an interrupted run', () => {
     await mockWorkflowApi(page);
     await mockRuns(page, [aborted]);
     let recovered = '';
-    await page.route('**/api/executions/*/recover', (route) => {
+    await page.route('**/api/v1/executions/*/recover', (route) => {
       recovered = new URL(route.request().url()).pathname;
       return route.fulfill(
         envelope('/recover', { executionId: 'exec-recovered-1' })
@@ -586,13 +586,13 @@ test.describe('Runs - recovering an interrupted run', () => {
     await dialog.getByRole('button', { name: 'Recover' }).click();
 
     await expect(page).toHaveURL(/\/workflow\/check\?exec=exec-recovered-1$/);
-    expect(recovered).toBe(`/api/executions/${aborted.executionId}/recover`);
+    expect(recovered).toBe(`/api/v1/executions/${aborted.executionId}/recover`);
   });
 
   test('Cancel closes the dialog and recovers nothing', async ({ page }) => {
     await mockRuns(page, [aborted]);
     let called = false;
-    await page.route('**/api/executions/*/recover', (route) => {
+    await page.route('**/api/v1/executions/*/recover', (route) => {
       called = true;
       return route.fallback();
     });
@@ -610,7 +610,7 @@ test.describe('Runs - recovering an interrupted run', () => {
 
   test('a refusal is shown under the button', async ({ page }) => {
     await mockRuns(page, [aborted]);
-    await page.route('**/api/executions/*/recover', (route) =>
+    await page.route('**/api/v1/executions/*/recover', (route) =>
       route.fulfill({
         status: 409,
         contentType: 'application/json',
@@ -631,9 +631,9 @@ test.describe('Runs - recovering an interrupted run', () => {
 
   test('a VIEWER key cannot recover', async ({ page }) => {
     await mockRuns(page, [aborted]);
-    await page.route('**/api/me', (route) =>
+    await page.route('**/api/v1/me', (route) =>
       route.fulfill(
-        envelope('/api/me', {
+        envelope('/api/v1/me', {
           authenticated: true,
           keyName: 'reader',
           role: 'VIEWER',
@@ -672,7 +672,7 @@ test.describe('Runs - live updates and phones', () => {
         status: 'SUCCESS',
       },
     })}\n\n`;
-    await page.route('**/api/events/stream*', async (route) => {
+    await page.route('**/api/v1/events/stream*', async (route) => {
       // the new run exists by the time the event arrives
       mock.set([run(1), run(2)]);
       return route.fulfill({

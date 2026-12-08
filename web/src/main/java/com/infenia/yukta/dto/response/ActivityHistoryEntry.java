@@ -9,7 +9,7 @@ import tools.jackson.databind.JsonNode;
  * One past event of the activity feed.
  *
  * @param seq the entry's number; pass the lowest one received as {@code before} for the next page
- * @param envelope the event as {@code GET /api/events/stream} sends it
+ * @param envelope the event as {@code GET /api/v1/events/stream} sends it
  */
 public record ActivityHistoryEntry(
     long seq,

@@ -125,7 +125,7 @@ func (c *Client) SearchLogs(executionID string, q LogSearchQuery) (LogSearch, er
 			v.Set(name, strconv.Itoa(n))
 		}
 	}
-	path := apiPath("/api/executions/%s/logs/search", executionID)
+	path := apiPath("/api/v1/executions/%s/logs/search", executionID)
 	if len(v) > 0 {
 		path += "?" + v.Encode()
 	}
@@ -139,7 +139,7 @@ func (c *Client) GetDigest(executionID string) (FailureDigest, error) {
 		return FailureDigest{}, fmt.Errorf("executionID cannot be empty")
 	}
 	var out FailureDigest
-	return out, c.getDataInto(apiPath("/api/executions/%s/digest", executionID), &out)
+	return out, c.getDataInto(apiPath("/api/v1/executions/%s/digest", executionID), &out)
 }
 
 // getDataInto GETs a path and decodes the data field of the response envelope into out.

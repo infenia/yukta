@@ -18,7 +18,7 @@ import reactor.core.publisher.Mono;
 
 /** Lists the AI backends a plugin can be pointed at. */
 @RestController
-@RequestMapping("/api/ai/backends")
+@RequestMapping("/api/v1/ai/backends")
 @RequiredArgsConstructor
 @Tag(name = "AI Backend API", description = "Endpoints for discovering model and agent backends")
 public class AiBackendController {

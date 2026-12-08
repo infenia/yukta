@@ -89,7 +89,7 @@ You open a workflow's run page and watch a run live. Click a step to see what ha
 
 </Step>
 <Step title="Progress stream">
-**What happens.** The page fetches one status snapshot, then, if the run is not finished, opens a stream to /api/workflow/\{session\}/status/\{run\}/stream?includeHistory=true. Each frame is the whole progress object (run status plus every node's status).
+**What happens.** The page fetches one status snapshot, then, if the run is not finished, opens a stream to /api/v1/executions/\{run\}/status/stream?includeHistory=true. Each frame is the whole progress object (run status plus every node's status).
 
 **Why.** Because each frame is a full snapshot the newest simply replaces the previous, so replayed or repeated frames do no harm. The stream is closed when the run is finished (a terminal status and an end time).
 
@@ -113,7 +113,7 @@ You open a workflow's run page and watch a run live. Click a step to see what ha
 
 </Step>
 <Step title="Pause a node">
-**What happens.** The node's menu offers only actions that fit its status: a running node can be paused, stopped, skipped or put in step mode; a failed node can be retried. Clicking sends POST /api/executions/\{run\}/nodes/\{node\}/pause.
+**What happens.** The node's menu offers only actions that fit its status: a running node can be paused, stopped, skipped or put in step mode; a failed node can be retried. Clicking sends POST /api/v1/executions/\{run\}/nodes/\{node\}/pause.
 
 **Why.** The UI does not mark the node paused itself. It waits for the server to confirm through the next progress frame, so the screen never shows a state the server did not report.
 
@@ -177,7 +177,7 @@ The single path for REST calls: builds safe URLs, unwraps the response envelope,
 
 - fetchApi sends the request with a JSON content type. Headers passed by the caller are merged on top, so an Idempotency-Key does not drop the content type. It reads the JSON body even on errors; if the body is not JSON (a 502 page from a proxy) it falls back to the status text.
 - A non-2xx answer throws ApiError carrying the server's message and a list of field errors (field and message). Example: saving with a bad session id shows 'sessionId: must not be blank'. A 204 returns nothing; a successful non-JSON body is an error.
-- The api tagged template builds paths such as api`/api/sessions/$\{id\}` and URL-encodes every value. An id containing '/' or '?' therefore cannot reach a different endpoint. The action suffix of node commands (for example step/enable) comes from a closed list and is appended unencoded on purpose.
+- The api tagged template builds paths such as api`/api/v1/sessions/$\{id\}` and URL-encodes every value. An id containing '/' or '?' therefore cannot reach a different endpoint. The method and last segment of node commands come from a closed list (NODE_ROUTES).
 - TanStack Query is configured with: fresh for 5 minutes, kept 10 minutes after last use, no refetch on window focus, and one retry for queries and for mutations. Mutations such as start and stop also invalidate the status and workflow-list queries on success.
 - fetchApi adds no Authorization or X-API-Key header and no credentials option. The server's ApiKeyFilter requires one on every /api/ request when yukta.api-keys is set.
 
@@ -215,7 +215,7 @@ The workflow page: a React Flow graph, a progress side panel, run controls, a ru
 
 - On load it fetches the workflow graph and the run list, selects the run from ?exec= or the newest, then combines a status snapshot with the live progress stream. The stream is opened only while the run is not finished.
 - The graph is laid out left to right by dagre with nodes 240 by 96 px and fixed spacing. Nodes cannot be dragged or connected here. A node shows its status icon, a progress percentage when the plugin reports one in its metadata, and output port handles; an edge animates when its source is completed and its target is running.
-- RunControls: Run opens a dialog for an optional JSON payload (it must be a JSON object) and sends POST /api/workflow/start with a fresh Idempotency-Key. Pause and Resume are enabled by the run's status; Restart is enabled for a finished run.
+- RunControls: Run opens a dialog for an optional JSON payload (it must be a JSON object) and sends POST /api/v1/sessions/\{sessionId\}/workflows/\{workflowId\}/executions with a fresh Idempotency-Key. Pause and Resume are enabled by the run's status; Restart is enabled for a finished run.
 - Stop has four choices. 'Stop this run' stops the selected run. 'Drain', 'Cancel' and 'Kill all runs' call the workflow-wide stop with the matching mode, so they also stop runs started by other people. Each asks for confirmation first.
 - NodeControlsMenu lists only the actions that fit the node's current state, for example Retry only for a failed node and 'Restart from here' for any node that has started. The page shows the new state only when the server's next progress frame reports it.
 - A 429 from start shows 'The scheduler is at its limit. Try again shortly.' Other errors show the server's message.
@@ -225,7 +225,7 @@ The workflow page: a React Flow graph, a progress side panel, run controls, a ru
 - **Ceiling.** The graph is drawn in the browser; very large workflows (the server allows up to 500 nodes) mean hundreds of React Flow nodes and animated edges. The run list is whatever the server returns (default up to 500) with no paging.
 - **On failure.** If the graph or run list fails to load, the page shows 'Failed to load workflow' with no retry button.
 
-**Settings:** `?exec=<executionId>`, `POST /api/workflow/start, /api/executions/{id}/{action}`
+**Settings:** `?exec=<executionId>`, `POST /api/v1/sessions/{sessionId}/workflows/{workflowId}/executions, /api/v1/executions/{id}/{action}`
 
 ### Workflow Builder
 
@@ -234,10 +234,10 @@ The workflow page: a React Flow graph, a progress side panel, run controls, a ru
 Creates sessions and edits one workflow at a time through forms: nodes, edges, per-node settings and the engine failure policy.
 
 - 'New session' asks for id, name, description, initiator and working directory, saves a starter workflow (an API_TRIGGER wired to a CONSOLE_TERMINAL, because a session needs at least one workflow) and opens the editor on it.
-- The editor loads the complete session from GET /api/sessions/\{id\}/config (always fresh, staleness 0) so that saving does not lose tags or other workflows. You pick a plugin type, press Add node (ids are generated like http-request-1), and add edges with three dropdowns: source, port and target.
+- The editor loads the complete session from GET /api/v1/sessions/\{id\}/config (always fresh, staleness 0) so that saving does not lose tags or other workflows. You pick a plugin type, press Add node (ids are generated like http-request-1), and add edges with three dropdowns: source, port and target.
 - Selecting a node shows the plugin's config schema as a form: text, number, checkbox, choice list and expression box. LIST and MAP settings are edited as JSON that is applied only when it parses. SECRET settings take a placeholder such as decrypted:&lt;key&gt; instead of the value. A plugin with no schema gets a raw JSON editor and its usage text. An empty field is removed so the plugin default applies.
 - Every node also has an 'Error handling and retries' panel for the engine policy: onError (FAIL, CONTINUE, ROUTE), trigger rule (ALL_SUCCESS, ALL_DONE, ONE_SUCCESS), retry, element timeout, deadline and failure budget.
-- Validate sends only the current workflow to POST /api/sessions/validate. The server uses the same rules as execution and answers valid or not with the first problem and each node's output ports, which fill the edge port dropdown. Save validates first and, if valid, sends the whole session to POST /api/sessions, then opens the run view.
+- Validate sends only the current workflow to POST /api/v1/sessions/validate. The server uses the same rules as execution and answers valid or not with the first problem and each node's output ports, which fill the edge port dropdown. Save validates first and, if valid, sends the whole session to POST /api/v1/sessions, then opens the run view.
 - The canvas preview is the same React Flow canvas as the run view, fed from the draft.
 
 - **Guarantees.** A workflow is saved only after the server validated it moments before; the UI never decides validity itself.
@@ -245,7 +245,7 @@ Creates sessions and edits one workflow at a time through forms: nodes, edges, p
 - **Ceiling.** The edge editor is dropdown based, so graphs with many nodes are tedious. Saving replaces the whole session, so two editors of the same session overwrite each other.
 - **On failure.** Validation or save errors are shown inline (field errors joined as 'field: message'). A failed save leaves the draft intact.
 
-**Settings:** `POST /api/sessions/validate, POST /api/sessions, GET /api/sessions/{id}/config`, `GET /api/plugins and /api/plugins/{type}`
+**Settings:** `POST /api/v1/sessions/validate, POST /api/v1/sessions, GET /api/v1/sessions/{id}/config`, `GET /api/v1/plugins and /api/v1/plugins/{type}`
 
 ### Oversight Pages
 
@@ -254,8 +254,8 @@ Creates sessions and edits one workflow at a time through forms: nodes, edges, p
 Three pages for discovery and oversight: the plugin catalogue, recent runs of a session, and supervisors and control-bus nodes.
 
 - Plugins: a filterable list grouped as Triggers, Processors, Terminals. The detail shows description, output ports, a table of config fields (name, type, description, required star), the usage pattern and a preview of how the node looks on the canvas. The selected type is kept in ?type=.
-- History: pick a session (default the first) and see its newest 50 runs from GET /api/workflow/\{session\}/history?limit=50. Each id links to the run page with ?exec=. The server pages with a cursor; the UI asks for one page of 50 and does not follow the cursor.
-- Control: lists node names registered on the control bus (GET /api/control/nodes, or per workflow). Typing a workflow id enables a Heartbeat button per node. A Supervisors table (GET /api/supervisors) shows each supervisor or control plane with kind, type, order, live or dry-run mode, rate cap and counts of applied, refused, recorded and dropped commands since startup.
+- History: pick a session (default the first) and see its newest 50 runs from GET /api/v1/sessions/\{session\}/executions?limit=50. Each id links to the run page with ?exec=. The server pages with a cursor; the UI asks for one page of 50 and does not follow the cursor.
+- Control: lists node names registered on the control bus (GET /api/v1/control/nodes, or per workflow). Typing a workflow id enables a Heartbeat button per node. A Supervisors table (GET /api/v1/supervisors) shows each supervisor or control plane with kind, type, order, live or dry-run mode, rate cap and counts of applied, refused, recorded and dropped commands since startup.
 - Both the node list and the supervisor table refetch every 5 seconds while the page is open.
 
 - **Guarantees.** Read-only: these pages change nothing on the server.
@@ -263,7 +263,7 @@ Three pages for discovery and oversight: the plugin catalogue, recent runs of a 
 - **Ceiling.** Each open Control page makes two requests every 5 seconds per browser. History shows at most 50 runs per session.
 - **On failure.** Each list has its own error state with a retry button.
 
-**Settings:** `GET /api/plugins, /api/workflow/{session}/history, /api/supervisors`
+**Settings:** `GET /api/v1/plugins, /api/v1/sessions/{session}/executions, /api/v1/supervisors`
 
 ### Status Mapping
 
@@ -396,7 +396,7 @@ How a workflow is created, edited, checked by the server and saved, and where dr
 
 <Steps>
 <Step title="Create a session">
-The form posts a session with a starter workflow (a trigger wired to a console terminal) to POST /api/sessions and opens the editor.
+The form posts a session with a starter workflow (a trigger wired to a console terminal) to POST /api/v1/sessions and opens the editor.
 </Step>
 <Step title="Load the draft">
 The editor fetches the complete session configuration with no caching. The complete session is needed because saving replaces it: anything missing would be deleted.
@@ -405,7 +405,7 @@ The editor fetches the complete session configuration with no caching. The compl
 Choose a plugin type, add a node and fill the generated form from the plugin's schema. Connect nodes with dropdowns. The preview canvas redraws the draft.
 </Step>
 <Step title="Validate">
-The current workflow goes to POST /api/sessions/validate. The server uses the same checks as execution and returns the first problem plus each node's output ports, which fill the edge port list.
+The current workflow goes to POST /api/v1/sessions/validate. The server uses the same checks as execution and returns the first problem plus each node's output ports, which fill the edge port list.
 </Step>
 <Step title="Save">
 Save validates once more, then posts the whole session with this workflow replaced. On success the 'sessions' cache is invalidated and the run view opens.
@@ -421,7 +421,7 @@ Starting, pausing, stopping and restarting a run, and why the screen only change
 
 <Steps>
 <Step title="Run with a payload">
-The Run dialog takes an optional JSON object. The UI sends POST /api/workflow/start with a new random Idempotency-Key. If the server is at its limit it answers 429 and the UI shows a friendly message.
+The Run dialog takes an optional JSON object. The UI sends POST /api/v1/sessions/\{sessionId\}/workflows/\{workflowId\}/executions with a new random Idempotency-Key. If the server is at its limit it answers 429 and the UI shows a friendly message.
 </Step>
 <Step title="Follow the new run">
 On success the page selects the returned execution id and opens its streams.
@@ -430,7 +430,7 @@ On success the page selects the returned execution id and opens its streams.
 A POST is sent. The UI changes nothing itself; the next progress frame carries the new state (PAUSED), which the mapper turns into a paused node.
 </Step>
 <Step title="Stop">
-'Stop this run' calls /api/executions/\{id\}/stop. 'Drain', 'Cancel' and 'Kill all runs' call /api/workflow/\{session\}/\{workflow\}/stop?mode=... and affect every active run of that workflow. A confirmation dialog comes first.
+'Stop this run' calls /api/v1/executions/\{id\}/stop. 'Drain', 'Cancel' and 'Kill all runs' call /api/v1/sessions/\{session\}/workflows/\{workflow\}/executions/stop?mode=... and affect every active run of that workflow. A confirmation dialog comes first.
 </Step>
 <Step title="Restart">
 Restart is enabled for a finished run, and 'Restart from here' for a node; both start a new run and the page jumps to the new id.
@@ -471,7 +471,7 @@ What this module does, how, what it guarantees and where the guarantee stops.
 | Session list and details | Find sessions and their workflows. | One summaries call; the table filters and pages 10 per page in the browser. A session page lists workflow cards. | Filters never need a server call. | All summaries are loaded at once. |
 | Create a session | Start a new workspace. | A form posts a session with a starter workflow, then opens the editor. | A session always has one workflow. | No way to delete or rename a session in the UI. |
 | Schema-driven node forms | Edit any plugin's settings without custom UI. | Fields for text, number, boolean, choice and expression; JSON for lists and maps; a decrypted:key placeholder for secrets. | New plugins are editable immediately. | A plugin with no schema falls back to raw JSON. |
-| Server-side validation | Check a draft before saving. | POST /api/sessions/validate runs the execution rules and returns each node's ports. | The UI never has its own validity rules. | Only the current workflow is validated before Save. |
+| Server-side validation | Check a draft before saving. | POST /api/v1/sessions/validate runs the execution rules and returns each node's ports. | The UI never has its own validity rules. | Only the current workflow is validated before Save. |
 
 ### Run view
 
@@ -486,7 +486,7 @@ What this module does, how, what it guarantees and where the guarantee stops.
 
 | Capability | What it does | How | Guarantee | Limit |
 |---|---|---|---|---|
-| Progress stream | Follow status as it changes. | SSE with a snapshot first and full-snapshot frames; closes when the run is finished. | Repeated frames are harmless. | Uses the legacy /api/workflow/... path. |
+| Progress stream | Follow status as it changes. | SSE with a snapshot first and full-snapshot frames; closes when the run is finished. | Repeated frames are harmless. | |
 | Log stream and terminal | Read logs live. | Batched every 100 ms, 2,000-line cap, de-duplicated, virtual list with filter, wrap, copy and clear. | Bounded memory. | Only the newest 20,000 lines are kept. |
 | Reconnect with backoff | Survive a dropped connection. | Retry after 1 s, doubling to 30 s; counter resets on success; malformed frames are ignored. | A blip does not freeze the page forever. | No resume token; full replay each time. |
 
@@ -513,14 +513,14 @@ What this module does, how, what it guarantees and where the guarantee stops.
 |---|---|---|---|---|
 | Versions panel | Review and restore earlier saved definitions. | Lists saved versions, compares one with the current definition, rolls back, and edits version notes (WorkflowVersionsPanel.tsx; versions.ts). | A rollback is a normal server save and is audited by the server. | Editor can keep a stale draft after a rollback (rollbackStaleDraft). |
 | Pending approvals strip | Answer approval steps without leaving the run. | Polls the session's open approvals every 5 s and sends approve/reject through the signal endpoint (PendingApprovals.tsx; approvals.ts). | Decisions go through the server's review and audit. | No confirm, no reason, polls with no live run (approvalUx, approvalPoll). |
-| RESULT block | See what reaches the terminal nodes live. | Streams /api/sessions/\{s\}/executions/\{e\}/results and shows typed payloads as text (ExecutionResultBlock.tsx; useExecutionResults.ts). | Text only; no HTML is injected. | Newest 500 events kept; reconnects replay (dedupeEviction). |
+| RESULT block | See what reaches the terminal nodes live. | Streams /api/v1/executions/\{e\}/results?sessionId=\{s\} and shows typed payloads as text (ExecutionResultBlock.tsx; useExecutionResults.ts). | Text only; no HTML is injected. | Newest 500 events kept; reconnects replay (dedupeEviction). |
 | Log buffer | Keep long runs readable. | Newest 20,000 lines; a pill shows how many earlier lines are hidden (useExecutionLogs.ts, LogsPanel.tsx). | Bounded memory. | Older lines are only available from the server. |
 
 ### Control
 
 | Capability | What it does | How | Guarantee | Limit |
 |---|---|---|---|---|
-| Audit table | See who did what. | GET /api/control/audit?limit=50, polled every 5 s (ControlAuditPanel.tsx). | Shows server-recorded actor and outcome. | Fixed 50 rows, no filter or paging. |
+| Audit table | See who did what. | GET /api/v1/control/audit?limit=50, polled every 5 s (ControlAuditPanel.tsx). | Shows server-recorded actor and outcome. | Fixed 50 rows, no filter or paging. |
 
 ## What the UI keeps, and what it enforces
 
@@ -600,25 +600,25 @@ Everything goes to the same origin under /api. Paths marked legacy are deprecate
 
 | Call | Used by | Notes |
 |---|---|---|
-| GET /api/sessions/summaries | Session list, History | All sessions in one answer. |
-| GET /api/sessions/\{id\} | Session details |  |
-| GET /api/sessions/\{id\}/workflows | Workflow cards, run list refresh |  |
-| GET /api/sessions/\{id\}/config | Builder | The complete session, the shape POST /api/sessions accepts. |
-| POST /api/sessions/validate | Builder | 200 with valid=false for a bad draft. |
-| POST /api/sessions | Builder | Replaces the whole session. |
-| GET /api/sessions/\{id\}/workflows/\{wid\}/graph | Run view | Nodes, edges, ports, categories. |
-| GET /api/sessions/\{id\}/workflows/\{wid\}/executions | Run view | No limit passed; server default 500. |
-| GET /api/workflow/\{sid\}/status/\{eid\} | Run view | Legacy; replacement is GET /api/executions/\{eid\}. |
-| SSE /api/workflow/\{sid\}/status/\{eid\}/stream?includeHistory=true | Run view | Legacy; replacement is /api/executions/\{eid\}/status/stream. |
-| SSE /api/sessions/\{sid\}/executions/\{eid\}/logs/entries | Run view | History first, then live. |
-| POST /api/workflow/start | Run controls | Idempotency-Key header; 202 with the execution id; 429 at the limit. |
-| POST /api/workflow/\{sid\}/\{wid\}/stop?mode= | Run controls | All runs of the workflow; DRAIN, CANCEL or KILL. |
-| GET /api/workflow/\{sid\}/history?limit=50 | History | Server also sends X-Next-Cursor, which the UI ignores. |
-| POST /api/executions/\{eid\}/pause \| resume \| stop \| restart | Run controls |  |
-| POST /api/executions/\{eid\}/restart/\{nodeId\} | Node menu | Starts a new run from that node. |
-| POST /api/executions/\{eid\}/nodes/\{nid\}/pause \| resume \| stop \| skip \| retry \| step \| step/enable \| step/disable | Node menu |  |
-| GET /api/plugins, GET /api/plugins/\{type\} | Plugins, Builder | Type, category, ports, config schema, usage. |
-| GET /api/supervisors | Control | Counters since startup. |
+| GET /api/v1/sessions/summaries | Session list, History | All sessions in one answer. |
+| GET /api/v1/sessions/\{id\} | Session details |  |
+| GET /api/v1/sessions/\{id\}/workflows | Workflow cards, run list refresh |  |
+| GET /api/v1/sessions/\{id\}/config | Builder | The complete session, the shape POST /api/v1/sessions accepts. |
+| POST /api/v1/sessions/validate | Builder | 200 with valid=false for a bad draft. |
+| POST /api/v1/sessions | Builder | Replaces the whole session. |
+| GET /api/v1/sessions/\{id\}/workflows/\{wid\}/graph | Run view | Nodes, edges, ports, categories. |
+| GET /api/v1/sessions/\{id\}/workflows/\{wid\}/executions | Run view | No limit passed; server default 500. |
+| GET /api/v1/executions/\{eid\} | Run view |  |
+| SSE /api/v1/executions/\{eid\}/status/stream?includeHistory=true | Run view |  |
+| SSE /api/v1/executions/\{eid\}/logs/entries?sessionId=\{sid\} | Run view | History first, then live. |
+| POST /api/v1/sessions/\{sessionId\}/workflows/\{workflowId\}/executions | Run controls | Idempotency-Key header; 202 with the execution id; 429 at the limit. |
+| POST /api/v1/sessions/\{sid\}/workflows/\{wid\}/executions/stop?mode= | Run controls | All runs of the workflow; DRAIN, CANCEL or KILL. |
+| GET /api/v1/sessions/\{sid\}/executions?limit=50 | History | Server also sends X-Next-Cursor, which the UI ignores. |
+| POST /api/v1/executions/\{eid\}/pause \| resume \| stop \| restart | Run controls |  |
+| POST /api/v1/executions/\{eid\}/restart/\{nodeId\} | Node menu | Starts a new run from that node. |
+| POST /api/v1/executions/\{eid\}/nodes/\{nid\}/pause \| resume \| stop \| retry \| steps, PUT and DELETE .../skip and .../step-mode | Node menu |  |
+| GET /api/v1/plugins, GET /api/v1/plugins/\{type\} | Plugins, Builder | Type, category, ports, config schema, usage. |
+| GET /api/v1/supervisors | Control | Counters since startup. |
 
 ### Status mapping
 

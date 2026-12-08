@@ -64,9 +64,9 @@ An edge with no `sourcePort` receives every port except `error`. A message on a 
     ```
 
     ```bash
-    curl -X POST localhost:9858/api/sessions -H 'Content-Type: application/json' -d @router.json
-    curl -s -X POST localhost:9858/api/workflow/start -H 'Content-Type: application/json' \
-      -d '{"sessionId":"router","workflowId":"sort","payload":{"kind":"bug"}}'
+    curl -X POST localhost:9858/api/v1/sessions -H 'Content-Type: application/json' -d @router.json
+    curl -s -X POST localhost:9858/api/v1/sessions/router/workflows/sort/executions -H 'Content-Type: application/json' \
+      -d '{"payload":{"kind":"bug"}}'
     ```
 
     The ports are the distinct values of `cases`, plus `defaultPort`. A case that routes to a port with no outgoing edge fails validation.
@@ -104,7 +104,7 @@ An edge with no `sourcePort` receives every port except `error`. A message on a 
 ## Verify it worked
 
 ```bash
-curl -s -H 'Accept: application/json' localhost:9858/api/sessions/router/executions/$EXEC/results
+curl -s -H 'Accept: application/json' localhost:9858/api/v1/executions/$EXEC/results?sessionId=router
 ```
 
 The `RESULT` event comes from node `bugs`. Start again with `"kind":"idea"` and it comes from `other`. To check the wiring before running, validate the workflow: the answer lists each node's output ports ([Validate and roll back](/guides/build/validate-and-roll-back)).

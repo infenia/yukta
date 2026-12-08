@@ -20,7 +20,7 @@ While it runs (or after), look at the conversations:
 ```bash
 yukta-cli conversations list --execution <execution-id>
 yukta-cli attach <execution-id>        # one timeline for both agents
-curl -s "localhost:9858/api/conversations?executionId=<execution-id>" | jq
+curl -s "localhost:9858/api/v1/conversations?executionId=<execution-id>" | jq
 ```
 
 or open the **Agents** tab under the graph on the workflow page.

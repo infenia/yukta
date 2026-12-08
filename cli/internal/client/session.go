@@ -10,20 +10,20 @@ import (
 )
 
 // GetSessions retrieves all available session identifiers from the API.
-// It makes a GET request to /api/sessions, following the next-page cursor, and returns the session IDs.
+// It makes a GET request to /api/v1/sessions, following the next-page cursor, and returns the session IDs.
 func (c *Client) GetSessions() ([]string, error) {
-	return getAll[string](c, "/api/sessions")
+	return getAll[string](c, "/api/v1/sessions")
 }
 
 // GetSessionDetails retrieves details of a specific session.
-// It makes a GET request to /api/sessions/{sessionId} and returns the session data.
+// It makes a GET request to /api/v1/sessions/{sessionId} and returns the session data.
 // The returned map contains sessionId and workflowIds keys.
 func (c *Client) GetSessionDetails(sessionID string) (map[string]interface{}, error) {
 	if sessionID == "" {
 		return nil, fmt.Errorf("sessionID cannot be empty")
 	}
 
-	path := apiPath("/api/sessions/%s", sessionID)
+	path := apiPath("/api/v1/sessions/%s", sessionID)
 	req, err := c.newRequest("GET", path)
 	if err != nil {
 		return nil, err
@@ -47,7 +47,7 @@ func (c *Client) GetSessionDetails(sessionID string) (map[string]interface{}, er
 }
 
 // GetWorkflow retrieves the definition of a specific workflow within a session.
-// It makes a GET request to /api/sessions/{sessionId}/workflows/{workflowId}
+// It makes a GET request to /api/v1/sessions/{sessionId}/workflows/{workflowId}
 // and returns the complete workflow definition as a map.
 func (c *Client) GetWorkflow(sessionID, workflowID string) (map[string]interface{}, error) {
 	if sessionID == "" {
@@ -58,7 +58,7 @@ func (c *Client) GetWorkflow(sessionID, workflowID string) (map[string]interface
 		return nil, fmt.Errorf("workflowID cannot be empty")
 	}
 
-	path := apiPath("/api/sessions/%s/workflows/%s", sessionID, workflowID)
+	path := apiPath("/api/v1/sessions/%s/workflows/%s", sessionID, workflowID)
 	req, err := c.newRequest("GET", path)
 	if err != nil {
 		return nil, err
@@ -81,14 +81,14 @@ func (c *Client) GetWorkflow(sessionID, workflowID string) (map[string]interface
 	return response.Data, nil
 }
 
-// ApplyConfig applies a session configuration by sending a POST request to /api/sessions.
+// ApplyConfig applies a session configuration by sending a POST request to /api/v1/sessions.
 // It accepts JSON-serialized configuration data and returns an error if the request fails.
 func (c *Client) ApplyConfig(configJSON []byte) error {
 	if len(configJSON) == 0 {
 		return fmt.Errorf("configJSON cannot be empty")
 	}
 
-	req, err := c.newRequestWithBody("POST", "/api/sessions", configJSON)
+	req, err := c.newRequestWithBody("POST", "/api/v1/sessions", configJSON)
 	if err != nil {
 		return err
 	}
@@ -123,7 +123,7 @@ func (c *Client) dataCall(method, path string, body []byte) (any, error) {
 
 // GetSessionSummaries retrieves every session with its workflow summaries.
 func (c *Client) GetSessionSummaries() (any, error) {
-	return getAll[any](c, "/api/sessions/summaries")
+	return getAll[any](c, "/api/v1/sessions/summaries")
 }
 
 // GetWorkflowGraph retrieves the node/edge graph of a workflow.
@@ -131,7 +131,7 @@ func (c *Client) GetWorkflowGraph(sessionID, workflowID string) (any, error) {
 	if sessionID == "" || workflowID == "" {
 		return nil, fmt.Errorf("sessionID and workflowID cannot be empty")
 	}
-	return c.getData(apiPath("/api/sessions/%s/workflows/%s/graph", sessionID, workflowID))
+	return c.getData(apiPath("/api/v1/sessions/%s/workflows/%s/graph", sessionID, workflowID))
 }
 
 // GetWorkflowExecutions retrieves the execution history of one workflow, most recent first.
@@ -139,18 +139,18 @@ func (c *Client) GetWorkflowExecutions(sessionID, workflowID string) (any, error
 	if sessionID == "" || workflowID == "" {
 		return nil, fmt.Errorf("sessionID and workflowID cannot be empty")
 	}
-	return getAll[any](c, apiPath("/api/sessions/%s/workflows/%s/executions", sessionID, workflowID))
+	return getAll[any](c, apiPath("/api/v1/sessions/%s/workflows/%s/executions", sessionID, workflowID))
 }
 
 // DeleteSession deletes a session with its workflows and versions. Active runs refuse it (409)
 // unless force cancels them first; run history stays.
 func (c *Client) DeleteSession(sessionID string, force bool) error {
-	return c.delete(apiPath("/api/sessions/%s", sessionID), force)
+	return c.delete(apiPath("/api/v1/sessions/%s", sessionID), force)
 }
 
 // DeleteWorkflow deletes one workflow of a session, with its versions.
 func (c *Client) DeleteWorkflow(sessionID, workflowID string, force bool) error {
-	return c.delete(apiPath("/api/sessions/%s/workflows/%s", sessionID, workflowID), force)
+	return c.delete(apiPath("/api/v1/sessions/%s/workflows/%s", sessionID, workflowID), force)
 }
 
 func (c *Client) delete(path string, force bool) error {
@@ -165,14 +165,14 @@ func (c *Client) delete(path string, force bool) error {
 	return err
 }
 
-// ValidateWorkflow checks a workflow definition (POST /api/sessions/validate) without saving it.
+// ValidateWorkflow checks a workflow definition (POST /api/v1/sessions/validate) without saving it.
 func (c *Client) ValidateWorkflow(definitionJSON []byte) (any, error) {
-	return c.dataCall("POST", "/api/sessions/validate", definitionJSON)
+	return c.dataCall("POST", "/api/v1/sessions/validate", definitionJSON)
 }
 
 // GetWorkflowVersions lists the saved versions of a workflow.
 func (c *Client) GetWorkflowVersions(sessionID, workflowID string) (any, error) {
-	return c.getData(apiPath("/api/sessions/%s/workflows/%s/versions", sessionID, workflowID))
+	return c.getData(apiPath("/api/v1/sessions/%s/workflows/%s/versions", sessionID, workflowID))
 }
 
 // DiffWorkflowVersions compares version from with version to (the current one when to is empty).
@@ -181,12 +181,12 @@ func (c *Client) DiffWorkflowVersions(sessionID, workflowID, from, to string) (a
 	if to != "" {
 		q.Set("to", to)
 	}
-	return c.getData(apiPath("/api/sessions/%s/workflows/%s/versions/diff", sessionID, workflowID) + "?" + q.Encode())
+	return c.getData(apiPath("/api/v1/sessions/%s/workflows/%s/versions/diff", sessionID, workflowID) + "?" + q.Encode())
 }
 
 // RollbackWorkflow restores a saved version of a workflow.
 func (c *Client) RollbackWorkflow(sessionID, workflowID, version string) (any, error) {
-	path := apiPath("/api/sessions/%s/workflows/%s/rollback", sessionID, workflowID)
+	path := apiPath("/api/v1/sessions/%s/workflows/%s/rollback", sessionID, workflowID)
 	return c.dataCall("POST", path+"?"+url.Values{"version": {version}}.Encode(), nil)
 }
 
@@ -196,6 +196,6 @@ func (c *Client) NoteWorkflowVersion(sessionID, workflowID, version, note string
 	if note != "" {
 		q.Set("note", note)
 	}
-	path := apiPath("/api/sessions/%s/workflows/%s/versions/note", sessionID, workflowID)
+	path := apiPath("/api/v1/sessions/%s/workflows/%s/versions/note", sessionID, workflowID)
 	return c.dataCall("POST", path+"?"+q.Encode(), nil)
 }

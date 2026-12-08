@@ -48,7 +48,7 @@ const sessions = [
 let data = sessions;
 
 const server = setupServer(
-  http.get('/api/sessions/summaries', () =>
+  http.get('/api/v1/sessions/summaries', () =>
     HttpResponse.json({
       timestamp: 't',
       status: 200,

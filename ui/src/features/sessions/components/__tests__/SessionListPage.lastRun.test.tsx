@@ -30,7 +30,7 @@ const run = (executionId: string, status: string) => ({
 });
 
 const server = setupServer(
-  http.get('/api/sessions/summaries', () =>
+  http.get('/api/v1/sessions/summaries', () =>
     ok([
       createMockSession({
         sessionId: 'dogfood',
@@ -88,7 +88,7 @@ describe('SessionListPage last run', () => {
 
   it('shows the session name once: the ID appears only when it is not the name slug', async () => {
     server.use(
-      http.get('/api/sessions/summaries', () =>
+      http.get('/api/v1/sessions/summaries', () =>
         ok([
           createMockSession({
             sessionId: 'build-pipeline',

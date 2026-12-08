@@ -175,7 +175,7 @@ release-guard's parent.
 yukta-cli supervisors parents set release-guard --parent policy --mode approval=unanimous
 ```
 
-`PUT /api/supervisors/release-guard` with a `parents` list does the same over REST. Run it after any later `save_supervisor` of the child, and confirm with `get_supervisor` that `parents` still lists `policy`.
+`PUT /api/v1/supervisors/release-guard` with a `parents` list does the same over REST. Run it after any later `save_supervisor` of the child, and confirm with `get_supervisor` that `parents` still lists `policy`.
 
 **Check:** `get_supervisor` for `release-guard` shows `policy` under parents. A supervisor cannot be its own ancestor and a chain has at most four levels. See [Build a hierarchy](/guides/supervise/build-a-hierarchy).
 

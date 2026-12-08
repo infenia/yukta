@@ -446,7 +446,7 @@ Memory is gone: tracker, scheduler slots, queued starts, signal waits. In Postgr
 Unfinished runs are marked ABORTED, the newest runs are restored into history, idempotency keys are reloaded so a retrying client still gets its first id.
 </Step>
 <Step title="Someone asks to resume">
-The resumer claims the run exactly once; it is refused if the run was not aborted, was already resumed or its definition changed. Over REST it is `POST /api/executions/{id}/recover` (409 when refused), over MCP `control_workflow` with action RECOVER.
+The resumer claims the run exactly once; it is refused if the run was not aborted, was already resumed or its definition changed. Over REST it is `POST /api/v1/executions/{id}/recover` (409 when refused), over MCP `control_workflow` with action RECOVER.
 </Step>
 <Step title="Replay what finished, re-run the rest">
 Nodes with a durable end marker replay their recorded output; the others run again from their inputs. Without a file or PostgreSQL checkpoint store nothing is resumable.
@@ -543,7 +543,7 @@ What this module does, how, what it guarantees and where the guarantee stops.
 | Capability | What it does | How | Guarantee | Limit |
 |---|---|---|---|---|
 | Safe-by-default reads | Limit what a workflow can reach. | Allow-listed env and system variables, restricted script and expression surface, process execution off unless a command list (or yukta.process.allow-any) is set. | Secrets by name stay blocked. | Command allow-list is opt-in. |
-| Roles and actors | Know who did what. | REST and MCP roles VIEWER / OPERATOR / ADMIN, hashed, rotating and session-limited keys; actor in the audit, shown on the Control page (GET /api/control/audit). | Attribution of control actions. | The Control page lists who sent which command. |
+| Roles and actors | Know who did what. | REST and MCP roles VIEWER / OPERATOR / ADMIN, hashed, rotating and session-limited keys; actor in the audit, shown on the Control page (GET /api/v1/control/audit). | Attribution of control actions. | The Control page lists who sent which command. |
 
 ## Guarantees and limits
 

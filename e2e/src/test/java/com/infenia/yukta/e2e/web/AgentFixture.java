@@ -29,13 +29,17 @@ record AgentFixture(String supervisor, String session, String token, Api agent) 
             admin
                 .call(
                     "PUT",
-                    "/api/supervisors/" + supervisor + "/assignments",
+                    "/api/v1/supervisors/" + supervisor + "/assignments",
                     "[{\"target\":\"session:" + session + "\"}]")
                 .status())
         .isEqualTo(200);
     final JsonNode issued =
         admin.data(
-            admin.client().post().uri("/api/supervisors/{id}/credential", supervisor).exchange());
+            admin
+                .client()
+                .post()
+                .uri("/api/v1/supervisors/{id}/credential", supervisor)
+                .exchange());
     final String token = issued.path("token").asString();
     assertThat(token).startsWith("yag_");
     final Api agent = Api.bearer(YuktaServer.baseUrl(), token);

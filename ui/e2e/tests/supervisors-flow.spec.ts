@@ -81,7 +81,7 @@ async function mockSupervisors(
     defaultOff = false,
   }: Options = {}
 ) {
-  await page.route(/\/api\/supervisors$/, (r) =>
+  await page.route(/\/api\/v1\/supervisors$/, (r) =>
     listStatus === 200
       ? r.fulfill(envelope('/supervisors', list))
       : r.fulfill({
@@ -90,10 +90,10 @@ async function mockSupervisors(
           body: '{"message":"supervisor store is down"}',
         })
   );
-  await page.route(/\/api\/supervisors\/assignments(\?|$)/, (r) =>
+  await page.route(/\/api\/v1\/supervisors\/assignments(\?|$)/, (r) =>
     r.fulfill(envelope('/assignments', []))
   );
-  await page.route(/\/api\/supervisors\/[^/]+\/assignments$/, (r) =>
+  await page.route(/\/api\/v1\/supervisors\/[^/]+\/assignments$/, (r) =>
     r.fulfill(
       envelope('/assignments', [
         {
@@ -108,10 +108,10 @@ async function mockSupervisors(
       ])
     )
   );
-  await page.route(/\/api\/supervisor-engines$/, (r) =>
+  await page.route(/\/api\/v1\/supervisor-engines$/, (r) =>
     r.fulfill(envelope('/engines', ENGINES))
   );
-  await page.route(/\/api\/supervisor-engines\/[^/?]+$/, (r) =>
+  await page.route(/\/api\/v1\/supervisor-engines\/[^/?]+$/, (r) =>
     r.fulfill(
       envelope('/engine', {
         ...ENGINES[1],
@@ -121,26 +121,27 @@ async function mockSupervisors(
       })
     )
   );
-  await page.route(/\/api\/supervisors\/[^/]+\/versions$/, (r) =>
+  await page.route(/\/api\/v1\/supervisors\/[^/]+\/versions$/, (r) =>
     r.fulfill(envelope('/versions', []))
   );
   // the Decision makers view reads the presets and the users of the chosen type
-  await page.route(/\/api\/supervisor-engines\/[^/?]+\/(presets|usage)$/, (r) =>
-    r.fulfill(envelope('/engine', []))
+  await page.route(
+    /\/api\/v1\/supervisor-engines\/[^/?]+\/(presets|usage)$/,
+    (r) => r.fulfill(envelope('/engine', []))
   );
   // a rules supervisor's Decision maker section reads its rules
-  await page.route(/\/api\/supervisors\/[^/]+\/engine\/rules$/, (r) =>
+  await page.route(/\/api\/v1\/supervisors\/[^/]+\/engine\/rules$/, (r) =>
     r.fulfill(
       envelope('/rules', { version: 1, rules: { schemaVersion: 1, rules: [] } })
     )
   );
-  await page.route(/\/api\/supervisors\/decisions(\?|$)/, (r) =>
+  await page.route(/\/api\/v1\/supervisors\/decisions(\?|$)/, (r) =>
     r.fulfill(envelope('/decisions', DECISIONS))
   );
-  await page.route(/\/api\/supervisors\/[^/]+\/credential(\?|$)/, (r) =>
+  await page.route(/\/api\/v1\/supervisors\/[^/]+\/credential(\?|$)/, (r) =>
     r.fulfill(envelope('/credential', null, 404))
   );
-  await page.route(/\/api\/supervision\/summary$/, (r) =>
+  await page.route(/\/api\/v1\/supervision\/summary$/, (r) =>
     summaryStatus === 200
       ? r.fulfill(
           envelope('/summary', {
@@ -154,7 +155,7 @@ async function mockSupervisors(
           body: '{"message":"no summary"}',
         })
   );
-  await page.route(/\/api\/supervision\/ownership(\?|$)/, (r) =>
+  await page.route(/\/api\/v1\/supervision\/ownership(\?|$)/, (r) =>
     r.fulfill(
       envelope('/ownership', {
         sessionId: 's',
@@ -328,7 +329,7 @@ test.describe('Supervisors - the list', () => {
 
   test('shows a loading state while the supervisors load', async ({ page }) => {
     await mockSupervisors(page);
-    await page.route(/\/api\/supervisors$/, async (route) => {
+    await page.route(/\/api\/v1\/supervisors$/, async (route) => {
       await new Promise((resolve) => setTimeout(resolve, 800));
       return route.fulfill(envelope('/supervisors', LIST));
     });

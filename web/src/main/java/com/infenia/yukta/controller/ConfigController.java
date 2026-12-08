@@ -25,7 +25,7 @@ import reactor.core.publisher.Mono;
  * environment: only keys under the known prefixes, secrets masked.
  */
 @RestController
-@RequestMapping("/api")
+@RequestMapping("/api/v1")
 @RequiredArgsConstructor
 @Tag(name = "Configuration API", description = "Effective values of the server's settings")
 public class ConfigController {

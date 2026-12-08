@@ -107,7 +107,7 @@ A step like `ask` raises an **input request**: a typed question with a prompt, t
     The `ask` node waits for up to `ttlSeconds` (600, ten minutes). `onTimeout: FAIL` fails the step if nobody answers in time, so a refund is never paid by silence. After an answer, the message carries the decision in its metadata as `input.decision`, and `verdict` branches on it. Send it to the server:
 
     ```bash
-    curl -X POST http://localhost:9858/api/sessions \
+    curl -X POST http://localhost:9858/api/v1/sessions \
       -H "Content-Type: application/json" -d @refund.json
     ```
 
@@ -119,14 +119,14 @@ A step like `ask` raises an **input request**: a typed question with a prompt, t
 
     With an API key on the server, add `-H "X-API-Key: <your key>"` to every call in this tutorial.
 
-    > **Stuck?** `ASK_INPUT` as an unknown type means the server is older than this feature or was built without it. `curl http://localhost:9858/api/plugins/ASK_INPUT` answers `404` in that case.
+    > **Stuck?** `ASK_INPUT` as an unknown type means the server is older than this feature or was built without it. `curl http://localhost:9858/api/v1/plugins/ASK_INPUT` answers `404` in that case.
   </Step>
 
   <Step title="Send a small refund: a rule decides">
     ```bash
-    curl -X POST http://localhost:9858/api/workflow/start \
+    curl -X POST http://localhost:9858/api/v1/sessions/refunds/workflows/refund/executions \
       -H "Content-Type: application/json" \
-      -d '{"sessionId":"refunds","workflowId":"refund","payload":{"orderId":"A-1002","amount":20}}'
+      -d '{"payload":{"orderId":"A-1002","amount":20}}'
     ```
 
     Take the `executionId` from the answer and read the result:
@@ -134,7 +134,7 @@ A step like `ask` raises an **input request**: a typed question with a prompt, t
     ```bash
     EXEC=<the executionId you got>
     curl -H "Accept: application/json" \
-      http://localhost:9858/api/sessions/refunds/executions/$EXEC/results | jq -c '[.events[] | select(.kind=="RESULT") | .payload]'
+      http://localhost:9858/api/v1/executions/$EXEC/results?sessionId=refunds | jq -c '[.events[] | select(.kind=="RESULT") | .payload]'
     ```
 
     You should see a refund approved by the rule, and nobody was asked:
@@ -146,15 +146,15 @@ A step like `ask` raises an **input request**: a typed question with a prompt, t
 
   <Step title="Send a big refund: the run waits">
     ```bash
-    curl -X POST http://localhost:9858/api/workflow/start \
+    curl -X POST http://localhost:9858/api/v1/sessions/refunds/workflows/refund/executions \
       -H "Content-Type: application/json" \
-      -d '{"sessionId":"refunds","workflowId":"refund","payload":{"orderId":"A-1001","amount":120}}'
+      -d '{"payload":{"orderId":"A-1001","amount":120}}'
     ```
 
     Set `EXEC` to the new `executionId`, and read the run:
 
     ```bash
-    curl http://localhost:9858/api/executions/$EXEC | jq -c '.data.status, [.data.tasks[] | {nodeId, status}]'
+    curl http://localhost:9858/api/v1/executions/$EXEC | jq -c '.data.status, [.data.tasks[] | {nodeId, status}]'
     ```
 
     You should see the run still `RUNNING`, with `ask` running and everything after it pending:
@@ -171,7 +171,7 @@ A step like `ask` raises an **input request**: a typed question with a prompt, t
     The question is now open. List the open questions of the session:
 
     ```bash
-    curl "http://localhost:9858/api/sessions/refunds/inputs?state=OPEN" | jq '.data[0]'
+    curl "http://localhost:9858/api/v1/sessions/refunds/inputs?state=OPEN" | jq '.data[0]'
     ```
 
     You should see the request (shortened). Note `risk` and `options`:
@@ -205,7 +205,7 @@ A step like `ask` raises an **input request**: a typed question with a prompt, t
     We approve, and give a reason. The reason is recorded in the execution log:
 
     ```bash
-    curl -X POST http://localhost:9858/api/executions/$EXEC/inputs/$REQ/answer \
+    curl -X POST http://localhost:9858/api/v1/executions/$EXEC/inputs/$REQ/answer \
       -H "Content-Type: application/json" \
       -d '{"decision":"approve","rationale":"customer is verified"}'
     ```
@@ -236,15 +236,15 @@ A step like `ask` raises an **input request**: a typed question with a prompt, t
     Start another big refund the same way, with another order, and find its question:
 
     ```bash
-    curl -X POST http://localhost:9858/api/workflow/start \
+    curl -X POST http://localhost:9858/api/v1/sessions/refunds/workflows/refund/executions \
       -H "Content-Type: application/json" \
-      -d '{"sessionId":"refunds","workflowId":"refund","payload":{"orderId":"A-1003","amount":900}}'
+      -d '{"payload":{"orderId":"A-1003","amount":900}}'
     ```
 
     Set `EXEC` and `REQ` for it as in step 4, then reject:
 
     ```bash
-    curl -X POST http://localhost:9858/api/executions/$EXEC/inputs/$REQ/answer \
+    curl -X POST http://localhost:9858/api/v1/executions/$EXEC/inputs/$REQ/answer \
       -H "Content-Type: application/json" \
       -d '{"decision":"reject","rationale":"order is flagged"}'
     ```

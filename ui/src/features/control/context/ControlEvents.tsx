@@ -35,7 +35,7 @@ const OUTCOME_KEYS = [
  * One connection to the global event stream for the Control page. Events are collected and added
  * to the list a few times a second (so 50 events/s do not mean 50 renders/s); a ControlOutcome
  * refreshes the panels that show control commands. The newest past events are loaded from
- * `/api/events/history` when the page opens, and older pages on request (`loadOlder`); the server
+ * `/api/v1/events/history` when the page opens, and older pages on request (`loadOlder`); the server
  * keeps them across a restart in PostgreSQL mode. A reconnect does not backfill the gap.
  */
 export function ControlEventsProvider({ children }: { children: ReactNode }) {
@@ -60,7 +60,9 @@ export function ControlEventsProvider({ children }: { children: ReactNode }) {
     loading.current = true;
     setHistory((h) => ({ ...h, loading: true }));
     const before = oldest.current === null ? '' : `&before=${oldest.current}`;
-    fetchApi<HistoryRow[]>(`/api/events/history?limit=${HISTORY_PAGE}${before}`)
+    fetchApi<HistoryRow[]>(
+      `/api/v1/events/history?limit=${HISTORY_PAGE}${before}`
+    )
       .then((rows) => {
         if (!mounted.current) return;
         if (rows.length > 0) oldest.current = rows[rows.length - 1].seq;
@@ -104,7 +106,7 @@ export function ControlEventsProvider({ children }: { children: ReactNode }) {
     }
   }, []);
   const { status } = useEventSourceJson<ActivityEvent>(
-    '/api/events/stream',
+    '/api/v1/events/stream',
     onEvent
   );
 

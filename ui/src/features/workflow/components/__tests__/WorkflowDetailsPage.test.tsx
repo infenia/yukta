@@ -55,7 +55,7 @@ let executionsPayload = () => [
 ];
 
 const server = setupServer(
-  http.get('/api/sessions/:sessionId/workflows/:workflowId/graph', () =>
+  http.get('/api/v1/sessions/:sessionId/workflows/:workflowId/graph', () =>
     HttpResponse.json({
       timestamp: 't',
       status: 200,
@@ -64,7 +64,7 @@ const server = setupServer(
       path: '/graph',
     })
   ),
-  http.get('/api/sessions/:sessionId/workflows/:workflowId/executions', () =>
+  http.get('/api/v1/sessions/:sessionId/workflows/:workflowId/executions', () =>
     HttpResponse.json({
       timestamp: 't',
       status: 200,
@@ -73,7 +73,7 @@ const server = setupServer(
       path: '/executions',
     })
   ),
-  http.get('/api/executions/:executionId', ({ params }) =>
+  http.get('/api/v1/executions/:executionId', ({ params }) =>
     HttpResponse.json({
       timestamp: 't',
       status: 200,
@@ -141,7 +141,7 @@ describe('WorkflowDetailsPage', () => {
 
   it('groups the canvas by stage, and shows every node on request', async () => {
     server.use(
-      http.get('/api/sessions/:sessionId/workflows/:workflowId/graph', () =>
+      http.get('/api/v1/sessions/:sessionId/workflows/:workflowId/graph', () =>
         HttpResponse.json({
           timestamp: 't',
           status: 200,
@@ -169,7 +169,7 @@ describe('WorkflowDetailsPage', () => {
 
   it('opens a sub-workflow from its node, and links a sub-workflow run back to its parent', async () => {
     server.use(
-      http.get('/api/sessions/:sessionId/workflows/:workflowId/graph', () =>
+      http.get('/api/v1/sessions/:sessionId/workflows/:workflowId/graph', () =>
         HttpResponse.json({
           timestamp: 't',
           status: 200,
@@ -178,7 +178,7 @@ describe('WorkflowDetailsPage', () => {
           path: '/graph',
         })
       ),
-      http.get('/api/executions/:executionId/tree', () =>
+      http.get('/api/v1/executions/:executionId/tree', () =>
         HttpResponse.json({
           timestamp: 't',
           status: 200,
@@ -187,7 +187,7 @@ describe('WorkflowDetailsPage', () => {
           data: [],
         })
       ),
-      http.get('/api/executions/:executionId', ({ params }) =>
+      http.get('/api/v1/executions/:executionId', ({ params }) =>
         HttpResponse.json({
           timestamp: 't',
           status: 200,
@@ -218,7 +218,7 @@ describe('WorkflowDetailsPage', () => {
   describe('node sheet', () => {
     const definition = () =>
       server.use(
-        http.get('/api/sessions/:sessionId/workflows/:workflowId', () =>
+        http.get('/api/v1/sessions/:sessionId/workflows/:workflowId', () =>
           HttpResponse.json({
             timestamp: 't',
             status: 200,
@@ -344,7 +344,7 @@ describe('WorkflowDetailsPage', () => {
     describe('supervisor tab', () => {
       const owners = (nodes: Record<string, string>) =>
         server.use(
-          http.get('/api/supervision/ownership', () =>
+          http.get('/api/v1/supervision/ownership', () =>
             HttpResponse.json({
               timestamp: 't',
               status: 200,
@@ -594,14 +594,16 @@ describe('WorkflowDetailsPage', () => {
 
   it('opens and closes the versions panel', async () => {
     server.use(
-      http.get('/api/sessions/:sessionId/workflows/:workflowId/versions', () =>
-        HttpResponse.json({
-          timestamp: 't',
-          status: 200,
-          message: 'ok',
-          data: [{ id: '0001-a', savedAt: '2026-10-13T10:00:00Z' }],
-          path: '/versions',
-        })
+      http.get(
+        '/api/v1/sessions/:sessionId/workflows/:workflowId/versions',
+        () =>
+          HttpResponse.json({
+            timestamp: 't',
+            status: 200,
+            message: 'ok',
+            data: [{ id: '0001-a', savedAt: '2026-10-13T10:00:00Z' }],
+            path: '/versions',
+          })
       )
     );
     renderPage();
@@ -628,7 +630,7 @@ describe('WorkflowDetailsPage', () => {
       saved.push({ name, text });
     });
     server.use(
-      http.get('/api/sessions/:sessionId/workflows/:workflowId', () =>
+      http.get('/api/v1/sessions/:sessionId/workflows/:workflowId', () =>
         HttpResponse.json({
           timestamp: 't',
           status: 200,
@@ -652,7 +654,7 @@ describe('WorkflowDetailsPage', () => {
       executionsPayload = () => runs;
       server.use(
         http.get(
-          '/api/sessions/:sessionId/workflows/:workflowId/versions',
+          '/api/v1/sessions/:sessionId/workflows/:workflowId/versions',
           () =>
             HttpResponse.json({
               timestamp: 't',
@@ -758,7 +760,7 @@ describe('WorkflowDetailsPage', () => {
 
   it('presses a node in the supervision sheet and keeps the sheet open', async () => {
     server.use(
-      http.get('/api/supervision/ownership', () =>
+      http.get('/api/v1/supervision/ownership', () =>
         HttpResponse.json({
           timestamp: 't',
           status: 200,
@@ -920,7 +922,7 @@ describe('WorkflowDetailsPage', () => {
   it('shows why when the runs cannot be read though the graph can', async () => {
     server.use(
       http.get(
-        '/api/sessions/:sessionId/workflows/:workflowId/executions',
+        '/api/v1/sessions/:sessionId/workflows/:workflowId/executions',
         () =>
           HttpResponse.json({ message: 'runs store offline' }, { status: 500 })
       )
@@ -935,7 +937,7 @@ describe('WorkflowDetailsPage', () => {
 
   it('says when the workflow does not exist', async () => {
     server.use(
-      http.get('/api/sessions/:sessionId/workflows/:workflowId/graph', () =>
+      http.get('/api/v1/sessions/:sessionId/workflows/:workflowId/graph', () =>
         HttpResponse.json({ message: 'Workflow not found' }, { status: 404 })
       )
     );
@@ -948,7 +950,7 @@ describe('WorkflowDetailsPage', () => {
 
   it('shows the error state when the graph fails to load', async () => {
     server.use(
-      http.get('/api/sessions/:sessionId/workflows/:workflowId/graph', () =>
+      http.get('/api/v1/sessions/:sessionId/workflows/:workflowId/graph', () =>
         HttpResponse.json({
           timestamp: 't',
           status: 500,

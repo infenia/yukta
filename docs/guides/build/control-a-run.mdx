@@ -56,9 +56,9 @@ import { Diagram } from "/snippets/diagram.jsx";
     ```
 
     ```bash
-    curl -X POST localhost:9858/api/sessions -H 'Content-Type: application/json' -d @steer.json
-    EXEC=$(curl -s -X POST localhost:9858/api/workflow/start -H 'Content-Type: application/json' \
-      -d '{"sessionId":"steer","workflowId":"slow"}' | jq -r .data.executionId)
+    curl -X POST localhost:9858/api/v1/sessions -H 'Content-Type: application/json' -d @steer.json
+    EXEC=$(curl -s -X POST localhost:9858/api/v1/sessions/steer/workflows/slow/executions -H 'Content-Type: application/json' \
+      -d '{}' | jq -r .data.executionId)
     ```
   </Step>
 
@@ -66,18 +66,18 @@ import { Diagram } from "/snippets/diagram.jsx";
     Pausing stops the run, or one node, from taking new messages; the message in hand finishes. **All time limits freeze while paused.**
 
     ```bash
-    curl -s -X POST localhost:9858/api/executions/$EXEC/pause
-    curl -s -X POST localhost:9858/api/executions/$EXEC/resume
-    curl -s -X POST localhost:9858/api/executions/$EXEC/nodes/go/pause     # one node
+    curl -s -X POST localhost:9858/api/v1/executions/$EXEC/pause
+    curl -s -X POST localhost:9858/api/v1/executions/$EXEC/resume
+    curl -s -X POST localhost:9858/api/v1/executions/$EXEC/nodes/go/pause     # one node
     ```
   </Step>
 
   <Step title="Step, or stop at a breakpoint">
-    Step mode holds a node's input so you see one message at a time: enable it, call `step` once per message, disable it to return to normal flow. A breakpoint holds a node **before** the first message whose `payload`, a path such as `payload.order.id`, or a `metadata.key` equals a given text.
+    Step mode holds a node's input so you see one message at a time: enable it, call `steps` once per message, disable it to return to normal flow. A breakpoint holds a node **before** the first message whose `payload`, a path such as `payload.order.id`, or a `metadata.key` equals a given text.
 
     ```bash
-    N=localhost:9858/api/executions/$EXEC/nodes/go
-    curl -s -X POST $N/step/enable ; curl -s -X POST $N/step ; curl -s -X POST $N/step/disable
+    N=localhost:9858/api/v1/executions/$EXEC/nodes/go
+    curl -s -X PUT $N/step-mode ; curl -s -X POST $N/steps ; curl -s -X DELETE $N/step-mode
     curl -s -X POST "$N/breakpoint?field=payload.id&equals=42"
     curl -s -X DELETE $N/breakpoint
     ```
@@ -86,10 +86,10 @@ import { Diagram } from "/snippets/diagram.jsx";
   </Step>
 
   <Step title="Skip a node">
-    Skipping a **processor** passes messages through it without calling its plugin, from the next message on; a message already inside finishes. Other node kinds reject it. A second call unskips.
+    Skipping a **processor** passes messages through it without calling its plugin, from the next message on; a message already inside finishes. Other node kinds reject it. `DELETE` unskips.
 
     ```bash
-    curl -s -X POST localhost:9858/api/executions/$EXEC/nodes/go/skip
+    curl -s -X PUT localhost:9858/api/v1/executions/$EXEC/nodes/go/skip
     ```
   </Step>
 
@@ -101,11 +101,11 @@ import { Diagram } from "/snippets/diagram.jsx";
     | `KILL` | Ends the run at once and removes it; no further commands are accepted for it |
 
     ```bash
-    curl -s -X POST "localhost:9858/api/executions/$EXEC/stop?mode=CANCEL"
-    curl -s -X POST "localhost:9858/api/workflow/steer/slow/stop?mode=DRAIN"   # every run of a workflow
+    curl -s -X POST "localhost:9858/api/v1/executions/$EXEC/stop?mode=CANCEL"
+    curl -s -X POST "localhost:9858/api/v1/sessions/steer/workflows/slow/executions/stop?mode=DRAIN"   # every run of a workflow
     ```
 
-    A single node can be stopped too: `POST /api/executions/{id}/nodes/{node}/stop`.
+    A single node can be stopped too: `POST /api/v1/executions/{id}/nodes/{node}/stop`.
   </Step>
 
   <Step title="Restart, or retry a node">
@@ -116,8 +116,8 @@ import { Diagram } from "/snippets/diagram.jsx";
     | Retry a node | The same for a node that ended `FAILURE` or `TIMED_OUT`, as a new run |
 
     ```bash
-    curl -s -X POST localhost:9858/api/executions/$EXEC/restart
-    curl -s -X POST localhost:9858/api/executions/$EXEC/nodes/go/retry
+    curl -s -X POST localhost:9858/api/v1/executions/$EXEC/restart
+    curl -s -X POST localhost:9858/api/v1/executions/$EXEC/nodes/go/retry
     ```
 
     Recent finished runs stay restartable (the newest 10 by default). A node over the replay caps makes a restart refuse rather than replay half. After a server restart, resume instead ([Durability](/concepts/durability-and-high-availability)). A restart takes a slot like a new start, so it can queue or answer `429`.
@@ -127,7 +127,7 @@ import { Diagram } from "/snippets/diagram.jsx";
 ## Verify it worked
 
 ```bash
-curl -s localhost:9858/api/control/audit
+curl -s localhost:9858/api/v1/control/audit
 ```
 
 lists the commands you sent with their actor and whether each was applied or rejected. A paused run shows `controlState` `PAUSED` in its progress, and its `wait` node does not finish while paused: the 45 seconds do not elapse until you resume. The CLI has the node commands (`yukta-cli workflow node pause|resume|stop|skip|retry|breakpoint|step`) and `workflow executions stop|restart`; MCP has `control_workflow` and `control_node`.

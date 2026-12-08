@@ -20,18 +20,18 @@ func TestNodeCommands(t *testing.T) {
 		wantReq string
 		wantOut string
 	}{
-		{"pause", []string{"pause", "s", "e", "n"}, "POST /api/executions/e/nodes/n/pause", "Node paused: n"},
-		{"resume", []string{"resume", "s", "e", "n"}, "POST /api/executions/e/nodes/n/resume", "Node resumed: n"},
-		{"stop default", []string{"stop", "s", "e", "n"}, "POST /api/executions/e/nodes/n/stop?immediate=false", "Node stopped: n"},
-		{"stop flags", []string{"stop", "s", "e", "n", "--immediate", "--reason", "why"}, "POST /api/executions/e/nodes/n/stop?immediate=true&reason=why", "Node stopped: n"},
-		{"skip default", []string{"skip", "s", "e", "n"}, "POST /api/executions/e/nodes/n/skip?skip=true", "Node n: skipped"},
-		{"unskip", []string{"skip", "s", "e", "n", "--skip=false"}, "POST /api/executions/e/nodes/n/skip?skip=false", "Node n: unskipped"},
-		{"escapes ids", []string{"pause", "s", "e", "a/b"}, "POST /api/executions/e/nodes/a%2Fb/pause", "Node paused: a/b"},
-		{"retry", []string{"retry", "e", "n"}, "POST /api/executions/e/nodes/n/retry", "Node n retried; new execution: exec-1"},
+		{"pause", []string{"pause", "s", "e", "n"}, "POST /api/v1/executions/e/nodes/n/pause", "Node paused: n"},
+		{"resume", []string{"resume", "s", "e", "n"}, "POST /api/v1/executions/e/nodes/n/resume", "Node resumed: n"},
+		{"stop default", []string{"stop", "s", "e", "n"}, "POST /api/v1/executions/e/nodes/n/stop?immediate=false", "Node stopped: n"},
+		{"stop flags", []string{"stop", "s", "e", "n", "--immediate", "--reason", "why"}, "POST /api/v1/executions/e/nodes/n/stop?immediate=true&reason=why", "Node stopped: n"},
+		{"skip default", []string{"skip", "s", "e", "n"}, "PUT /api/v1/executions/e/nodes/n/skip", "Node n: skipped"},
+		{"unskip", []string{"skip", "s", "e", "n", "--skip=false"}, "DELETE /api/v1/executions/e/nodes/n/skip", "Node n: unskipped"},
+		{"escapes ids", []string{"pause", "s", "e", "a/b"}, "POST /api/v1/executions/e/nodes/a%2Fb/pause", "Node paused: a/b"},
+		{"retry", []string{"retry", "e", "n"}, "POST /api/v1/executions/e/nodes/n/retry", "Node n retried; new execution: exec-1"},
 		{"breakpoint set", []string{"breakpoint", "e", "n", "--field", "payload.status", "--equals", "error"},
-			"POST /api/executions/e/nodes/n/breakpoint?equals=error&field=payload.status", "Breakpoint set on node n: payload.status == error"},
+			"POST /api/v1/executions/e/nodes/n/breakpoint?equals=error&field=payload.status", "Breakpoint set on node n: payload.status == error"},
 		{"breakpoint clear", []string{"breakpoint", "e", "n", "--clear"},
-			"DELETE /api/executions/e/nodes/n/breakpoint", "Breakpoint cleared on node n"},
+			"DELETE /api/v1/executions/e/nodes/n/breakpoint", "Breakpoint cleared on node n"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

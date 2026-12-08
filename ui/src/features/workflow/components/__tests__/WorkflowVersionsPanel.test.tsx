@@ -31,7 +31,7 @@ const ok = (data: unknown) =>
     path: '/',
   });
 
-const BASE = '/api/sessions/s1/workflows/wf';
+const BASE = '/api/v1/sessions/s1/workflows/wf';
 const noChange: WorkflowDiff = {
   descriptionChanged: false,
   addedNodes: [],

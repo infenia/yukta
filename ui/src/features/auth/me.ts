@@ -4,10 +4,10 @@
 import { fetchApi } from '@/lib/apiClient';
 import { setMe, type Me } from '@/lib/identity';
 
-/** Asks the server who the caller is; an older server without /api/me leaves everything open. */
+/** Asks the server who the caller is; an older server without /api/v1/me leaves everything open. */
 export async function loadMe(): Promise<void> {
   try {
-    setMe(await fetchApi<Me>('/api/me'));
+    setMe(await fetchApi<Me>('/api/v1/me'));
   } catch {
     setMe(null);
   }

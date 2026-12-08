@@ -9,8 +9,8 @@ A supervisor of type `http` is operated by a program with its own credential. Th
 | `supervisor.json`, `assignments.json` | The supervisor (`cpu-guard`, allowed to pause and resume on its own) and what it owns: one session. |
 
 ```bash
-curl -X POST localhost:9858/api/supervisors -H 'Content-Type: application/json' -d @supervisor.json
-curl -X PUT localhost:9858/api/supervisors/cpu-guard/assignments -H 'Content-Type: application/json' -d @assignments.json
+curl -X POST localhost:9858/api/v1/supervisors -H 'Content-Type: application/json' -d @supervisor.json
+curl -X PUT localhost:9858/api/v1/supervisors/cpu-guard/assignments -H 'Content-Type: application/json' -d @assignments.json
 yukta-cli supervisors credential create cpu-guard > cpu-guard.token        # shown once
 yukta-cli supervisors agent --credential-file cpu-guard.token --exec ./cpu_guard.sh
 # or: YUKTA_AGENT_TOKEN=$(cat cpu-guard.token) python3 agent.py

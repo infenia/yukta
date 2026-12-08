@@ -175,12 +175,12 @@ Commands take a `*client.Client` (`internal/client`). To add an endpoint:
 
 The CLI calls these server endpoints (paths under `/api`):
 
-- Sessions: `/api/sessions`, `/api/sessions/{id}`, `/api/sessions/summaries`, `/api/sessions/{s}/workflows/{w}` (and `/graph`, `/executions`)
-- Starting and listing: `POST /api/workflow/start`, `POST /api/workflow/{s}/{w}/stop`, `GET /api/workflow/{s}/history`
-- Run control and status: `/api/executions/{id}` (status, `/pause`, `/resume`, `/stop`, `/restart[/{node}]`, `/status/stream`) and `/api/executions/{id}/nodes/{node}/...` (`pause`, `resume`, `stop`, `skip`, `step`, `retry`, `signal`, `breakpoint`)
-- Logs and results: `/api/sessions/{s}/executions/{e}/logs`, `/logs/entries` and `/results`
-- Control bus and events: `/api/control/...`, `/api/events/stream`
-- Plugins: `/api/plugins`, `/api/plugins/{type}`
+- Sessions: `/api/v1/sessions`, `/api/v1/sessions/{id}`, `/api/v1/sessions/summaries`, `/api/v1/sessions/{s}/workflows/{w}` (and `/graph`, `/executions`)
+- Starting and listing: `POST /api/v1/sessions/{sessionId}/workflows/{workflowId}/executions`, `POST /api/v1/sessions/{s}/workflows/{w}/executions/stop`, `GET /api/v1/sessions/{s}/executions`
+- Run control and status: `/api/v1/executions/{id}` (status, `/pause`, `/resume`, `/stop`, `/restart[/{node}]`, `/status/stream`) and `/api/v1/executions/{id}/nodes/{node}/...` (`pause`, `resume`, `stop`, `skip`, `step`, `retry`, `signal`, `breakpoint`)
+- Logs and results: `/api/v1/executions/{e}/logs`, `/logs/entries` and `/results`
+- Control bus and events: `/api/v1/control/...`, `/api/v1/events/stream`
+- Plugins: `/api/v1/plugins`, `/api/v1/plugins/{type}`
 
 For the complete API documentation, refer to the main Yukta documentation.
 

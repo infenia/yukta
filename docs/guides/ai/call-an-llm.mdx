@@ -17,7 +17,7 @@ import { Diagram } from "/snippets/diagram.jsx";
 
 **Use this when** a step needs open-ended text: summarise, draft, extract, plan. For small choices (which branch, is this safe) a [decision plugin](/guides/ai/classify-gate-and-score) is cheaper.
 
-**Prerequisites:** a server on `http://localhost:9858` whose build includes the `LLM_CALL` plugin (`GET /api/plugins/LLM_CALL` answers `200`; see [Plugin overview](/reference/plugins/overview)). Add `-H "X-API-Key: $YUKTA_API_KEY"` if your server has keys.
+**Prerequisites:** a server on `http://localhost:9858` whose build includes the `LLM_CALL` plugin (`GET /api/v1/plugins/LLM_CALL` answers `200`; see [Plugin overview](/reference/plugins/overview)). Add `-H "X-API-Key: $YUKTA_API_KEY"` if your server has keys.
 
 <Diagram name="guide-call-an-llm" alt="An LLM_CALL with failureMode CONTINUE and routeByStatus leaves on success or failure; the failure port can lead to a second LLM_CALL with another model." caption="Without failureMode CONTINUE a failed call fails the node; with it, failure becomes a port you can wire to a fallback." />
 
@@ -75,14 +75,14 @@ import { Diagram } from "/snippets/diagram.jsx";
     The prompt is built from the message with `${payload.text}`. `timeout` is in seconds (default 120), `retries` retries with backoff (default 0), `temperature` and `maxTokens` are optional. For local Ollama use `"provider": "ollama", "model": "llama3.2"` and drop `apiKey`.
 
     ```bash
-    curl -X POST localhost:9858/api/sessions -H 'Content-Type: application/json' -d @session.json
+    curl -X POST localhost:9858/api/v1/sessions -H 'Content-Type: application/json' -d @session.json
     ```
   </Step>
 
   <Step title="Start it with a prompt">
     ```bash
-    curl -X POST localhost:9858/api/workflow/start -H 'Content-Type: application/json' \
-      -d '{"sessionId":"ask","workflowId":"summarise","payload":{"text":"Yukta runs workflows as flowcharts. ..."}}'
+    curl -X POST localhost:9858/api/v1/sessions/ask/workflows/summarise/executions -H 'Content-Type: application/json' \
+      -d '{"payload":{"text":"Yukta runs workflows as flowcharts. ..."}}'
     # EXEC=<executionId>
     ```
   </Step>
@@ -106,10 +106,10 @@ import { Diagram } from "/snippets/diagram.jsx";
 ## Verify it worked
 
 ```bash
-curl -s -H 'Accept: application/json' localhost:9858/api/sessions/ask/executions/$EXEC/results
+curl -s -H 'Accept: application/json' localhost:9858/api/v1/executions/$EXEC/results?sessionId=ask
 ```
 
-The result from `out` has the answer in `payload.content` and token counts in `payload.usage`, and the run ends `SUCCESS`. If it fails, `GET /api/executions/$EXEC` shows the model node at `FAILURE`; the log names the provider error (a wrong key, an unreachable `baseUrl`, a timeout).
+The result from `out` has the answer in `payload.content` and token counts in `payload.usage`, and the run ends `SUCCESS`. If it fails, `GET /api/v1/executions/$EXEC` shows the model node at `FAILURE`; the log names the provider error (a wrong key, an unreachable `baseUrl`, a timeout).
 
 ## Variations
 

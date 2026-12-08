@@ -251,9 +251,9 @@ public class ConsoleRunner implements ApplicationListener<ApplicationReadyEvent>
 
   private static ConsoleView.Snapshot poll(final String base, final String key, final int limit) {
     try {
-      final JsonNode counts = ConsoleApi.get(base + "/api/executions/counts", key).path("data");
+      final JsonNode counts = ConsoleApi.get(base + "/api/v1/executions/counts", key).path("data");
       final JsonNode runs =
-          ConsoleApi.get(base + "/api/executions?limit=" + limit, key).path("data");
+          ConsoleApi.get(base + "/api/v1/executions?limit=" + limit, key).path("data");
       final List<ConsoleView.Run> rows = new ArrayList<>();
       for (final JsonNode r : runs) {
         rows.add(

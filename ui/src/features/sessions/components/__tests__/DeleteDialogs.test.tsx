@@ -31,12 +31,12 @@ const refuse = (search: string) =>
       )
     : new HttpResponse(null, { status: 204 });
 const server = setupServer(
-  http.delete('/api/sessions/:sid', ({ request }) => {
+  http.delete('/api/v1/sessions/:sid', ({ request }) => {
     const { search } = new URL(request.url);
     calls.push(`session ${search}`);
     return refuse(search);
   }),
-  http.delete('/api/sessions/:sid/workflows/:wid', ({ params, request }) => {
+  http.delete('/api/v1/sessions/:sid/workflows/:wid', ({ params, request }) => {
     const { search } = new URL(request.url);
     calls.push(`workflow ${String(params.wid)} ${search}`);
     return refuse(search);

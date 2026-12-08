@@ -35,7 +35,7 @@ test('a blank session is created with tags and opens its starter workflow editor
   );
 
   const body = (await (
-    await request.get(`/api/sessions/${id}/config`)
+    await request.get(`/api/v1/sessions/${id}/config`)
   ).json()) as {
     data: {
       description: string;
@@ -68,7 +68,7 @@ test('every bundled template is listed with a preview and its plugin types', asy
   page,
   request,
 }) => {
-  const templates = (await (await request.get('/api/templates')).json()) as {
+  const templates = (await (await request.get('/api/v1/templates')).json()) as {
     data: { id: string; title: string }[];
   };
   expect(templates.data.length).toBeGreaterThan(0);

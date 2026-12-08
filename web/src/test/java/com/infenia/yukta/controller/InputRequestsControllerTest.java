@@ -63,10 +63,10 @@ class InputRequestsControllerTest {
   private static final Instant T0 = Instant.parse("2026-11-02T10:00:00Z");
 
   /** Path of the answer of the open request of run e1. */
-  private static final String ANSWER = "/api/executions/e1/inputs/r1/answer";
+  private static final String ANSWER = "/api/v1/executions/e1/inputs/r1/answer";
 
   /** Path of the escalation of the open request of run e1. */
-  private static final String ESCALATE = "/api/executions/e1/inputs/r1/escalate";
+  private static final String ESCALATE = "/api/v1/executions/e1/inputs/r1/escalate";
 
   /** A valid answer. */
   private static final String OK = "{\"decision\":\"ok\",\"text\":\"fine\"}";
@@ -238,7 +238,7 @@ class InputRequestsControllerTest {
 
   @Test
   void listWithoutKey_showsTheWaitingRequestsOfTheSessionNewestFirst() {
-    get(open, null, "/api/sessions/s1/inputs")
+    get(open, null, "/api/v1/sessions/s1/inputs")
         .expectStatus()
         .isOk()
         .expectBody()
@@ -270,13 +270,13 @@ class InputRequestsControllerTest {
 
   @Test
   void listAcrossSessions_showsTheWaitingRequestsAndHonoursTheLimit_notForLimitedKeys() {
-    get(open, null, "/api/inputs")
+    get(open, null, "/api/v1/inputs")
         .expectStatus()
         .isOk()
         .expectBody()
         .jsonPath("$.data.length()")
         .isEqualTo(3);
-    get(open, null, "/api/inputs?limit=1")
+    get(open, null, "/api/v1/inputs?limit=1")
         .expectStatus()
         .isOk()
         .expectBody()
@@ -284,12 +284,15 @@ class InputRequestsControllerTest {
         .isEqualTo(1)
         .jsonPath("$.data[0].id")
         .isEqualTo("r9");
-    get(keyed, "t-key", "/api/inputs").expectStatus().isForbidden();
+    get(keyed, "t-key", "/api/v1/inputs").expectStatus().isForbidden();
   }
 
   @Test
   void listFiltersByStateWorkflowAndRun_andPages() {
-    get(open, null, "/api/sessions/s1/inputs?state=answered,expired&workflowId=wf&executionId=e1")
+    get(
+            open,
+            null,
+            "/api/v1/sessions/s1/inputs?state=answered,expired&workflowId=wf&executionId=e1")
         .expectStatus()
         .isOk()
         .expectBody()
@@ -299,18 +302,18 @@ class InputRequestsControllerTest {
         .isEqualTo("ok")
         .jsonPath("$.data[1].answer.responderId")
         .isEqualTo("key:ann");
-    get(open, null, "/api/sessions/s1/inputs?workflowId=other")
+    get(open, null, "/api/v1/sessions/s1/inputs?workflowId=other")
         .expectStatus()
         .isOk()
         .expectBody()
         .jsonPath("$.data.length()")
         .isEqualTo(0);
-    get(open, null, "/api/sessions/s1/inputs?limit=1")
+    get(open, null, "/api/v1/sessions/s1/inputs?limit=1")
         .expectStatus()
         .isOk()
         .expectHeader()
         .valueEquals(Pagination.NEXT_CURSOR, "r2");
-    get(open, null, "/api/sessions/s1/inputs?limit=1&cursor=r2")
+    get(open, null, "/api/v1/sessions/s1/inputs?limit=1&cursor=r2")
         .expectStatus()
         .isOk()
         .expectBody()
@@ -320,18 +323,18 @@ class InputRequestsControllerTest {
 
   @Test
   void listRefusesAnUnknownStateOrCursor() {
-    get(open, null, "/api/sessions/s1/inputs?state=OPEN,DONE")
+    get(open, null, "/api/v1/sessions/s1/inputs?state=OPEN,DONE")
         .expectStatus()
         .isBadRequest()
         .expectBody()
         .jsonPath(MESSAGE)
         .value(message -> assertThat((String) message).contains("DONE").contains("CANCELLED"));
-    get(open, null, "/api/sessions/s1/inputs?cursor=nope").expectStatus().isBadRequest();
+    get(open, null, "/api/v1/sessions/s1/inputs?cursor=nope").expectStatus().isBadRequest();
   }
 
   @Test
   void readShowsOneRequestWithItsAnswer() {
-    get(open, null, "/api/executions/e1/inputs/r3")
+    get(open, null, "/api/v1/executions/e1/inputs/r3")
         .expectStatus()
         .isOk()
         .expectBody()
@@ -353,10 +356,10 @@ class InputRequestsControllerTest {
 
   @Test
   void unknownRequestOrRequestOfAnotherRunIsNotFound() {
-    get(open, null, "/api/executions/e1/inputs/missing").expectStatus().isNotFound();
-    get(open, null, "/api/executions/e1/inputs/r9").expectStatus().isNotFound();
-    post(open, null, "/api/executions/e1/inputs/missing/answer", OK).expectStatus().isNotFound();
-    post(open, null, "/api/executions/e1/inputs/r9/escalate", "{\"reason\":\"x\"}")
+    get(open, null, "/api/v1/executions/e1/inputs/missing").expectStatus().isNotFound();
+    get(open, null, "/api/v1/executions/e1/inputs/r9").expectStatus().isNotFound();
+    post(open, null, "/api/v1/executions/e1/inputs/missing/answer", OK).expectStatus().isNotFound();
+    post(open, null, "/api/v1/executions/e1/inputs/r9/escalate", "{\"reason\":\"x\"}")
         .expectStatus()
         .isNotFound();
     verify(controlBus, never())
@@ -396,7 +399,7 @@ class InputRequestsControllerTest {
         .expectBody()
         .jsonPath(MESSAGE)
         .isEqualTo("Escalation accepted");
-    post(open, null, "/api/executions/e1/inputs/r2/escalate", "{\"reason\":\"again\"}")
+    post(open, null, "/api/v1/executions/e1/inputs/r2/escalate", "{\"reason\":\"again\"}")
         .expectStatus()
         .isOk();
     verify(controlBus).escalateInput("e1", "r1", "not mine", "ask finance");
@@ -405,8 +408,8 @@ class InputRequestsControllerTest {
 
   @Test
   void viewerReadsButMayNotAnswerOrEscalate() {
-    get(keyed, "v-key", "/api/sessions/s1/inputs").expectStatus().isOk();
-    get(keyed, "v-key", "/api/executions/e1/inputs/r1").expectStatus().isOk();
+    get(keyed, "v-key", "/api/v1/sessions/s1/inputs").expectStatus().isOk();
+    get(keyed, "v-key", "/api/v1/executions/e1/inputs/r1").expectStatus().isOk();
     post(keyed, "v-key", ANSWER, OK).expectStatus().isForbidden();
     post(keyed, "v-key", ESCALATE, "{\"reason\":\"x\"}").expectStatus().isForbidden();
     verify(controlBus, never())
@@ -417,25 +420,25 @@ class InputRequestsControllerTest {
   void operatorAndAdminAnswer() {
     post(keyed, "o-key", ANSWER, OK).expectStatus().isOk();
     post(keyed, "a-key", ESCALATE, "{\"reason\":\"x\"}").expectStatus().isOk();
-    get(keyed, "a-key", "/api/sessions/s2/inputs").expectStatus().isOk();
+    get(keyed, "a-key", "/api/v1/sessions/s2/inputs").expectStatus().isOk();
     verify(controlBus)
         .answerInput(eq("e1"), eq("r1"), isNull(), eq("ok"), any(), any(), any(), any());
   }
 
   @Test
   void missingKeyIsRefused() {
-    get(keyed, null, "/api/sessions/s1/inputs").expectStatus().isUnauthorized();
+    get(keyed, null, "/api/v1/sessions/s1/inputs").expectStatus().isUnauthorized();
   }
 
   @Test
   void sessionLimitedKeyReachesOnlyTheInputsOfItsSessions() {
-    get(keyed, "t-key", "/api/sessions/s1/inputs").expectStatus().isOk();
-    get(keyed, "t-key", "/api/sessions/s2/inputs").expectStatus().isForbidden();
-    get(keyed, "t-key", "/api/executions/e1/inputs/r1").expectStatus().isOk();
-    get(keyed, "t-key", "/api/executions/e2/inputs/r9").expectStatus().isForbidden();
+    get(keyed, "t-key", "/api/v1/sessions/s1/inputs").expectStatus().isOk();
+    get(keyed, "t-key", "/api/v1/sessions/s2/inputs").expectStatus().isForbidden();
+    get(keyed, "t-key", "/api/v1/executions/e1/inputs/r1").expectStatus().isOk();
+    get(keyed, "t-key", "/api/v1/executions/e2/inputs/r9").expectStatus().isForbidden();
     post(keyed, "t-key", ANSWER, OK).expectStatus().isOk();
-    post(keyed, "t-key", "/api/executions/e2/inputs/r9/answer", OK).expectStatus().isForbidden();
-    post(keyed, "t-key", "/api/executions/e2/inputs/r9/escalate", "{\"reason\":\"x\"}")
+    post(keyed, "t-key", "/api/v1/executions/e2/inputs/r9/answer", OK).expectStatus().isForbidden();
+    post(keyed, "t-key", "/api/v1/executions/e2/inputs/r9/escalate", "{\"reason\":\"x\"}")
         .expectStatus()
         .isForbidden();
     verify(controlBus, never())
@@ -444,7 +447,7 @@ class InputRequestsControllerTest {
 
   @Test
   void answeredRequestIsConflictWithTheStoredDecisionAndResponder() {
-    post(open, null, "/api/executions/e1/inputs/r3/answer", OK)
+    post(open, null, "/api/v1/executions/e1/inputs/r3/answer", OK)
         .expectStatus()
         .isEqualTo(409)
         .expectBody()
@@ -458,7 +461,7 @@ class InputRequestsControllerTest {
         .isEqualTo("HUMAN:key:ann")
         .jsonPath("$.errors.length()")
         .isEqualTo(2);
-    post(open, null, "/api/executions/e1/inputs/r3/escalate", "{\"reason\":\"x\"}")
+    post(open, null, "/api/v1/executions/e1/inputs/r3/escalate", "{\"reason\":\"x\"}")
         .expectStatus()
         .isEqualTo(409);
   }
@@ -467,7 +470,7 @@ class InputRequestsControllerTest {
   void answeredRequestWhoseAnswerIsGoneIsConflictWithoutDetails() {
     put(request("r5", "s1", "e1", InputState.ANSWERED, 6));
 
-    post(open, null, "/api/executions/e1/inputs/r5/answer", OK)
+    post(open, null, "/api/v1/executions/e1/inputs/r5/answer", OK)
         .expectStatus()
         .isEqualTo(409)
         .expectBody()
@@ -477,7 +480,7 @@ class InputRequestsControllerTest {
 
   @Test
   void expiredRequestIsConflict() {
-    post(open, null, "/api/executions/e1/inputs/r4/answer", OK)
+    post(open, null, "/api/v1/executions/e1/inputs/r4/answer", OK)
         .expectStatus()
         .isEqualTo(409)
         .expectBody()

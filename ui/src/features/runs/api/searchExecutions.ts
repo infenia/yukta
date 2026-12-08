@@ -25,7 +25,8 @@ export interface RunCounts {
   failed: number;
 }
 
-export const getRunCounts = () => fetchApi<RunCounts>('/api/executions/counts');
+export const getRunCounts = () =>
+  fetchApi<RunCounts>('/api/v1/executions/counts');
 
 /** One page of runs, and how many runs match in all. */
 export interface RunPage {
@@ -57,7 +58,7 @@ export async function searchRunPage(
     if (value) params.set(key, value);
   }
   const { data, total } = await fetchApiPage<RunHit[]>(
-    `/api/executions?${params}`,
+    `/api/v1/executions?${params}`,
     { signal }
   );
   return { runs: data, total: total ?? data.length };

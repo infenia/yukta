@@ -29,7 +29,7 @@ import reactor.core.publisher.Mono;
 
 /** Recent history of the server's own metrics, for the Control dashboard. */
 @RestController
-@RequestMapping("/api/metrics")
+@RequestMapping("/api/v1/metrics")
 @RequiredArgsConstructor
 @Tag(name = "Metrics API", description = "Recent history of server metrics")
 @RegisterReflectionForBinding({

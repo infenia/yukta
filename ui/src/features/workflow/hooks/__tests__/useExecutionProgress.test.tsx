@@ -17,7 +17,7 @@ import {
 } from '@/test/mocks/MockEventSource';
 
 const server = setupServer(
-  http.get('/api/executions/:executionId', ({ params }) =>
+  http.get('/api/v1/executions/:executionId', ({ params }) =>
     HttpResponse.json({
       timestamp: '2026-07-26T00:00:00Z',
       status: 200,
@@ -31,7 +31,7 @@ const server = setupServer(
             }
           : {}
       ),
-      path: '/api/executions/x',
+      path: '/api/v1/executions/x',
     })
   )
 );
@@ -67,7 +67,7 @@ describe('useExecutionProgress', () => {
 
     await waitFor(() => expect(MockEventSource.instances).toHaveLength(1));
     expect(MockEventSource.latest().url).toBe(
-      '/api/executions/exec-091-qp-55/status/stream?includeHistory=true'
+      '/api/v1/executions/exec-091-qp-55/status/stream?includeHistory=true'
     );
     expect(result.current.isStreaming).toBe(true);
   });

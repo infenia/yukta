@@ -62,7 +62,7 @@ const api = async ($: Engine, path: string, method = 'GET', json?: unknown) => {
   // a failed lookup is not cached: the next tick asks again
   headers ??= await resolveHeaders($)
   const res = await $.http.fetch(
-    `${base}/api${path}`,
+    `${base}/api/v1${path}`,
     json === undefined
       ? { method, headers }
       : { method, headers: { ...headers, 'Content-Type': 'application/json' }, body: JSON.stringify(json) },

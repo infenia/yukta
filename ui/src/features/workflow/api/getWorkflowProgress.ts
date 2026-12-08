@@ -7,7 +7,7 @@ import type { ExecutionSummary, WorkflowProgress } from '../types/workflow';
 export async function getWorkflowProgress(
   executionId: string
 ): Promise<WorkflowProgress> {
-  return fetchApi<WorkflowProgress>(api`/api/executions/${executionId}`);
+  return fetchApi<WorkflowProgress>(api`/api/v1/executions/${executionId}`);
 }
 
 /** A run of the tree below an execution, with the run that started it. */
@@ -17,5 +17,5 @@ export interface TreeRun extends ExecutionSummary {
 
 /** The execution and every run it started as a sub-workflow, at any depth, oldest first. */
 export function getExecutionTree(executionId: string): Promise<TreeRun[]> {
-  return fetchApi<TreeRun[]>(api`/api/executions/${executionId}/tree`);
+  return fetchApi<TreeRun[]>(api`/api/v1/executions/${executionId}/tree`);
 }

@@ -58,7 +58,7 @@ test('a command sent to a run is recorded in the audit with its result', async (
     sessionJson(unique('ctl-aud'), 'sleeps', shell('p', 'sleep 20'))
   );
   const run = await api.startWorkflow(id);
-  await api.post(`/api/executions/${run}/pause`);
+  await api.post(`/api/v1/executions/${run}/pause`);
 
   await page.goto(`/control?tab=audit&execution=${run}`);
 
@@ -72,5 +72,5 @@ test('a command sent to a run is recorded in the audit with its result', async (
   await page.getByRole('button', { name: 'Show all' }).click();
   await expect(page).not.toHaveURL(/execution=/);
   // clean up the sleeping run
-  await request.post(`/api/executions/${run}/stop?mode=KILL`);
+  await request.post(`/api/v1/executions/${run}/stop?mode=KILL`);
 });

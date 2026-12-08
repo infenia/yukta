@@ -24,7 +24,8 @@ class SupervisorTypesE2eTest {
 
   @Test
   void theCatalogCarriesDisplayFieldsForTheUi() {
-    final JsonNode types = api.data(api.client().get().uri("/api/supervisor-engines").exchange());
+    final JsonNode types =
+        api.data(api.client().get().uri("/api/v1/supervisor-engines").exchange());
 
     for (final JsonNode type : types) {
       assertThat(type.path("type").asString()).isNotBlank();
@@ -36,7 +37,7 @@ class SupervisorTypesE2eTest {
   @Test
   void usageListsTheSupervisorsOfOneType() {
     final JsonNode usage =
-        api.data(api.client().get().uri("/api/supervisor-engines/rules/usage").exchange());
+        api.data(api.client().get().uri("/api/v1/supervisor-engines/rules/usage").exchange());
 
     assertThat(usage.isArray()).isTrue();
   }
@@ -44,7 +45,7 @@ class SupervisorTypesE2eTest {
   @Test
   void presetsHaveNameDescriptionAndSettings() {
     final JsonNode presets =
-        api.data(api.client().get().uri("/api/supervisor-engines/rules/presets").exchange());
+        api.data(api.client().get().uri("/api/v1/supervisor-engines/rules/presets").exchange());
 
     assertThat(presets).isNotEmpty();
     for (final JsonNode preset : presets) {
@@ -56,7 +57,7 @@ class SupervisorTypesE2eTest {
 
   @Test
   void anUnknownTypeIs404ForUsageAndPresets() {
-    api.failure(api.client().get().uri("/api/supervisor-engines/nope/usage").exchange(), 404);
-    api.failure(api.client().get().uri("/api/supervisor-engines/nope/presets").exchange(), 404);
+    api.failure(api.client().get().uri("/api/v1/supervisor-engines/nope/usage").exchange(), 404);
+    api.failure(api.client().get().uri("/api/v1/supervisor-engines/nope/presets").exchange(), 404);
   }
 }

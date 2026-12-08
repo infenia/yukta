@@ -208,7 +208,7 @@ class GlobalExceptionHandlerTest {
                 new com.infenia.yukta.service.supervisor.SettingsValidationException.Issue(
                     "settings.url", "is required")));
     final ServerHttpRequest request = mock(ServerHttpRequest.class);
-    when(request.getPath()).thenReturn(RequestPath.parse("/api/supervisors", "/"));
+    when(request.getPath()).thenReturn(RequestPath.parse("/api/v1/supervisors", "/"));
 
     final ResponseEntity<ApiResponse<Object>> resp =
         handler.handleSettingsValidation(exception, request);
@@ -237,7 +237,7 @@ class GlobalExceptionHandlerTest {
   @Test
   void testHandleBodyTooLarge_is413() {
     final ServerHttpRequest request = mock(ServerHttpRequest.class);
-    when(request.getPath()).thenReturn(RequestPath.parse("/api/sessions", "/"));
+    when(request.getPath()).thenReturn(RequestPath.parse("/api/v1/sessions", "/"));
 
     final ResponseEntity<ApiResponse<Object>> resp =
         handler.handleBodyTooLarge(
@@ -256,7 +256,7 @@ class GlobalExceptionHandlerTest {
                 new org.springframework.expression.spel.standard.SpelExpressionParser()
                     .parseExpression("pa?load.n"));
     final ServerHttpRequest request = mock(ServerHttpRequest.class);
-    when(request.getPath()).thenReturn(RequestPath.parse("/api/sessions", "/"));
+    when(request.getPath()).thenReturn(RequestPath.parse("/api/v1/sessions", "/"));
 
     final ResponseEntity<ApiResponse<Object>> resp =
         handler.handleExpressionParse(exception, request);

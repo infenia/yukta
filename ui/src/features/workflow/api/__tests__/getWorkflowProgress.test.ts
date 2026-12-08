@@ -9,7 +9,7 @@ import { ApiError } from '@/lib/apiClient';
 import { createMockProgress } from '@/test/factories/workflowFactory';
 
 const server = setupServer(
-  http.get('/api/executions/:executionId', ({ params }) => {
+  http.get('/api/v1/executions/:executionId', ({ params }) => {
     if (params.executionId === 'missing') {
       return HttpResponse.json(
         {
@@ -17,7 +17,7 @@ const server = setupServer(
           status: 404,
           message: 'Not found',
           error: 'Execution not found',
-          path: '/api/executions/missing',
+          path: '/api/v1/executions/missing',
         },
         { status: 404 }
       );
@@ -27,7 +27,7 @@ const server = setupServer(
       status: 200,
       message: 'Workflow status retrieved',
       data: createMockProgress(),
-      path: '/api/executions/exec-091-qp-55',
+      path: '/api/v1/executions/exec-091-qp-55',
     });
   })
 );

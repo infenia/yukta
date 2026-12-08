@@ -43,7 +43,7 @@ const ok = (data: unknown) =>
   });
 
 const server = setupServer(
-  http.get('/api/templates', () =>
+  http.get('/api/v1/templates', () =>
     HttpResponse.json({
       timestamp: 't',
       status: 200,
@@ -52,7 +52,7 @@ const server = setupServer(
       path: '/',
     })
   ),
-  http.post('/api/sessions/validate/project-path', () =>
+  http.post('/api/v1/sessions/validate/project-path', () =>
     HttpResponse.json({
       timestamp: 't',
       status: 200,
@@ -61,12 +61,12 @@ const server = setupServer(
       path: '/',
     })
   ),
-  http.get('/api/sessions/:sid/config', () =>
+  http.get('/api/v1/sessions/:sid/config', () =>
     loadFails
       ? HttpResponse.json({ message: 'x' }, { status: failStatus })
       : ok(current)
   ),
-  http.post('/api/sessions', async ({ request }) => {
+  http.post('/api/v1/sessions', async ({ request }) => {
     posted.push((await request.json()) as SessionDraft);
     return ok(null);
   })
@@ -184,7 +184,7 @@ describe('SessionFormPage in edit mode', () => {
   it('shows a failed save and lets the user retry', async () => {
     const user = userEvent.setup();
     server.use(
-      http.post('/api/sessions', () =>
+      http.post('/api/v1/sessions', () =>
         HttpResponse.json({ message: 'disk full' }, { status: 500 })
       )
     );

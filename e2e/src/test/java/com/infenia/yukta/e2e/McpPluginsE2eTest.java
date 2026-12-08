@@ -26,7 +26,7 @@ class McpPluginsE2eTest {
   private static final JsonMapper JSON = JsonMapper.builder().build();
 
   private static void requirePlugin(final Api api, final String type) {
-    assumeThat(api.call("GET", "/api/plugins/" + type, null).status())
+    assumeThat(api.call("GET", "/api/v1/plugins/" + type, null).status())
         .as("plugin %s is part of this build", type)
         .isEqualTo(200);
   }
@@ -73,7 +73,7 @@ class McpPluginsE2eTest {
     assertThat(scenarios.awaitTerminal(execution, Duration.ofSeconds(30)).path("status").asString())
         .isEqualTo("SUCCESS");
     return api.call(
-            "GET", "/api/sessions/" + session + "/executions/" + execution + "/results", null)
+            "GET", "/api/v1/sessions/" + session + "/executions/" + execution + "/results", null)
         .body();
   }
 

@@ -158,7 +158,7 @@ test.describe('Workflow Details Page', () => {
       ),
     };
     // Hold the stream open until the snapshot has rendered, then push the frame.
-    await page.route('**/api/executions/*/status/stream*', async (route) => {
+    await page.route('**/api/v1/executions/*/status/stream*', async (route) => {
       await released;
       await route.fulfill({
         status: 200,
@@ -225,7 +225,7 @@ test.describe('Workflow Details Page', () => {
 
   test('stops a node immediately with a reason', async ({ page }) => {
     const stops: string[] = [];
-    await page.route('**/api/executions/*/nodes/*/stop*', (route) => {
+    await page.route('**/api/v1/executions/*/nodes/*/stop*', (route) => {
       stops.push(new URL(route.request().url()).search);
       return route.fulfill({
         status: 200,
@@ -259,7 +259,7 @@ test.describe('Workflow Details Page', () => {
     const calls: string[] = [];
     // The marker comes from the status snapshot the server sends, so the mock serves the breakpoint it stored.
     let breakpoint: { field: string; equals: string } | null = null;
-    await page.route('**/api/executions/*/status/stream*', (route) =>
+    await page.route('**/api/v1/executions/*/status/stream*', (route) =>
       route.fulfill({
         status: 200,
         contentType: 'text/event-stream',
@@ -273,7 +273,7 @@ test.describe('Workflow Details Page', () => {
         ]),
       })
     );
-    await page.route('**/api/executions/*/nodes/*/breakpoint*', (route) => {
+    await page.route('**/api/v1/executions/*/nodes/*/breakpoint*', (route) => {
       const request = route.request();
       const url = new URL(request.url());
       calls.push(`${request.method()} ${url.search}`);
@@ -335,7 +335,7 @@ test.describe('Workflow Details Page', () => {
       progress: { ...defaultProgress, status: 'QUEUED' },
     });
     const calls: string[] = [];
-    await page.route('**/api/executions/*/priority*', (route) => {
+    await page.route('**/api/v1/executions/*/priority*', (route) => {
       calls.push(new URL(route.request().url()).search);
       return route.fulfill({
         status: 200,
@@ -432,7 +432,7 @@ test.describe('Workflow Details Page', () => {
     page,
   }) => {
     let pending = true;
-    await page.route('**/api/sessions/*/inputs*', (route) =>
+    await page.route('**/api/v1/sessions/*/inputs*', (route) =>
       route.fulfill(
         envelope(
           '/inputs',
@@ -465,7 +465,7 @@ test.describe('Workflow Details Page', () => {
       )
     );
     let decision: string | null = null;
-    await page.route('**/api/executions/*/inputs/*/answer', (route) => {
+    await page.route('**/api/v1/executions/*/inputs/*/answer', (route) => {
       decision = (route.request().postDataJSON() as { decision: string })
         .decision;
       pending = false;
@@ -536,7 +536,7 @@ test.describe('Workflow Details Page', () => {
       progress: { ...defaultProgress, status: 'ABORTED' },
     });
     let recovered = 0;
-    await page.route('**/api/executions/*/recover', (route) => {
+    await page.route('**/api/v1/executions/*/recover', (route) => {
       recovered += 1;
       return route.fulfill({
         status: 200,
@@ -595,7 +595,7 @@ test.describe('Workflow Details Page', () => {
       () => (window as unknown as { copied: string }).copied
     );
     expect(copied).toContain(
-      '/api/executions/exec-091-qp-55/nodes/Vectorize_Batch/pause'
+      '/api/v1/executions/exec-091-qp-55/nodes/Vectorize_Batch/pause'
     );
     expect(copied).toContain('-H "Authorization: Bearer $YUKTA_TOKEN"');
   });
@@ -603,7 +603,7 @@ test.describe('Workflow Details Page', () => {
   test('downloads the workflow definition as <workflow>.json', async ({
     page,
   }) => {
-    await page.route(/\/api\/sessions\/[^/]+\/workflows\/[^/]+$/, (route) =>
+    await page.route(/\/api\/v1\/sessions\/[^/]+\/workflows\/[^/]+$/, (route) =>
       route.fulfill(
         envelope('/workflow', {
           workflowId: 'wf-982-xk-11',
@@ -655,7 +655,7 @@ test.describe('Workflow Details Page', () => {
     await mockWorkflowApi(page, {
       progress: { ...defaultProgress, status: 'SUCCESS' },
     });
-    await page.route('**/api/sessions/*/executions/*/results*', (route) =>
+    await page.route('**/api/v1/executions/*/results*', (route) =>
       route.fulfill({
         status: 200,
         contentType: 'application/json',

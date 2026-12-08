@@ -61,8 +61,8 @@ func TestRetry_isOffByDefaultAndSkipsOtherErrors(t *testing.T) {
 		t.Errorf("err=%v calls=%d", err, calls.Load())
 	}
 	c, calls, _ = flaky(t, 404, 1, nil)
-	if _, err := c.GetSessions(); err == nil || calls.Load() != 1 {
-		t.Errorf("404 must not be retried: err=%v calls=%d", err, calls.Load())
+	if _, err := c.GetSessions(); err == nil || calls.Load() != 2 {
+		t.Errorf("404 must not be retried, only followed by the version check: err=%v calls=%d", err, calls.Load())
 	}
 }
 
@@ -114,7 +114,7 @@ func TestRetry_startWithoutRetriesSendsNoKey_andAPostWithoutAKeyIsNeverRetried(t
 func TestRetry_cancelledContextStopsWaiting(t *testing.T) {
 	c, _, _ := flaky(t, 503, 100, nil)
 	c.RetryWait = time.Hour
-	req, _ := c.newRequest("GET", "/api/sessions")
+	req, _ := c.newRequest("GET", "/api/v1/sessions")
 	ctx, cancel := contextWithTimeout(20 * time.Millisecond)
 	defer cancel()
 	if _, err := c.doRequest(req.WithContext(ctx)); err == nil {

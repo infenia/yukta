@@ -16,7 +16,7 @@ import (
 func eventServer(t *testing.T, wantQuery string, frames ...string) *httptest.Server {
 	t.Helper()
 	return httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path != "/api/events/stream" {
+		if r.URL.Path != "/api/v1/events/stream" {
 			t.Errorf("unexpected path %s", r.URL.Path)
 		}
 		if r.URL.RawQuery != wantQuery {

@@ -93,10 +93,10 @@ class ExecutionControllerTest {
         .thenAnswer(call -> Mono.just(call.getArgument(0)));
     when(controlBus.getCurrentProgress("e1")).thenReturn(progress("s1", TaskStatus.RUNNING));
 
-    client.post().uri("/api/executions/e1/stop?tree=true").exchange().expectStatus().isOk();
+    client.post().uri("/api/v1/executions/e1/stop?tree=true").exchange().expectStatus().isOk();
     client
         .get()
-        .uri("/api/executions/e1/tree")
+        .uri("/api/v1/executions/e1/tree")
         .exchange()
         .expectStatus()
         .isOk()
@@ -131,7 +131,7 @@ class ExecutionControllerTest {
 
     client
         .get()
-        .uri("/api/executions/e1/start-payload")
+        .uri("/api/v1/executions/e1/start-payload")
         .exchange()
         .expectStatus()
         .isOk()
@@ -155,7 +155,7 @@ class ExecutionControllerTest {
 
     client
         .get()
-        .uri("/api/executions/e1/start-payload")
+        .uri("/api/v1/executions/e1/start-payload")
         .exchange()
         .expectStatus()
         .isOk()
@@ -172,7 +172,7 @@ class ExecutionControllerTest {
 
     client
         .get()
-        .uri("/api/executions/e1/start-payload")
+        .uri("/api/v1/executions/e1/start-payload")
         .exchange()
         .expectStatus()
         .isOk()
@@ -185,7 +185,12 @@ class ExecutionControllerTest {
   void startPayload_ofAnUnknownRun_isNotFound() {
     when(controlBus.getCurrentProgress("nope")).thenReturn(null);
 
-    client.get().uri("/api/executions/nope/start-payload").exchange().expectStatus().isNotFound();
+    client
+        .get()
+        .uri("/api/v1/executions/nope/start-payload")
+        .exchange()
+        .expectStatus()
+        .isNotFound();
   }
 
   @Test
@@ -194,7 +199,7 @@ class ExecutionControllerTest {
 
     client
         .post()
-        .uri("/api/executions/e1/stop")
+        .uri("/api/v1/executions/e1/stop")
         .exchange()
         .expectStatus()
         .isOk()
@@ -207,7 +212,7 @@ class ExecutionControllerTest {
   void testStopPassesTheModeOn() {
     when(controlBus.stopExecution(any(), any(), any())).thenReturn(Mono.just("e1"));
 
-    client.post().uri("/api/executions/e1/stop?mode=KILL").exchange().expectStatus().isOk();
+    client.post().uri("/api/v1/executions/e1/stop?mode=KILL").exchange().expectStatus().isOk();
 
     verify(controlBus).stopExecution("e1", "Stopped via REST API", StopMode.KILL);
   }
@@ -217,7 +222,7 @@ class ExecutionControllerTest {
     when(controlBus.stopExecution(any(), any(), any()))
         .thenReturn(Mono.error(new NotFoundException("Execution not found: e1")));
 
-    client.post().uri("/api/executions/e1/stop").exchange().expectStatus().isNotFound();
+    client.post().uri("/api/v1/executions/e1/stop").exchange().expectStatus().isNotFound();
   }
 
   @Test
@@ -225,14 +230,14 @@ class ExecutionControllerTest {
     when(controlBus.restartWorkflow("e1"))
         .thenReturn(Mono.error(new IllegalArgumentException("cannot restart a running run")));
 
-    client.post().uri("/api/executions/e1/restart").exchange().expectStatus().isBadRequest();
+    client.post().uri("/api/v1/executions/e1/restart").exchange().expectStatus().isBadRequest();
   }
 
   @Test
   void testNullMessageExceptionDoesNotBreakTheHandler() {
     when(controlBus.restartWorkflow("e1")).thenReturn(Mono.error(new IllegalArgumentException()));
 
-    client.post().uri("/api/executions/e1/restart").exchange().expectStatus().isBadRequest();
+    client.post().uri("/api/v1/executions/e1/restart").exchange().expectStatus().isBadRequest();
   }
 
   @Test
@@ -242,7 +247,7 @@ class ExecutionControllerTest {
 
     client
         .post()
-        .uri("/api/executions/e1/restart/n1")
+        .uri("/api/v1/executions/e1/restart/n1")
         .exchange()
         .expectStatus()
         .is5xxServerError()
@@ -256,7 +261,7 @@ class ExecutionControllerTest {
 
     client
         .get()
-        .uri("/api/executions/e1")
+        .uri("/api/v1/executions/e1")
         .exchange()
         .expectStatus()
         .isOk()
@@ -269,8 +274,13 @@ class ExecutionControllerTest {
   void statusWithSessionQueryChecksOwnership() {
     when(controlBus.getProgress("s1", "e1")).thenReturn(progress("s1", TaskStatus.SUCCESS));
 
-    client.get().uri("/api/executions/e1?sessionId=s1").exchange().expectStatus().isOk();
-    client.get().uri("/api/executions/e1?sessionId=other").exchange().expectStatus().isNotFound();
+    client.get().uri("/api/v1/executions/e1?sessionId=s1").exchange().expectStatus().isOk();
+    client
+        .get()
+        .uri("/api/v1/executions/e1?sessionId=other")
+        .exchange()
+        .expectStatus()
+        .isNotFound();
   }
 
   @Test
@@ -283,7 +293,7 @@ class ExecutionControllerTest {
     final List<String> events =
         client
             .get()
-            .uri("/api/executions/e1/status/stream")
+            .uri("/api/v1/executions/e1/status/stream")
             .exchange()
             .expectStatus()
             .isOk()
@@ -310,7 +320,7 @@ class ExecutionControllerTest {
             "\n",
             client
                 .get()
-                .uri("/api/executions/e1/status/stream?includeHistory=false")
+                .uri("/api/v1/executions/e1/status/stream?includeHistory=false")
                 .header("Last-Event-ID", "41")
                 .exchange()
                 .expectStatus()

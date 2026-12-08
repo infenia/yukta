@@ -12,7 +12,7 @@ import lombok.NoArgsConstructor;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.JsonNode;
 
-/** {@code /api/metrics/*}: the series the dashboard charts, and the live stream. */
+/** {@code /api/v1/metrics/*}: the series the dashboard charts, and the live stream. */
 @E2eTest
 @NoArgsConstructor
 @SuppressWarnings("PMD.UnitTestShouldIncludeAssert")
@@ -26,17 +26,17 @@ class MetricsE2eTest {
 
   @Test
   void theCatalogListsSeries() {
-    assertThat(get("/api/metrics/catalog").path("series").isArray()).isTrue();
+    assertThat(get("/api/v1/metrics/catalog").path("series").isArray()).isTrue();
   }
 
   @Test
   void seriesNeedsNames() {
-    api.failure(api.client().get().uri("/api/metrics/series").exchange(), 400);
+    api.failure(api.client().get().uri("/api/v1/metrics/series").exchange(), 400);
   }
 
   @Test
   void seriesIsAnsweredPerName() {
-    final JsonNode series = get("/api/metrics/series?names=jvm.threads.live&range=1h");
+    final JsonNode series = get("/api/v1/metrics/series?names=jvm.threads.live&range=1h");
 
     assertThat(series.path("range").asString()).isEqualTo("1h");
     assertThat(series.path("series").isObject()).isTrue();
@@ -44,7 +44,7 @@ class MetricsE2eTest {
 
   @Test
   void snapshotHasTimeAndValues() {
-    final JsonNode snapshot = get("/api/metrics/snapshot");
+    final JsonNode snapshot = get("/api/v1/metrics/snapshot");
 
     assertThat(snapshot.has("time")).isTrue();
     assertThat(snapshot.path("values").isObject()).isTrue();
@@ -52,21 +52,21 @@ class MetricsE2eTest {
 
   @Test
   void heatmapTakesRangeAndRefusesUnknownOne() {
-    assertThat(get("/api/metrics/heatmap").isArray()).isTrue();
-    api.failure(api.client().get().uri("/api/metrics/heatmap?range=bogus").exchange(), 400);
+    assertThat(get("/api/v1/metrics/heatmap").isArray()).isTrue();
+    api.failure(api.client().get().uri("/api/v1/metrics/heatmap?range=bogus").exchange(), 400);
   }
 
   @Test
   void modulesAnnotationsAndLiveRunsAreLists() {
-    assertThat(get("/api/metrics/modules").isArray()).isTrue();
-    assertThat(get("/api/metrics/annotations").isArray()).isTrue();
-    assertThat(get("/api/metrics/runs/live").isArray()).isTrue();
+    assertThat(get("/api/v1/metrics/modules").isArray()).isTrue();
+    assertThat(get("/api/v1/metrics/annotations").isArray()).isTrue();
+    assertThat(get("/api/v1/metrics/runs/live").isArray()).isTrue();
   }
 
   @Test
   void theStreamSendsSnapshots() {
     final String events =
-        Api.events(api.client().get().uri("/api/metrics/stream"), Duration.ofSeconds(7));
+        Api.events(api.client().get().uri("/api/v1/metrics/stream"), Duration.ofSeconds(7));
 
     assertThat(events).contains("\"values\"");
   }

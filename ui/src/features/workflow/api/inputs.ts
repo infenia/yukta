@@ -29,7 +29,7 @@ export interface AskedStep {
   at: string;
 }
 
-/** An input request as GET /api/sessions/{id}/inputs returns it. */
+/** An input request as GET /api/v1/sessions/{id}/inputs returns it. */
 export interface InputRequest {
   id: string;
   sessionId: string;
@@ -79,7 +79,7 @@ export const listInputs = (
   filters: { state: InputState[]; workflowId?: string }
 ) =>
   fetchAllPages<InputRequest>(
-    api`/api/sessions/${sessionId}/inputs` +
+    api`/api/v1/sessions/${sessionId}/inputs` +
       `?state=${filters.state.join(',')}` +
       (filters.workflowId
         ? `&workflowId=${encodeURIComponent(filters.workflowId)}`
@@ -90,7 +90,7 @@ export const listInputs = (
 
 export const getInput = (executionId: string, requestId: string) =>
   fetchApi<InputRequest>(
-    api`/api/executions/${executionId}/inputs/${requestId}`
+    api`/api/v1/executions/${executionId}/inputs/${requestId}`
   );
 
 const post = (
@@ -100,7 +100,7 @@ const post = (
   body: AnswerBody | EscalateBody
 ) =>
   fetchApi<InputRequest>(
-    api`/api/executions/${executionId}/inputs/${requestId}/` + action,
+    api`/api/v1/executions/${executionId}/inputs/${requestId}/` + action,
     { method: 'POST', body: JSON.stringify(body) }
   );
 
@@ -118,4 +118,4 @@ export const escalateInput = (
 
 /** The newest `limit` input requests that wait for an answer, across all sessions the key may see. */
 export const getOpenInputs = (limit = 50) =>
-  fetchApi<InputRequest[]>(`/api/inputs?limit=${limit}`);
+  fetchApi<InputRequest[]>(`/api/v1/inputs?limit=${limit}`);

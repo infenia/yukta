@@ -85,11 +85,11 @@ public class CallerIdentity {
 
   private Permissions permissions(final ApiRole role, final boolean scoped) {
     return new Permissions(
-        role.allows(HttpMethod.POST, "/api/workflow/start"),
-        role.allows(HttpMethod.POST, "/api/executions/x/pause"),
-        !scoped && role.allows(HttpMethod.POST, "/api/sessions"),
-        !scoped && role.allows(HttpMethod.DELETE, "/api/sessions/x"),
-        !scoped && role.allows(HttpMethod.POST, "/api/scheduler/limits"),
-        !scoped && role.allows(HttpMethod.POST, "/api/control/workflows/x/nodes/y/command"));
+        role.allows(HttpMethod.POST, "/api/v1/sessions/x/workflows/y/executions"),
+        role.allows(HttpMethod.POST, "/api/v1/executions/x/pause"),
+        !scoped && role.allows(HttpMethod.POST, "/api/v1/sessions"),
+        !scoped && role.allows(HttpMethod.DELETE, "/api/v1/sessions/x"),
+        !scoped && role.allows(HttpMethod.POST, "/api/v1/scheduler/limits"),
+        !scoped && role.allows(HttpMethod.POST, "/api/v1/sessions/x/workflows/y/nodes/z/commands"));
   }
 }

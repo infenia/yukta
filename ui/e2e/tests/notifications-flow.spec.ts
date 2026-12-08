@@ -103,14 +103,14 @@ async function mockNotifications(
   }: { stream?: string; prefs?: object; prefsStatus?: number } = {}
 ): Promise<Mock> {
   const calls: Mock = { reads: [], prefs: [] };
-  await page.route('**/api/notifications/stream', (r) =>
+  await page.route('**/api/v1/notifications/stream', (r) =>
     r.fulfill({ status: 200, contentType: 'text/event-stream', body: stream })
   );
-  await page.route('**/api/notifications/read', (r) => {
+  await page.route('**/api/v1/notifications/reads', (r) => {
     calls.reads.push(r.request().postDataJSON() ?? {});
     return r.fulfill(envelope('/read', { marked: 1 }));
   });
-  await page.route('**/api/notifications/preferences', (r) => {
+  await page.route('**/api/v1/notifications/preferences', (r) => {
     if (r.request().method() === 'PUT') {
       calls.prefs.push(r.request().postDataJSON());
       return r.fulfill(envelope('/preferences', prefs));
@@ -123,7 +123,7 @@ async function mockNotifications(
           body: '{"message":"no preferences"}',
         });
   });
-  await page.route('**/api/notifications?*', (r) =>
+  await page.route('**/api/v1/notifications?*', (r) =>
     r.fulfill(envelope('/notifications', list))
   );
   return calls;
@@ -456,7 +456,7 @@ test.describe('Notifications - several tabs', () => {
     await second.route(
       (url) => url.pathname.startsWith('/api/'),
       (r) =>
-        /\/api\/(edition|me)$/.test(r.request().url())
+        /\/api\/v1\/(edition|me)$/.test(r.request().url())
           ? r.fulfill({ status: 404, body: '{}' })
           : r.fulfill(envelope('/', []))
     );
@@ -465,7 +465,7 @@ test.describe('Notifications - several tabs', () => {
       await mockSessionsApi(tab, {});
       await mockNotifications(tab, [], { stream: created });
       tab.on('request', (r) => {
-        if (r.url().endsWith('/api/notifications/stream')) {
+        if (r.url().endsWith('/api/v1/notifications/stream')) {
           asked.set(tab, (asked.get(tab) ?? 0) + 1);
         }
       });

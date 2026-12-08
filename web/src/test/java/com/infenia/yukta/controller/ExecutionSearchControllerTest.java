@@ -56,9 +56,9 @@ class ExecutionSearchControllerTest {
   void internalSessionsAreLeftOutUnlessAsked() {
     history();
 
-    client.get().uri("/api/executions").exchange().expectStatus().isOk();
+    client.get().uri("/api/v1/executions").exchange().expectStatus().isOk();
     verify(sessions).getSessionIds(false);
-    client.get().uri("/api/executions?includeInternal=true").exchange().expectStatus().isOk();
+    client.get().uri("/api/v1/executions?includeInternal=true").exchange().expectStatus().isOk();
     verify(sessions).getSessionIds(true);
   }
 
@@ -68,7 +68,7 @@ class ExecutionSearchControllerTest {
 
     client
         .get()
-        .uri("/api/executions")
+        .uri("/api/v1/executions")
         .exchange()
         .expectBody()
         .jsonPath("$.data.length()")
@@ -87,7 +87,7 @@ class ExecutionSearchControllerTest {
 
     client
         .get()
-        .uri("/api/executions?sessionId=s1&status=failure")
+        .uri("/api/v1/executions?sessionId=s1&status=failure")
         .exchange()
         .expectBody()
         .jsonPath("$.data.length()")
@@ -96,7 +96,7 @@ class ExecutionSearchControllerTest {
         .isEqualTo("a2");
     client
         .get()
-        .uri("/api/executions?limit=2")
+        .uri("/api/v1/executions?limit=2")
         .exchange()
         .expectBody()
         .jsonPath("$.data.length()")
@@ -104,7 +104,7 @@ class ExecutionSearchControllerTest {
     // each session gives at most limit runs, and the newest of all still wins
     client
         .get()
-        .uri("/api/executions?limit=1")
+        .uri("/api/v1/executions?limit=1")
         .exchange()
         .expectBody()
         .jsonPath("$.data.length()")
@@ -113,7 +113,7 @@ class ExecutionSearchControllerTest {
         .isEqualTo("b1");
     client
         .get()
-        .uri("/api/executions?limit=0")
+        .uri("/api/v1/executions?limit=0")
         .exchange()
         .expectBody()
         .jsonPath("$.data.length()")
@@ -126,7 +126,7 @@ class ExecutionSearchControllerTest {
 
     client
         .get()
-        .uri("/api/executions?limit=2&offset=2")
+        .uri("/api/v1/executions?limit=2&offset=2")
         .exchange()
         .expectHeader()
         .valueEquals("X-Total-Count", "4")
@@ -143,7 +143,7 @@ class ExecutionSearchControllerTest {
 
     client
         .get()
-        .uri("/api/executions?text=OTHER")
+        .uri("/api/v1/executions?text=OTHER")
         .exchange()
         .expectBody()
         .jsonPath("$.data.length()")
@@ -152,14 +152,14 @@ class ExecutionSearchControllerTest {
         .isEqualTo("b1");
     client
         .get()
-        .uri("/api/executions?text=s1")
+        .uri("/api/v1/executions?text=s1")
         .exchange()
         .expectBody()
         .jsonPath("$.data.length()")
         .isEqualTo(2);
     client
         .get()
-        .uri("/api/executions?status=failure,queued")
+        .uri("/api/v1/executions?status=failure,queued")
         .exchange()
         .expectBody()
         .jsonPath("$.data.length()")
@@ -175,7 +175,7 @@ class ExecutionSearchControllerTest {
 
     client
         .get()
-        .uri("/api/executions?workflowId=wf")
+        .uri("/api/v1/executions?workflowId=wf")
         .exchange()
         .expectBody()
         .jsonPath("$.data.length()")
@@ -215,7 +215,7 @@ class ExecutionSearchControllerTest {
 
     client
         .get()
-        .uri("/api/executions")
+        .uri("/api/v1/executions")
         .exchange()
         .expectBody()
         .jsonPath("$.data[0].initiator")
@@ -244,7 +244,7 @@ class ExecutionSearchControllerTest {
 
     client
         .get()
-        .uri("/api/executions")
+        .uri("/api/v1/executions")
         .exchange()
         .expectBody()
         .jsonPath("$.data[0].nodes.done")
@@ -279,7 +279,7 @@ class ExecutionSearchControllerTest {
 
     client
         .get()
-        .uri("/api/executions/counts")
+        .uri("/api/v1/executions/counts")
         .exchange()
         .expectBody()
         .jsonPath("$.data.running")
@@ -290,7 +290,7 @@ class ExecutionSearchControllerTest {
         .isEqualTo(1);
     client
         .get()
-        .uri("/api/executions/counts?hours=48")
+        .uri("/api/v1/executions/counts?hours=48")
         .exchange()
         .expectBody()
         .jsonPath("$.data.failed")

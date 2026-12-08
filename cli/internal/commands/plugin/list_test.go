@@ -43,8 +43,8 @@ func TestListCmd_executesSuccessfully_tableFormat(t *testing.T) {
 		if r.Method != "GET" {
 			t.Errorf("expected GET, got %s", r.Method)
 		}
-		if r.URL.Path != "/api/plugins" {
-			t.Errorf("expected /api/plugins, got %s", r.URL.Path)
+		if r.URL.Path != "/api/v1/plugins" {
+			t.Errorf("expected /api/v1/plugins, got %s", r.URL.Path)
 		}
 
 		w.Header().Set("Content-Type", "application/json")

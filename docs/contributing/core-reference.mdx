@@ -419,7 +419,7 @@ Five independent clocks, all pause-aware, so a timeout means what you expect.
 
 **Configure:** per node: `timeoutSeconds`, `engine.elementTimeoutMs`, `engine.deadlineMs`. Server: `yukta.execution.queue-timeout`. Per session: execution timeout.
 
-`POST /api/admin/drain` (admin key) makes the scheduler refuse new starts (HTTP 429) while admitted runs carry on; `GET` reports `{draining, running, queued, idle}`, `DELETE` admits starts again. Use it to swap the server without cutting a run off.
+`PUT /api/v1/admin/drain` (admin key) makes the scheduler refuse new starts (HTTP 429) while admitted runs carry on; `GET` reports `{draining, running, queued, idle}`, `DELETE` admits starts again. Use it to swap the server without cutting a run off.
 
 **Source:** `NodeActivity` `NodeTimeouts` `ExecutionResources` `ExecutionTimeoutException`
 
@@ -497,7 +497,7 @@ A client that retries a start after a network failure gets the first run back in
 
 **Behaviour**
 
-- `POST /workflow/start` accepts an `Idempotency-Key` header. A repeat with the same key, session and workflow within the TTL returns the first execution id. A failed start is not remembered.
+- `POST /sessions/{s}/workflows/{w}/executions` accepts an `Idempotency-Key` header. A repeat with the same key, session and workflow within the TTL returns the first execution id. A failed start is not remembered.
 - With the PostgreSQL log the keys are written as `IDEMPOTENCY_KEY` entries and reloaded on startup (the window restarts at the reload).
 
 **Configure:** `yukta.start.idempotency-ttl` (10m) · `yukta.start.idempotency-max-keys` (100000)
@@ -559,7 +559,7 @@ A valve in front of every node implements fine-grained steering of a live run.
 - **Breakpoint** holds a node before the first element whose `payload`, `payload.some.path` or `metadata.key` equals a given text. Ordered and audited like any command (`SetBreakpointCommand`).
 - **Skip** (processors only) passes elements through without calling the plugin from the next element on; one already in the plugin finishes. Unskip resumes. Other node kinds are rejected.
 
-**Surface:** REST `POST /api/executions/{id}/nodes/{node}/skip|retry|breakpoint` (`DELETE` clears). MCP `control_node` `SKIP|UNSKIP|RETRY|BREAKPOINT_CLEAR`, `set_node_breakpoint`.
+**Surface:** REST `POST /api/v1/executions/{id}/nodes/{node}/skip|retry|breakpoint` (`DELETE` clears). MCP `control_node` `SKIP|UNSKIP|RETRY|BREAKPOINT_CLEAR`, `set_node_breakpoint`.
 
 **Source:** `ReactiveControlValve` `SkipNodeCommandProcessor` `SetBreakpointCommandProcessor`
 
@@ -575,7 +575,7 @@ Three strengths of stopping a run.
 | `CANCEL` | In-flight work is cancelled. |
 | `KILL` | Ends the run immediately. |
 
-**Surface:** REST `POST /api/workflow/{session}/{workflow}/stop?mode=DRAIN|CANCEL|KILL`
+**Surface:** REST `POST /api/v1/sessions/{session}/workflows/{workflow}/executions/stop?mode=DRAIN|CANCEL|KILL`
 
 **Source:** `StopMode` (plugin-spi) `StopWorkflowCommandProcessor` `StopNodeCommandProcessor`
 
@@ -609,7 +609,7 @@ Hands a named signal (for example `approve`) to the plugin of a node, through th
 - `WAIT_FOR_SIGNAL` holds each message until its signal arrives (`signal`, `timeoutSeconds` default 3600, `onTimeout`, `onReject`) and tags it with `signal.name/decision/data`.
 - An answer is recorded in the checkpoint store as a message of pseudo node `signal:<node>` (a timeout is not), so a resumed run reuses it for the same message id instead of waiting again.
 
-**Surface:** input requests: REST `GET /api/sessions/{s}/inputs`, `POST /api/executions/{id}/inputs/{request}/answer`; MCP `list_pending_inputs`, `answer_input`. The signal API was removed in #1805.
+**Surface:** input requests: REST `GET /api/v1/sessions/{s}/inputs`, `POST /api/v1/executions/{id}/inputs/{request}/answer`; MCP `list_pending_inputs`, `answer_input`. The signal API was removed in #1805.
 
 **Limits:** The wait itself is in memory: after a restart a message produced again waits for a new signal, and a pending approval is invisible until its node waits again. Live waits are lost on HA takeover.
 
@@ -637,11 +637,11 @@ Programs that watch every run and steer it: a rule engine, an AI agent or your o
 
 - An engine implements `SupervisorEngine`: `run(Flux<Signal>)` receives the events of what its supervisor owns and returns `Directive`s. `SupervisorHost` subscribes each attached supervisor once and applies commands with the supervisor id as actor (logged as `PauseWorkflowCommand [by <id>]`).
 - **Isolation:** failures resubscribe with backoff; commands are limited to `yukta.supervisor.max-commands-per-second` (20); `yukta.supervisor.dry-run=true` records without applying; a supervisor never sees the outcome of its own commands; events arrive through a bounded buffer (`yukta.supervisor.buffer-size`, 10,000) on `boundedElastic`, and a slow supervisor drops events (`yukta.tracker.dropped{kind=supervisor}`) instead of holding the tracker.
-- **No JVM code needed:** the feed is also an SSE stream, `GET /api/events/stream` (filters `executionId`, `type`); external agents steer through REST or MCP.
-- `GET /api/supervisors` reports the engine type, order, dry-run flag, command counts and scope (`scope`, `scopeSessionId`, `scopeWorkflowId`, `scopeNodes`).
+- **No JVM code needed:** the feed is also an SSE stream, `GET /api/v1/events/stream` (filters `executionId`, `type`); external agents steer through REST or MCP.
+- `GET /api/v1/supervisors` reports the engine type, order, dry-run flag, command counts and scope (`scope`, `scopeSessionId`, `scopeWorkflowId`, `scopeNodes`).
 - **Scopes** (`SupervisorScope`: `Server`, `Session`, `Workflow`, `Section`): a scope filters the events a supervisor sees (`matches(session, workflow, event.nodeId())`), the commands it reviews (`ControlRequest.nodeId`) and the commands it may send. A `Section` (`workflow:[<s>/]<w>//<selector>,...`; a selector is a node id or `<prefix>.*`, 1 to 50) matches only items that name one of its nodes, never a workflow-wide event or command. `covers` and `strictlyCovers` order scopes (session, workflow, section); strict cover has no cycles.
 - **Scope enforcement:** `SupervisorHost` resolves a command's target with `DirectiveDispatcher.target` (session and workflow of the live or archived run; the command's node, or the node of the input request for an answer or escalation) and `DirectiveGate` lets it through only when the supervisor owns the target; otherwise `outcome=not-owned`, also in dry-run. A server-level command (limits, drain, recover) belongs to the `Server` scope only.
-- **Catalog and assignments:** a `SupervisorEngineFactory` describes its engine type (`EngineDescriptor`: name, description, category) and its settings (`getConfigSchema()`), which `SupervisorSettingsValidator` checks when a supervisor is saved. A configured `Supervisor` owns what its assignments name; an assignment is stored as a `SupervisorAttachment` with a `SupervisorSource`: `MANUAL` or `DEFINITION`, and `SupervisorAssignments` sets them as a whole after the one-owner check. REST: `/api/supervisor-engines`, `/api/supervisors`, `/api/supervisors/{id}/assignments`, `/api/supervisors/decisions`; MCP: `SupervisorProvider`.
+- **Catalog and assignments:** a `SupervisorEngineFactory` describes its engine type (`EngineDescriptor`: name, description, category) and its settings (`getConfigSchema()`), which `SupervisorSettingsValidator` checks when a supervisor is saved. A configured `Supervisor` owns what its assignments name; an assignment is stored as a `SupervisorAttachment` with a `SupervisorSource`: `MANUAL` or `DEFINITION`, and `SupervisorAssignments` sets them as a whole after the one-owner check. REST: `/api/v1/supervisor-engines`, `/api/v1/supervisors`, `/api/v1/supervisors/{id}/assignments`, `/api/v1/supervisors/decisions`; MCP: `SupervisorProvider`.
 - **Declared in definitions:** a session or workflow lists `assignments`; `DefinitionSupervisors` attaches them on save (source `DEFINITION`), detaches those no longer declared and leaves `MANUAL` attachments alone. A supervisor a definition uses cannot be deleted.
 - Engines and presets: `rules` (presets `failure-guard`, `stall-watchdog`, `approval-gate`), `process` (`plugins/supervisors/rules`, `.../process-engine`); `http` (with `url`, posts each signal through `Outbound` and `Egress`) and `workflow` are in core.
 - Reference implementation: `plugins/supervisors/rules` (JSON rules + SpEL).
@@ -657,7 +657,7 @@ Programs that watch every run and steer it: a rule engine, an AI agent or your o
 
 **Status:** partial
 
-A command addressed to one node of a run reaches the live plugin's `onControlSignal`, and the plugin's answer comes back to the caller (`POST /api/control/workflows/{id}/nodes/{node}/command`, `controlbus command`).
+A command addressed to one node of a run reaches the live plugin's `onControlSignal`, and the plugin's answer comes back to the caller (`POST /api/v1/sessions/{sessionId}/workflows/{id}/nodes/{node}/commands`, `controlbus command`).
 
 **Behaviour**
 
@@ -696,7 +696,7 @@ A plugin can ask for a decision or an input and wait for the answer. This phase 
 
 **Status:** partial
 
-A plugin that runs an AI agent can record what the agent does as a conversation: a record with a state and an ordered list of events (messages, tool calls, requests, results, notices). This phase holds the record, the store, the limits and the live stream; `AGENT_SESSION` records one per message; REST reads them (`/api/conversations`, see the API pages) and steers them (message, interrupt, end), MCP and the CLI do not yet.
+A plugin that runs an AI agent can record what the agent does as a conversation: a record with a state and an ordered list of events (messages, tool calls, requests, results, notices). This phase holds the record, the store, the limits and the live stream; `AGENT_SESSION` records one per message; REST reads them (`/api/v1/conversations`, see the API pages) and steers them (message, interrupt, end), MCP and the CLI do not yet.
 
 **Behaviour**
 
@@ -772,7 +772,7 @@ A separate channel, apart from logs, recording what reaches every terminal node 
 
 **Configure:** `yukta.results.retained-events` (1000 per run) · `yukta.results.retention` (1h after last use) · `yukta.results.max-executions` (200)
 
-**Surface:** REST `GET /api/sessions/{s}/executions/{e}/results` (SSE, or JSON with `Accept: application/json` and `afterCursor`). MCP `get_execution_result`. CLI `yukta result`. UI progress panel.
+**Surface:** REST `GET /api/v1/executions/{e}/results` (SSE, or JSON with `Accept: application/json` and `afterCursor`). MCP `get_execution_result`. CLI `yukta result`. UI progress panel.
 
 **Source:** `ExecutionResultService` `ResultChannel` `ResultEvent` `TerminalNodeAssemblerStrategy`
 
@@ -818,7 +818,7 @@ Token-efficient reads of a run for agents and other clients: why it failed in ab
 - The log search reads the run (and with `includeChildren` its sub-runs of the same session), groups lines by node, matches stream, level (the level the tracker rated) and a guarded regex (`GrepPattern`), and answers `COUNT`, `NODES` or `LINES` (same-node context, at most 500 matches and 64 KB, default 50 and 16 KB) with a cursor and a hint.
 - Neither checks session ownership: the caller (REST, MCP) does. Every line passes the caller's redaction before it is matched.
 
-**Surface:** REST `GET /api/executions/{e}/digest`, `GET /api/executions/{e}/logs/search`. MCP `get_failure_digest`, `search_logs`. CLI `yukta-cli digest`, `yukta-cli logs search`.
+**Surface:** REST `GET /api/v1/executions/{e}/digest`, `GET /api/v1/executions/{e}/logs/search`. MCP `get_failure_digest`, `search_logs`. CLI `yukta-cli digest`, `yukta-cli logs search`.
 
 **Source:** `FailureDigestService` `FailureDigestAssembler` `FailureExtractor` `RunLogSearcher` `LogSearchPass` `RunLogQuery` `SearchArguments` `GrepPattern`
 
@@ -883,7 +883,7 @@ Continue a run that a restart aborted: finished nodes replay their recorded outp
 
 **Configure:** `yukta.restart.auto-resume` (false)
 
-**Surface:** REST `POST /api/executions/{id}/recover`. MCP `control_workflow` action `RECOVER`.
+**Surface:** REST `POST /api/v1/executions/{id}/recover`. MCP `control_workflow` action `RECOVER`.
 
 **Source:** `ExecutionResumer` `ExecutionRecovery` `RestartPlan`
 
@@ -899,7 +899,7 @@ Sessions, definitions with versions, the execution log, node checkpoints, KV sta
 - Stores: `R2dbcSessionConfigStore`, `R2dbcWorkflowDefinitionStore` (newest 20 versions, notes), `R2dbcExecutionLogStore` (one writer thread; trims to `retained-runs`; never drops a run without an end), `R2dbcNodeCheckpointStore` (one JSONB row per message plus a state row per node with the end marker; migration V3; `max-bytes-per-run` caps one run's output, counted by this server, and marks a node over it incomplete). Leader lease is V4.
 - The in-memory and file defaults step aside when the type is `postgres`.
 
-- The single-server defaults (`InMemoryExecutionLogStore`, `InMemoryNodeCheckpointStore`, `SingleServerLeader`) are registered by `DefaultsAutoConfiguration` with `@ConditionalOnMissingBean`; an extension module replaces one by declaring `@AutoConfiguration(before = DefaultsAutoConfiguration.class)`. `FeatureGateEnvironmentPostProcessor` refuses a store, leader or worker setting whose module is not in the build, a store-switch value no store answers to (`STORE_VALUES`), and a PostgreSQL-only switch without `yukta.session.store-type=postgres` (`POSTGRES_ONLY`); `StoreSummary` logs one `Stores in use` line naming the store of each kind of data at start-up; at startup and on takeover `ExecutionRecovery` asks a checkpoint store that implements `RunOutputSweep` to drop the output of runs no longer in the log, and `EditionInfo` (`GET /api/edition`) reports the edition.
+- The single-server defaults (`InMemoryExecutionLogStore`, `InMemoryNodeCheckpointStore`, `SingleServerLeader`) are registered by `DefaultsAutoConfiguration` with `@ConditionalOnMissingBean`; an extension module replaces one by declaring `@AutoConfiguration(before = DefaultsAutoConfiguration.class)`. `FeatureGateEnvironmentPostProcessor` refuses a store, leader or worker setting whose module is not in the build, a store-switch value no store answers to (`STORE_VALUES`), and a PostgreSQL-only switch without `yukta.session.store-type=postgres` (`POSTGRES_ONLY`); `StoreSummary` logs one `Stores in use` line naming the store of each kind of data at start-up; at startup and on takeover `ExecutionRecovery` asks a checkpoint store that implements `RunOutputSweep` to drop the output of runs no longer in the log, and `EditionInfo` (`GET /api/v1/edition`) reports the edition.
 
 **Configure:** `yukta.session.store-type=postgres` · `yukta.restart.store-type=postgres`
 
@@ -941,7 +941,7 @@ A processor node with `engine.placement {pool}` runs on a worker process of that
 
 **Configure:** control plane: `yukta.workers.token`, `spring.rsocket.server.port`. Worker: `yukta.workers.control-plane`, `…token`, `…id`, `…pools`, `…plugin-types`, `…capacity`. Build with `-Pyukta.workers=true`.
 
-**Surface:** REST `GET /api/workers`. Gauges `yukta.workers`, `yukta.worker.slots`.
+**Surface:** REST `GET /api/v1/workers`. Gauges `yukta.workers`, `yukta.worker.slots`.
 
 **Source:** `WorkerRegistry` `RemoteProcessor` `RemoteNodes` `RemoteNodeExecutor` `WorkerRegistration`. Module `workers`. Design: [ADR 0006: remote workers](https://github.com/infenia/yukta/blob/main/design/decisions/0006-remote-workers.md).
 
@@ -983,8 +983,8 @@ One key set guards both REST and MCP. Named keys carry a role and may be limited
 
 - The filters ask an `ApiAuthenticator` (`Scope.REST` or `Scope.MCP`), whose default is `ApiKeyAuthenticator` (the keys below). A module replaces it by providing another `ApiAuthenticator` bean; `HostOriginFilter` and the start-up exposure check ask the same bean, so they follow it.
 - Keys come from `yukta.api-keys[]` (`name`, `key`, `role`, `sessions`). A key is plain text or `sha256:<hex>`; several keys at once allow rotation without downtime. A request presents `Authorization: Bearer <key>` or `X-API-Key`.
-- Roles: `VIEWER` reads. `OPERATOR` also starts, controls and recovers runs (paths under `/api/executions/`, `/api/workflow/` and `/api/conversations/`, no `..`). `ADMIN` everything, including defining sessions and workflows (which can run processes, scripts and SQL), changing scheduler limits and reading `GET /api/config` (the one read a viewer or operator may not do).
-- The audit records the actor as `key:<name>`; `GET /api/control/audit` lists who sent which command.
+- Roles: `VIEWER` reads. `OPERATOR` also starts, controls and recovers runs (paths under `/api/v1/executions/` and `/api/v1/conversations/`, plus starting a workflow and stopping its runs (`POST /api/v1/sessions/{sessionId}/workflows/{workflowId}/executions` and `/executions/stop`), no `..`). `ADMIN` everything, including defining sessions and workflows (which can run processes, scripts and SQL), changing scheduler limits and reading `GET /api/v1/config` (the one read a viewer or operator may not do).
+- The audit records the actor as `key:<name>`; `GET /api/v1/control/audit` lists who sent which command.
 - With no key set, the web layer enforces a **Host and Origin check** (`HostOriginFilter`): unknown `Host` or foreign `Origin` on a non-GET gets 403, protecting a local server from CSRF and DNS rebinding.
 
 **Configure:** `yukta.api-keys` · `yukta.allowed-hosts` · `yukta.allowed-origins`
@@ -1172,7 +1172,7 @@ Lookup tables. Each row names the feature that owns it, so a change to a feature
 | `yukta.allowed-hosts` · `yukta.allowed-origins` | loopback | [SEC-01](#sec-01-api-keys-roles-and-actors) | Host and Origin check while no key is set (web) |
 | `yukta.variables.allowed` · `YUKTA_VARIABLES_ALLOWED` | empty | [SEC-02](#sec-02-expressions-variables-and-secrets) | Extra readable `${env.X}` / `${sys.x}` names |
 | `yukta.var.*` · `YUKTA_VAR_*` | n/a | [SEC-02](#sec-02-expressions-variables-and-secrets) | Always-readable workflow variables |
-| `yukta.metrics.enabled` · `.interval` · `.fine-retention` · `.coarse-retention` · `.max-series` · `.allow-list` | on · 5s · 1h · 24h · 500 · `yukta.`, `llm.`, JVM heap/CPU prefixes | [OBS-04](#obs-04-metrics) | Metrics sampler: ring buffers behind `GET /api/metrics/{catalog,series,snapshot,stream}`; history is lost on restart |
+| `yukta.metrics.enabled` · `.interval` · `.fine-retention` · `.coarse-retention` · `.max-series` · `.allow-list` | on · 5s · 1h · 24h · 500 · `yukta.`, `llm.`, JVM heap/CPU prefixes | [OBS-04](#obs-04-metrics) | Metrics sampler: ring buffers behind `GET /api/v1/metrics/{catalog,series,snapshot,stream}`; history is lost on restart |
 | `YUKTA_SECRET_<NAME>` | n/a | [SEC-02](#sec-02-expressions-variables-and-secrets) | Value behind `decrypted:name` |
 | `yukta.process.allowed-commands` · `yukta.process.allow-any` | empty · off | [SEC-03](#sec-03-execution-safety-limits) | Executables `PROCESS_EXECUTOR` may run (plugin) |
 | `yukta.script.timeout-ms` · `yukta.script.max-statements` | 10000 · 50000000 | [SEC-03](#sec-03-execution-safety-limits) | Script limits (plugin) |
@@ -1190,8 +1190,8 @@ All meters are Micrometer. Tags in braces.
 | `yukta.node.retries` `{module}` | counter | [ENG-04](#eng-04-failure-policy-engine-config) | Retried messages |
 | `yukta.execution.duration` `{status}` | timer | [OBS-04](#obs-04-metrics) | Run time |
 | `yukta.execution.queue.wait` | timer | [ADM-01](#adm-01-scheduler-limits-and-queue) | Time a start waited for a slot |
-| `yukta.engine.start` · `yukta.engine.handoff` | timer | [OBS-04](#obs-04-metrics) | Engine overhead: run registration to first plugin call (queue wait excluded), and, for nodes that run per message, a message's turn at a node to its plugin call. `RunAnalytics` also keeps them per scope as `overhead.start.*` and `overhead.handoff.*` series, the slowest nodes behind `GET /api/metrics/nodes` and the workflows behind `GET /api/metrics/workflows` |
-| `yukta.api.requests` `{op}` | timer | [OBS-04](#obs-04-metrics) | REST calls by what they do (`read`, `run`, `change`, `other`), from `ApiRequestMetrics`. Four series on purpose: the per-route `http.server.requests` meter is not sampled, because the sampler drops later meters once `max-series` is reached. Streams and `/api/metrics` are not counted |
+| `yukta.engine.start` · `yukta.engine.handoff` | timer | [OBS-04](#obs-04-metrics) | Engine overhead: run registration to first plugin call (queue wait excluded), and, for nodes that run per message, a message's turn at a node to its plugin call. `RunAnalytics` also keeps them per scope as `overhead.start.*` and `overhead.handoff.*` series, the slowest nodes behind `GET /api/v1/metrics/nodes` and the workflows behind `GET /api/v1/metrics/workflows` |
+| `yukta.api.requests` `{op}` | timer | [OBS-04](#obs-04-metrics) | REST calls by what they do (`read`, `run`, `change`, `other`), from `ApiRequestMetrics`. Four series on purpose: the per-route `http.server.requests` meter is not sampled, because the sampler drops later meters once `max-series` is reached. Streams and `/api/v1/metrics` are not counted |
 | `yukta.api.deprecated` `{route}` | counter | [OBS-04](#obs-04-metrics) | Calls to an `@ApiDeprecated` endpoint, by route pattern, from `ApiRequestMetrics` (counted by `DeprecationFilter` in `web`). Removal of a deprecated endpoint follows this count (ADR 0014 D4); a route appears only once it is called |
 | `yukta.system.memory.total` · `yukta.system.memory.free` | gauge | [OBS-04](#obs-04-metrics) | Host (or container) physical memory in bytes, from `MetricsConfiguration`; the heap meters are the JVM's own |
 | `yukta.executions.running` · `yukta.executions.queued` | gauge | [ADM-01](#adm-01-scheduler-limits-and-queue) | Scheduler state |
@@ -1263,15 +1263,15 @@ Defined in `web`, `mcp` and `cli`; every entry calls the same `ControlBusGateway
 
 | Capability | REST | MCP tool |
 |---|---|---|
-| Start / restart / recover | `POST /workflow/start` · `POST /api/executions/{id}/recover` | `control_workflow` (incl. `RECOVER`) |
+| Start / restart / recover | `POST /sessions/{s}/workflows/{w}/executions` · `POST /api/v1/executions/{id}/recover` | `control_workflow` (incl. `RECOVER`) |
 | Node steering | `…/nodes/{node}/skip\|retry\|breakpoint` | `control_node`, `set_node_breakpoint` |
-| Stop | `POST /api/workflow/{s}/{w}/stop?mode=` | `control_workflow` |
-| Input requests and approvals | `GET /api/sessions/{s}/inputs` · `…/inputs/{id}/answer` | `list_pending_inputs`, `answer_input` |
+| Stop | `POST /api/v1/sessions/{s}/workflows/{w}/executions/stop?mode=` | `control_workflow` |
+| Input requests and approvals | `GET /api/v1/sessions/{s}/inputs` · `…/inputs/{id}/answer` | `list_pending_inputs`, `answer_input` |
 | Limits and priority | `/scheduler/limits` · `/executions/{id}/priority` | n/a |
 | Versions | `…/versions/diff`, rollback, `…/versions/note` | `list_workflow_versions`, `diff_workflow_versions`, `rollback_workflow`, `note_workflow_version` |
 | Logs and results | `GET …/logs` · `GET …/executions/{e}/results` | `get_execution_logs`, `get_execution_result` |
-| Event feed, supervisors, workers | `GET /api/events/stream` · `/api/supervisors` · `/api/workers` | n/a |
-| Audit | `GET /api/control/audit` | n/a |
+| Event feed, supervisors, workers | `GET /api/v1/events/stream` · `/api/v1/supervisors` · `/api/v1/workers` | n/a |
+| Audit | `GET /api/v1/control/audit` | n/a |
 
 ## Guarantees and limits
 

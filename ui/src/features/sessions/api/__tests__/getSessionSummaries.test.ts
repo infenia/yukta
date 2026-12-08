@@ -10,13 +10,13 @@ import { createMockSessions } from '@/test/factories/sessionFactory';
 const mockSessionData = createMockSessions(2);
 
 const server = setupServer(
-  http.get('/api/sessions/summaries', () => {
+  http.get('/api/v1/sessions/summaries', () => {
     return HttpResponse.json({
       timestamp: new Date().toISOString(),
       status: 200,
       message: 'Session summaries retrieved successfully',
       data: mockSessionData,
-      path: '/api/sessions/summaries',
+      path: '/api/v1/sessions/summaries',
     });
   })
 );
@@ -43,13 +43,13 @@ describe('getSessionSummaries', () => {
 
   it('should handle empty tags array', async () => {
     server.use(
-      http.get('/api/sessions/summaries', () => {
+      http.get('/api/v1/sessions/summaries', () => {
         return HttpResponse.json({
           timestamp: new Date().toISOString(),
           status: 200,
           message: 'Session summaries retrieved successfully',
           data: createMockSessions(1, { tags: [] }),
-          path: '/api/sessions/summaries',
+          path: '/api/v1/sessions/summaries',
         });
       })
     );
@@ -66,7 +66,7 @@ describe('getSessionSummaries', () => {
   it('follows the cursor, so a long list is not cut off', async () => {
     const cursors: (string | null)[] = [];
     server.use(
-      http.get('/api/sessions/summaries', ({ request }) => {
+      http.get('/api/v1/sessions/summaries', ({ request }) => {
         const url = new URL(request.url);
         const cursor = url.searchParams.get('cursor');
         cursors.push(cursor);
@@ -76,7 +76,7 @@ describe('getSessionSummaries', () => {
             status: 200,
             message: 'ok',
             data: cursor ? createMockSessions(1) : createMockSessions(2),
-            path: '/api/sessions/summaries',
+            path: '/api/v1/sessions/summaries',
           },
           cursor ? undefined : { headers: { 'X-Next-Cursor': 'session-2' } }
         );

@@ -45,7 +45,7 @@ import reactor.util.context.ContextView;
  * here: core throws {@link NotFoundException} and the global handler picks the status.
  */
 @RestController
-@RequestMapping("/api")
+@RequestMapping("/api/v1")
 @RequiredArgsConstructor
 @Tag(
     name = "Workflow API",
@@ -76,12 +76,14 @@ public class WorkflowController {
   /**
    * Start a workflow.
    *
-   * @param request session, workflow and optional trigger payload
+   * @param sessionId the session
+   * @param workflowId the workflow
+   * @param request optional trigger payload, initiator and options; the body may be left out
    * @param idempotencyKey optional key that makes retries return the original execution
    * @param wait seconds to wait for the run's REPLY terminal, or null to answer at once
    * @return the new execution ID, with the reply when one came in time
    */
-  @PostMapping("/workflow/start")
+  @PostMapping("/sessions/{sessionId}/workflows/{workflowId}/executions")
   @Operation(
       summary = "Start a workflow",
       description =
@@ -90,9 +92,13 @@ public class WorkflowController {
               + " execution id; with wait=<seconds>, 200 with the run's REPLY when it answers in"
               + " time (capped by yukta.reply.max-wait).")
   public Mono<ResponseEntity<ApiResponse<WorkflowStartResponse>>> startWorkflow(
-      @Valid @RequestBody final WorkflowStartRequest request,
+      @Parameter(description = SESSION_ID) @PathVariable final String sessionId,
+      @Parameter(description = "Workflow ID") @PathVariable final String workflowId,
+      @Valid @RequestBody(required = false) @Nullable final WorkflowStartRequest body,
       @RequestHeader(value = "Idempotency-Key", required = false) final String idempotencyKey,
       @RequestParam(required = false) @Nullable final Integer wait) {
+    final WorkflowStartRequest request =
+        body == null ? new WorkflowStartRequest(null, null, null) : body;
     return Mono.deferContextual(context -> {
       final StartOptions options = request.options();
       if (options != null && !options.isEmpty() && !isAdmin(context)) {
@@ -106,9 +112,7 @@ public class WorkflowController {
       return replyWait.start(
           wait,
           payload,
-          keyed ->
-              workflowService.start(
-                  request.sessionId(), request.workflowId(), keyed, idempotencyKey),
+          keyed -> workflowService.start(sessionId, workflowId, keyed, idempotencyKey),
           "Workflow start accepted");
     });
   }
@@ -145,7 +149,7 @@ public class WorkflowController {
    * @param mode how to stop: DRAIN (default), CANCEL or KILL
    * @return the IDs of the executions that were signalled
    */
-  @PostMapping("/workflow/{sessionId}/{workflowId}/stop")
+  @PostMapping("/sessions/{sessionId}/workflows/{workflowId}/executions/stop")
   @Operation(
       summary = "Stop all workflow executions",
       description =
@@ -175,7 +179,7 @@ public class WorkflowController {
    * @param filter narrows the list to workflow, status, text in the execution id, and start range
    * @return one page of execution summaries
    */
-  @GetMapping("/workflow/{sessionId}/history")
+  @GetMapping("/sessions/{sessionId}/executions")
   @Operation(
       summary = "Get workflow history",
       description =

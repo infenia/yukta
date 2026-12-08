@@ -12,7 +12,7 @@ import (
 
 func TestTestWorkflow(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.Method != http.MethodPost || r.URL.Path != "/api/sessions/s 1/workflows/w/test" {
+		if r.Method != http.MethodPost || r.URL.Path != "/api/v1/sessions/s 1/workflows/w/test" {
 			t.Errorf("request %s %q", r.Method, r.URL.Path)
 		}
 		_, _ = io.WriteString(w, `{"data":{"passed":false,"status":"FAILURE","assertions":[{"name":"status","passed":false,"detail":"FAILURE"}]}}`)

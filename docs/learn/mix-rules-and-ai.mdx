@@ -122,7 +122,7 @@ We call the first kind a **deterministic step**: same input, same output. The se
     Send it to the server:
 
     ```bash
-    curl -X POST http://localhost:9858/api/sessions \
+    curl -X POST http://localhost:9858/api/v1/sessions \
       -H "Content-Type: application/json" -d @triage.json
     ```
 
@@ -132,7 +132,7 @@ We call the first kind a **deterministic step**: same input, same output. The se
     {"timestamp":"...","status":200,"message":"Configuration applied successfully"}
     ```
 
-    > **Stuck?** A `400` that mentions `LLM_CALL` or `VALIDATE` as an unknown type means this server was built without that plugin. `curl http://localhost:9858/api/plugins` lists the types it has.
+    > **Stuck?** A `400` that mentions `LLM_CALL` or `VALIDATE` as an unknown type means this server was built without that plugin. `curl http://localhost:9858/api/v1/plugins` lists the types it has.
   </Step>
 
   <Step title="Add a small helper">
@@ -140,14 +140,14 @@ We call the first kind a **deterministic step**: same input, same output. The se
 
     ```bash
     ticket() {
-      EXEC=$(curl -s -X POST http://localhost:9858/api/workflow/start \
+      EXEC=$(curl -s -X POST http://localhost:9858/api/v1/sessions/triage-demo/workflows/triage/executions \
         -H "Content-Type: application/json" \
-        -d "{\"sessionId\":\"triage-demo\",\"workflowId\":\"triage\",\"payload\":$1}" | jq -r .data.executionId)
-      until [ "$(curl -s http://localhost:9858/api/executions/$EXEC | jq -r .data.status)" != RUNNING ]; do sleep 1; done
+        -d "{\"payload\":$1}" | jq -r .data.executionId)
+      until [ "$(curl -s http://localhost:9858/api/v1/executions/$EXEC | jq -r .data.status)" != RUNNING ]; do sleep 1; done
       curl -s -H "Accept: application/json" \
-        http://localhost:9858/api/sessions/triage-demo/executions/$EXEC/results \
+        http://localhost:9858/api/v1/executions/$EXEC/results?sessionId=triage-demo \
         | jq -c '[.events[] | select(.kind=="RESULT") | .payload]'
-      curl -s http://localhost:9858/api/executions/$EXEC | jq -c '[.data.tasks[] | {nodeId, status}]'
+      curl -s http://localhost:9858/api/v1/executions/$EXEC | jq -c '[.data.tasks[] | {nodeId, status}]'
     }
     ```
 
@@ -212,7 +212,7 @@ We call the first kind a **deterministic step**: same input, same output. The se
 
     Either way the run ends `SUCCESS` with an answer the customer can be sent. `decidedBy` records who made the decision, so you can always tell a model's answer from a rule's.
 
-    > **Stuck?** If the run itself ends `FAILURE`, the `draft` node failed before the call was made, for example because it is configured with a key that is not set (`decrypted:<key>` reads the environment variable `YUKTA_SECRET_<KEY>`). `curl http://localhost:9858/api/executions/$EXEC` names the failed node.
+    > **Stuck?** If the run itself ends `FAILURE`, the `draft` node failed before the call was made, for example because it is configured with a key that is not set (`decrypted:<key>` reads the environment variable `YUKTA_SECRET_<KEY>`). `curl http://localhost:9858/api/v1/executions/$EXEC` names the failed node.
   </Step>
 </Steps>
 

@@ -32,6 +32,6 @@ class HealthE2eTest {
 
   @Test
   void adminListsSessions(final Api api) {
-    assertThat(api.data(api.client().get().uri("/api/sessions").exchange())).isNotNull();
+    assertThat(api.data(api.client().get().uri("/api/v1/sessions").exchange())).isNotNull();
   }
 }

@@ -46,7 +46,7 @@ let truncated = false;
 let fail = false;
 
 const server = setupServer(
-  http.get('/api/sessions/:sid/executions/:eid/results', ({ request }) =>
+  http.get('/api/v1/executions/:eid/results?sessionId=:sid', ({ request }) =>
     fail
       ? new HttpResponse(null, { status: 500 })
       : HttpResponse.json({

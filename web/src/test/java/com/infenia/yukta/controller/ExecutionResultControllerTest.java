@@ -26,7 +26,7 @@ import org.springframework.test.web.reactive.server.WebTestClient;
 @SuppressWarnings({"PMD.AvoidDuplicateLiterals", "PMD.UnitTestShouldIncludeAssert"})
 class ExecutionResultControllerTest {
 
-  private static final String URI = "/api/sessions/s1/executions/e1/results";
+  private static final String URI = "/api/v1/executions/e1/results?sessionId=s1";
 
   private ControlBusGateway controlBus;
   private ExecutionResultService results;
@@ -84,7 +84,7 @@ class ExecutionResultControllerTest {
     results.publish("e1", "t2", "from-two");
     results.complete("e1", "SUCCESS");
 
-    final String body = stream(URI + "?nodeId=t2", null);
+    final String body = stream(URI + "&nodeId=t2", null);
 
     assertThat(body).contains("from-two").contains("EXECUTION_END").doesNotContain("from-one");
   }

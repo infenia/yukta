@@ -67,7 +67,7 @@ class RunDiagnosisControllerTest {
 
     client
         .get()
-        .uri("/api/executions/e1/digest")
+        .uri("/api/v1/executions/e1/digest")
         .exchange()
         .expectStatus()
         .isOk()
@@ -100,7 +100,7 @@ class RunDiagnosisControllerTest {
     client
         .get()
         .uri(
-            "/api/executions/e1/logs/search?includeChildren=true&nodes=a,b&stream=stderr"
+            "/api/v1/executions/e1/logs/search?includeChildren=true&nodes=a,b&stream=stderr"
                 + "&level=error&grep=FAIL&context=2&mode=LINES&maxMatches=7&cursor=e1:1")
         .exchange()
         .expectStatus()
@@ -125,11 +125,11 @@ class RunDiagnosisControllerTest {
   void badArgumentsAndUnknownRuns_areRefused() {
     client
         .get()
-        .uri("/api/executions/e1/logs/search?stream=both")
+        .uri("/api/v1/executions/e1/logs/search?stream=both")
         .exchange()
         .expectStatus()
         .isBadRequest();
-    client.get().uri("/api/executions/nope/digest").exchange().expectStatus().isNotFound();
-    client.get().uri("/api/executions/nope/logs/search").exchange().expectStatus().isNotFound();
+    client.get().uri("/api/v1/executions/nope/digest").exchange().expectStatus().isNotFound();
+    client.get().uri("/api/v1/executions/nope/logs/search").exchange().expectStatus().isNotFound();
   }
 }

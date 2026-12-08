@@ -27,7 +27,7 @@ import reactor.core.publisher.Mono;
 
 /** Finds runs across all sessions. */
 @RestController
-@RequestMapping("/api")
+@RequestMapping("/api/v1")
 @RequiredArgsConstructor
 @Tag(name = "Execution Search API", description = "Find runs across sessions")
 // Query parameters bind to this record, which AOT cannot see from the method signature.

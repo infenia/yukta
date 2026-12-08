@@ -24,7 +24,7 @@ class TemplateControllerTest {
 
   private static final String FOLDER = "1-x";
 
-  private static final String TEMPLATES = "/api/templates";
+  private static final String TEMPLATES = "/api/v1/templates";
 
   private final WebTestClient client =
       WebTestClient.bindToController(new TemplateController())
@@ -152,7 +152,7 @@ class TemplateControllerTest {
   void readmeAndSessionAreReturned() {
     client
         .get()
-        .uri("/api/templates/01-hello-world")
+        .uri("/api/v1/templates/01-hello-world")
         .exchange()
         .expectStatus()
         .isOk()
@@ -167,8 +167,8 @@ class TemplateControllerTest {
 
   @Test
   void unknownOrOddIdsAre404() {
-    client.get().uri("/api/templates/nope").exchange().expectStatus().isNotFound();
-    client.get().uri("/api/templates/..").exchange().expectStatus().is4xxClientError();
+    client.get().uri("/api/v1/templates/nope").exchange().expectStatus().isNotFound();
+    client.get().uri("/api/v1/templates/..").exchange().expectStatus().is4xxClientError();
   }
 
   @Test

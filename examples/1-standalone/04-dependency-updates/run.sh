@@ -14,31 +14,31 @@ rm -rf "$OUT"; mkdir -p "$OUT"; : >"$OUT/changelog.log"; : >"$OUT/outbox.log"
 
 # --- helpers (local to this example) -------------------------------------------------------
 start_run() {  # PAYLOAD_FILE -> EID
-  EID=$(api POST /api/workflow/start "$(jq -n --arg s "$SID" --slurpfile p "$1" '{sessionId:$s,workflowId:"updates",payload:$p[0]}')" | jq -r .data.executionId)
+  EID=$(api POST "/api/v1/sessions/$SID/workflows/updates/executions" "$(jq -n --slurpfile p "$1" '{payload:$p[0]}')" | jq -r .data.executionId)
 }
 wait_done() {  # [SECONDS] -> STATUS, LOGS
   local i
   for ((i = 0; i < ${1:-60}; i++)); do
-    STATUS=$(api GET "/api/executions/$EID" 2>/dev/null | jq -r .data.status || true)
+    STATUS=$(api GET "/api/v1/executions/$EID" 2>/dev/null | jq -r .data.status || true)
     [[ $STATUS =~ $TERMINAL_STATUSES ]] && break
     sleep 1
   done
-  LOGS=$(curl -s -m 15 ${YUKTA_API_KEY:+-H "X-API-Key: $YUKTA_API_KEY"} "$YUKTA_URL/api/sessions/$SID/executions/$EID/logs" | sed -n 's/^data://p' || true)
+  LOGS=$(curl -s -m 15 ${YUKTA_API_KEY:+-H "X-API-Key: $YUKTA_API_KEY"} "$YUKTA_URL/api/v1/executions/$EID/logs?sessionId=$SID" | sed -n 's/^data://p' || true)
 }
 wait_approval() {  # NODE: poll pending approvals until NODE of this run is waiting
   local i
   for ((i = 0; i < 30; i++)); do
-    api GET "/api/sessions/$SID/inputs?state=OPEN" | jq -e --arg e "$EID" --arg n "$1" '.data[] | select(.executionId == $e and .nodeId == $n)' >/dev/null && return 0
+    api GET "/api/v1/sessions/$SID/inputs?state=OPEN" | jq -e --arg e "$EID" --arg n "$1" '.data[] | select(.executionId == $e and .nodeId == $n)' >/dev/null && return 0
     sleep 1
   done
   echo "    FAIL: node $1 never started waiting"; exit 1
 }
 signal() {  # NODE NAME DECISION: answer the open input request of NODE
   local row
-  row=$(api GET "/api/sessions/$SID/inputs?state=OPEN" | jq -c --arg e "$EID" --arg n "$1" '[.data[] | select(.executionId == $e and .nodeId == $n)][0]')
-  api POST "/api/executions/$EID/inputs/$(jq -r .id <<<"$row")/answer" "$(jq -n --arg d "$3" --argjson v "$(jq .version <<<"$row")" '{decision: $d, expectedVersion: $v}')" >/dev/null
+  row=$(api GET "/api/v1/sessions/$SID/inputs?state=OPEN" | jq -c --arg e "$EID" --arg n "$1" '[.data[] | select(.executionId == $e and .nodeId == $n)][0]')
+  api POST "/api/v1/executions/$EID/inputs/$(jq -r .id <<<"$row")/answer" "$(jq -n --arg d "$3" --argjson v "$(jq .version <<<"$row")" '{decision: $d, expectedVersion: $v}')" >/dev/null
 }
-node_reached() { api GET "/api/executions/$EID" | jq -e --arg n "$1" '.data.tasks[] | select(.nodeId == $n and .metadata.reached == true)' >/dev/null; }
+node_reached() { api GET "/api/v1/executions/$EID" | jq -e --arg n "$1" '.data.tasks[] | select(.nodeId == $n and .metadata.reached == true)' >/dev/null; }
 expect() {  # NAME TEXT... : status must be SUCCESS and every TEXT must be in the logs
   local name=$1 t ok=1; shift
   [[ $STATUS == SUCCESS ]] || ok=0
@@ -87,11 +87,11 @@ node_reached security-escalation || { echo "    FAIL reject: security-escalation
 
 echo "--> major bump: nobody reviews in time (wait shortened to 2 s for the test)"
 jq '.workflows.updates.nodes |= map(if .nodeId == "review-queue" then .config.timeoutSeconds = 2 else . end)' session.json >"$OUT/fast.json"
-api POST /api/sessions "$(cat "$OUT/fast.json")" >/dev/null
+api POST /api/v1/sessions "$(cat "$OUT/fast.json")" >/dev/null
 start_run major-bump.json; wait_done
 expect timeout "decision=STILL_IN_REVIEW"
 [[ $(lines changelog.log) == 2 ]] || { echo "    FAIL timeout: a merge was recorded"; exit 1; }
-api POST /api/sessions "$(cat session.json)" >/dev/null
+api POST /api/v1/sessions "$(cat session.json)" >/dev/null
 
 echo "--> notifications carry no internal fields"
 for want in "BUMP-2001 | MERGE_APPROVED" "BUMP-2002 | MERGE_APPROVED" "BUMP-2002 | MERGE_DENIED" "STILL_IN_REVIEW" "NEEDS_INFO"; do

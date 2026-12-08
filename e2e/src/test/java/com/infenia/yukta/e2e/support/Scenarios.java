@@ -55,7 +55,7 @@ public final class Scenarios implements ExtensionContext.Store.CloseableResource
     api.data(
         api.client()
             .post()
-            .uri("/api/sessions")
+            .uri("/api/v1/sessions")
             .header("Content-Type", "application/json")
             .bodyValue(json)
             .exchange());
@@ -93,7 +93,7 @@ public final class Scenarios implements ExtensionContext.Store.CloseableResource
       api.data(
           api.client()
               .post()
-              .uri("/api/supervisors")
+              .uri("/api/v1/supervisors")
               .header("Content-Type", "application/json")
               .bodyValue(json)
               .exchange());
@@ -115,8 +115,8 @@ public final class Scenarios implements ExtensionContext.Store.CloseableResource
         api.data(
             api.client()
                 .post()
-                .uri("/api/workflow/start")
-                .bodyValue(Map.of("sessionId", session, "workflowId", workflow, "payload", payload))
+                .uri("/api/v1/sessions/{s}/workflows/{w}/executions", session, workflow)
+                .bodyValue(Map.of("payload", payload))
                 .exchange());
     return started.path("executionId").asString();
   }
@@ -135,7 +135,8 @@ public final class Scenarios implements ExtensionContext.Store.CloseableResource
         .pollInterval(Duration.ofMillis(250))
         .until(() -> {
           // the execution can be unknown for a moment right after the start
-          final var response = api.client().get().uri("/api/executions/{id}", execution).exchange();
+          final var response =
+              api.client().get().uri("/api/v1/executions/{id}", execution).exchange();
           final var result = response.returnResult(JsonNode.class);
           if (result.getStatus().is2xxSuccessful()) {
             last[0] = Objects.requireNonNull(result.getResponseBody().blockFirst()).path("data");
@@ -153,7 +154,7 @@ public final class Scenarios implements ExtensionContext.Store.CloseableResource
   public void deleteSession(final String session) {
     api.client()
         .delete()
-        .uri("/api/sessions/{id}", session)
+        .uri("/api/v1/sessions/{id}", session)
         .exchange()
         .expectStatus()
         .is2xxSuccessful();
@@ -164,11 +165,11 @@ public final class Scenarios implements ExtensionContext.Store.CloseableResource
   public void close() {
     for (final String session : List.copyOf(sessions)) {
       // best effort: a test may have deleted it already
-      api.call("DELETE", "/api/sessions/" + session, null);
+      api.call("DELETE", "/api/v1/sessions/" + session, null);
     }
     for (final String supervisor : List.copyOf(supervisors)) {
-      api.call("PUT", "/api/supervisors/" + supervisor + "/assignments?unlock=true", "[]");
-      api.call("DELETE", "/api/supervisors/" + supervisor, null);
+      api.call("PUT", "/api/v1/supervisors/" + supervisor + "/assignments?unlock=true", "[]");
+      api.call("DELETE", "/api/v1/supervisors/" + supervisor, null);
     }
   }
 }

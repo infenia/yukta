@@ -13,11 +13,11 @@ export interface SchedulerLimits {
 }
 
 export const getLimits = () =>
-  fetchApi<SchedulerLimits>('/api/scheduler/limits');
+  fetchApi<SchedulerLimits>('/api/v1/scheduler/limits');
 
 export const setLimits = (maxConcurrent: number, maxPerWorkflow: number) =>
   fetchApi<unknown>(
-    `/api/scheduler/limits?maxConcurrent=${maxConcurrent}&maxPerWorkflow=${maxPerWorkflow}`,
+    `/api/v1/scheduler/limits?maxConcurrent=${maxConcurrent}&maxPerWorkflow=${maxPerWorkflow}`,
     { method: 'POST' }
   );
 

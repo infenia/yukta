@@ -29,7 +29,7 @@ let fail = false;
 const asked: string[] = [];
 
 const server = setupServer(
-  http.get('/api/control/audit', ({ request }) => {
+  http.get('/api/v1/control/audit', ({ request }) => {
     asked.push(new URL(request.url).search);
     return fail
       ? HttpResponse.json({ message: 'x' }, { status: 500 })
@@ -243,7 +243,7 @@ describe('ControlAuditPanel filter and paging', () => {
 
   it('pages back with before once the newest 500 are shown', async () => {
     server.use(
-      http.get('/api/control/audit', ({ request }) => {
+      http.get('/api/v1/control/audit', ({ request }) => {
         const url = new URL(request.url);
         asked.push(url.search);
         const limit = Number(url.searchParams.get('limit'));
@@ -273,7 +273,7 @@ describe('ControlAuditPanel filter and paging', () => {
 
   it('hides Show more when paging back fails', async () => {
     server.use(
-      http.get('/api/control/audit', ({ request }) => {
+      http.get('/api/v1/control/audit', ({ request }) => {
         const url = new URL(request.url);
         asked.push(url.search);
         if (url.searchParams.has('before')) {

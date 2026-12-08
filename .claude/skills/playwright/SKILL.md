@@ -22,7 +22,7 @@ import { envelope } from '../api-envelope';
 ```
 
 - **`e2e/fixtures.ts`** extends `test`. Its `page` fixture fails the test on any `/api` call that no route mocked (it answers 501 and lists the calls), and answers a few endpoints every page asks for (identity, notifications). A route you register later wins.
-- **`mockSessionsApi(page, { status?, sessions? })`** mocks the session list (`/api/sessions/summaries`). `mockSessions` is its default data.
+- **`mockSessionsApi(page, { status?, sessions? })`** mocks the session list (`/api/v1/sessions/summaries`). `mockSessions` is its default data.
 - **`mockWorkflowApi(page, { graph?, executions?, progress?, logs? })`** mocks the workflow details page: graph, runs, progress and the SSE logs (`sseBody(frames)` builds an event stream body).
 - **`envelope(path, data, status?)`** (`e2e/api-envelope.ts`) is the one `{timestamp,status,message,path,data}` response helper. Use it in every `route.fulfill`; do not write a local copy.
 - Register routes **before** `page.goto`.

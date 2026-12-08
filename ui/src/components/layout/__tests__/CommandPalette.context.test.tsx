@@ -34,13 +34,13 @@ const stopped: string[] = [];
 let served = 0;
 
 const server = setupServer(
-  http.get('/api/sessions/summaries', () => ok([])),
-  http.get('/api/executions', () => ok([])),
-  http.get('/api/sessions/dogfood/workflows/check/executions', () => {
+  http.get('/api/v1/sessions/summaries', () => ok([])),
+  http.get('/api/v1/executions', () => ok([])),
+  http.get('/api/v1/sessions/dogfood/workflows/check/executions', () => {
     served++;
     return ok(runs);
   }),
-  http.post('/api/executions/:id/stop', ({ params }) => {
+  http.post('/api/v1/executions/:id/stop', ({ params }) => {
     stopped.push(params.id as string);
     return ok({ executionId: params.id });
   })

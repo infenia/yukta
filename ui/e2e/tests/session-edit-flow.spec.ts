@@ -51,15 +51,15 @@ async function mockEdit(
 ): Promise<{ saves: Saved[] }> {
   const saves: Saved[] = [];
   let loads = 0;
-  await page.route('**/api/sessions/session-1/config', (route) =>
+  await page.route('**/api/v1/sessions/session-1/config', (route) =>
     route.fulfill(
       envelope('/config', configs[Math.min(loads++, configs.length - 1)])
     )
   );
-  await page.route('**/api/sessions/validate/project-path', (route) =>
+  await page.route('**/api/v1/sessions/validate/project-path', (route) =>
     route.fulfill(envelope('/project-path', directory))
   );
-  await page.route('**/api/sessions', (route) => {
+  await page.route('**/api/v1/sessions', (route) => {
     if (route.request().method() !== 'POST') return route.fallback();
     saves.push(route.request().postDataJSON());
     return saveStatus === 200
@@ -256,7 +256,7 @@ test.describe('Edit session - saving', () => {
 test.describe('Edit session - states', () => {
   test('shows a loading state while the session loads', async ({ page }) => {
     await mockEdit(page);
-    await page.route('**/api/sessions/session-1/config', async (route) => {
+    await page.route('**/api/v1/sessions/session-1/config', async (route) => {
       await new Promise((resolve) => setTimeout(resolve, 800));
       return route.fulfill(envelope('/config', CONFIG));
     });
@@ -268,9 +268,9 @@ test.describe('Edit session - states', () => {
 
   test('a VIEWER key cannot save', async ({ page }) => {
     await mockEdit(page);
-    await page.route('**/api/me', (route) =>
+    await page.route('**/api/v1/me', (route) =>
       route.fulfill(
-        envelope('/api/me', {
+        envelope('/api/v1/me', {
           authenticated: true,
           keyName: 'reader',
           role: 'VIEWER',

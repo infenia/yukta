@@ -29,12 +29,13 @@ interface Case {
 const nodeCase = (
   verb: Extract<CommandAction, { kind: 'node' }>['verb'],
   cli: string,
-  mcpAction: string
+  mcpAction: string,
+  route = `POST ${verb}`
 ): Case => ({
   name: `node ${verb}`,
   action: { kind: 'node', verb, sessionId: S, executionId: E, nodeId: N },
   cli,
-  curl: `curl -X POST ${BASE}/api/executions/e1/nodes/n1/${verb} ${AUTH}`,
+  curl: `curl -X ${route.replace(' ', ` ${BASE}/api/v1/executions/e1/nodes/n1/`)} ${AUTH}`,
   mcp: {
     name: 'control_node',
     arguments: { sessionId: S, executionId: E, nodeId: N, action: mcpAction },
@@ -48,7 +49,7 @@ const runCase = (
   name: `run ${verb}`,
   action: { kind: 'run', verb, sessionId: S, executionId: E },
   cli,
-  curl: `curl -X POST ${BASE}/api/executions/e1/${verb} ${AUTH}`,
+  curl: `curl -X POST ${BASE}/api/v1/executions/e1/${verb} ${AUTH}`,
   mcp: {
     name: 'control_workflow',
     arguments: { sessionId: S, action: verb.toUpperCase(), executionId: E },
@@ -60,7 +61,7 @@ const CASES: Case[] = [
     name: 'start without a payload',
     action: { kind: 'start', sessionId: S, workflowId: 'wf' },
     cli: 'yukta-cli workflow start s1 wf',
-    curl: `curl -X POST ${BASE}/api/workflow/start ${AUTH} -H 'Content-Type: application/json' -d '{"sessionId":"s1","workflowId":"wf","payload":{}}'`,
+    curl: `curl -X POST ${BASE}/api/v1/sessions/s1/workflows/wf/executions ${AUTH} -H 'Content-Type: application/json' -d '{"payload":{}}'`,
     mcp: {
       name: 'start_workflow',
       arguments: { sessionId: S, workflowId: 'wf' },
@@ -70,7 +71,7 @@ const CASES: Case[] = [
     name: 'start with an empty payload',
     action: { kind: 'start', sessionId: S, workflowId: 'wf', payload: {} },
     cli: 'yukta-cli workflow start s1 wf',
-    curl: `curl -X POST ${BASE}/api/workflow/start ${AUTH} -H 'Content-Type: application/json' -d '{"sessionId":"s1","workflowId":"wf","payload":{}}'`,
+    curl: `curl -X POST ${BASE}/api/v1/sessions/s1/workflows/wf/executions ${AUTH} -H 'Content-Type: application/json' -d '{"payload":{}}'`,
     mcp: {
       name: 'start_workflow',
       arguments: { sessionId: S, workflowId: 'wf' },
@@ -85,7 +86,7 @@ const CASES: Case[] = [
       payload: { note: "it's" },
     },
     cli: `yukta-cli workflow start s1 wf --payload '{"note":"it'\\''s"}'`,
-    curl: `curl -X POST ${BASE}/api/workflow/start ${AUTH} -H 'Content-Type: application/json' -d '{"sessionId":"s1","workflowId":"wf","payload":{"note":"it'\\''s"}}'`,
+    curl: `curl -X POST ${BASE}/api/v1/sessions/s1/workflows/wf/executions ${AUTH} -H 'Content-Type: application/json' -d '{"payload":{"note":"it'\\''s"}}'`,
     mcp: {
       name: 'start_workflow',
       arguments: { sessionId: S, workflowId: 'wf' },
@@ -95,7 +96,7 @@ const CASES: Case[] = [
     name: 'stop all',
     action: { kind: 'stopAll', sessionId: S, workflowId: 'wf', mode: 'KILL' },
     cli: 'yukta-cli workflow stop s1 wf --mode KILL',
-    curl: `curl -X POST '${BASE}/api/workflow/s1/wf/stop?mode=KILL' ${AUTH}`,
+    curl: `curl -X POST '${BASE}/api/v1/sessions/s1/workflows/wf/executions/stop?mode=KILL' ${AUTH}`,
     mcp: {
       name: 'control_workflow',
       arguments: { sessionId: S, action: 'STOP_ALL', workflowId: 'wf' },
@@ -114,7 +115,7 @@ const CASES: Case[] = [
       nodeId: N,
     },
     cli: 'yukta-cli workflow executions restart e1 n1',
-    curl: `curl -X POST ${BASE}/api/executions/e1/restart/n1 ${AUTH}`,
+    curl: `curl -X POST ${BASE}/api/v1/executions/e1/restart/n1 ${AUTH}`,
     mcp: {
       name: 'control_workflow',
       arguments: {
@@ -128,18 +129,25 @@ const CASES: Case[] = [
   nodeCase('pause', 'yukta-cli workflow node pause s1 e1 n1', 'PAUSE'),
   nodeCase('resume', 'yukta-cli workflow node resume s1 e1 n1', 'RESUME'),
   nodeCase('stop', 'yukta-cli workflow node stop s1 e1 n1', 'STOP'),
-  nodeCase('skip', 'yukta-cli workflow node skip s1 e1 n1', 'SKIP'),
+  nodeCase('skip', 'yukta-cli workflow node skip s1 e1 n1', 'SKIP', 'PUT skip'),
   nodeCase('retry', 'yukta-cli workflow node retry e1 n1', 'RETRY'),
-  nodeCase('step', 'yukta-cli workflow node step next s1 e1 n1', 'STEP'),
+  nodeCase(
+    'step',
+    'yukta-cli workflow node step next s1 e1 n1',
+    'STEP',
+    'POST steps'
+  ),
   nodeCase(
     'step/enable',
     'yukta-cli workflow node step enable s1 e1 n1',
-    'STEP_ENABLE'
+    'STEP_ENABLE',
+    'PUT step-mode'
   ),
   nodeCase(
     'step/disable',
     'yukta-cli workflow node step disable s1 e1 n1',
-    'STEP_DISABLE'
+    'STEP_DISABLE',
+    'DELETE step-mode'
   ),
   {
     name: 'answer input',
@@ -151,7 +159,7 @@ const CASES: Case[] = [
       decision: 'approve',
     },
     cli: 'yukta-cli inputs answer e1 r1 --decision approve',
-    curl: `curl -X POST ${BASE}/api/executions/e1/inputs/r1/answer ${AUTH} -H 'Content-Type: application/json' -d '{"decision":"approve"}'`,
+    curl: `curl -X POST ${BASE}/api/v1/executions/e1/inputs/r1/answer ${AUTH} -H 'Content-Type: application/json' -d '{"decision":"approve"}'`,
     mcp: {
       name: 'answer_input',
       arguments: {
@@ -169,7 +177,7 @@ const CASES: Case[] = [
       session: { sessionId: 'p', tags: { a: 'b' } },
     },
     cli: `yukta-cli session apply '{"sessionId":"p","tags":{"a":"b"}}'`,
-    curl: `curl -X POST ${BASE}/api/sessions ${AUTH} -H 'Content-Type: application/json' -d '{"sessionId":"p","tags":{"a":"b"}}'`,
+    curl: `curl -X POST ${BASE}/api/v1/sessions ${AUTH} -H 'Content-Type: application/json' -d '{"sessionId":"p","tags":{"a":"b"}}'`,
     mcp: {
       name: 'create_session',
       arguments: { config: { sessionId: 'p', tags: { a: 'b' } } },
@@ -209,7 +217,7 @@ describe('commandEquivalents', () => {
       executionId: 'a/b c',
     };
     expect(toCurl(action, `${BASE}/`)).toContain(
-      `${BASE}/api/executions/a%2Fb%20c/pause`
+      `${BASE}/api/v1/executions/a%2Fb%20c/pause`
     );
   });
 

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // SPDX-FileCopyrightText: 2026 Infenia Private Limited
 
-/** An event of /api/events/stream: the kind and severity wrap the event itself. */
+/** An event of /api/v1/events/stream: the kind and severity wrap the event itself. */
 export interface ActivityEvent {
   type: string;
   severity: 'INFO' | 'WARN' | 'ERROR';
@@ -137,7 +137,7 @@ export function appendBounded(
   return { buffer: dropped ? all.slice(dropped) : all, dropped };
 }
 
-/** A row of `/api/events/history`: the server's number and the envelope of the live stream. */
+/** A row of `/api/v1/events/history`: the server's number and the envelope of the live stream. */
 export interface HistoryRow {
   seq: number;
   envelope: ActivityEvent;

@@ -219,7 +219,7 @@ func TestAttachReadsTheTypedLinesOfAPersonAndLeavesOnQuit(t *testing.T) {
 
 	postedMu.Lock()
 	defer postedMu.Unlock()
-	if len(posted) != 1 || posted[0] != `/api/conversations/c1/messages {"text":"hello there"}` {
+	if len(posted) != 1 || posted[0] != `/api/v1/conversations/c1/messages {"text":"hello there"}` {
 		t.Errorf("posted %q", posted)
 	}
 	if !strings.Contains(out.String(), "* 1  c1  review claude-code  RUNNING") {

@@ -19,7 +19,7 @@ type SchedulerLimits struct {
 
 // GetSchedulerLimits reads the execution limits and how much of them is in use.
 func (c *Client) GetSchedulerLimits() (SchedulerLimits, error) {
-	return c.schedulerLimits("GET", "/api/scheduler/limits")
+	return c.schedulerLimits("GET", "/api/v1/scheduler/limits")
 }
 
 // SetSchedulerLimits changes the execution limits (0 for unlimited) and returns them as now in force.
@@ -28,7 +28,7 @@ func (c *Client) SetSchedulerLimits(maxConcurrent, maxPerWorkflow int) (Schedule
 		return SchedulerLimits{}, fmt.Errorf("limits cannot be negative")
 	}
 	query := fmt.Sprintf("?maxConcurrent=%d&maxPerWorkflow=%d", maxConcurrent, maxPerWorkflow)
-	if _, err := c.schedulerLimits("POST", "/api/scheduler/limits"+query); err != nil {
+	if _, err := c.schedulerLimits("POST", "/api/v1/scheduler/limits"+query); err != nil {
 		return SchedulerLimits{}, err
 	}
 	return c.GetSchedulerLimits()

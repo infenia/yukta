@@ -26,7 +26,7 @@ func TestDeleteSessionAndWorkflow_sendDeleteWithOptionalForce(t *testing.T) {
 		t.Fatalf("unexpected error: %v", err)
 	}
 
-	want := []string{"DELETE /api/sessions/s%201", "DELETE /api/sessions/s1/workflows/w1?force=true"}
+	want := []string{"DELETE /api/v1/sessions/s%201", "DELETE /api/v1/sessions/s1/workflows/w1?force=true"}
 	if len(seen) != len(want) || seen[0] != want[0] || seen[1] != want[1] {
 		t.Errorf("requests = %v, want %v", seen, want)
 	}

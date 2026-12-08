@@ -20,7 +20,7 @@ type Whoami struct {
 
 // GetWhoami asks the server who the caller is.
 func (c *Client) GetWhoami() (Whoami, error) {
-	req, err := c.newRequest("GET", "/api/me")
+	req, err := c.newRequest("GET", "/api/v1/me")
 	if err != nil {
 		return Whoami{}, err
 	}

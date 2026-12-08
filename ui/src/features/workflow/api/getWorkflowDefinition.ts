@@ -18,5 +18,5 @@ export interface WorkflowDefinition {
 
 export const getWorkflowDefinition = (sessionId: string, workflowId: string) =>
   fetchApi<WorkflowDefinition>(
-    api`/api/sessions/${sessionId}/workflows/${workflowId}`
+    api`/api/v1/sessions/${sessionId}/workflows/${workflowId}`
   );

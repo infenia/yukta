@@ -77,7 +77,7 @@ func Stream(t *testing.T, events string) *client.Client {
 func FinishedStream(t *testing.T, events string) *client.Client {
 	t.Helper()
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if strings.HasPrefix(r.URL.Path, "/api/executions/") && !strings.HasSuffix(r.URL.Path, "/stream") {
+		if strings.Count(r.URL.Path, "/") == 4 {
 			_, _ = io.WriteString(w, `{"data":{"status":"SUCCESS"}}`)
 			return
 		}

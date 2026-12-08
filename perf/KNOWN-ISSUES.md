@@ -28,12 +28,12 @@ and Stop/Pause/Restart answered 404. The k6 tests did not notice because `LENIEN
 
 ## 5. A started run is unreadable for a moment (open, DF-8)
 
-`GET /api/executions/{id}` answers 404 for a few ms after `POST /api/workflow/start` returned 202, about 1% of
+`GET /api/v1/executions/{id}` answers 404 for a few ms after `POST /api/v1/sessions/{sessionId}/workflows/{workflowId}/executions` returned 202, about 1% of
 starts at 250 starts/s. The tests retry and count it as `poll_not_found`.
 
 ## 6. Native image: the history endpoint answers 500 (open, #724)
 
-Native binary only (`BINARY=`). `GET /api/workflow/{id}/history?status=RUNNING&limit=1000`, which the `stuck_runs` check
+Native binary only (`BINARY=`). `GET /api/v1/sessions/{id}/executions?status=RUNNING&limit=1000`, which the `stuck_runs` check
 calls, fails with `Record components not available for record class ...HistoryFilter`: the record is missing from
 the native reflection config. It works on the jar. The failure is counted as `teardown_errors`, so a native run fails
 instead of reporting `stuck_runs` 0 without having looked.

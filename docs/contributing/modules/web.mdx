@@ -48,8 +48,8 @@ The mcp module is a parallel front door for AI agents. It calls core directly an
 | Mono and Flux | Reactor types used by the reactive WebFlux server. A **Mono** is one result that arrives later (or none); a **Flux** is many results over time. Nothing waits on a thread meanwhile. | A start returns a Mono of the response; a log stream returns a Flux of events. |
 | Server-Sent Events (SSE) | A long-lived HTTP response where the server keeps pushing small text messages. Each can carry an id; a reconnecting client sends the last id it saw in the Last-Event-ID header. | The log page keeps one SSE connection open and appends lines as they arrive. |
 | Idempotency-Key | A client-chosen header that makes a retry safe. The server returns the first run's id for a repeated key instead of starting a second run. | A phone loses signal after sending a start; it resends with the same key and gets the same execution id. |
-| Cursor paging | A way to read a long list in pages. The reply says where it stopped (X-Next-Cursor, the id of the last item); the next call sends that as ?cursor=. | GET /api/workflow/team-a/history?limit=100&cursor=e-900 returns the next 100 runs after e-900. |
-| Control command | A request to change a run that is already going: pause, resume, stop, step, set a breakpoint. Web forwards it; core orders, applies and records it. | POST /api/executions/e-123/nodes/classify/pause. |
+| Cursor paging | A way to read a long list in pages. The reply says where it stopped (X-Next-Cursor, the id of the last item); the next call sends that as ?cursor=. | GET /api/v1/sessions/team-a/executions?limit=100&cursor=e-900 returns the next 100 runs after e-900. |
+| Control command | A request to change a run that is already going: pause, resume, stop, step, set a breakpoint. Web forwards it; core orders, applies and records it. | POST /api/v1/executions/e-123/nodes/classify/pause. |
 
 ### One example, end to end
 
@@ -57,7 +57,7 @@ A client starts a workflow and web answers. Click a step to see what happens, wh
 
 <Steps>
 <Step title="Request in">
-**What happens.** A client sends POST /api/workflow/start with a JSON body naming a session, a workflow and an optional trigger payload, and optionally an Idempotency-Key header.
+**What happens.** A client sends POST /api/v1/sessions/\{sessionId\}/workflows/\{workflowId\}/executions with an optional JSON body holding the trigger payload, and optionally an Idempotency-Key header.
 
 **Why it works this way.** The server is non-blocking (Spring WebFlux): the request is handled by a small pool of event-loop threads, not one thread per call, so thousands of connections (including streams) are cheap.
 
@@ -99,13 +99,13 @@ A client starts a workflow and web answers. Click a step to see what happens, wh
 <Step title="Reply 202">
 **What happens.** The id is wrapped as status 202 'Workflow start accepted' with data.executionId. 202 means accepted, not finished: the run continues after the reply.
 
-**Why it works this way.** One envelope for every reply means clients write one parser. The client then watches progress with GET /api/executions/\{id\}/status/stream.
+**Why it works this way.** One envelope for every reply means clients write one parser. The client then watches progress with GET /api/v1/executions/\{id\}/status/stream.
 
 **Can go wrong.** A 202 does not mean the run will succeed, only that it was admitted. The client must watch the status or history to learn the outcome.
 
 </Step>
 <Step title="Access log">
-**What happens.** When the exchange ends, one INFO line is written: method, path, status and duration, for example 'POST /api/workflow/start -&gt; 202 in 14ms', tagged with the request id.
+**What happens.** When the exchange ends, one INFO line is written: method, path, status and duration, for example 'POST /api/v1/sessions/\{sessionId\}/workflows/\{workflowId\}/executions -&gt; 202 in 14ms', tagged with the request id.
 
 **Why it works this way.** One line per request, written once the answer is known, is cheap and enough to see traffic and slow calls.
 
@@ -157,9 +157,9 @@ for long jobs the client opens a stream and receives events with ids and a heart
 Runs on every request before any controller: checks the API key, gives the request an id and writes one access-log line when it ends.
 
 - Order matters. The request-id filter runs first, then the access-log filter, then the host and key filters. The key filter still rejects an unauthenticated caller before any controller work, but the 400, 401, 403 and 429 it answers carry a request id and are logged at WARN with the source address. They are not counted in a metric.
-- The key check applies when `yukta.api-keys` is set, to /api and to the actuator except /actuator/health. The path is decoded first; encoded separators, ';' and dot segments are refused with 400. The key comes from 'Authorization: Bearer &lt;key&gt;' or X-API-Key and is compared as a SHA-256 digest with MessageDigest.isEqual. A named key has a role (VIEWER reads; OPERATOR also POST/DELETE under /api/executions/ and /api/workflow/; ADMIN everything, including the actuator) and optionally a list of sessions; a miss gives 401 and an empty body, a role or session that does not allow the request gives 403. Without any key, HostOriginFilter answers 403 to a Host that is not loopback (or in yukta.allowed-hosts) and to a non-GET whose Origin is not the Host.
+- The key check applies when `yukta.api-keys` is set, to /api and to the actuator except /actuator/health. The path is decoded first; encoded separators, ';' and dot segments are refused with 400. The key comes from 'Authorization: Bearer &lt;key&gt;' or X-API-Key and is compared as a SHA-256 digest with MessageDigest.isEqual. A named key has a role (VIEWER reads; OPERATOR also POST/DELETE under /api/v1/executions/, and starting and stopping the runs of a workflow; ADMIN everything, including the actuator) and optionally a list of sessions; a miss gives 401 and an empty body, a role or session that does not allow the request gives 403. Without any key, HostOriginFilter answers 403 to a Host that is not loopback (or in yukta.allowed-hosts) and to a non-GET whose Origin is not the Host.
 - The request id: a client's X-Request-ID is kept only if it matches [A-Za-z0-9-]\{1,64\}; otherwise a UUID is generated. X-Correlation-ID follows the same rule and falls back to the request id. Both are returned on the response. The id goes into the Reactor context and the logging MDC, so every log line of that request shows [requestId] even when work hops threads. The strict pattern exists because the value is written to logs and headers: a newline in it could forge a log line.
-- The access log writes 'POST /api/workflow/start -&gt; 202 in 14ms' at INFO when the exchange ends. For a stream that is when the connection closes. The line has method, path, status and duration, with no query string and no caller identity (the actor of a control command goes to the execution log instead).
+- The access log writes 'POST /api/v1/sessions/\{sessionId\}/workflows/\{workflowId\}/executions -&gt; 202 in 14ms' at INFO when the exchange ends. For a stream that is when the connection closes. The line has method, path, status and duration, with no query string and no caller identity (the actor of a control command goes to the execution log instead).
 - Why filters and not controller code: a filter covers every route, including endpoints added later, so a forgotten check cannot leave a hole.
 
 - **Guarantees.** A request that passes the key check has a request id that is echoed in X-Request-ID. The key comparison is constant-time. Client-supplied ids can only contain letters, digits and hyphens.
@@ -194,9 +194,9 @@ Turns JSON bodies into validated Java records and maps them to and from core's o
 
 Creates or replaces a session with its workflows, reads them back in several shapes, dry-runs a draft and describes a workflow's graph for the editor.
 
-- POST /api/sessions applies a whole configuration: it creates the session or replaces its config. There is no partial update. The editor calls GET /api/sessions/\{sid\}/config, changes it and posts it back, which is why /config returns exactly the shape the POST accepts.
-- Reads come in sizes for different screens. GET /api/sessions lists ids alphabetically (paged). /summaries returns lean rows (name, tag names, workflow count) and loads only the page's configs, one after another, skipping any it cannot read with a warning in the log. /\{sid\} returns details (tag names and workflow ids, but not tag values). /config returns everything. /workflows returns each workflow with node count, edge count and latest run status. /workflows/\{wid\} returns one definition.
-- POST /api/sessions/validate dry-runs a draft with the same WorkflowValidator that execution uses. It always answers 200: valid:true, or valid:false with the first problem as the message. The reason: the question 'is this draft OK?' was answered successfully, and an editor wants to show the problem inline, not handle an HTTP error. Malformed bodies still get 400 first.
+- POST /api/v1/sessions applies a whole configuration: it creates the session or replaces its config. There is no partial update. The editor calls GET /api/v1/sessions/\{sid\}/config, changes it and posts it back, which is why /config returns exactly the shape the POST accepts.
+- Reads come in sizes for different screens. GET /api/v1/sessions lists ids alphabetically (paged). /summaries returns lean rows (name, tag names, workflow count) and loads only the page's configs, one after another, skipping any it cannot read with a warning in the log. /\{sid\} returns details (tag names and workflow ids, but not tag values). /config returns everything. /workflows returns each workflow with node count, edge count and latest run status. /workflows/\{wid\} returns one definition.
+- POST /api/v1/sessions/validate dry-runs a draft with the same WorkflowValidator that execution uses. It always answers 200: valid:true, or valid:false with the first problem as the message. The reason: the question 'is this draft OK?' was answered successfully, and an editor wants to show the problem inline, not handle an HTTP error. Malformed bodies still get 400 first.
 - The validate reply also lists each node's output ports for its current config (nodes whose plugin type is unknown are left out). Ports can depend on config, for example whether an error port exists, so the editor asks instead of guessing.
 - GET .../workflows/\{wid\}/graph builds the picture for the canvas: each node enriched with plugin category, description, UI hints and ports, the edges, and a topological order (an order in which every step comes after the steps it depends on).
 - This is the one controller that catches errors itself: validate turns any exception into valid:false plus e.getMessage().
@@ -206,7 +206,7 @@ Creates or replaces a session with its workflows, reads them back in several sha
 - **Ceiling.** Listing sessions loads every id and sorts them on each page call. A config POST carries a whole session in one body. /config and /workflows/\{wid\} return node config exactly as stored.
 - **On failure.** Unknown session or workflow: 404. Bad body: 400 with field errors. A draft that fails validation: 200 with valid:false.
 
-**Settings:** `POST /api/sessions`, `GET /api/sessions[/summaries]`, `GET /api/sessions/{sid}[/config|/workflows]`, `POST /api/sessions/validate`, `GET .../workflows/{wid}/graph`
+**Settings:** `POST /api/v1/sessions`, `GET /api/v1/sessions[/summaries]`, `GET /api/v1/sessions/{sid}[/config|/workflows]`, `POST /api/v1/sessions/validate`, `GET .../workflows/{wid}/graph`
 
 ### Run lifecycle API
 
@@ -214,19 +214,19 @@ Creates or replaces a session with its workflows, reads them back in several sha
 
 Starts a workflow, stops one run or every run of a workflow, restarts a run whole or from a node, and reads status and history.
 
-- POST /api/workflow/start answers 202 'accepted' with an execution id. The run continues after the reply, so the client follows it with a status call or stream. An optional Idempotency-Key header makes a retry safe: the same key with the same session and workflow returns the first run's id instead of starting a second one. The window is core's setting (yukta.start.idempotency-ttl, 10 minutes by default).
+- POST /api/v1/sessions/\{sessionId\}/workflows/\{workflowId\}/executions answers 202 'accepted' with an execution id. The run continues after the reply, so the client follows it with a status call or stream. An optional Idempotency-Key header makes a retry safe: the same key with the same session and workflow returns the first run's id instead of starting a second one. The window is core's setting (yukta.start.idempotency-ttl, 10 minutes by default).
 - An unknown session or workflow gives 404. If core refuses to admit the run because of its limits the reply is 429.
-- Stopping has two scopes. POST /api/workflow/\{sid\}/\{wid\}/stop?mode= stops every active run of a workflow and returns the ids it signalled. DRAIN (default) lets in-flight work finish, CANCEL cancels it, KILL stops at once. POST /api/executions/\{eid\}/stop stops one run.
-- POST /api/executions/\{eid\}/restart stops the run and starts the workflow again with the original trigger payload and a new execution id. .../restart/\{node\} restarts from a node, replaying the stored outputs of its parent nodes. .../nodes/\{nid\}/retry restarts from a node that failed. Each returns the new id.
-- Status: GET /api/executions/\{eid\} returns a progress snapshot; GET /api/workflow/\{sid\}/history lists a session's runs newest first (paged), and GET /api/sessions/\{sid\}/workflows/\{wid\}/executions does the same for one workflow.
-- Every execution route has a canonical form (/api/executions/...) and a deprecated alias (/api/workflow/...). The CLI still calls almost all of the aliases and the UI calls the two status aliases.
+- Stopping has two scopes. POST /api/v1/sessions/\{sid\}/workflows/\{wid\}/executions/stop?mode= stops every active run of a workflow and returns the ids it signalled. DRAIN (default) lets in-flight work finish, CANCEL cancels it, KILL stops at once. POST /api/v1/executions/\{eid\}/stop stops one run.
+- POST /api/v1/executions/\{eid\}/restart stops the run and starts the workflow again with the original trigger payload and a new execution id. .../restart/\{node\} restarts from a node, replaying the stored outputs of its parent nodes. .../nodes/\{nid\}/retry restarts from a node that failed. Each returns the new id.
+- Status: GET /api/v1/executions/\{eid\} returns a progress snapshot; GET /api/v1/sessions/\{sid\}/executions lists a session's runs newest first (paged), and GET /api/v1/sessions/\{sid\}/workflows/\{wid\}/executions does the same for one workflow.
+- Every execution route is under /api/v1/executions/...; there are no aliases.
 
 - **Guarantees.** A 202 means core admitted the start. The same Idempotency-Key never starts a second run inside core's window. Stop returns only the ids actually signalled.
 - **State.** None in web. Run state and history live in core.
 - **Ceiling.** History is loaded in full from core and then cut into a page by web. Admission limits, queues and the idempotency window are core's.
 - **On failure.** 404 unknown session, workflow, execution or node. 429 when core refuses a start. 409 when a restart of the same run is already in progress. 500 if core throws something unmapped.
 
-**Settings:** `POST /api/workflow/start (Idempotency-Key)`, `POST /api/workflow/{sid}/{wid}/stop?mode=DRAIN|CANCEL|KILL`, `POST /api/executions/{eid}/stop|restart|restart/{node}`, `GET /api/executions/{eid}`, `GET /api/workflow/{sid}/history`
+**Settings:** `POST /api/v1/sessions/{sessionId}/workflows/{workflowId}/executions (Idempotency-Key)`, `POST /api/v1/sessions/{sid}/workflows/{wid}/executions/stop?mode=DRAIN|CANCEL|KILL`, `POST /api/v1/executions/{eid}/stop|restart|restart/{node}`, `GET /api/v1/executions/{eid}`, `GET /api/v1/sessions/{sid}/executions`
 
 ### Errors & envelope
 
@@ -257,7 +257,7 @@ Steers a run while it is running: pause and resume, per-node pause, resume, stop
 - All control calls are POST (clearing a breakpoint is DELETE). Each one checks the execution exists, sends one command to core, waits for core's acknowledgement and answers 200 with the execution id. It does not wait for the effect to show; read the status to confirm. Core orders commands per run and its supervisors may veto one, which is the 403.
 - Whole run: pause and resume. Per node: pause, resume, stop (?immediate=false drains in-flight work, true stops at once; ?reason= is recorded), skip (?skip=true or false; core currently rejects skipping on a running execution).
 - Debugging: 'step mode' makes a node hold messages; 'step' lets exactly one through. A breakpoint pauses a node when a payload field equals a value, for example field=payload.status&equals=error. Example: put a breakpoint on classify, run, and the node stops at the first error ticket so you can look at it.
-- Operating: POST /api/executions/\{eid\}/priority?priority=n changes the priority of a start still waiting for a slot (higher runs first; otherwise 400). POST /api/scheduler/limits?maxConcurrent=&maxPerWorkflow= sets the two global limits at run time (ADMIN key only; reviewed, audited with the actor and restored from the log at startup); 0 means no limit and a negative number is treated as 0.
+- Operating: POST /api/v1/executions/\{eid\}/priority?priority=n changes the priority of a start still waiting for a slot (higher runs first; otherwise 400). POST /api/v1/scheduler/limits?maxConcurrent=&maxPerWorkflow= sets the two global limits at run time (ADMIN key only; reviewed, audited with the actor and restored from the log at startup); 0 means no limit and a negative number is treated as 0.
 - Older routes take a session id and run the ownership check. The newer routes (retry, breakpoint, priority, limits) have no session in the path, so they check existence only or nothing at all.
 
 - **Guarantees.** A command reaches core only if the execution exists. Core applies commands in order per run and records them.
@@ -265,7 +265,7 @@ Steers a run while it is running: pause and resume, per-node pause, resume, stop
 - **Ceiling.** Limits can only be set globally and per workflow here, not per session. There is no batching: one command per call.
 - **On failure.** 404 for an unknown execution or node. 400 for a rejected state change (such as priority of a run that is not waiting). 403 when a supervisor vetoes. Conflicts surface as 500.
 
-**Settings:** `POST /api/executions/{eid}/pause|resume`, `POST .../nodes/{nid}/pause|resume|stop|skip|step|step/enable|step/disable|retry`, `POST|DELETE .../nodes/{nid}/breakpoint`, `POST .../priority`, `POST /api/scheduler/limits`
+**Settings:** `POST /api/v1/executions/{eid}/pause|resume`, `POST .../nodes/{nid}/pause|resume|stop|skip|step-mode|steps|retry`, `POST|DELETE .../nodes/{nid}/breakpoint`, `POST .../priority`, `POST /api/v1/scheduler/limits`
 
 ### Streams (SSE)
 
@@ -274,10 +274,10 @@ Steers a run while it is running: pause and resume, per-node pause, resume, stop
 Pushes run status, execution logs and a global event feed to clients as Server-Sent Events, with ids and a heartbeat.
 
 - A shared helper numbers each event from 0 and merges a keep-alive comment (': ping') every 15 seconds so proxies do not close an idle connection. A reconnecting client sends Last-Event-ID; the stream skips everything up to that id.
-- Status stream: GET /api/executions/\{eid\}/status/stream?includeHistory=true asks core to replay recent status changes (core keeps five minutes by default) and then follow live ones.
-- Log streams: GET /api/sessions/\{sid\}/executions/\{eid\}/logs (formatted lines) and .../logs/entries (structured: level, stream, message). If the run already ended they send the stored lines and finish. If it is running they send history then live lines, and finish when the run reaches a terminal state.
+- Status stream: GET /api/v1/executions/\{eid\}/status/stream?includeHistory=true asks core to replay recent status changes (core keeps five minutes by default) and then follow live ones.
+- Log streams: GET /api/v1/executions/\{eid\}/logs?sessionId=\{sid\} (formatted lines) and .../logs/entries (structured: level, stream, message). If the run already ended they send the stored lines and finish. If it is running they send history then live lines, and finish when the run reaches a terminal state.
 - How history and live join without a gap: the live feed is subscribed first, into a buffer of 1024 lines, and only then is the history read. A line written during the read may appear in both. For history lines stamped at or after the seam start, the stream remembers their text; the first live line with the same text and a timestamp not after the history snapshot is dropped once. Example: history ends with 'step 7 done'; the live buffer also holds 'step 7 done' from the same moment; it is sent once.
-- Event feed: GET /api/events/stream?executionId=&type= pushes node status changes, workflow status changes, control-command outcomes and log lines (types NodeStatusChanged, WorkflowStatusChanged, ControlOutcome, LogLine) for all runs. It has no replay and no session filter.
+- Event feed: GET /api/v1/events/stream?executionId=&type= pushes node status changes, workflow status changes, control-command outcomes and log lines (types NodeStatusChanged, WorkflowStatusChanged, ControlOutcome, LogLine) for all runs. It has no replay and no session filter.
 - The live parts are best-effort: if a client reads more slowly than events arrive, it misses events instead of slowing the server.
 
 - **Guarantees.** Event ids are sequential within one connection and a heartbeat is sent every 15 s. Log streams subscribe to live lines before reading history, so nothing falls into the gap (duplicates are suppressed by a text heuristic).
@@ -312,9 +312,9 @@ The few settings that decide who can reach the server and how strict it is, plus
 
 Read-only views of what the server offers and what is attached to it: plugin types and supervisors; plus an admin command to a live node.
 
-- GET /api/plugins lists every plugin type and its category. GET /api/plugins/\{type\} adds the description, a usage pattern, UI design hints, the output ports and the configSchema: the list of config fields the plugin declares. An editor uses it to build a form for a node.
-- POST /api/control/workflows/\{wid\}/nodes/\{nid\}/command sends an administrative command to a live plugin. The body is a map of 1 to 100 entries (it is the map itself, not wrapped in a field). Web builds a control message marked with source 'CONSOLE' and returns the plugin's response payload. Example: \{"action": "flush"\}.
-- GET /api/supervisors/status lists the supervisors and control-plane plugins attached to the control bus, in review order, with id, kind, type, dry-run flag, rate limit and counters since startup: applied, rejected, recorded (dry-run) and rate-limited.
+- GET /api/v1/plugins lists every plugin type and its category. GET /api/v1/plugins/\{type\} adds the description, a usage pattern, UI design hints, the output ports and the configSchema: the list of config fields the plugin declares. An editor uses it to build a form for a node.
+- POST /api/v1/sessions/\{sessionId\}/workflows/\{wid\}/nodes/\{nid\}/commands sends an administrative command to a live plugin. The body is a map of 1 to 100 entries (it is the map itself, not wrapped in a field). Web builds a control message marked with source 'CONSOLE' and returns the plugin's response payload. Example: \{"action": "flush"\}.
+- GET /api/v1/supervisors/status lists the supervisors and control-plane plugins attached to the control bus, in review order, with id, kind, type, dry-run flag, rate limit and counters since startup: applied, rejected, recorded (dry-run) and rate-limited.
 - The plugin catalogue handles its own errors: an unknown type is a locally built 404, and a failure listing plugins becomes a 500 with the exception text.
 
 - **Guarantees.** The catalogue is read-only. The admin command goes through the control bus like any other command.
@@ -322,7 +322,7 @@ Read-only views of what the server offers and what is attached to it: plugin typ
 - **Ceiling.** The admin command names the session in the query, because workflow ids are only unique within a session.
 - **On failure.** Unknown plugin type or node: 404. Empty or oversized command: 400.
 
-**Settings:** `GET /api/plugins[/{type}]`, `POST /api/control/workflows/{wid}/nodes/{nid}/command`, `GET /api/supervisors`
+**Settings:** `GET /api/v1/plugins[/{type}]`, `POST /api/v1/sessions/{sessionId}/workflows/{wid}/nodes/{nid}/commands`, `GET /api/v1/supervisors`
 
 ### Ownership check
 
@@ -331,7 +331,7 @@ Read-only views of what the server offers and what is attached to it: plugin typ
 One helper that confirms that the execution you name exists and, when a session is named, belongs to that session.
 
 - require(sessionId, executionId) has two modes. With a session id it looks in that session's own records, so another session's run looks like 'not found' and its existence is not revealed. Without one (null) it looks the execution up globally.
-- Who calls it with a session: the log streams and the older /api/workflow/\{sid\}/... routes. Who calls it without one: the newer canonical routes (/api/executions/...), which have no session in the path. In that mode it only proves the execution exists.
+- Who calls it with a session: an execution route with ?sessionId=. Without one it only proves the execution exists.
 - Who does not call it at all: stop, restart and restart-from-node (core reports a missing run itself), history by workflow, the control-bus views and the events stream.
 - Why it exists: it catches client mistakes, such as a UI addressing session A's run through session B's screen. It is a consistency check, not authorization: a key limited to sessions is enforced by the key filter, and a key without sessions reaches every session.
 
@@ -348,7 +348,7 @@ One start request from the door to a 202 reply, and how the client then follows 
 
 <Steps>
 <Step title="Request arrives">
-A client posts to /api/workflow/start with a session id, a workflow id and an optional payload. The key filter checks the key (if one is set) and the tracing filter gives the request an id.
+A client posts to /api/v1/sessions/\{sessionId\}/workflows/\{workflowId\}/executions with an optional payload. The key filter checks the key (if one is set) and the tracing filter gives the request an id.
 </Step>
 <Step title="Bind and validate">
 The JSON is read into a record. A bad session id, a blank workflow id or an unknown field is a 400 right here, so core never sees malformed input.
@@ -357,10 +357,10 @@ The JSON is read into a record. A bad session id, a blank workflow id or an unkn
 The controller calls core's WorkflowService, passing the Idempotency-Key if the client sent one. Core finds the workflow, asks the scheduler for a slot and returns an execution id. Web adds no rules of its own.
 </Step>
 <Step title="Reply 202">
-The id is wrapped in the envelope with status 202 'accepted'. The run goes on after the reply. The access-log filter writes 'POST /api/workflow/start -&gt; 202 in 14ms'.
+The id is wrapped in the envelope with status 202 'accepted'. The run goes on after the reply. The access-log filter writes 'POST /api/v1/sessions/\{sessionId\}/workflows/\{workflowId\}/executions -&gt; 202 in 14ms'.
 </Step>
 <Step title="Follow the run">
-The client opens GET /api/executions/\{id\}/status/stream. The canonical route has no session, so only existence is checked. The legacy route (/api/workflow/\{sid\}/status/\{id\}/stream) carries the session and checks ownership too.
+The client opens GET /api/v1/executions/\{id\}/status/stream. Without ?sessionId= only existence is checked; with it, ownership too.
 </Step>
 </Steps>
 
@@ -370,7 +370,7 @@ A log stream that joins stored lines and live lines with no gap, and what happen
 
 <Steps>
 <Step title="Connect">
-GET /api/sessions/\{sid\}/executions/\{eid\}/logs. The ownership check looks in that session's own records; a run of another session is a 404, so existence is not leaked.
+GET /api/v1/executions/\{eid\}/logs?sessionId=\{sid\}. The ownership check looks in that session's own records; a run of another session is a 404, so existence is not leaked.
 </Step>
 <Step title="Finished or running?">
 If the run is already in a terminal state, only the stored lines are sent and the stream ends. A running run needs both history and live lines, which is where a gap could appear.
@@ -410,7 +410,7 @@ Core's limit is reached and it refuses the start with ExecutionRejectedException
 Two restarts of the same run arrive together. Core throws ConflictException ('Restart already in progress') and the handler answers 409 with that message. Any other IllegalStateException is still a 500 with only 'Reference: &lt;request id&gt;'; the cause is in the log.
 </Step>
 <Step title="The exception to the rule">
-GET /api/sessions summaries skips a session it cannot read (logged, still a 200), so a corrupt session simply vanishes from the table.
+GET /api/v1/sessions summaries skips a session it cannot read (logged, still a 200), so a corrupt session simply vanishes from the table.
 </Step>
 </Steps>
 
@@ -420,7 +420,7 @@ Pausing, breaking, stepping and retrying a run that is already going, and one da
 
 <Steps>
 <Step title="Pause the run">
-POST /api/executions/\{eid\}/pause. The helper checks the execution exists, sends the command to core and waits for the acknowledgement. The reply is 200 with the execution id; the status confirms the effect.
+POST /api/v1/executions/\{eid\}/pause. The helper checks the execution exists, sends the command to core and waits for the acknowledgement. The reply is 200 with the execution id; the status confirms the effect.
 </Step>
 <Step title="Break on a value">
 POST .../nodes/classify/breakpoint?field=payload.status&equals=error. The node pauses when a message matches, so a person can inspect the first bad case. DELETE on the same path clears it.
@@ -435,7 +435,7 @@ A rule or AI supervisor attached to the control bus can review commands. If it v
 POST .../nodes/\{nid\}/retry restarts from the failed node and returns a new execution id. The caller then follows the new id.
 </Step>
 <Step title="Lift the limits">
-POST /api/scheduler/limits?maxConcurrent=0&maxPerWorkflow=0 removes the two global caps at once (0 means no limit). It needs an ADMIN key, is audited with the actor and survives a restart, but the controller does not check the range or ask for confirmation.
+POST /api/v1/scheduler/limits?maxConcurrent=0&maxPerWorkflow=0 removes the two global caps at once (0 means no limit). It needs an ADMIN key, is audited with the actor and survives a restart, but the controller does not check the range or ask for confirmation.
 </Step>
 </Steps>
 
@@ -470,7 +470,7 @@ Reading a long history in pages, and what the cursor design costs.
 
 <Steps>
 <Step title="First page">
-GET /api/workflow/\{sid\}/history with no limit returns up to 500 runs, newest first. A limit above 1000 is cut to 1000; below 1 means 500.
+GET /api/v1/sessions/\{sid\}/executions with no limit returns up to 500 runs, newest first. A limit above 1000 is cut to 1000; below 1 means 500.
 </Step>
 <Step title="A next cursor">
 If more remain, the reply has X-Next-Cursor: the id of the last run on this page. The client sends it back as ?cursor=. Because it is an id, not an offset, new runs added at the top do not shift the pages.
@@ -501,16 +501,16 @@ Capabilities grouped by what a client wants to do. Each card says what it does, 
 
 | Capability | What it does | How | Guarantee | Limit |
 |---|---|---|---|---|
-| Create or replace a session | Save a session and its workflows in one call. | POST /api/sessions maps the request to core's config and applies it. | Whole-config semantics: what you send is what is stored. | No partial update; large bodies depend on the framework body limit. |
+| Create or replace a session | Save a session and its workflows in one call. | POST /api/v1/sessions maps the request to core's config and applies it. | Whole-config semantics: what you send is what is stored. | No partial update; large bodies depend on the framework body limit. |
 | Read in several shapes | Ids, summaries, details, full config, workflow summaries, one definition. | Separate GETs sized for each screen; summaries load only the requested page. | Reads never change state. | Full config is returned as stored, including any literal secrets in node config. |
-| Dry-run validation | Check a draft without saving. | POST /api/sessions/validate runs core's WorkflowValidator and returns valid, the first problem and each node's ports. | Same rules as execution; never saves or runs. | Reports only the first problem; unknown plugin types get no ports. |
+| Dry-run validation | Check a draft without saving. | POST /api/v1/sessions/validate runs core's WorkflowValidator and returns valid, the first problem and each node's ports. | Same rules as execution; never saves or runs. | Reports only the first problem; unknown plugin types get no ports. |
 | Workflow graph | The picture data for the canvas. | Enriches nodes with plugin category, description, UI design and ports and adds topological order. | Order is a valid run order for the DAG. | Built per request from the stored definition. |
 
 ### Runs
 
 | Capability | What it does | How | Guarantee | Limit |
 |---|---|---|---|---|
-| Start with retry safety | Launch a run; retry without duplicates. | POST /api/workflow/start returns 202 and an id; Idempotency-Key returns the first id for a repeated key. | No second run for the same key inside core's window (10 minutes by default). | 404 unknown session or workflow; 429 at core's limit. |
+| Start with retry safety | Launch a run; retry without duplicates. | POST /api/v1/sessions/\{sessionId\}/workflows/\{workflowId\}/executions returns 202 and an id; Idempotency-Key returns the first id for a repeated key. | No second run for the same key inside core's window (10 minutes by default). | 404 unknown session or workflow; 429 at core's limit. |
 | Stop modes | Stop one run or all runs of a workflow. | ?mode=DRAIN (default), CANCEL or KILL for a workflow; one run has its own stop route. | Returns the ids that were signalled. | Stopping a workflow acts on active runs only. |
 | Restart and retry | Run again from the start or from a node. | restart repeats the original payload; restart/\{node\} and retry replay from checkpoints; each returns a new execution id. | The old run's record is kept; the new run has its own id. | Needs core's checkpoints for node restarts. |
 | History with cursor paging | Read past runs in pages. | limit (default 500, max 1000) and cursor; next cursor in X-Next-Cursor. | Cursor is an id, so new runs do not shift later pages. | The whole history is loaded and cut per call; an unknown cursor restarts from the first item. |
@@ -521,7 +521,7 @@ Capabilities grouped by what a client wants to do. Each card says what it does, 
 |---|---|---|---|---|
 | Pause, resume, stop, skip, step | Whole-run and per-node control. | POST routes call core's control bus and answer with the execution id. | Acknowledged by core before the reply; core orders commands per run. | Skip is rejected on running executions; a supervisor may veto (403). |
 | Breakpoints | Pause a node on a payload value. | POST .../breakpoint?field=&equals=; DELETE clears it. | Condition is a field and an exact value. | One field-equals rule; no expressions. |
-| Queue priority and limits | Reorder waiting starts; change global limits live. | POST .../priority?priority=n and POST /api/scheduler/limits?maxConcurrent=&maxPerWorkflow=. | Priority only for runs waiting for a slot; 0 means no limit. | No per-session limit here; not restored after restart; no validation of values. |
+| Queue priority and limits | Reorder waiting starts; change global limits live. | POST .../priority?priority=n and POST /api/v1/scheduler/limits?maxConcurrent=&maxPerWorkflow=. | Priority only for runs waiting for a slot; 0 means no limit. | No per-session limit here; not restored after restart; no validation of values. |
 
 ### Streams
 
@@ -529,14 +529,14 @@ Capabilities grouped by what a client wants to do. Each card says what it does, 
 |---|---|---|---|---|
 | Status stream | Progress of one run as events. | GET .../status/stream with includeHistory (default true). | Sequential ids and a 15 s heartbeat; Last-Event-ID resumes. | Ids are positions in a rebuilt stream, valid only if nothing was reordered. |
 | Log streams | Log lines or structured entries of one run. | History then live, live subscribed first, joined with a text-based duplicate filter. | No gap at the seam; ends when the run ends. | 1024-line live buffer; slow reader may miss live lines. |
-| Event feed | Everything happening, for all runs. | GET /api/events/stream with executionId and type filters. | Event types: NodeStatusChanged, WorkflowStatusChanged, ControlOutcome, LogLine. | No replay, no session filter, best effort. |
+| Event feed | Everything happening, for all runs. | GET /api/v1/events/stream with executionId and type filters. | Event types: NodeStatusChanged, WorkflowStatusChanged, ControlOutcome, LogLine. | No replay, no session filter, best effort. |
 
 ### Catalogue
 
 | Capability | What it does | How | Guarantee | Limit |
 |---|---|---|---|---|
-| Plugin catalogue with config schema | What node types exist and how to configure them. | GET /api/plugins and /api/plugins/\{type\} (ports, UI design, configSchema). | Read-only. | A listing failure becomes a 500 that includes exception text. |
-| Admin command and supervisors | Admin command to a live node, supervisors with counters. | POST /api/control/.../command, GET /api/supervisors. | Command body is 1 to 100 entries. | Not scoped by session; counters are since startup. |
+| Plugin catalogue with config schema | What node types exist and how to configure them. | GET /api/v1/plugins and /api/v1/plugins/\{type\} (ports, UI design, configSchema). | Read-only. | A listing failure becomes a 500 that includes exception text. |
+| Admin command and supervisors | Admin command to a live node, supervisors with counters. | POST /api/v1/sessions/.../nodes/.../commands, GET /api/v1/supervisors. | Command body is 1 to 100 entries. | counters are since startup. |
 
 ## What is enforced, and what is not
 
@@ -592,7 +592,7 @@ The key filter checks paths under /api and /actuator (except /actuator/health) w
 |---|---|---|
 | Authentication | \*\*Yes.\*\* Optional keys, hashed, rotatable | Named keys or one key; open on loopback when none is set. |
 | Authorization and roles | \*\*Yes.\*\* VIEWER, OPERATOR, ADMIN | Role by method and path prefix; a session-limited key reaches only its sessions. |
-| Session ownership | \*\*Partly.\*\* Filter for limited keys; controllers uneven | Canonical /api/executions routes check existence only; a limited key is checked by the filter. |
+| Session ownership | \*\*Partly.\*\* Filter for limited keys; controllers uneven | Canonical /api/v1/executions routes check existence only; a limited key is checked by the filter. |
 | Caller identity in logs | \*\*Partly.\*\* Control commands only | Control commands carry the actor key:&lt;name&gt; in the execution log; the access log has none. |
 | Rate limiting | \*\*No.\*\* None | No limit on request rate or on open streams in this module. |
 | Request body size | \*\*Yes.\*\* 1 MiB default | spring.codec.max-in-memory-size (YUKTA_LIMITS_MAX_BODY); larger bodies get 413. |
@@ -619,48 +619,48 @@ These tables do not list every route; the complete, current list is the [REST AP
 
 | Method | Path | What it does | Notes | Errors |
 |---|---|---|---|---|
-| POST | /api/sessions | Create or replace a session and its workflows | Body: ConfigRequest. 200, no data | 400 validation, unknown field |
-| GET | /api/sessions?limit&cursor | Session ids, alphabetical | Paged (X-Next-Cursor). Loads all ids per call | - |
-| GET | /api/sessions/summaries?limit&cursor | Lean rows: id, name, tag names, workflow count | Paged; one read of `SessionConfigStore.summaries()` (PostgreSQL: one query that counts the workflows instead of loading them); internal sessions are left out by their tag; an unreadable session is skipped | - |
-| GET | /api/sessions/\{sid\} | Details: tag names and workflow ids | Not the full config (tag values omitted) | 404 unknown session |
-| GET | /api/sessions/\{sid\}/config | Full configuration, same shape POST accepts | Node config returned as stored | 404 |
-| GET | /api/sessions/\{sid\}/workflows | Workflow summaries: node and edge counts, latest run status | Latest status from core | 404 |
-| GET | /api/sessions/\{sid\}/workflows/\{wid\} | One workflow definition | - | 404 |
-| GET | /api/sessions/\{sid\}/workflows/\{wid\}/graph | Nodes with plugin metadata and ports, edges, topological order | For the canvas | 404 |
-| GET | /api/sessions/\{sid\}/workflows/\{wid\}/executions?limit&cursor | Runs of one workflow, newest first | Paged | 404 |
-| POST | /api/sessions/validate | Dry-run a draft workflow | Always 200: valid, first problem, output ports per node. Catches errors itself | 400 only for a malformed body |
+| POST | /api/v1/sessions | Create or replace a session and its workflows | Body: ConfigRequest. 200, no data | 400 validation, unknown field |
+| GET | /api/v1/sessions?limit&cursor | Session ids, alphabetical | Paged (X-Next-Cursor). Loads all ids per call | - |
+| GET | /api/v1/sessions/summaries?limit&cursor | Lean rows: id, name, tag names, workflow count | Paged; one read of `SessionConfigStore.summaries()` (PostgreSQL: one query that counts the workflows instead of loading them); internal sessions are left out by their tag; an unreadable session is skipped | - |
+| GET | /api/v1/sessions/\{sid\} | Details: tag names and workflow ids | Not the full config (tag values omitted) | 404 unknown session |
+| GET | /api/v1/sessions/\{sid\}/config | Full configuration, same shape POST accepts | Node config returned as stored | 404 |
+| GET | /api/v1/sessions/\{sid\}/workflows | Workflow summaries: node and edge counts, latest run status | Latest status from core | 404 |
+| GET | /api/v1/sessions/\{sid\}/workflows/\{wid\} | One workflow definition | - | 404 |
+| GET | /api/v1/sessions/\{sid\}/workflows/\{wid\}/graph | Nodes with plugin metadata and ports, edges, topological order | For the canvas | 404 |
+| GET | /api/v1/sessions/\{sid\}/workflows/\{wid\}/executions?limit&cursor | Runs of one workflow, newest first | Paged | 404 |
+| POST | /api/v1/sessions/validate | Dry-run a draft workflow | Always 200: valid, first problem, output ports per node. Catches errors itself | 400 only for a malformed body |
 
 ### Endpoints: starting, stopping and reading runs
 
-Canonical routes are /api/executions/...; the /api/workflow/... forms are deprecated aliases. The CLI still calls almost all aliases; the UI calls the two status aliases.
+Execution routes are under /api/v1/executions/....
 
 | Method | Path | What it does | Notes | Errors |
 |---|---|---|---|---|
-| POST | /api/workflow/start | Start a run. Header Idempotency-Key optional | 202 with data.executionId. Body: sessionId, workflowId, payload | 404 session or workflow, 429 limit, 400 body |
-| POST | /api/workflow/\{sid\}/\{wid\}/stop?mode= | Stop every active run of a workflow | DRAIN (default), CANCEL or KILL. Returns signalled ids | 404 |
-| GET | /api/workflow/\{sid\}/history?limit&cursor | A session's runs, newest first | Paged; whole history loaded then cut | 404 unknown session |
-| POST | /api/executions/\{eid\}/stop | Stop one run | Returns the same id. No ownership check | 404 |
-| POST | /api/executions/\{eid\}/restart | Stop and start again with the original payload | New execution id. No ownership check | 404; 409 if a restart is already in progress |
-| POST | /api/executions/\{eid\}/restart/\{node\} | Restart from a node using its parents' checkpoints | New execution id | 404 |
-| POST | /api/executions/\{eid\}/nodes/\{nid\}/retry | Restart from a failed node | Canonical only. Existence checked | 404 |
-| GET | /api/executions/\{eid\} (alias /api/workflow/\{sid\}/status/\{eid\}) | Progress snapshot | Alias carries a session and checks ownership | 404 |
+| POST | /api/v1/sessions/\{sessionId\}/workflows/\{workflowId\}/executions | Start a run. Header Idempotency-Key optional | 202 with data.executionId. Optional body: payload, initiator, options | 404 session or workflow, 429 limit, 400 body |
+| POST | /api/v1/sessions/\{sid\}/workflows/\{wid\}/executions/stop?mode= | Stop every active run of a workflow | DRAIN (default), CANCEL or KILL. Returns signalled ids | 404 |
+| GET | /api/v1/sessions/\{sid\}/executions?limit&cursor | A session's runs, newest first | Paged; whole history loaded then cut | 404 unknown session |
+| POST | /api/v1/executions/\{eid\}/stop | Stop one run | Returns the same id. No ownership check | 404 |
+| POST | /api/v1/executions/\{eid\}/restart | Stop and start again with the original payload | New execution id. No ownership check | 404; 409 if a restart is already in progress |
+| POST | /api/v1/executions/\{eid\}/restart/\{node\} | Restart from a node using its parents' checkpoints | New execution id | 404 |
+| POST | /api/v1/executions/\{eid\}/nodes/\{nid\}/retry | Restart from a failed node | Canonical only. Existence checked | 404 |
+| GET | /api/v1/executions/\{eid\} | Progress snapshot | ?sessionId= also checks ownership | 404 |
 
 ### Endpoints: controlling a live run
 
-Each answers 200 with the execution id after core acknowledges the command. Aliases are /api/workflow/\{sid\}/\{eid\}/... and /api/workflow/\{sid\}/\{eid\}/node/\{nid\}/...; they check ownership, the canonical routes check existence.
+Each answers 200 with the execution id after core acknowledges the command.
 
 | Method | Path | What it does | Notes | Errors |
 |---|---|---|---|---|
-| POST | /api/executions/\{eid\}/pause \| resume | Pause or resume the whole run | Alias exists | 404; 403 supervisor veto |
-| POST | /api/executions/\{eid\}/nodes/\{nid\}/pause \| resume | Pause or resume one node | Alias exists | 404 |
-| POST | /api/executions/\{eid\}/nodes/\{nid\}/stop?immediate=false&reason= | Stop a node, draining or at once | Defaults: drain, 'Stopped via REST API'. Alias exists | 404 |
-| POST | /api/executions/\{eid\}/nodes/\{nid\}/skip?skip=true | Mark a node as pass-through, or undo | Core rejects it for running executions. Alias exists | 400 rejected, 404 |
-| POST | /api/executions/\{eid\}/nodes/\{nid\}/step/enable \| step/disable | Turn step mode on or off | Alias exists | 404 |
-| POST | /api/executions/\{eid\}/nodes/\{nid\}/step | Let exactly one message through | Node must be in step mode. Alias exists | 404 |
-| POST | /api/executions/\{eid\}/nodes/\{nid\}/breakpoint?field=&equals= | Pause the node when a payload field equals a value | Canonical only. No ownership check | 404 |
-| DELETE | /api/executions/\{eid\}/nodes/\{nid\}/breakpoint | Clear the breakpoint | Canonical only | 404 |
-| POST | /api/executions/\{eid\}/priority?priority= | Change the priority of a run waiting for a slot | Higher runs first. Canonical only | 400 if not waiting |
-| POST | /api/scheduler/limits?maxConcurrent=&maxPerWorkflow= | Set the global execution limits live | Data: both values. 0 = no limit, negative treated as 0. Not remembered after restart | - |
+| POST | /api/v1/executions/\{eid\}/pause \| resume | Pause or resume the whole run | | 404; 403 supervisor veto |
+| POST | /api/v1/executions/\{eid\}/nodes/\{nid\}/pause \| resume | Pause or resume one node | | 404 |
+| POST | /api/v1/executions/\{eid\}/nodes/\{nid\}/stop?immediate=false&reason= | Stop a node, draining or at once | Defaults: drain, 'Stopped via REST API'. | 404 |
+| PUT, DELETE | /api/v1/executions/\{eid\}/nodes/\{nid\}/skip | Mark a node as pass-through, or undo | Core rejects it for running executions. | 400 rejected, 404 |
+| PUT, DELETE | /api/v1/executions/\{eid\}/nodes/\{nid\}/step-mode | Turn step mode on or off | | 404 |
+| POST | /api/v1/executions/\{eid\}/nodes/\{nid\}/steps | Let exactly one message through | Node must be in step mode. | 404 |
+| POST | /api/v1/executions/\{eid\}/nodes/\{nid\}/breakpoint?field=&equals= | Pause the node when a payload field equals a value | Canonical only. No ownership check | 404 |
+| DELETE | /api/v1/executions/\{eid\}/nodes/\{nid\}/breakpoint | Clear the breakpoint | Canonical only | 404 |
+| POST | /api/v1/executions/\{eid\}/priority?priority= | Change the priority of a run waiting for a slot | Higher runs first. Canonical only | 400 if not waiting |
+| POST | /api/v1/scheduler/limits?maxConcurrent=&maxPerWorkflow= | Set the global execution limits live | Data: both values. 0 = no limit, negative treated as 0. Not remembered after restart | - |
 
 ### Endpoints: streams (Server-Sent Events)
 
@@ -668,19 +668,19 @@ All send numbered events and a ': ping' comment every 15 s. Reconnect with the L
 
 | Method | Path | What it does | Notes | Errors |
 |---|---|---|---|---|
-| GET (SSE) | /api/executions/\{eid\}/status/stream?includeHistory=true (alias /api/workflow/\{sid\}/status/\{eid\}/stream) | Progress events for one run | History window is core's setting (5 minutes) | 404 before the stream starts |
-| GET (SSE) | /api/sessions/\{sid\}/executions/\{eid\}/logs | Formatted log lines: stored, then live | Ends when the run is terminal. 1024-line live buffer | 404 unknown or foreign run |
-| GET (SSE) | /api/sessions/\{sid\}/executions/\{eid\}/logs/entries | Structured entries (level, stream, message) | Same join as /logs | 404 |
-| GET (SSE) | /api/events/stream?executionId=&type= | All execution events | Types: NodeStatusChanged, WorkflowStatusChanged, ControlOutcome, LogLine. No replay, no session filter, best effort | - |
+| GET (SSE) | /api/v1/executions/\{eid\}/status/stream?includeHistory=true | Progress events for one run | History window is core's setting (5 minutes) | 404 before the stream starts |
+| GET (SSE) | /api/v1/executions/\{eid\}/logs?sessionId=\{sid\} | Formatted log lines: stored, then live | Ends when the run is terminal. 1024-line live buffer | 404 unknown or foreign run |
+| GET (SSE) | /api/v1/executions/\{eid\}/logs/entries?sessionId=\{sid\} | Structured entries (level, stream, message) | Same join as /logs | 404 |
+| GET (SSE) | /api/v1/events/stream?executionId=&type= | All execution events | Types: NodeStatusChanged, WorkflowStatusChanged, ControlOutcome, LogLine. No replay, no session filter, best effort | - |
 
 ### Endpoints: catalogue, control bus and supervisors
 
 | Method | Path | What it does | Notes | Errors |
 |---|---|---|---|---|
-| GET | /api/plugins | All plugin types with category | Handles its own errors (500 with exception text) | 500 |
-| GET | /api/plugins/\{type\} | Description, usage pattern, UI design, output ports, configSchema | 404 built locally | 404 |
-| POST | /api/control/workflows/\{wid\}/nodes/\{nid\}/command | Send an admin command to a live plugin | Body is a map of 1 to 100 entries; source 'CONSOLE'. Returns the plugin's response payload | 400 body, 404 node |
-| GET | /api/supervisors/status | Supervisors and control-plane plugins in review order | Fields: id, kind, type, order, dryRun, maxCommandsPerSecond, applied, rejected, recorded, rateLimited | - |
+| GET | /api/v1/plugins | All plugin types with category | Handles its own errors (500 with exception text) | 500 |
+| GET | /api/v1/plugins/\{type\} | Description, usage pattern, UI design, output ports, configSchema | 404 built locally | 404 |
+| POST | /api/v1/sessions/\{sessionId\}/workflows/\{wid\}/nodes/\{nid\}/commands | Send an admin command to a live plugin | Body is a map of 1 to 100 entries; source 'CONSOLE'. Returns the plugin's response payload | 400 body, 404 node |
+| GET | /api/v1/supervisors/status | Supervisors and control-plane plugins in review order | Fields: id, kind, type, order, dryRun, maxCommandsPerSecond, applied, rejected, recorded, rateLimited | - |
 
 ### Error mapping
 
@@ -707,7 +707,7 @@ What a new endpoint should do to fit in.
 |---|---|
 | Return Mono&lt;ApiResponse&lt;T&gt;&gt; (or a Flux of ServerSentEvent for streams) | Keeps the server non-blocking and the reply shape uniform. |
 | Do not catch errors; let core throw | One handler decides the status code; no controller can leak or mis-map an error. |
-| Use /api/executions/\{eid\}/... for execution routes | The /api/workflow/... forms are deprecated aliases kept for the UI and CLI. |
+| Use /api/v1/executions/\{eid\}/... for execution routes | There are no other forms. |
 | Call ExecutionAccess when a session is in the path | Hides other sessions' runs behind the same 404 as unknown ones. |
 | Use Pagination for lists and SseStreams for SSE | Gives the standard limit, cursor, X-Next-Cursor, ids and heartbeat. |
 | Put validation on a request record, not in the controller | Records are immutable and validated before the method runs. |
@@ -777,7 +777,7 @@ What a new endpoint should do to fit in.
 **Revisit when.** a list grows past a few thousand items or paging cost shows up in latency.
 
 </Accordion>
-<Accordion title="Canonical /api/executions routes with deprecated /api/workflow aliases">
+<Accordion title="Canonical /api/v1/executions routes with deprecated /api/v1/workflow aliases">
 **Context.** Execution operations had grown several URL shapes; clients (UI, CLI) already depended on them.
 
 **Decision.** Every execution operation has one canonical path without a session, and the older session-carrying path stays as a deprecated alias that also checks ownership.
@@ -792,7 +792,7 @@ What a new endpoint should do to fit in.
 <Accordion title="Dry-run validate answers 200 with valid:false">
 **Context.** An editor wants to check a draft on every change and show the first problem inline.
 
-**Decision.** POST /api/sessions/validate runs the real validator without saving and returns valid, the first problem and each node's output ports. Only a malformed body is a 400.
+**Decision.** POST /api/v1/sessions/validate runs the real validator without saving and returns valid, the first problem and each node's output ports. Only a malformed body is a 400.
 
 **Consequences.** Easy for an editor, no HTTP error handling for a normal 'no'. But it needs its own error catching, which reports e.getMessage() for every kind of failure.
 
@@ -855,7 +855,7 @@ What a new endpoint should do to fit in.
 | Node and port | A node is one step; a port is a named output it can emit on, such as an error port. | The validate reply lists each node's ports for the editor. |
 | DAG / topological order | A graph with one-way edges and no loops; a topological order lists steps so each follows its inputs. | The graph endpoint returns it for the canvas. |
 | Control bus | Core's channel for commands to running nodes, with a registry of live nodes. | The control views and the admin command talk to it. |
-| Supervisor | An automated reviewer (rule or AI) attached to the control bus that can approve, veto or issue commands. | Its veto is the 403; GET /api/supervisors lists them. |
+| Supervisor | An automated reviewer (rule or AI) attached to the control bus that can approve, veto or issue commands. | Its veto is the 403; GET /api/v1/supervisors lists them. |
 | DRAIN / CANCEL / KILL | Stop modes: let in-flight work finish; cancel it; stop at once. | Chosen by the mode parameter when stopping a workflow. |
 | Breakpoint and step mode | Debugging aids: pause a node on a value; hold messages and release one at a time. | Available through the control endpoints. |
 | Checkpoint | Core's saved output of a node, used to restart a run from a node. | Restart-from-node and retry rely on it. |

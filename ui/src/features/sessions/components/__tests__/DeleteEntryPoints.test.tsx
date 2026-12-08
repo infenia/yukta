@@ -14,7 +14,7 @@ import { SessionDetailsPage } from '../SessionDetailsPage';
 import { WorkflowTable } from '../WorkflowTable';
 
 const server = setupServer(
-  http.get('/api/sessions/sess-1', () =>
+  http.get('/api/v1/sessions/sess-1', () =>
     HttpResponse.json({
       status: 200,
       data: {
@@ -28,7 +28,7 @@ const server = setupServer(
       },
     })
   ),
-  http.get('/api/sessions/sess-1/workflows', () =>
+  http.get('/api/v1/sessions/sess-1/workflows', () =>
     HttpResponse.json({ status: 200, data: [] })
   )
 );

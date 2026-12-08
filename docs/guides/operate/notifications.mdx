@@ -74,7 +74,7 @@ Delivery is **at least once**: a failed post is retried after 1 s, then with dou
 
 ## People's preferences
 
-Each person sets, in the Inbox page, a level per category and muted sessions (`GET`/`PUT /api/notifications/preferences`). A category without a saved level keeps the server default. The desktop level also needs the browser permission, granted from the switch in the preferences sheet.
+Each person sets, in the Inbox page, a level per category and muted sessions (`GET`/`PUT /api/v1/notifications/preferences`). A category without a saved level keeps the server default. The desktop level also needs the browser permission, granted from the switch in the preferences sheet.
 
 For the desktop without a browser, run `yukta-cli notify` at login: [Notifications from the terminal](/guides/operate/notifications-from-the-terminal).
 
@@ -86,7 +86,7 @@ For the desktop without a browser, run `yukta-cli notify` at login: [Notificatio
 | `yukta.notifications.delivery{outcome="failed"}` | greater than zero: a channel gave up. |
 | `yukta.notifications.active{kind="ACTION"}` | stays high: questions are waiting for someone. |
 
-The event stream (`/api/notifications/stream`) allows 8 streams per key and replays at most 500 missed changes after a reconnect; beyond that, or after a restart, it sends `reset` and the client reads the list again. If clients reset constantly, look for restarts or for a stream behind a proxy that closes idle connections.
+The event stream (`/api/v1/notifications/stream`) allows 8 streams per key and replays at most 500 missed changes after a reconnect; beyond that, or after a restart, it sends `reset` and the client reads the list again. If clients reset constantly, look for restarts or for a stream behind a proxy that closes idle connections.
 
 ## Size the server for many stream clients
 

@@ -24,7 +24,7 @@ import reactor.core.publisher.Mono;
 class WorkflowVersionNoteControllerTest {
 
   private static final String VERSION_B = "0002-b";
-  private static final String BASE = "/api/sessions/s1/workflows/w1";
+  private static final String BASE = "/api/v1/sessions/s1/workflows/w1";
   private static final String NOTE_URI = BASE + "/versions/note";
   private static final String NOTE_KEY = "note";
   private static final String VERSION_KEY = "version";

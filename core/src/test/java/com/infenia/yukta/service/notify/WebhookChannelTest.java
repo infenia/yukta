@@ -130,7 +130,7 @@ class WebhookChannelTest {
         "url",
         URL,
         "answer-url",
-        "https://yukta.example.com/api/inputs/token-answer",
+        "https://yukta.example.com/api/v1/inputs/token-answer",
         "headers",
         Map.of("X-Team", "ops", "Authorization", "Bearer ${hook.secret}"));
   }

@@ -33,10 +33,10 @@ async function mockControl(
   opts: Options = {}
 ): Promise<{ audits: URL[] }> {
   const audits: URL[] = [];
-  await page.route('**/api/supervisors/status', (r) =>
+  await page.route('**/api/v1/supervisors/status', (r) =>
     r.fulfill(envelope('/status', []))
   );
-  await page.route('**/api/edition', (r) =>
+  await page.route('**/api/v1/edition', (r) =>
     r.fulfill(
       envelope('/edition', {
         edition: opts.edition ?? 'PLUS',
@@ -46,7 +46,7 @@ async function mockControl(
       })
     )
   );
-  await page.route('**/api/workers', (r) =>
+  await page.route('**/api/v1/workers', (r) =>
     opts.workersStatus
       ? r.fulfill({
           status: opts.workersStatus,
@@ -55,7 +55,7 @@ async function mockControl(
         })
       : r.fulfill(envelope('/workers', opts.workers ?? []))
   );
-  await page.route('**/api/control/audit*', (r) => {
+  await page.route('**/api/v1/control/audit*', (r) => {
     audits.push(new URL(r.request().url()));
     return opts.auditStatus
       ? r.fulfill({
@@ -65,7 +65,7 @@ async function mockControl(
         })
       : r.fulfill(envelope('/audit', opts.audit ?? []));
   });
-  await page.route('**/api/scheduler/limits*', (r) =>
+  await page.route('**/api/v1/scheduler/limits*', (r) =>
     opts.limitsStatus
       ? r.fulfill({
           status: opts.limitsStatus,
@@ -259,7 +259,7 @@ test.describe('Control - workers', () => {
       timeout: 15_000,
     });
 
-    await page.route('**/api/workers', (r) =>
+    await page.route('**/api/v1/workers', (r) =>
       r.fulfill(envelope('/workers', [worker('w-3')]))
     );
     await page.getByRole('button', { name: 'Retry' }).first().click();
@@ -292,7 +292,7 @@ test.describe('Control - execution limits', () => {
   }) => {
     await mockControl(page);
     let posted = false;
-    await page.route('**/api/scheduler/limits*', (r) => {
+    await page.route('**/api/v1/scheduler/limits*', (r) => {
       if (r.request().method() === 'POST') posted = true;
       return r.fallback();
     });
@@ -351,7 +351,7 @@ test.describe('Control - execution limits', () => {
 
   test('a key without the ADMIN role is told so', async ({ page }) => {
     await mockControl(page);
-    await page.route('**/api/scheduler/limits*', (r) =>
+    await page.route('**/api/v1/scheduler/limits*', (r) =>
       r.request().method() === 'POST'
         ? r.fulfill({
             status: 403,
@@ -493,7 +493,7 @@ test.describe('Control - the activity', () => {
     `data: ${JSON.stringify({ type, severity, rootExecutionId: 'r', depth: 0, event })}\n\n`;
 
   const stream = (page: Page, body: string) =>
-    page.route('**/api/events/stream*', (r) =>
+    page.route('**/api/v1/events/stream*', (r) =>
       r.fulfill({ status: 200, contentType: 'text/event-stream', body })
     );
 

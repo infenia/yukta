@@ -27,10 +27,10 @@ let usage: () => Response | Promise<Response> = () =>
   ]);
 
 const server = setupServer(
-  http.get('/api/plugins', () =>
+  http.get('/api/v1/plugins', () =>
     ok([{ type: 'PROCESS_EXECUTOR', category: 'PROCESSOR' }])
   ),
-  http.get('/api/plugins/:type', () =>
+  http.get('/api/v1/plugins/:type', () =>
     ok({
       type: 'PROCESS_EXECUTOR',
       category: 'PROCESSOR',
@@ -40,7 +40,7 @@ const server = setupServer(
       outputPorts: [],
     })
   ),
-  http.get('/api/plugins/:type/usage', () => usage())
+  http.get('/api/v1/plugins/:type/usage', () => usage())
 );
 beforeAll(() => server.listen());
 afterEach(() => {

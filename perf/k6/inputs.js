@@ -84,14 +84,14 @@ const stat = (m, name) => (m.find((x) => x.statistic === name) || {}).value || 0
 // Starts the runs and waits until every one of them has an open request.
 export function setup() {
   for (let i = 0; i < SESSIONS; i++) {
-    const r = http.post(`${BASE_URL}/api/sessions`, JSON.stringify({
+    const r = http.post(`${BASE_URL}/api/v1/sessions`, JSON.stringify({
       sessionId: sid(i), name: sid(i), description: 'k6 inputs', initiator: 'k6', projectPath: '/tmp', tags: {},
       workflows: { wf: WORKFLOW },
     }), { headers });
     if (r.status !== 200) throw new Error(`session ${i}: ${r.status} ${r.body}`);
   }
   for (let n = 0; n < OPEN; n++) {
-    const r = http.post(`${BASE_URL}/api/workflow/start`, JSON.stringify({ sessionId: sid(n % SESSIONS), workflowId: 'wf' }), { headers });
+    const r = http.post(`${BASE_URL}/api/v1/sessions/${sid(n % SESSIONS)}/workflows/wf/executions`, '{}', { headers });
     if (r.status !== 202) throw new Error(`start ${n}: ${r.status} ${r.body}`);
   }
   const deadline = Date.now() + 5 * 60 * 1000;
@@ -99,7 +99,7 @@ export function setup() {
   while (Date.now() < deadline) {
     open = [];
     for (let i = 0; i < SESSIONS; i++) {
-      const r = http.get(`${BASE_URL}/api/sessions/${sid(i)}/inputs?limit=1000`, { headers });
+      const r = http.get(`${BASE_URL}/api/v1/sessions/${sid(i)}/inputs?limit=1000`, { headers });
       if (r.status === 200) open.push(...r.json('data').map((x) => ({ e: x.executionId, r: x.id })));
     }
     if (open.length >= OPEN) break;
@@ -111,7 +111,7 @@ export function setup() {
 
 export function answer(ctx) {
   const target = ctx.answers[exec.scenario.iterationInTest];
-  const r = http.post(`${BASE_URL}/api/executions/${target.e}/inputs/${target.r}/answer`,
+  const r = http.post(`${BASE_URL}/api/v1/executions/${target.e}/inputs/${target.r}/answer`,
     JSON.stringify({ decision: 'approve', rationale: 'k6' }), { headers, tags: { op: 'answer', name: 'answer' } });
   answerMs.add(r.timings.duration);
   answersSent.add(1);
@@ -119,7 +119,7 @@ export function answer(ctx) {
 }
 
 export function read() {
-  const r = http.get(`${BASE_URL}/api/inputs?limit=1000`, { headers, tags: { op: 'read' } });
+  const r = http.get(`${BASE_URL}/api/v1/inputs?limit=1000`, { headers, tags: { op: 'read' } });
   readMs.add(r.timings.duration);
   check(r, { 'read 200': (x) => x.status === 200 });
   sleep(1);
@@ -132,7 +132,7 @@ export function teardown(ctx) {
   while (Date.now() < deadline) {
     stuck = 0;
     for (const t of ctx.answers.slice(0, 50)) { // a sample is enough: the answers are not ordered by run
-      const s = http.get(`${BASE_URL}/api/executions/${t.e}`, { headers, tags: { name: 'poll' } });
+      const s = http.get(`${BASE_URL}/api/v1/executions/${t.e}`, { headers, tags: { name: 'poll' } });
       if (s.status !== 200 || s.json('data.status') === 'RUNNING') stuck++;
     }
     if (!stuck) break;
@@ -141,7 +141,7 @@ export function teardown(ctx) {
   stuckRuns.add(stuck);
   let open = 0;
   for (let i = 0; i < SESSIONS; i++) {
-    const r = http.get(`${BASE_URL}/api/sessions/${sid(i)}/inputs?limit=1000`, { headers });
+    const r = http.get(`${BASE_URL}/api/v1/sessions/${sid(i)}/inputs?limit=1000`, { headers });
     if (r.status === 200) open += r.json('data').length;
   }
   lostRequests.add(Math.max(0, OPEN - ANSWERS - open));

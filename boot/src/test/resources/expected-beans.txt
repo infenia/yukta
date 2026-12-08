@@ -29,6 +29,7 @@ com.infenia.yukta.controller.ExecutionSearchController
 com.infenia.yukta.controller.InputRequestsController
 com.infenia.yukta.controller.LogManagementController
 com.infenia.yukta.controller.MeController
+com.infenia.yukta.controller.MetaController
 com.infenia.yukta.controller.MetricsController
 com.infenia.yukta.controller.MetricsWorkflowsController
 com.infenia.yukta.controller.NodeOutputController

@@ -13,29 +13,29 @@ These endpoints work on one workflow: read its definition, draw its graph, compa
 
 | Method and path | Purpose | Role |
 |---|---|---|
-| `GET /api/sessions/{sessionId}/workflows/{workflowId}` | Read the definition | `VIEWER` |
-| `GET /api/sessions/{sessionId}/workflows/{workflowId}/graph` | Read the graph with plugin metadata | `VIEWER` |
-| `GET /api/sessions/{sessionId}/workflows/{workflowId}/executions` | List the runs of one workflow | `VIEWER` |
-| `GET /api/sessions/{sessionId}/workflows/{workflowId}/versions` | List saved versions | `VIEWER` |
-| `GET /api/sessions/{sessionId}/workflows/{workflowId}/versions/diff` | Compare two versions | `VIEWER` |
-| `POST /api/sessions/{sessionId}/workflows/{workflowId}/rollback` | Restore a saved version | `ADMIN` |
-| `POST /api/sessions/{sessionId}/workflows/{workflowId}/versions/note` | Write or clear a version note | `ADMIN` |
-| `POST /api/workflow/start` | Start a run | `OPERATOR` |
-| `POST /api/workflow/{sessionId}/{workflowId}/stop` | Stop every active run of a workflow | `OPERATOR` |
-| `GET /api/workflow/{sessionId}/history` | List the runs of a session | `VIEWER` |
+| `GET /api/v1/sessions/{sessionId}/workflows/{workflowId}` | Read the definition | `VIEWER` |
+| `GET /api/v1/sessions/{sessionId}/workflows/{workflowId}/graph` | Read the graph with plugin metadata | `VIEWER` |
+| `GET /api/v1/sessions/{sessionId}/workflows/{workflowId}/executions` | List the runs of one workflow | `VIEWER` |
+| `GET /api/v1/sessions/{sessionId}/workflows/{workflowId}/versions` | List saved versions | `VIEWER` |
+| `GET /api/v1/sessions/{sessionId}/workflows/{workflowId}/versions/diff` | Compare two versions | `VIEWER` |
+| `POST /api/v1/sessions/{sessionId}/workflows/{workflowId}/rollback` | Restore a saved version | `ADMIN` |
+| `POST /api/v1/sessions/{sessionId}/workflows/{workflowId}/versions/note` | Write or clear a version note | `ADMIN` |
+| `POST /api/v1/sessions/{sessionId}/workflows/{workflowId}/executions` | Start a run | `OPERATOR` |
+| `POST /api/v1/sessions/{sessionId}/workflows/{workflowId}/executions/stop` | Stop every active run of a workflow | `OPERATOR` |
+| `GET /api/v1/sessions/{sessionId}/executions` | List the runs of a session | `VIEWER` |
 
 All responses use the [envelope](/api/overview#response-envelope). `404` is returned for an unknown session or workflow.
 
 ## Get a definition
 
-`GET /api/sessions/{sessionId}/workflows/{workflowId}`
+`GET /api/v1/sessions/{sessionId}/workflows/{workflowId}`
 
 Returns the workflow as stored.
 
 **Response `data`**: `workflowId`, `description`, `nodes` (each with `nodeId`, `type`, `config`) and `edges` (each with `source`, `target`, `sourcePort`).
 
 ```http
-GET /api/sessions/demo/workflows/greet
+GET /api/v1/sessions/demo/workflows/greet
 ```
 
 ```json
@@ -57,7 +57,7 @@ GET /api/sessions/demo/workflows/greet
 
 ## Get the graph
 
-`GET /api/sessions/{sessionId}/workflows/{workflowId}/graph`
+`GET /api/v1/sessions/{sessionId}/workflows/{workflowId}/graph`
 
 Returns the nodes and edges enriched with what a canvas needs to draw them, plus the order in which nodes would run.
 
@@ -78,7 +78,7 @@ Returns the nodes and edges enriched with what a canvas needs to draw them, plus
 
 ## List the runs of one workflow
 
-`GET /api/sessions/{sessionId}/workflows/{workflowId}/executions`
+`GET /api/v1/sessions/{sessionId}/workflows/{workflowId}/executions`
 
 Returns run summaries of this workflow, newest first. An empty list means the workflow has never run. It takes `limit` and `cursor` and announces more pages in the `X-Next-Cursor` header; see [paging](/api/overview#paging).
 
@@ -94,7 +94,7 @@ Returns run summaries of this workflow, newest first. An empty list means the wo
 
 ## List saved versions
 
-`GET /api/sessions/{sessionId}/workflows/{workflowId}/versions`
+`GET /api/v1/sessions/{sessionId}/workflows/{workflowId}/versions`
 
 Every change to a workflow's definition is saved as a version. The list is newest first and holds the newest 20 versions. Applying an unchanged definition does not create a version.
 
@@ -107,7 +107,7 @@ Every change to a workflow's definition is saved as a version. The list is newes
 | `note` | string | The note on the version. Absent when there is none |
 
 ```http
-GET /api/sessions/demo/workflows/greet/versions
+GET /api/v1/sessions/demo/workflows/greet/versions
 ```
 
 ```json
@@ -124,7 +124,7 @@ GET /api/sessions/demo/workflows/greet/versions
 
 ## Compare versions
 
-`GET /api/sessions/{sessionId}/workflows/{workflowId}/versions/diff`
+`GET /api/v1/sessions/{sessionId}/workflows/{workflowId}/versions/diff`
 
 Compares an older version with a newer one, or with the current definition.
 
@@ -147,7 +147,7 @@ Compares an older version with a newer one, or with the current definition.
 **Errors**: `404` if a version does not exist; `400` if `from` is missing.
 
 ```http
-GET /api/sessions/demo/workflows/greet/versions/diff?from=1784451930456-7e8f9a0b
+GET /api/v1/sessions/demo/workflows/greet/versions/diff?from=1784451930456-7e8f9a0b
 ```
 
 ```json
@@ -168,7 +168,7 @@ GET /api/sessions/demo/workflows/greet/versions/diff?from=1784451930456-7e8f9a0b
 
 ## Roll back to a version
 
-`POST /api/sessions/{sessionId}/workflows/{workflowId}/rollback?version={id}`
+`POST /api/v1/sessions/{sessionId}/workflows/{workflowId}/rollback?version={id}`
 
 Makes an earlier version the current definition. The restored definition is saved as a new version, so you can undo the rollback the same way. Runs that have already started keep the definition they use.
 
@@ -182,7 +182,7 @@ Makes an earlier version the current definition. The restored definition is save
 
 ## Write a version note
 
-`POST /api/sessions/{sessionId}/workflows/{workflowId}/versions/note`
+`POST /api/v1/sessions/{sessionId}/workflows/{workflowId}/versions/note`
 
 Writes a note on a saved version, for example what changed and why. A blank note clears it. The text is trimmed and at most 1000 characters (`400` beyond that).
 
@@ -197,7 +197,7 @@ The query parameters `version` and `note` still work, but a note in the URL ends
 
 ## Start a workflow
 
-`POST /api/workflow/start`
+`POST /api/v1/sessions/{sessionId}/workflows/{workflowId}/executions`
 
 Starts a run and returns its id at once. The run continues in the background; follow it with [status](/api/executions) or the [streams](/api/streams). A start may wait in a queue when the [execution limits](/guides/operate/tune-capacity-and-limits) are full; the run then reports `QUEUED` until it gets a slot.
 
@@ -209,12 +209,10 @@ Starts a run and returns its id at once. The run continues in the background; fo
 |---|---|
 | `wait` | Optional seconds to hold the call until the run's [`REPLY`](/reference/plugins/terminals#reply) node answers, capped by `yukta.reply.max-wait` (default 30). In time: `200` with the answer in `data.reply`. Otherwise `202`, as without it |
 
-**Request body**
+**Request body** (optional)
 
 | Field | Type | Required | Meaning |
 |---|---|---|---|
-| `sessionId` | string | yes | The session |
-| `workflowId` | string | yes | The workflow |
 | `payload` | object | no | Input for the trigger node. Treated as empty when omitted. The keys `yukta.initiator`, `yukta.priority`, `yukta.version` and `yukta.replyTo` are reserved: the server drops any value you send (`yukta.initiator` is set from `initiator`, `yukta.replyTo` from `wait`, the others from `options`) |
 | `options` | object | no | `{ "priority": <int>, "version": "<saved version>" }`: queue priority (higher first) and a saved version to run. Answers `403` unless the key has the `ADMIN` role |
 | `initiator` | string | no | Who or what starts the run, at most 64 characters (for example `yk check` or `schedule`). Without it, the name of the API key that made the request is recorded, and nothing when no key is in use. The runs list shows it. Starts through MCP are recorded as `mcp` (`mcp · <key name>` with a named key), and webhook starts as `webhook` |
@@ -224,13 +222,13 @@ Starts a run and returns its id at once. The run continues in the background; fo
 **Errors**: `404` unknown session or workflow, `400` a workflow that fails validation, `429` limit reached and no room to queue, `503` on a standby server.
 
 ```http
-POST /api/workflow/start
+POST /api/v1/sessions/demo/workflows/greet/executions
 Idempotency-Key: greet-2026-07-19
 Content-Type: application/json
 ```
 
 ```json
-{ "sessionId": "demo", "workflowId": "greet", "payload": { "name": "Ada" } }
+{ "payload": { "name": "Ada" } }
 ```
 
 ```json
@@ -244,7 +242,7 @@ Content-Type: application/json
 
 ## Stop all runs of a workflow
 
-`POST /api/workflow/{sessionId}/{workflowId}/stop`
+`POST /api/v1/sessions/{sessionId}/workflows/{workflowId}/executions/stop`
 
 Stops every active run of the workflow and cuts the trigger's input stream, so no new messages arrive.
 
@@ -252,12 +250,12 @@ Stops every active run of the workflow and cuts the trigger's input stream, so n
 |---|---|---|
 | `mode` | `DRAIN` | `DRAIN` lets work in flight finish, and cancels it if it does not finish within the drain deadline. `CANCEL` cancels every node at once so plugins can clean up. `KILL` cancels at once and removes the run, so it accepts no further commands |
 
-**Response `data`**: `executionIds`, the runs that were signalled. To stop one run, use [`POST /api/executions/{executionId}/stop`](/api/executions#stop-a-run).
+**Response `data`**: `executionIds`, the runs that were signalled. To stop one run, use [`POST /api/v1/executions/{executionId}/stop`](/api/executions#stop-a-run).
 
 **Errors**: `400` for an unknown `mode`.
 
 ```http
-POST /api/workflow/demo/greet/stop?mode=CANCEL
+POST /api/v1/sessions/demo/workflows/greet/executions/stop?mode=CANCEL
 ```
 
 ```json
@@ -271,7 +269,7 @@ POST /api/workflow/demo/greet/stop?mode=CANCEL
 
 ## List the runs of a session
 
-`GET /api/workflow/{sessionId}/history`
+`GET /api/v1/sessions/{sessionId}/executions`
 
 Returns the runs of every workflow in the session, newest first. It takes `limit` and `cursor` (see [paging](/api/overview#paging)) and these filters. Every filter that is set must match.
 
@@ -288,12 +286,12 @@ Returns the runs of every workflow in the session, newest first. It takes `limit
 **Errors**: `404` if the session does not exist.
 
 ```http
-GET /api/workflow/demo/history?status=FAILURE&limit=20
+GET /api/v1/sessions/demo/executions?status=FAILURE&limit=20
 ```
 
 ## Test a saved workflow with stubs
 
-`POST /api/sessions/{sessionId}/workflows/{workflowId}/test`
+`POST /api/v1/sessions/{sessionId}/workflows/{workflowId}/test`
 
 Runs the saved workflow once and reports which assertions held. Triggers emit the `input` (or their stub), terminals do nothing, and a processor with a stub emits it instead of running. Every other processor runs for real, so stub each node with a side effect, or list the nodes that may run in `allow`.
 
@@ -313,7 +311,7 @@ Runs the saved workflow once and reports which assertions held. Triggers emit th
 
 ## Test-run a draft
 
-`POST /api/sessions/{sessionId}/test-runs`
+`POST /api/v1/sessions/{sessionId}/test-runs`
 
 Runs a draft workflow, a node and the nodes before it, or one node alone, without saving it. The run is invisible to history, search, recovery, supervisors and analytics. The nodes use the session's project path, tags and credentials. Read its progress and node outputs through the [executions endpoints](/api/executions).
 

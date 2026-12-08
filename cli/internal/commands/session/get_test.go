@@ -58,8 +58,8 @@ func TestGetCmd_requiresExactlyOneArg(t *testing.T) {
 // TestGetCmd_tableFormat_displaysCorrectly tests get command with table format output.
 func TestGetCmd_tableFormat_displaysCorrectly(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path != "/api/sessions/session-123" {
-			t.Errorf("expected path /api/sessions/session-123, got %s", r.URL.Path)
+		if r.URL.Path != "/api/v1/sessions/session-123" {
+			t.Errorf("expected path /api/v1/sessions/session-123, got %s", r.URL.Path)
 		}
 		w.WriteHeader(http.StatusOK)
 		_, _ = w.Write([]byte(`{"data":{"sessionId":"session-123","workflowIds":["workflow-1"]}}`))
@@ -314,7 +314,7 @@ func TestGetCmd_differentSessionIds(t *testing.T) {
 	for _, sessionID := range testCases {
 		t.Run(sessionID, func(t *testing.T) {
 			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-				expectedPath := "/api/sessions/" + sessionID
+				expectedPath := "/api/v1/sessions/" + sessionID
 				if r.URL.Path != expectedPath {
 					t.Errorf("expected path %s, got %s", expectedPath, r.URL.Path)
 				}

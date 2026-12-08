@@ -12,11 +12,11 @@ import type {
 
 /** The complete session (tag values and every workflow): saving replaces it, so nothing may be missing. */
 export function getSessionDraft(sessionId: string): Promise<SessionDraft> {
-  return fetchApi<SessionDraft>(api`/api/sessions/${sessionId}/config`);
+  return fetchApi<SessionDraft>(api`/api/v1/sessions/${sessionId}/config`);
 }
 
 export function saveSession(session: SessionDraft): Promise<unknown> {
-  return fetchApi<unknown>('/api/sessions', {
+  return fetchApi<unknown>('/api/v1/sessions', {
     method: 'POST',
     body: JSON.stringify(session),
   });
@@ -25,7 +25,7 @@ export function saveSession(session: SessionDraft): Promise<unknown> {
 export function validateWorkflow(
   workflow: DraftWorkflow
 ): Promise<ValidationResult> {
-  return fetchApi<ValidationResult>('/api/sessions/validate', {
+  return fetchApi<ValidationResult>('/api/v1/sessions/validate', {
     method: 'POST',
     body: JSON.stringify(workflow),
   });
@@ -35,18 +35,18 @@ export function validateWorkflow(
 export function checkProjectPath(
   projectPath: string
 ): Promise<{ exists: boolean; directory: boolean }> {
-  return fetchApi('/api/sessions/validate/project-path', {
+  return fetchApi('/api/v1/sessions/validate/project-path', {
     method: 'POST',
     body: JSON.stringify({ projectPath }),
   });
 }
 
 export function listTemplates(): Promise<TemplateSummary[]> {
-  return fetchApi<TemplateSummary[]>('/api/templates');
+  return fetchApi<TemplateSummary[]>('/api/v1/templates');
 }
 
 export function getTemplate(id: string): Promise<TemplateDetail> {
-  return fetchApi<TemplateDetail>(api`/api/templates/${id}`);
+  return fetchApi<TemplateDetail>(api`/api/v1/templates/${id}`);
 }
 
 export interface TestRunRequest {
@@ -63,7 +63,7 @@ export function startTestRun(
   sessionId: string,
   request: TestRunRequest
 ): Promise<{ executionId: string; workflowId: string }> {
-  return fetchApi(api`/api/sessions/${sessionId}/test-runs`, {
+  return fetchApi(api`/api/v1/sessions/${sessionId}/test-runs`, {
     method: 'POST',
     body: JSON.stringify(request),
   });

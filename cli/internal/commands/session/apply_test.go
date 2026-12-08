@@ -76,8 +76,8 @@ func TestApplyCmd_invalidJSON_returnsError(t *testing.T) {
 // TestApplyCmd_successPath_tableOutput tests the success path with table format output.
 func TestApplyCmd_successPath_tableOutput(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path != "/api/sessions" {
-			t.Errorf("expected path /api/sessions, got %s", r.URL.Path)
+		if r.URL.Path != "/api/v1/sessions" {
+			t.Errorf("expected path /api/v1/sessions, got %s", r.URL.Path)
 		}
 		if r.Method != "POST" {
 			t.Errorf("expected POST method, got %s", r.Method)

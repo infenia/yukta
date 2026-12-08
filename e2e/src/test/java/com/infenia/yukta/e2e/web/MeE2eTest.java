@@ -12,7 +12,9 @@ import lombok.NoArgsConstructor;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.JsonNode;
 
-/** {@code GET /api/me} describes the caller; the UI reads these fields to show or hide actions. */
+/**
+ * {@code GET /api/v1/me} describes the caller; the UI reads these fields to show or hide actions.
+ */
 @E2eTest
 @NoArgsConstructor
 @SuppressWarnings("PMD.AvoidDuplicateLiterals")
@@ -22,7 +24,7 @@ class MeE2eTest {
   void anAdminIsDescribedWithItsPermissions() {
     final Api api = Api.forRole(ApiRole.ADMIN);
 
-    final JsonNode me = api.data(api.client().get().uri("/api/me").exchange());
+    final JsonNode me = api.data(api.client().get().uri("/api/v1/me").exchange());
 
     assertThat(me.path("authenticated").asBoolean()).isTrue();
     assertThat(me.path("authEnabled").asBoolean()).isTrue();
@@ -37,7 +39,7 @@ class MeE2eTest {
   void viewerHasNoWritePermissions() {
     final Api api = Api.forRole(ApiRole.VIEWER);
 
-    final JsonNode me = api.data(api.client().get().uri("/api/me").exchange());
+    final JsonNode me = api.data(api.client().get().uri("/api/v1/me").exchange());
 
     assertThat(me.path("role").asString()).isEqualTo("VIEWER");
     assertThat(me.path("permissions").path("startRuns").asBoolean()).isFalse();

@@ -1,7 +1,7 @@
 {
   "sessionId": "example-16-agent-console",
   "name": "Agent console",
-  "description": "Two scripted agents in a row. Each opens a conversation: watch them in the Agents tab, with yukta-cli attach, or at GET /api/conversations.",
+  "description": "Two scripted agents in a row. Each opens a conversation: watch them in the Agents tab, with yukta-cli attach, or at GET /api/v1/conversations.",
   "initiator": "examples",
   "projectPath": "/tmp",
   "tags": { "example": "16-agent-console" },

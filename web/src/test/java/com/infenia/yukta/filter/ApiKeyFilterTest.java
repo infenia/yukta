@@ -111,85 +111,101 @@ class ApiKeyFilterTest {
   }
 
   @Test
+  void testTheVersionNeedsNoKey() {
+    runWith(roles(), MockServerHttpRequest.get("/api/v1/meta"));
+    assertThat(passed).isTrue();
+
+    assertThat(statusOf("none", MockServerHttpRequest.post("/api/v1/meta")))
+        .isEqualTo(HttpStatus.UNAUTHORIZED);
+    assertThat(statusOf("none", MockServerHttpRequest.get("/api/v1/meta/x")))
+        .isEqualTo(HttpStatus.UNAUTHORIZED);
+  }
+
+  @Test
   void testViewerMayOnlyRead() {
-    assertThat(statusOf("v-key", MockServerHttpRequest.get("/api/executions")))
+    assertThat(statusOf("v-key", MockServerHttpRequest.get("/api/v1/executions")))
         .isEqualTo(HttpStatus.OK);
-    assertThat(statusOf("v-key", MockServerHttpRequest.head("/api/executions")))
+    assertThat(statusOf("v-key", MockServerHttpRequest.head("/api/v1/executions")))
         .isEqualTo(HttpStatus.OK);
-    assertThat(statusOf("v-key", MockServerHttpRequest.options("/api/executions")))
+    assertThat(statusOf("v-key", MockServerHttpRequest.options("/api/v1/executions")))
         .isEqualTo(HttpStatus.OK);
-    assertThat(statusOf("v-key", MockServerHttpRequest.post("/api/executions/e1/pause")))
+    assertThat(statusOf("v-key", MockServerHttpRequest.post("/api/v1/executions/e1/pause")))
         .isEqualTo(HttpStatus.FORBIDDEN);
-    assertThat(statusOf("u-key", MockServerHttpRequest.post("/api/workflow/start")))
+    assertThat(
+            statusOf(
+                "u-key", MockServerHttpRequest.post("/api/v1/sessions/s/workflows/w/executions")))
         .isEqualTo(HttpStatus.FORBIDDEN);
   }
 
   @Test
   void testOperatorControlsExecutionsButCannotDefineOrConfigure() {
-    assertThat(statusOf("o-key", MockServerHttpRequest.post("/api/executions/e1/pause")))
-        .isEqualTo(HttpStatus.OK);
-    assertThat(statusOf("o-key", MockServerHttpRequest.post("/api/workflow/start")))
+    assertThat(statusOf("o-key", MockServerHttpRequest.post("/api/v1/executions/e1/pause")))
         .isEqualTo(HttpStatus.OK);
     assertThat(
             statusOf(
-                "o-key", MockServerHttpRequest.delete("/api/executions/e1/nodes/n/breakpoint")))
+                "o-key", MockServerHttpRequest.post("/api/v1/sessions/s/workflows/w/executions")))
         .isEqualTo(HttpStatus.OK);
-    assertThat(statusOf("o-key", MockServerHttpRequest.post("/api/sessions")))
+    assertThat(
+            statusOf(
+                "o-key", MockServerHttpRequest.delete("/api/v1/executions/e1/nodes/n/breakpoint")))
+        .isEqualTo(HttpStatus.OK);
+    assertThat(statusOf("o-key", MockServerHttpRequest.post("/api/v1/sessions")))
         .isEqualTo(HttpStatus.FORBIDDEN);
-    assertThat(statusOf("o-key", MockServerHttpRequest.post("/api/scheduler/limits")))
+    assertThat(statusOf("o-key", MockServerHttpRequest.post("/api/v1/scheduler/limits")))
         .isEqualTo(HttpStatus.FORBIDDEN);
     assertThat(
             statusOf(
-                "o-key", MockServerHttpRequest.post("/api/control/workflows/w/nodes/n/command")))
+                "o-key",
+                MockServerHttpRequest.post("/api/v1/sessions/s/workflows/w/nodes/n/commands")))
         .isEqualTo(HttpStatus.FORBIDDEN);
-    assertThat(statusOf("o-key", MockServerHttpRequest.post("/api/executions/../sessions")))
+    assertThat(statusOf("o-key", MockServerHttpRequest.post("/api/v1/executions/../sessions")))
         .isEqualTo(HttpStatus.BAD_REQUEST);
   }
 
   @Test
   void testAdminMayDoEverything_andUnknownKeysAreRejected() {
-    assertThat(statusOf("a-key", MockServerHttpRequest.post("/api/sessions")))
+    assertThat(statusOf("a-key", MockServerHttpRequest.post("/api/v1/sessions")))
         .isEqualTo(HttpStatus.OK);
-    assertThat(statusOf("nope", MockServerHttpRequest.get("/api/sessions")))
+    assertThat(statusOf("nope", MockServerHttpRequest.get("/api/v1/sessions")))
         .isEqualTo(HttpStatus.UNAUTHORIZED);
   }
 
   @Test
   void testEveryKeyRecordsTheActor_andAnUnnamedOneIsCalledUnnamed() {
-    runWith(roles(), MockServerHttpRequest.get("/api/sessions").header("X-API-Key", "o-key"));
+    runWith(roles(), MockServerHttpRequest.get("/api/v1/sessions").header("X-API-Key", "o-key"));
     assertThat(actor).hasValue("key:ops");
 
     runWith(
         new MockEnvironment()
             .withProperty("yukta.api-keys[0].key", "secret")
             .withProperty("yukta.api-keys[0].role", "ADMIN"),
-        MockServerHttpRequest.post("/api/sessions").header("X-API-Key", "secret"));
+        MockServerHttpRequest.post("/api/v1/sessions").header("X-API-Key", "secret"));
     assertThat(passed).isTrue();
     assertThat(actor).hasValue("key:unnamed");
   }
 
   @Test
   void testNoKeysInTheEnvironmentLeavesApiOpen() {
-    runWith(new MockEnvironment(), MockServerHttpRequest.post("/api/sessions"));
+    runWith(new MockEnvironment(), MockServerHttpRequest.post("/api/v1/sessions"));
 
     assertThat(passed).isTrue();
   }
 
   @Test
   void testNoKeyConfiguredLeavesApiOpen() {
-    run("", MockServerHttpRequest.get("/api/sessions"));
+    run("", MockServerHttpRequest.get("/api/v1/sessions"));
 
     assertThat(passed).isTrue();
   }
 
   @Test
   void testMissingOrWrongKeyIsRejected() {
-    final var missing = run("secret", MockServerHttpRequest.get("/api/sessions"));
+    final var missing = run("secret", MockServerHttpRequest.get("/api/v1/sessions"));
     assertThat(missing.getResponse().getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
     assertThat(passed).isFalse();
 
     final var wrong =
-        run("secret", MockServerHttpRequest.get("/api/sessions").header("X-API-Key", "nope"));
+        run("secret", MockServerHttpRequest.get("/api/v1/sessions").header("X-API-Key", "nope"));
     assertThat(wrong.getResponse().getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
     assertThat(wrong.getResponse().getBodyAsString().block())
         .contains("\"status\":401")
@@ -270,7 +286,7 @@ class ApiKeyFilterTest {
   void testNonBearerAuthorizationFallsBackToTheApiKeyHeader() {
     run(
         "secret",
-        MockServerHttpRequest.get("/api/sessions")
+        MockServerHttpRequest.get("/api/v1/sessions")
             .header("Authorization", "Basic abc")
             .header("X-API-Key", "secret"));
 
@@ -281,7 +297,10 @@ class ApiKeyFilterTest {
   void testDifferentlyWrittenPathsAreRefusedNotPassed() {
     for (final String path :
         new String[] {
-          "/api;x=1/sessions", "/api/%2e%2e/api/sessions", "/api/sessions/%2Fx", "/api//sessions"
+          "/api;x=1/sessions",
+          "/api/%2e%2e/api/v1/sessions",
+          "/api/v1/sessions/%2Fx",
+          "/api//sessions"
         }) {
       final var exchange =
           run("secret", MockServerHttpRequest.method(HttpMethod.GET, URI.create(path)));
@@ -303,7 +322,7 @@ class ApiKeyFilterTest {
   void testPlainEscapeInAnIdStillWorks() {
     run(
         "secret",
-        MockServerHttpRequest.method(HttpMethod.GET, URI.create("/api/sessions/my%20s"))
+        MockServerHttpRequest.method(HttpMethod.GET, URI.create("/api/v1/sessions/my%20s"))
             .header("X-API-Key", "secret"));
 
     assertThat(passed).isTrue();
@@ -361,7 +380,7 @@ class ApiKeyFilterTest {
                 "yukta.api-keys[0].key",
                 "sha256:2bb80d537b1da3e38bd30361aa855686bde0eacd7162fef6a25fe97bf527a25b");
 
-    runWith(env, MockServerHttpRequest.get("/api/sessions").header("X-API-Key", "secret"));
+    runWith(env, MockServerHttpRequest.get("/api/v1/sessions").header("X-API-Key", "secret"));
 
     assertThat(passed).isTrue();
   }
@@ -375,10 +394,11 @@ class ApiKeyFilterTest {
             .withProperty("yukta.api-keys[0].role", "ADMIN")
             .withProperty("yukta.api-keys[0].sessions", "a");
 
-    runWith(env, MockServerHttpRequest.get("/api/sessions/a/workflows").header("X-API-Key", "t"));
+    runWith(
+        env, MockServerHttpRequest.get("/api/v1/sessions/a/workflows").header("X-API-Key", "t"));
     assertThat(passed).isTrue();
     for (final String path :
-        new String[] {"/api/sessions/b/workflows", "/api/sessions", "/api/executions/x"}) {
+        new String[] {"/api/v1/sessions/b/workflows", "/api/v1/sessions", "/api/v1/executions/x"}) {
       final var exchange =
           runWith(
               env,
@@ -414,7 +434,10 @@ class ApiKeyFilterTest {
             .withProperty("yukta.api-keys[0].role", "ADMIN")
             .withProperty("yukta.api-keys[0].sessions", "a");
 
-    runWith(env, MockServerHttpRequest.post("/api/workflow/a/w/stop").header("X-API-Key", "t"));
+    runWith(
+        env,
+        MockServerHttpRequest.post("/api/v1/sessions/a/workflows/w/executions/stop")
+            .header("X-API-Key", "t"));
     assertThat(passed).isTrue();
     assertThat(actor.get()).isEqualTo("key:team");
     final var limitedActuator =
@@ -442,7 +465,7 @@ class ApiKeyFilterTest {
     passed.set(false);
     final var exchange =
         MockServerWebExchange.from(
-            MockServerHttpRequest.post("/api/executions/" + id + "/priority")
+            MockServerHttpRequest.post("/api/v1/executions/" + id + "/priority")
                 .header("X-API-Key", "t"));
     new ApiKeyFilter(com.infenia.yukta.security.ApiKeyAuthenticator.read(scoped()), gateway, log)
         .filter(
@@ -505,22 +528,24 @@ class ApiKeyFilterTest {
 
     assertThat(
             statusOf2(
-                env, MockServerHttpRequest.get("/api/notifications").header("X-API-Key", "v-key")))
+                env,
+                MockServerHttpRequest.get("/api/v1/notifications").header("X-API-Key", "v-key")))
         .isNotEqualTo(HttpStatus.FORBIDDEN);
     assertThat(
             statusOf2(
                 env,
-                MockServerHttpRequest.get("/api/notifications/stream")
+                MockServerHttpRequest.get("/api/v1/notifications/stream")
                     .header("X-API-Key", "v-key")))
         .isNotEqualTo(HttpStatus.FORBIDDEN);
     assertThat(
             statusOf2(
                 env,
-                MockServerHttpRequest.post("/api/notifications/read").header("X-API-Key", "v-key")))
+                MockServerHttpRequest.post("/api/v1/notifications/reads")
+                    .header("X-API-Key", "v-key")))
         .isNotEqualTo(HttpStatus.FORBIDDEN);
     assertThat(
             statusOf2(
-                env, MockServerHttpRequest.post("/api/sessions").header("X-API-Key", "v-key")))
+                env, MockServerHttpRequest.post("/api/v1/sessions").header("X-API-Key", "v-key")))
         .isEqualTo(HttpStatus.FORBIDDEN);
   }
 
@@ -535,7 +560,7 @@ class ApiKeyFilterTest {
     final AtomicReference<Object> principal = new AtomicReference<>();
     final MockServerWebExchange me =
         MockServerWebExchange.from(
-            MockServerHttpRequest.get("/api/me").header("X-API-Key", "s-key"));
+            MockServerHttpRequest.get("/api/v1/me").header("X-API-Key", "s-key"));
     new ApiKeyFilter(env)
         .filter(
             me,
@@ -549,7 +574,8 @@ class ApiKeyFilterTest {
     assertThat(principal.get()).isInstanceOf(ApiKeys.Match.class);
     assertThat(((ApiKeys.Match) principal.get()).name()).isEqualTo("scoped");
     assertThat(
-            statusOf2(env, MockServerHttpRequest.get("/api/plugins").header("X-API-Key", "s-key")))
+            statusOf2(
+                env, MockServerHttpRequest.get("/api/v1/plugins").header("X-API-Key", "s-key")))
         .isEqualTo(HttpStatus.FORBIDDEN);
   }
 

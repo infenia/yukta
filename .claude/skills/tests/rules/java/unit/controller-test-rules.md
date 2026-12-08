@@ -126,7 +126,7 @@ class AdminControllerTest {
     void deleteUser_adminRole_returns204() {
         webTestClient
                 .mutateWith(csrf()) // Adds CSRF token for POST/DELETE
-                .delete().uri("/api/admin/users/1")
+                .delete().uri("/api/v1/admin/users/1")
                 .exchange()
                 .expectStatus().isNoContent();
     }
@@ -134,14 +134,14 @@ class AdminControllerTest {
     @Test
     @WithMockUser(roles = "USER")
     void deleteUser_userRole_returns403() {
-        webTestClient.delete().uri("/api/admin/users/1")
+        webTestClient.delete().uri("/api/v1/admin/users/1")
                 .exchange()
                 .expectStatus().isForbidden();
     }
 
     @Test
     void deleteUser_unauthenticated_returns401() {
-        webTestClient.delete().uri("/api/admin/users/1")
+        webTestClient.delete().uri("/api/v1/admin/users/1")
                 .exchange()
                 .expectStatus().isUnauthorized();
     }

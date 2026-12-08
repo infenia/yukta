@@ -66,7 +66,7 @@ func TestInputCalls_emptyIDs(t *testing.T) {
 func TestListInputs_pathStatesAndPages(t *testing.T) {
 	var queries []string
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.EscapedPath() != "/api/sessions/a%2Fb/inputs" {
+		if r.URL.EscapedPath() != "/api/v1/sessions/a%2Fb/inputs" {
 			t.Errorf("path %q", r.URL.EscapedPath())
 		}
 		queries = append(queries, r.URL.RawQuery)
@@ -97,7 +97,7 @@ func TestListInputs_withoutStatesSendsNoQuery(t *testing.T) {
 	if _, err := c.ListInputs("s1", ""); err != nil {
 		t.Fatal(err)
 	}
-	if s.path != "/api/sessions/s1/inputs" || s.query != "" {
+	if s.path != "/api/v1/sessions/s1/inputs" || s.query != "" {
 		t.Errorf("path %q query %q", s.path, s.query)
 	}
 }
@@ -105,9 +105,9 @@ func TestListInputs_withoutStatesSendsNoQuery(t *testing.T) {
 func TestListAllInputs_readsEverySession(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
-		case "/api/sessions":
+		case "/api/v1/sessions":
 			_, _ = w.Write([]byte(`{"data":["s1","s2"]}`))
-		case "/api/sessions/s1/inputs":
+		case "/api/v1/sessions/s1/inputs":
 			_, _ = w.Write([]byte(`{"data":[{"id":"r1","sessionId":"s1"}]}`))
 		default:
 			_, _ = w.Write([]byte(`{"data":[{"id":"r2","sessionId":"s2"}]}`))
@@ -131,7 +131,7 @@ func TestListAllInputs_failures(t *testing.T) {
 	}
 
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path == "/api/sessions" {
+		if r.URL.Path == "/api/v1/sessions" {
 			_, _ = w.Write([]byte(`{"data":["s1"]}`))
 			return
 		}
@@ -149,7 +149,7 @@ func TestGetInput_readsTheRequestAndItsAnswer(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if s.method != "GET" || s.path != "/api/executions/e%2F1/inputs/r1" {
+	if s.method != "GET" || s.path != "/api/v1/executions/e%2F1/inputs/r1" {
 		t.Errorf("%s %s", s.method, s.path)
 	}
 	if in.Options[0].Label != "Go" || in.Answer == nil || in.Answer.ResponderID != "key:ann" || in.Version != 1 {
@@ -167,7 +167,7 @@ func TestAnswerInput_sendsTheBody(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := `{"decision":"ok","text":"fine","data":{"n":1},"rationale":"why","expectedVersion":0}`
-	if s.method != "POST" || s.path != "/api/executions/e/inputs/r1/answer" || s.body != want {
+	if s.method != "POST" || s.path != "/api/v1/executions/e/inputs/r1/answer" || s.body != want {
 		t.Errorf("%s %s %s", s.method, s.path, s.body)
 	}
 
@@ -184,7 +184,7 @@ func TestEscalateInput_sendsTheBody(t *testing.T) {
 	if _, err := s.start(t, 200, oneInput).EscalateInput("e", "r1", "not mine", "ask ops"); err != nil {
 		t.Fatal(err)
 	}
-	if s.path != "/api/executions/e/inputs/r1/escalate" || s.body != `{"reason":"not mine","advice":"ask ops"}` {
+	if s.path != "/api/v1/executions/e/inputs/r1/escalate" || s.body != `{"reason":"not mine","advice":"ask ops"}` {
 		t.Errorf("%s %s", s.path, s.body)
 	}
 }

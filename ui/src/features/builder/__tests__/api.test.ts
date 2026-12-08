@@ -33,14 +33,14 @@ const session: SessionDraft = {
 const bodies: unknown[] = [];
 
 const server = setupServer(
-  http.get('/api/sessions/:sid/config', ({ params }) =>
+  http.get('/api/v1/sessions/:sid/config', ({ params }) =>
     ok({ ...session, sessionId: params.sid })
   ),
-  http.post('/api/sessions/validate', async ({ request }) => {
+  http.post('/api/v1/sessions/validate', async ({ request }) => {
     bodies.push(await request.json());
     return ok({ valid: true, message: null, outputPorts: { n1: ['a'] } });
   }),
-  http.post('/api/sessions', async ({ request }) => {
+  http.post('/api/v1/sessions', async ({ request }) => {
     bodies.push(await request.json());
     return ok(null);
   })
@@ -73,7 +73,7 @@ describe('builder api', () => {
   it('starts a test run under the session', async () => {
     let body: unknown;
     server.use(
-      http.post('/api/sessions/s%201/test-runs', async ({ request }) => {
+      http.post('/api/v1/sessions/s%201/test-runs', async ({ request }) => {
         body = await request.json();
         return ok({ executionId: 'e', workflowId: '__test__.x' });
       })

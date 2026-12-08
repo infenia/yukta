@@ -124,18 +124,18 @@ function progress(step: Step) {
 
 /** Answers the run's status, details and list from whatever step `current()` returns. */
 async function liveRun(page: Page, current: () => Step) {
-  await page.route('**/api/executions/*/status/stream*', (route) =>
+  await page.route('**/api/v1/executions/*/status/stream*', (route) =>
     route.fulfill({
       status: 200,
       contentType: 'text/event-stream',
       body: `retry: 250\ndata: ${JSON.stringify(progress(current()))}\n\n`,
     })
   );
-  await page.route(/\/api\/executions\/[^/]+$/, (route) =>
+  await page.route(/\/api\/v1\/executions\/[^/]+$/, (route) =>
     route.fulfill(ok(progress(current())))
   );
   await page.route(
-    /\/api\/sessions\/[^/]+\/workflows\/[^/]+\/executions$/,
+    /\/api\/v1\/sessions\/[^/]+\/workflows\/[^/]+\/executions$/,
     (route) =>
       route.fulfill(
         ok([

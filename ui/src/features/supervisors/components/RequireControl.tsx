@@ -21,7 +21,7 @@ export const controlledBy = (via: string) =>
 
 /**
  * Disables its child when the key's role may not do it (as `RequirePermission`), or when the
- * supervisor that owns the target does not let people send this command (`GET /api/supervision`).
+ * supervisor that owns the target does not let people send this command (`GET /api/v1/supervision`).
  * The reason is the tooltip and the accessible description. A server without that endpoint, or
  * one still loading, leaves only the role check.
  */

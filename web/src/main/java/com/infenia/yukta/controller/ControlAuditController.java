@@ -22,7 +22,7 @@ import reactor.core.publisher.Mono;
 
 /** Who sent which control command, from the execution log. */
 @RestController
-@RequestMapping("/api")
+@RequestMapping("/api/v1")
 @RequiredArgsConstructor
 @Tag(name = "Control audit API", description = "Control commands and who sent them")
 public class ControlAuditController {

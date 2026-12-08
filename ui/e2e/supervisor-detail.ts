@@ -9,7 +9,7 @@ import { envelope } from './api-envelope';
  * versions. A spec that only mocks the list and lands on a supervisor registers these as well.
  */
 export async function mockSupervisorDetail(page: Page) {
-  await page.route(/\/api\/supervisor-engines\/[^/?]+$/, (r) =>
+  await page.route(/\/api\/v1\/supervisor-engines\/[^/?]+$/, (r) =>
     r.fulfill(
       envelope('/engine', {
         type: 'rules',
@@ -22,12 +22,12 @@ export async function mockSupervisorDetail(page: Page) {
       })
     )
   );
-  await page.route(/\/api\/supervisors\/[^/]+\/engine\/rules$/, (r) =>
+  await page.route(/\/api\/v1\/supervisors\/[^/]+\/engine\/rules$/, (r) =>
     r.fulfill(
       envelope('/rules', { version: 1, rules: { schemaVersion: 1, rules: [] } })
     )
   );
-  await page.route(/\/api\/supervisors\/[^/]+\/versions$/, (r) =>
+  await page.route(/\/api\/v1\/supervisors\/[^/]+\/versions$/, (r) =>
     r.fulfill(envelope('/versions', []))
   );
 }

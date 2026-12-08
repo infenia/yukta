@@ -46,7 +46,7 @@ const lostNow = () => metric('yukta.tracker.dropped', 'type:state');
 export function setup() {
   const names = selected();
   for (const name of names) {
-    const r = http.post(`${BASE_URL}/api/sessions`, JSON.stringify(sessionBody(name)), { headers });
+    const r = http.post(`${BASE_URL}/api/v1/sessions`, JSON.stringify(sessionBody(name)), { headers });
     if (r.status !== 200) throw new Error(`setup '${name}' failed: ${r.status} ${r.body}`);
   }
   return { names, lost0: lostNow() };
@@ -61,7 +61,7 @@ export function teardown(ctx) {
     for (const name of ctx.names) {
       let cursor = '';
       do {
-        const r = http.get(`${BASE_URL}/api/workflow/${sessionId(name)}/history?status=RUNNING&limit=1000${cursor}`, { headers });
+        const r = http.get(`${BASE_URL}/api/v1/sessions/${sessionId(name)}/executions?status=RUNNING&limit=1000${cursor}`, { headers });
         if (r.status !== 200) {
           // not knowing is not the same as nothing being stuck: count it, or stuck_runs passes without looking
           teardownErrors.add(1);
@@ -98,21 +98,21 @@ export function runOnce(ctx) {
   const name = ctx.names[exec.scenario.iterationInTest % ctx.names.length];
   const tags = { wf: name };
   const start = Date.now();
-  const body = { sessionId: sessionId(name), workflowId: 'wf' };
+  const body = {};
   const w = CATALOG[name];
   if (w.payload) body.payload = typeof w.payload === 'function' ? w.payload() : w.payload;
-  const r = http.post(`${BASE_URL}/api/workflow/start`, JSON.stringify(body), { headers, tags, responseCallback: START_OK });
+  const r = http.post(`${BASE_URL}/api/v1/sessions/${sessionId(name)}/workflows/wf/executions`, JSON.stringify(body), { headers, tags, responseCallback: START_OK });
   rejected.add(r.status === 429, tags);
   if (r.status === 429) return;
   if (!check(r, { 'start 202': (x) => x.status === 202 }, tags)) { success.add(false, tags); return; }
   const id = r.json('data.executionId');
   if (w.cancelAfterMs && Math.random() < 0.5) {
     sleep(w.cancelAfterMs / 1000);
-    http.post(`${BASE_URL}/api/executions/${id}/stop`, null, { headers, tags: { ...tags, name: 'stop' }, responseCallback: STOP_OK });
+    http.post(`${BASE_URL}/api/v1/executions/${id}/stop`, null, { headers, tags: { ...tags, name: 'stop' }, responseCallback: STOP_OK });
   }
   for (let i = 0; i < 100; i++) {
     // one name for every run's URL: k6 keeps a time series per distinct name (400k in the weekly load)
-    const s = http.get(`${BASE_URL}/api/executions/${id}`, { headers, tags: { ...tags, name: 'poll' }, responseCallback: POLL_OK });
+    const s = http.get(`${BASE_URL}/api/v1/executions/${id}`, { headers, tags: { ...tags, name: 'poll' }, responseCallback: POLL_OK });
     if (s.status === 404) pollNotFound.add(1, tags);
     const res = s.status === 200 ? outcome(s.json('data')) : null;
     if (res) {

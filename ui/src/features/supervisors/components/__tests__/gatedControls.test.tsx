@@ -38,16 +38,16 @@ let ownership: Record<string, unknown> = {};
 let supervisors: unknown[] = [];
 let asked = '';
 const server = setupServer(
-  http.get('/api/supervision', ({ request }) => {
+  http.get('/api/v1/supervision', ({ request }) => {
     asked = new URL(request.url).search;
     return ok(capabilities);
   }),
-  http.get('/api/supervision/ownership', () => ok(ownership)),
-  http.get('/api/supervisors', () => ok(supervisors)),
-  http.get('/api/supervisor-engines', () =>
+  http.get('/api/v1/supervision/ownership', () => ok(ownership)),
+  http.get('/api/v1/supervisors', () => ok(supervisors)),
+  http.get('/api/v1/supervisor-engines', () =>
     ok([{ type: 'RULES', displayName: 'Rules', category: 'RULES', icon: null }])
   ),
-  http.get('/api/supervisors/assignments', () => ok([]))
+  http.get('/api/v1/supervisors/assignments', () => ok([]))
 );
 beforeAll(() => server.listen());
 afterEach(() => {
@@ -147,7 +147,7 @@ describe('RequireControl', () => {
 
   it('asks about the server when there is no target', async () => {
     server.use(
-      http.get('/api/supervision', ({ request }) => {
+      http.get('/api/v1/supervision', ({ request }) => {
         asked = new URL(request.url).search || 'none';
         return failed();
       })
@@ -401,7 +401,7 @@ describe('WorkflowSupervision', () => {
   });
 
   it('says when the owners cannot be read, and shows the default before they load', async () => {
-    server.use(http.get('/api/supervision/ownership', () => failed()));
+    server.use(http.get('/api/v1/supervision/ownership', () => failed()));
     wrap(
       <WorkflowSupervision sessionId="s" workflowId="w" executionId={null} />,
       '/?supervision=1'
@@ -413,7 +413,7 @@ describe('WorkflowSupervision', () => {
 
   it('shows loading while the owners load', async () => {
     server.use(
-      http.get('/api/supervision/ownership', () => new Promise(() => {}))
+      http.get('/api/v1/supervision/ownership', () => new Promise(() => {}))
     );
     wrap(
       <WorkflowSupervision sessionId="s" workflowId="w" executionId={null} />,

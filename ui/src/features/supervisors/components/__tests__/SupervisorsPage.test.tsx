@@ -89,14 +89,14 @@ const sup = (id: string, extra: object = {}) => ({
 let versions: unknown[] = [];
 let rolledBack = '';
 const server = setupServer(
-  http.get('/api/supervisor-engines', () => ok(summaries)),
-  http.get('/api/supervisor-engines/:type', ({ params }) =>
+  http.get('/api/v1/supervisor-engines', () => ok(summaries)),
+  http.get('/api/v1/supervisor-engines/:type', ({ params }) =>
     ok(details(String(params.type)))
   ),
-  http.get('/api/supervisor-engines/:type/usage', ({ params }) =>
+  http.get('/api/v1/supervisor-engines/:type/usage', ({ params }) =>
     ok(params.type === 'http' ? ['lead', 'agent'] : [])
   ),
-  http.get('/api/supervisor-engines/:type/presets', ({ params }) =>
+  http.get('/api/v1/supervisor-engines/:type/presets', ({ params }) =>
     ok(
       params.type === 'rules'
         ? [
@@ -109,15 +109,15 @@ const server = setupServer(
         : []
     )
   ),
-  http.get('/api/supervisors', () => ok([sup('lead')])),
-  http.get('/api/supervisors/assignments', () => ok([])),
-  http.get('/api/supervisors/:id/assignments', () => ok([])),
-  http.get('/api/supervisors/:id/versions', () => ok(versions)),
-  http.post('/api/supervisors/:id/rollback', ({ request }) => {
+  http.get('/api/v1/supervisors', () => ok([sup('lead')])),
+  http.get('/api/v1/supervisors/assignments', () => ok([])),
+  http.get('/api/v1/supervisors/:id/assignments', () => ok([])),
+  http.get('/api/v1/supervisors/:id/versions', () => ok(versions)),
+  http.post('/api/v1/supervisors/:id/rollback', ({ request }) => {
     rolledBack = new URL(request.url).search;
     return ok(sup('lead'));
   }),
-  http.get('/api/supervisors/decisions', () => ok([]))
+  http.get('/api/v1/supervisors/decisions', () => ok([]))
 );
 beforeAll(() => server.listen());
 afterEach(() => {
@@ -290,8 +290,8 @@ describe('the Decision makers view', () => {
 
   it('says when the catalog, a decision maker, its presets or its users cannot be read', async () => {
     server.use(
-      http.get('/api/supervisor-engines/:type/usage', () => failed()),
-      http.get('/api/supervisor-engines/:type/presets', () => failed())
+      http.get('/api/v1/supervisor-engines/:type/usage', () => failed()),
+      http.get('/api/v1/supervisor-engines/:type/presets', () => failed())
     );
     renderAt('/supervisors?view=decision-makers');
     await screen.findByRole('heading', { name: 'Rules', level: 2 });
@@ -304,7 +304,7 @@ describe('the Decision makers view', () => {
   });
 
   it('says when one decision maker cannot be read', async () => {
-    server.use(http.get('/api/supervisor-engines/:type', () => failed()));
+    server.use(http.get('/api/v1/supervisor-engines/:type', () => failed()));
     renderAt('/supervisors?view=decision-makers');
     expect(
       await screen.findByText('Failed to load rules.')
@@ -313,7 +313,7 @@ describe('the Decision makers view', () => {
 
   it('shows an object default as JSON in the settings', async () => {
     server.use(
-      http.get('/api/supervisor-engines/:type', ({ params }) =>
+      http.get('/api/v1/supervisor-engines/:type', ({ params }) =>
         ok({
           ...details(String(params.type)),
           configSchema: [
@@ -332,13 +332,13 @@ describe('the Decision makers view', () => {
   });
 
   it('says when there are none, or the catalog fails', async () => {
-    server.use(http.get('/api/supervisor-engines', () => ok([])));
+    server.use(http.get('/api/v1/supervisor-engines', () => ok([])));
     const first = renderAt('/supervisors?view=decision-makers');
     expect(
       await screen.findByText('No decision makers are installed')
     ).toBeInTheDocument();
     first.unmount();
-    server.use(http.get('/api/supervisor-engines', () => failed()));
+    server.use(http.get('/api/v1/supervisor-engines', () => failed()));
     renderAt('/supervisors?view=decision-makers');
     expect(
       await screen.findByText('Failed to load the decision makers.')
@@ -367,7 +367,7 @@ describe('a supervisor’s Settings and History', () => {
 
   it('shows a dash for a setting with neither a value nor a default', async () => {
     server.use(
-      http.get('/api/supervisors', () => ok([sup('lead', { settings: {} })]))
+      http.get('/api/v1/supervisors', () => ok([sup('lead', { settings: {} })]))
     );
     await at('Settings');
     expect(await screen.findByText('All settings as JSON')).toBeInTheDocument();
@@ -378,7 +378,7 @@ describe('a supervisor’s Settings and History', () => {
   });
 
   it('still shows the settings as JSON when the decision maker cannot be read', async () => {
-    server.use(http.get('/api/supervisor-engines/:type', () => failed()));
+    server.use(http.get('/api/v1/supervisor-engines/:type', () => failed()));
     await at('Settings');
     expect(await screen.findByText('All settings as JSON')).toBeInTheDocument();
     expect(screen.queryByText('What it does')).not.toBeInTheDocument();
@@ -412,7 +412,7 @@ describe('a supervisor’s Settings and History', () => {
   });
 
   it('says when the versions cannot be read', async () => {
-    server.use(http.get('/api/supervisors/:id/versions', () => failed()));
+    server.use(http.get('/api/v1/supervisors/:id/versions', () => failed()));
     await at('Changes');
     expect(
       await screen.findByText('Failed to load the versions.')
@@ -424,7 +424,7 @@ describe('a supervisor’s Settings and History', () => {
       { version: 2, savedAt: '2026-11-09T10:00:00Z', supervisor: sup('lead') },
       { version: 1, savedAt: '2026-11-08T10:00:00Z', supervisor: sup('lead') },
     ];
-    server.use(http.post('/api/supervisors/:id/rollback', () => failed()));
+    server.use(http.post('/api/v1/supervisors/:id/rollback', () => failed()));
     const user = await at('Changes');
     await user.click(await screen.findByRole('button', { name: 'Restore' }));
     expect(await screen.findByText('boom')).toBeInTheDocument();

@@ -83,7 +83,7 @@ func TestMarkNotificationsRead(t *testing.T) {
 	if n, err := c.MarkNotificationsRead([]string{"a", "b"}, false); err != nil || n != 2 {
 		t.Fatalf("n = %d, err = %v", n, err)
 	}
-	if path != "/api/notifications/read" || !strings.Contains(sent, `"ids":["a","b"]`) {
+	if path != "/api/v1/notifications/reads" || !strings.Contains(sent, `"ids":["a","b"]`) {
 		t.Errorf("path = %s, body = %s", path, sent)
 	}
 	if _, err := c.MarkNotificationsRead(nil, true); err != nil || !strings.Contains(sent, `"all":true`) {
@@ -115,7 +115,7 @@ func TestDismissNotification(t *testing.T) {
 	defer server.Close()
 	c := NewClient(server.URL)
 
-	if err := c.DismissNotification("n1"); err != nil || path != "POST /api/notifications/n1/dismiss" {
+	if err := c.DismissNotification("n1"); err != nil || path != "DELETE /api/v1/notifications/n1" {
 		t.Errorf("err = %v, path = %s", err, path)
 	}
 	if err := c.DismissNotification(""); err == nil {

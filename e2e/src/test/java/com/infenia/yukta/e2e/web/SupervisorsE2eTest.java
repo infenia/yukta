@@ -40,8 +40,9 @@ class SupervisorsE2eTest {
     final String id = Scenarios.unique("sup");
     scenarios.createSupervisor(supervisor(id));
 
-    final JsonNode listed = api.data(api.client().get().uri("/api/supervisors").exchange());
-    final JsonNode one = api.data(api.client().get().uri("/api/supervisors/{id}", id).exchange());
+    final JsonNode listed = api.data(api.client().get().uri("/api/v1/supervisors").exchange());
+    final JsonNode one =
+        api.data(api.client().get().uri("/api/v1/supervisors/{id}", id).exchange());
 
     assertThat(listed.findValuesAsString("id")).contains(id);
     assertThat(one.path("type").asString()).isEqualTo("rules");
@@ -52,8 +53,8 @@ class SupervisorsE2eTest {
 
   @Test
   void anUnknownSupervisorIs404(final Api api) {
-    api.failure(api.client().get().uri("/api/supervisors/e2e-nope").exchange(), 404);
-    api.failure(api.client().get().uri("/api/supervisors/e2e-nope/versions").exchange(), 404);
+    api.failure(api.client().get().uri("/api/v1/supervisors/e2e-nope").exchange(), 404);
+    api.failure(api.client().get().uri("/api/v1/supervisors/e2e-nope/versions").exchange(), 404);
   }
 
   @Test
@@ -61,7 +62,7 @@ class SupervisorsE2eTest {
     final String id = Scenarios.unique("sup");
     scenarios.createSupervisor(supervisor(id));
 
-    final Reply saved = api.call("PUT", "/api/supervisors/" + id, supervisor(id));
+    final Reply saved = api.call("PUT", "/api/v1/supervisors/" + id, supervisor(id));
 
     assertThat(saved.status()).as(saved.body()).isEqualTo(200);
   }
@@ -72,17 +73,17 @@ class SupervisorsE2eTest {
     scenarios.createSupervisor(supervisor(id));
 
     assertThat(
-            api.data(api.client().get().uri("/api/supervisors/{id}/engine/rules", id).exchange())
+            api.data(api.client().get().uri("/api/v1/supervisors/{id}/engine/rules", id).exchange())
                 .path("version")
                 .asInt())
         .isEqualTo(1);
-    final Reply saved = api.call("PUT", "/api/supervisors/" + id + "/engine/rules", RULES);
+    final Reply saved = api.call("PUT", "/api/v1/supervisors/" + id + "/engine/rules", RULES);
     assertThat(saved.status()).as(saved.body()).isEqualTo(200);
     assertThat(saved.body()).contains("\"version\":2");
     final Reply replayed =
         api.call(
             "POST",
-            "/api/supervisors/" + id + "/engine/rules/replay",
+            "/api/v1/supervisors/" + id + "/engine/rules/replay",
             "{\"executionId\":\"e2e-nope\",\"settings\":" + RULES + "}");
     assertThat(replayed.status()).as(replayed.body()).isEqualTo(404);
   }
@@ -95,7 +96,7 @@ class SupervisorsE2eTest {
     api.failure(
         api.client()
             .put()
-            .uri("/api/supervisors/{id}/engine/rules", id)
+            .uri("/api/v1/supervisors/{id}/engine/rules", id)
             .header("Content-Type", "application/json")
             .bodyValue("{\"rules\":\"not a list\"}")
             .exchange(),
@@ -106,18 +107,19 @@ class SupervisorsE2eTest {
   void savedVersionsAreListedAndOneCanBeRolledBackTo(final Api api, final Scenarios scenarios) {
     final String id = Scenarios.unique("sup");
     scenarios.createSupervisor(supervisor(id));
-    api.call("PUT", "/api/supervisors/" + id + "/engine/rules", RULES);
+    api.call("PUT", "/api/v1/supervisors/" + id + "/engine/rules", RULES);
 
     final JsonNode versions =
-        api.data(api.client().get().uri("/api/supervisors/{id}/versions", id).exchange());
+        api.data(api.client().get().uri("/api/v1/supervisors/{id}/versions", id).exchange());
     assertThat(versions.size()).isGreaterThanOrEqualTo(2);
     assertThat(versions.get(0).has("savedAt")).isTrue();
 
     final Reply rolledBack =
-        api.call("POST", "/api/supervisors/" + id + "/rollback?version=1", null);
+        api.call("POST", "/api/v1/supervisors/" + id + "/rollback?version=1", null);
     assertThat(rolledBack.status()).as(rolledBack.body()).isEqualTo(200);
-    api.failure(api.client().post().uri("/api/supervisors/{id}/rollback", id).exchange(), 400);
-    assertThat(api.call("POST", "/api/supervisors/" + id + "/rollback?version=99", null).status())
+    api.failure(api.client().post().uri("/api/v1/supervisors/{id}/rollback", id).exchange(), 400);
+    assertThat(
+            api.call("POST", "/api/v1/supervisors/" + id + "/rollback?version=99", null).status())
         .isEqualTo(404);
   }
 
@@ -129,7 +131,7 @@ class SupervisorsE2eTest {
     final Reply reply =
         api.call(
             "POST",
-            "/api/supervisors/" + id + "/replay",
+            "/api/v1/supervisors/" + id + "/replay",
             "{\"executionId\":\"e2e-nope\",\"settings\":{\"rules\":[]}}");
 
     assertThat(reply.status()).as(reply.body()).isEqualTo(404);
@@ -147,7 +149,7 @@ class SupervisorsE2eTest {
     final Reply reply =
         api.call(
             "POST",
-            "/api/supervisors/" + id + "/replay",
+            "/api/v1/supervisors/" + id + "/replay",
             "{\"executionId\":\"" + execution + "\",\"settings\":{\"rules\":[]}}");
 
     assertThat(reply.status()).as(reply.body()).isEqualTo(200);
@@ -155,7 +157,8 @@ class SupervisorsE2eTest {
 
   @Test
   void theRunningSupervisorsAreListedWithTheirCounts(final Api api) {
-    final JsonNode status = api.data(api.client().get().uri("/api/supervisors/status").exchange());
+    final JsonNode status =
+        api.data(api.client().get().uri("/api/v1/supervisors/status").exchange());
 
     assertThat(status.isArray()).isTrue();
   }
@@ -165,8 +168,8 @@ class SupervisorsE2eTest {
   void viewerMayReadButNotWrite() {
     final Api viewer = Api.forRole(ApiRole.VIEWER);
 
-    assertThat(viewer.call("GET", "/api/supervisors", null).status()).isEqualTo(200);
-    assertThat(viewer.call("POST", "/api/supervisors", supervisor("e2e-viewer")).status())
+    assertThat(viewer.call("GET", "/api/v1/supervisors", null).status()).isEqualTo(200);
+    assertThat(viewer.call("POST", "/api/v1/supervisors", supervisor("e2e-viewer")).status())
         .isEqualTo(403);
   }
 }

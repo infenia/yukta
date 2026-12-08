@@ -22,7 +22,7 @@ export interface WorkflowDiff {
 }
 
 const base = (sessionId: string, workflowId: string) =>
-  api`/api/sessions/${sessionId}/workflows/${workflowId}`;
+  api`/api/v1/sessions/${sessionId}/workflows/${workflowId}`;
 
 export const getVersions = (sessionId: string, workflowId: string) =>
   fetchApi<WorkflowVersion[]>(`${base(sessionId, workflowId)}/versions`);

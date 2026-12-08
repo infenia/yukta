@@ -54,7 +54,7 @@ import { Diagram } from "/snippets/diagram.jsx";
 | Start answered `429` "Execution limit reached" | `yukta.execution.on-limit=REJECT` and every slot is taken | Raise the limits, or set `on-limit=QUEUE` |
 | Start answered `429` "...the queue is full" | The queue holds `yukta.execution.queue-capacity` starts | Raise the capacity or the limits, or slow the clients |
 | Start answered `429` "The server is shutting down" | The server is stopping | Retry against the restarted server |
-| Start answered `429` "The server is draining for a restart" | Someone drained the server | Wait for the restart, or `DELETE /api/admin/drain` (ADMIN) |
+| Start answered `429` "The server is draining for a restart" | Someone drained the server | Wait for the restart, or `DELETE /api/v1/admin/drain` (ADMIN) |
 | Start, restart or resume answered `503` "This server is a standby" | [High availability](/guides/operate/run-highly-available) is on and you reached a standby | Send the request to the leader |
 | A run stays `QUEUED` | All slots are taken | [A run stays QUEUED](#a-run-stays-queued) |
 | A run ends `TIMED_OUT` | A queue, run or node clock ran out | [A node or run times out](#a-node-or-run-times-out) |
@@ -111,7 +111,7 @@ Pausing freezes every clock, so a pause never causes a timeout. See [How time li
 
 Several checks answer `403`:
 
-- **Role.** A `VIEWER` cannot change anything. An `OPERATOR` changes things only under `/api/executions/`, `/api/workflow/` and `/api/conversations/`. Defining workflows and changing scheduler limits need `ADMIN`.
+- **Role.** A `VIEWER` cannot change anything. An `OPERATOR` changes things only under `/api/v1/executions/` and `/api/v1/conversations/`, plus starting a workflow and stopping its runs (`POST /api/v1/sessions/{sessionId}/workflows/{workflowId}/executions` and `/executions/stop`). Defining workflows and changing scheduler limits need `ADMIN`.
 - **Session list.** A key limited to sessions reaches only its own.
 - **Host or Origin.** With no key set, an unknown `Host`, or a foreign `Origin` on a changing request, is refused with no body.
 - **A supervisor.** A supervisor that reviews commands can refuse one with `403` (`CONTROL_REJECTED`). A person's command to a run that a supervisor owns gets `409` (`CONTROLLED_BY_SUPERVISOR`) unless the supervisor's operator access allows it. The CLI exits with code 6 for both. Check `yukta-cli ownership --session <s> --workflow <w>` and the audit.
@@ -120,7 +120,7 @@ The audit entry for a refused command shows the command and the reason: `yukta-c
 
 ## Resume is refused
 
-`POST /api/executions/{id}/recover` (and `yukta-cli workflow executions recover`) answers `409` when:
+`POST /api/v1/executions/{id}/recover` (and `yukta-cli workflow executions recover`) answers `409` when:
 
 - The run was not aborted. Only a run that a restart aborted can be resumed.
 - The run is being resumed, or was already resumed. A run resumes once; to continue further, resume the run it was resumed as (the answer names it).

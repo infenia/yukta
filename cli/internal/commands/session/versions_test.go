@@ -26,13 +26,13 @@ func TestVersionApprovalAndValidateCommands(t *testing.T) {
 		args []string
 		want string
 	}{
-		{[]string{"validate", `{"id":"w"}`}, `POST /api/sessions/validate {"id":"w"}`},
-		{[]string{"workflow", "versions", "s1", "w1"}, "GET /api/sessions/s1/workflows/w1/versions "},
-		{[]string{"workflow", "diff", "s1", "w1", "--from", "2"}, "GET /api/sessions/s1/workflows/w1/versions/diff?from=2 "},
-		{[]string{"workflow", "diff", "s1", "w1", "--from", "2", "--to", "3"}, "GET /api/sessions/s1/workflows/w1/versions/diff?from=2&to=3 "},
-		{[]string{"workflow", "rollback", "s1", "w1", "2"}, "POST /api/sessions/s1/workflows/w1/rollback?version=2 "},
-		{[]string{"workflow", "note", "s1", "w1", "2", "--text", "ok"}, "POST /api/sessions/s1/workflows/w1/versions/note?note=ok&version=2 "},
-		{[]string{"workflow", "note", "s1", "w1", "2"}, "POST /api/sessions/s1/workflows/w1/versions/note?version=2 "},
+		{[]string{"validate", `{"id":"w"}`}, `POST /api/v1/sessions/validate {"id":"w"}`},
+		{[]string{"workflow", "versions", "s1", "w1"}, "GET /api/v1/sessions/s1/workflows/w1/versions "},
+		{[]string{"workflow", "diff", "s1", "w1", "--from", "2"}, "GET /api/v1/sessions/s1/workflows/w1/versions/diff?from=2 "},
+		{[]string{"workflow", "diff", "s1", "w1", "--from", "2", "--to", "3"}, "GET /api/v1/sessions/s1/workflows/w1/versions/diff?from=2&to=3 "},
+		{[]string{"workflow", "rollback", "s1", "w1", "2"}, "POST /api/v1/sessions/s1/workflows/w1/rollback?version=2 "},
+		{[]string{"workflow", "note", "s1", "w1", "2", "--text", "ok"}, "POST /api/v1/sessions/s1/workflows/w1/versions/note?note=ok&version=2 "},
+		{[]string{"workflow", "note", "s1", "w1", "2"}, "POST /api/v1/sessions/s1/workflows/w1/versions/note?version=2 "},
 	}
 	for _, tt := range tests {
 		got = ""

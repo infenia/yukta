@@ -20,18 +20,18 @@ API_TRIGGER ─► MAPPER ─► MAPPER ─► BRANCH ─even─► MAPPER ─�
 **Trigger** (any HTTP client works; add `-H "X-API-Key: $YUKTA_API_KEY"` when the server has API keys)
 ```bash
 # 1. load the workflow once
-curl -X POST localhost:9858/api/sessions -H 'Content-Type: application/json' -d @session.json
+curl -X POST localhost:9858/api/v1/sessions -H 'Content-Type: application/json' -d @session.json
 
 # 2. run it with a text of your own ...
-curl -X POST localhost:9858/api/workflow/start -H 'Content-Type: application/json' \
-  -d '{"sessionId":"example-01-hello","workflowId":"hello","payload":{"text":"Grace"}}'
+curl -X POST localhost:9858/api/v1/sessions/example-01-hello/workflows/hello/executions -H 'Content-Type: application/json' \
+  -d '{"payload":{"text":"Grace"}}'
 
 # ... or with no payload, to see the default
-curl -X POST localhost:9858/api/workflow/start -H 'Content-Type: application/json' \
-  -d '{"sessionId":"example-01-hello","workflowId":"hello"}'
+curl -X POST localhost:9858/api/v1/sessions/example-01-hello/workflows/hello/executions -H 'Content-Type: application/json' \
+  -d '{}'
 ```
-The answer holds an `executionId`. Read the result with `GET /api/executions/<executionId>` and the greeting with
-`GET /api/sessions/example-01-hello/executions/<executionId>/logs`, or open the run in the UI.
+The answer holds an `executionId`. Read the result with `GET /api/v1/executions/<executionId>` and the greeting with
+`GET /api/v1/executions/<executionId>/logs?sessionId=example-01-hello`, or open the run in the UI.
 
 **Run:** `./examples/1-standalone/01-hello-world/run.sh` (needs the server, `curl` and `jq`; no plugin allowlist)
 

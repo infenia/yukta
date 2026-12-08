@@ -18,7 +18,7 @@ Example 15 is a walkthrough for now (it has no `run.sh`). Its README says how to
 
 ## Order and categories in the UI
 
-The examples are the session templates of the web console (`GET /api/templates`). [`index.json`](index.json) decides how they are
+The examples are the session templates of the web console (`GET /api/v1/templates`). [`index.json`](index.json) decides how they are
 shown: `order` lists the example ids from first to last (the blank session always leads), and `categories` gives each folder a
 label and the sentence a card shows as a tooltip. To move an example, move its id in `order`; one that is not listed comes after
 the listed ones, by id. The build copies the file into the server, so rebuild (`yk gradle :boot:bootJar`) to see a change.
@@ -30,7 +30,7 @@ the listed ones, by id. The build copies the file into the server, so rebuild (`
 - `curl` and `jq`.
 - Plugins that touch the outside (`PROCESS_EXECUTOR`, `FILE_*`, `HTTP_REQUEST`, `NOTIFY_TERMINAL`, `SESSION_MEMORY`,
   `LLM_CALL`, ...) are off until named. Start the server with `YUKTA_PLUGINS_ENABLED=all` (or list the plugins) or the examples
-  that use them exit `3` (SKIP) or fail; `GET /api/plugins` shows what is enabled.
+  that use them exit `3` (SKIP) or fail; `GET /api/v1/plugins` shows what is enabled.
 - Examples that run operating-system commands (02, 10, 11, 12, 16, 17, 18, 19) need them allowed: Yukta refuses every command by
   default. Allow only what you need (property `yukta.process.allowed-commands`, environment
   `YUKTA_PROCESS_ALLOWED_COMMANDS`); each README names its set, and the next section has the set for all of them. Without it an
@@ -144,7 +144,7 @@ by default (fixed rules, no model, no internet), so they run offline and in `run
 |---|---|---|---|---|
 | [01](1-standalone/01-hello-world/) | 1 | Smallest workflow, end-to-end check | CONSTANT_SOURCE → PROCESS_EXECUTOR → terminal | REST |
 | [13](2-free-deps/13-mcp-agent/) | 2 | AI agent drives Yukta over MCP | MCP `create_session` / `start_workflow` | MCP |
-| [07](1-standalone/07-input-pull/) | 1 | An outside responder pulls and answers input requests | no session; `GET /api/inputs` | REST |
+| [07](1-standalone/07-input-pull/) | 1 | An outside responder pulls and answers input requests | no session; `GET /api/v1/inputs` | REST |
 | [15](3-paid-tools/15-agent-session/) | 3 | Run an AI agent (Claude Code, Codex) with approvals through the input request system (needs an agent CLI; walkthrough, no `run.sh`) | API_TRIGGER → AGENT_SESSION → three outcomes | REST |
 | [10](1-standalone/10-inbox-notification/) | 1 | A workflow raises a notification in the inbox | CONSTANT_SOURCE → PROCESS_EXECUTOR → NOTIFY_TERMINAL (`target: inbox`) | REST |
 | [17](1-standalone/17-ask-random-question/) | 1 | Ask yes or no; on yes ask a random question and print question and answer | CONSTANT_SOURCE → ASK_INPUT → BRANCH → PROCESS_EXECUTOR → MAPPER → ASK_INPUT → PROCESS_EXECUTOR | REST |
@@ -154,7 +154,7 @@ by default (fixed rules, no model, no internet), so they run offline and in `run
 ### Supervisors
 
 A supervisor watches runs and steers them: it vetoes commands, advises on input requests, or answers low risk ones. Three use-case
-examples carry one; their `run.sh` creates it (`PUT /api/supervisors/<id>`, an upsert) before it applies the session with the supervisor
+examples carry one; their `run.sh` creates it (`PUT /api/v1/supervisors/<id>`, an upsert) before it applies the session with the supervisor
 declared, and then proves it acted. `session.json` itself stays a plain template (a declared supervisor must exist when a session is saved).
 
 | # | Supervisor | What it does |
@@ -166,11 +166,11 @@ declared, and then proves it acted. `session.json` itself stays a plain template
 | [09](1-standalone/09-supervisor-workflow/) | `workflow` | A workflow decides for a session, and a section supervisor hands up to it |
 
 A `WAIT_FOR_SIGNAL` approval has risk `HIGH`, so a supervisor can only advise on it; a supervisor answers requests of risk `LOW` (or `MEDIUM`) that come
-from `ASK_INPUT` or an agent. Example 08 and its docs page "Input requests" show that. Create 08 with `POST /api/supervisors` (admin key) and attach it
-to a session with `PUT /api/supervisors/{id}/assignments` (`[{"target":"session:<id>"}]`). A test loads it, so it stays valid.
+from `ASK_INPUT` or an agent. Example 08 and its docs page "Input requests" show that. Create 08 with `POST /api/v1/supervisors` (admin key) and attach it
+to a session with `PUT /api/v1/supervisors/{id}/assignments` (`[{"target":"session:<id>"}]`). A test loads it, so it stays valid.
 
-Approval steps (`WAIT_FOR_SIGNAL`) are answered by each `run.sh` itself, which polls `GET /api/sessions/{id}/inputs?state=OPEN,ESCALATED` and answers the
-request with `POST /api/executions/{e}/inputs/{requestId}/answer`. In real use a person answers it (an agent may too, over MCP; a supervisor cannot, see above) from the UI,
+Approval steps (`WAIT_FOR_SIGNAL`) are answered by each `run.sh` itself, which polls `GET /api/v1/sessions/{id}/inputs?state=OPEN,ESCALATED` and answers the
+request with `POST /api/v1/executions/{e}/inputs/{requestId}/answer`. In real use a person answers it (an agent may too, over MCP; a supervisor cannot, see above) from the UI,
 the CLI (`yukta-cli inputs`), REST or MCP.
 
 Example 13 note: MCP output validation rejects executions that are still running, so that
@@ -180,7 +180,7 @@ example waits over REST and reads the result through MCP only after the run fini
 
 Yukta has no webhook trigger. The examples are started by hand; a run starts from one of these:
 
-- **REST:** `POST /api/workflow/start` with `{"sessionId", "workflowId", "payload"?}`. Returns `202` and `data.executionId`.
+- **REST:** `POST /api/v1/sessions/{sessionId}/workflows/{workflowId}/executions` with `{"sessionId", "workflowId", "payload"?}`. Returns `202` and `data.executionId`.
 - **MCP:** the `start_workflow` tool at `http://localhost:9858/mcp` (see example 13).
 - **CLI:** `cli/build/yukta-cli-linux-amd64 workflow start <session> <workflow>`.
 - **UI:** the web console.

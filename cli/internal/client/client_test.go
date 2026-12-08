@@ -16,7 +16,7 @@ import (
 // TestNewRequest_emptyMethod tests that an empty method returns an error.
 func TestNewRequest_emptyMethod_returnsError(t *testing.T) {
 	c := NewClient("http://localhost:9858")
-	_, err := c.newRequest("", "/api/sessions")
+	_, err := c.newRequest("", "/api/v1/sessions")
 	if err == nil {
 		t.Error("expected error for empty method, got nil")
 	}
@@ -40,7 +40,7 @@ func TestNewRequest_pathWithoutSlash_returnsError(t *testing.T) {
 // TestNewRequest_validMethodAndPath_setsHeaders tests that valid request sets correct headers.
 func TestNewRequest_validMethodAndPath_setsHeaders(t *testing.T) {
 	c := NewClient("http://localhost:9858")
-	req, err := c.newRequest("GET", "/api/sessions")
+	req, err := c.newRequest("GET", "/api/v1/sessions")
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -59,12 +59,12 @@ func TestNewRequest_validMethodAndPath_setsHeaders(t *testing.T) {
 // TestNewRequest_validMethodAndPath_correctURL tests that valid request has correct URL.
 func TestNewRequest_validMethodAndPath_correctURL(t *testing.T) {
 	c := NewClient("http://localhost:9858")
-	req, err := c.newRequest("GET", "/api/sessions")
+	req, err := c.newRequest("GET", "/api/v1/sessions")
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
 
-	expectedURL := "http://localhost:9858/api/sessions"
+	expectedURL := "http://localhost:9858/api/v1/sessions"
 	if req.URL.String() != expectedURL {
 		t.Errorf("expected URL %q, got %q", expectedURL, req.URL.String())
 	}
@@ -73,7 +73,7 @@ func TestNewRequest_validMethodAndPath_correctURL(t *testing.T) {
 // TestNewRequest_differentMethod_correctMethod tests that request has the correct HTTP method.
 func TestNewRequest_differentMethod_correctMethod(t *testing.T) {
 	c := NewClient("http://localhost:9858")
-	req, err := c.newRequest("POST", "/api/sessions")
+	req, err := c.newRequest("POST", "/api/v1/sessions")
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -117,7 +117,7 @@ func TestDoRequest_successResponse_returnsBody(t *testing.T) {
 	defer server.Close()
 
 	c := NewClient(server.URL)
-	req, _ := c.newRequest("GET", "/api/sessions")
+	req, _ := c.newRequest("GET", "/api/v1/sessions")
 	body, err := c.doRequest(req)
 
 	if err != nil {
@@ -139,7 +139,7 @@ func TestDoRequest_clientError_returnsError(t *testing.T) {
 	defer server.Close()
 
 	c := NewClient(server.URL)
-	req, _ := c.newRequest("GET", "/api/sessions")
+	req, _ := c.newRequest("GET", "/api/v1/sessions")
 	_, err := c.doRequest(req)
 
 	if err == nil {
@@ -162,7 +162,7 @@ func TestDoRequest_serverError_returnsError(t *testing.T) {
 	defer server.Close()
 
 	c := NewClient(server.URL)
-	req, _ := c.newRequest("GET", "/api/sessions")
+	req, _ := c.newRequest("GET", "/api/v1/sessions")
 	_, err := c.doRequest(req)
 
 	if err == nil {
@@ -182,7 +182,7 @@ func TestDoRequest_createdStatus_returnsBody(t *testing.T) {
 	defer server.Close()
 
 	c := NewClient(server.URL)
-	req, _ := c.newRequest("POST", "/api/sessions")
+	req, _ := c.newRequest("POST", "/api/v1/sessions")
 	body, err := c.doRequest(req)
 
 	if err != nil {
@@ -203,7 +203,7 @@ func TestDoRequest_badGateway_returnsError(t *testing.T) {
 	defer server.Close()
 
 	c := NewClient(server.URL)
-	req, _ := c.newRequest("GET", "/api/sessions")
+	req, _ := c.newRequest("GET", "/api/v1/sessions")
 	_, err := c.doRequest(req)
 
 	if err == nil {
@@ -223,7 +223,7 @@ func TestDoRequest_emptyBody_returnsEmpty(t *testing.T) {
 	defer server.Close()
 
 	c := NewClient(server.URL)
-	req, _ := c.newRequest("GET", "/api/sessions")
+	req, _ := c.newRequest("GET", "/api/v1/sessions")
 	body, err := c.doRequest(req)
 
 	if err != nil {
@@ -245,7 +245,7 @@ func TestDoRequest_largeResponse_returnsComplete(t *testing.T) {
 	defer server.Close()
 
 	c := NewClient(server.URL)
-	req, _ := c.newRequest("GET", "/api/sessions")
+	req, _ := c.newRequest("GET", "/api/v1/sessions")
 	body, err := c.doRequest(req)
 
 	if err != nil {
@@ -261,7 +261,7 @@ func TestDoRequest_largeResponse_returnsComplete(t *testing.T) {
 func TestNewRequest_invalidURL_withMalformedPath(t *testing.T) {
 	c := NewClient("http://localhost:9858")
 	// Path with invalid control characters that would make URL parsing fail
-	req, err := c.newRequest("GET", "/api/sessions")
+	req, err := c.newRequest("GET", "/api/v1/sessions")
 	if err != nil {
 		t.Fatalf("unexpected error for valid path: %v", err)
 	}
@@ -334,12 +334,12 @@ func TestNewClient_httpClientNotNil(t *testing.T) {
 // TestNewRequest_complexPath_works tests that complex paths work correctly.
 func TestNewRequest_complexPath_works(t *testing.T) {
 	c := NewClient("http://localhost:9858")
-	req, err := c.newRequest("GET", "/api/sessions/session-123/workflows/workflow-456")
+	req, err := c.newRequest("GET", "/api/v1/sessions/session-123/workflows/workflow-456")
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
 
-	expectedURL := "http://localhost:9858/api/sessions/session-123/workflows/workflow-456"
+	expectedURL := "http://localhost:9858/api/v1/sessions/session-123/workflows/workflow-456"
 	if req.URL.String() != expectedURL {
 		t.Errorf("expected URL %q, got %q", expectedURL, req.URL.String())
 	}
@@ -353,7 +353,7 @@ func TestDoRequest_redirectStatus_returnsError(t *testing.T) {
 	defer server.Close()
 
 	c := NewClient(server.URL)
-	req, _ := c.newRequest("GET", "/api/sessions")
+	req, _ := c.newRequest("GET", "/api/v1/sessions")
 	_, err := c.doRequest(req)
 
 	if err == nil {
@@ -364,7 +364,7 @@ func TestDoRequest_redirectStatus_returnsError(t *testing.T) {
 // TestNewRequest_methodPreserved tests that HTTP methods are case-sensitive.
 func TestNewRequest_methodPreserved(t *testing.T) {
 	c := NewClient("http://localhost:9858")
-	req, err := c.newRequest("DELETE", "/api/sessions")
+	req, err := c.newRequest("DELETE", "/api/v1/sessions")
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -385,7 +385,7 @@ func TestDoRequest_bodyNotReadable_returnsError(t *testing.T) {
 	defer server.Close()
 
 	c := NewClient(server.URL)
-	req, _ := c.newRequest("GET", "/api/sessions")
+	req, _ := c.newRequest("GET", "/api/v1/sessions")
 	req.URL.Scheme = "http"
 	req.URL.Host = server.Listener.Addr().String()
 
@@ -403,8 +403,8 @@ func TestDoRequest_bodyNotReadable_returnsError(t *testing.T) {
 // TestDoRequest_httpDoerSuccess_callsDoer tests that HTTPDoer.Do is called correctly on success.
 // TestNewClient_initializesHTTPDoer tests that NewClient initializes the HTTPDoer.
 func TestAPIPathEscapesSegments(t *testing.T) {
-	got := apiPath("/api/workflow/%s/%s/stop", "a/../b", "x?y#z w")
-	want := "/api/workflow/a%2F..%2Fb/x%3Fy%23z%20w/stop"
+	got := apiPath("/api/v1/sessions/%s/workflows/%s/executions/stop", "a/../b", "x?y#z w")
+	want := "/api/v1/sessions/a%2F..%2Fb/workflows/x%3Fy%23z%20w/executions/stop"
 	if got != want {
 		t.Fatalf("got %q, want %q", got, want)
 	}
@@ -418,7 +418,7 @@ func TestDoRequestTimesOut(t *testing.T) {
 
 	c := NewClient(srv.URL)
 	c.Timeout = 50 * time.Millisecond
-	req, _ := c.newRequest("GET", "/api/sessions")
+	req, _ := c.newRequest("GET", "/api/v1/sessions")
 	if _, err := c.doRequest(req); err == nil {
 		t.Fatal("expected timeout error")
 	}
@@ -426,12 +426,12 @@ func TestDoRequestTimesOut(t *testing.T) {
 
 func TestBearerTokenHeader(t *testing.T) {
 	c := NewClient("http://localhost:9858")
-	req, _ := c.newRequest("GET", "/api/sessions")
+	req, _ := c.newRequest("GET", "/api/v1/sessions")
 	if got := req.Header.Get("Authorization"); got != "" {
 		t.Fatalf("unexpected Authorization %q", got)
 	}
 	c.Token = "s3cret"
-	req, _ = c.newRequest("GET", "/api/sessions")
+	req, _ = c.newRequest("GET", "/api/v1/sessions")
 	if got := req.Header.Get("Authorization"); got != "Bearer s3cret" {
 		t.Fatalf("got %q", got)
 	}
@@ -440,8 +440,8 @@ func TestBearerTokenHeader(t *testing.T) {
 func TestNewRequestTrimsTrailingSlashes(t *testing.T) {
 	c := NewClient("http://example.com")
 	c.BaseURL = "http://example.com///"
-	req, err := c.newRequest("GET", "/api/sessions")
-	if err != nil || req.URL.String() != "http://example.com/api/sessions" {
+	req, err := c.newRequest("GET", "/api/v1/sessions")
+	if err != nil || req.URL.String() != "http://example.com/api/v1/sessions" {
 		t.Fatalf("got %v, %v", req.URL, err)
 	}
 }

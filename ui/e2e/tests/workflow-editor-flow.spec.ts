@@ -85,7 +85,7 @@ const config = () => ({
 });
 
 interface Options {
-  /** What POST /api/sessions/validate answers. */
+  /** What POST /api/v1/sessions/validate answers. */
   validate?: object;
   validateStatus?: number;
   saveStatus?: number;
@@ -101,7 +101,7 @@ async function mockEditor(page: Page, opts: Options = {}): Promise<Calls> {
   const calls: Calls = { validated: [], saved: [] };
   const session = config();
   if (opts.workflows) session.workflows = opts.workflows as never;
-  await page.route('**/api/plugins', (r) =>
+  await page.route('**/api/v1/plugins', (r) =>
     r.fulfill(
       envelope(
         '/plugins',
@@ -112,7 +112,7 @@ async function mockEditor(page: Page, opts: Options = {}): Promise<Calls> {
       )
     )
   );
-  await page.route('**/api/plugins/*', (r) => {
+  await page.route('**/api/v1/plugins/*', (r) => {
     const type = decodeURIComponent(
       new URL(r.request().url()).pathname.split('/').pop() ?? ''
     );
@@ -120,10 +120,10 @@ async function mockEditor(page: Page, opts: Options = {}): Promise<Calls> {
       ? r.fulfill(envelope(`/plugins/${type}`, PLUGINS[type]))
       : r.fulfill({ status: 404, body: '{"message":"none"}' });
   });
-  await page.route('**/api/sessions/session-1/config', (r) =>
+  await page.route('**/api/v1/sessions/session-1/config', (r) =>
     r.fulfill(envelope('/config', session))
   );
-  await page.route('**/api/sessions/validate', (r) => {
+  await page.route('**/api/v1/sessions/validate', (r) => {
     calls.validated.push(r.request().postDataJSON());
     return opts.validateStatus
       ? r.fulfill({
@@ -142,7 +142,7 @@ async function mockEditor(page: Page, opts: Options = {}): Promise<Calls> {
           )
         );
   });
-  await page.route('**/api/sessions', (r) => {
+  await page.route('**/api/v1/sessions', (r) => {
     if (r.request().method() !== 'POST') return r.fallback();
     calls.saved.push(r.request().postDataJSON());
     return opts.saveStatus
@@ -311,7 +311,7 @@ test.describe('Workflow editor - loading', () => {
     page,
   }) => {
     await mockEditor(page);
-    await page.route('**/api/sessions/session-1/config', async (r) => {
+    await page.route('**/api/v1/sessions/session-1/config', async (r) => {
       await new Promise((resolve) => setTimeout(resolve, 800));
       return r.fulfill(envelope('/config', config()));
     });
@@ -319,7 +319,7 @@ test.describe('Workflow editor - loading', () => {
     await expect(page.getByText('Loading…')).toBeVisible();
     await expect(page.getByTestId('workflow-editor')).toBeVisible();
 
-    await page.route('**/api/sessions/session-1/config', (r) =>
+    await page.route('**/api/v1/sessions/session-1/config', (r) =>
       r.fulfill({
         status: 500,
         contentType: 'application/json',
@@ -802,9 +802,9 @@ test.describe('Workflow editor - saving', () => {
 
   test('a VIEWER key cannot save', async ({ page }) => {
     await open(page);
-    await page.route('**/api/me', (r) =>
+    await page.route('**/api/v1/me', (r) =>
       r.fulfill(
-        envelope('/api/me', {
+        envelope('/api/v1/me', {
           authenticated: true,
           keyName: 'reader',
           role: 'VIEWER',
@@ -894,7 +894,7 @@ test.describe('Workflow editor - supervisors', () => {
     page,
   }) => {
     await open(page);
-    await page.route('**/api/supervisors', (r) =>
+    await page.route('**/api/v1/supervisors', (r) =>
       r.fulfill(
         envelope('/supervisors', [
           {

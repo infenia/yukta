@@ -29,7 +29,7 @@ import { ReaderState } from "/snippets/reader-state.jsx";
     Chain the plugins that fetch, transform, route or decide. The type string is used exactly as listed in the [plugin reference](/reference/plugins/overview). To see the options, ports and defaults of one plugin, ask the server:
 
     ```bash
-    curl -s localhost:9858/api/plugins/MAPPER
+    curl -s localhost:9858/api/v1/plugins/MAPPER
     ```
   </Step>
 
@@ -73,16 +73,16 @@ import { ReaderState } from "/snippets/reader-state.jsx";
     The check takes one workflow (the object under `workflows`) and stores nothing; see [Validate and roll back](/guides/build/validate-and-roll-back). Applying runs the same checks, so an invalid definition is never stored.
 
     ```bash
-    curl -X POST localhost:9858/api/sessions -H 'Content-Type: application/json' -d @session.json
+    curl -X POST localhost:9858/api/v1/sessions -H 'Content-Type: application/json' -d @session.json
     ```
 
-    Applying replaces the whole session with the same `sessionId`: workflows you leave out are removed. To edit, read it with `GET /api/sessions/demo/config`, change it and send it back.
+    Applying replaces the whole session with the same `sessionId`: workflows you leave out are removed. To edit, read it with `GET /api/v1/sessions/demo/config`, change it and send it back.
   </Step>
 
   <Step title="Start a run">
     ```bash
-    curl -s -X POST localhost:9858/api/workflow/start -H 'Content-Type: application/json' \
-      -d '{"sessionId":"demo","workflowId":"greet","payload":{"name":"Ada"}}'
+    curl -s -X POST localhost:9858/api/v1/sessions/demo/workflows/greet/executions -H 'Content-Type: application/json' \
+      -d '{"payload":{"name":"Ada"}}'
     ```
 
     The answer is `202` with the new `executionId`.
@@ -92,7 +92,7 @@ import { ReaderState } from "/snippets/reader-state.jsx";
 ## Verify it worked
 
 ```bash
-curl -s -H 'Accept: application/json' localhost:9858/api/sessions/demo/executions/$EXEC/results
+curl -s -H 'Accept: application/json' localhost:9858/api/v1/executions/$EXEC/results?sessionId=demo
 ```
 
 `$EXEC` is the `executionId` from the start call. The answer has `"status": "SUCCESS"` and a `RESULT` event from node `end` whose `payload` is `{"greeting": "Hello, Ada"}`. If the apply call answers `400`, its message names the node and the option at fault.

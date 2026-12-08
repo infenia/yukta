@@ -83,7 +83,7 @@ class ConversationSteeringTest {
 
     client
         .post()
-        .uri("/api/conversations/c-1/messages")
+        .uri("/api/v1/conversations/c-1/messages")
         .contentType(MediaType.APPLICATION_JSON)
         .bodyValue(Map.of("text", "hi"))
         .exchange()
@@ -100,7 +100,7 @@ class ConversationSteeringTest {
 
     client
         .post()
-        .uri("/api/conversations/c-1/messages")
+        .uri("/api/v1/conversations/c-1/messages")
         .contentType(MediaType.APPLICATION_JSON)
         .bodyValue(Map.of("text", "hi", "interrupt", true))
         .exchange()
@@ -112,7 +112,7 @@ class ConversationSteeringTest {
   void blankMessageIsBadRequest() {
     client
         .post()
-        .uri("/api/conversations/c-1/messages")
+        .uri("/api/v1/conversations/c-1/messages")
         .contentType(MediaType.APPLICATION_JSON)
         .bodyValue(Map.of("text", " "))
         .exchange()
@@ -127,7 +127,7 @@ class ConversationSteeringTest {
 
     client
         .post()
-        .uri("/api/conversations/c-1/messages")
+        .uri("/api/v1/conversations/c-1/messages")
         .contentType(MediaType.APPLICATION_JSON)
         .bodyValue(Map.of("text", "hi"))
         .exchange()
@@ -153,7 +153,7 @@ class ConversationSteeringTest {
     final var body =
         client
             .post()
-            .uri("/api/conversations/c-1/messages")
+            .uri("/api/v1/conversations/c-1/messages")
             .contentType(MediaType.APPLICATION_JSON)
             .bodyValue(Map.of("text", "hi"))
             .exchange()

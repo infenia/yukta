@@ -74,22 +74,22 @@ async function mockSession(
 ): Promise<{ runSearches: URL[] }> {
   const runSearches: URL[] = [];
   // the editor page a click on New workflow opens
-  await page.route('**/api/sessions/validate/project-path', (route) =>
+  await page.route('**/api/v1/sessions/validate/project-path', (route) =>
     route.fulfill(envelope('/project-path', { exists: true, directory: true }))
   );
   const id = session.sessionId;
-  await page.route(`**/api/sessions/${id}`, (route) =>
+  await page.route(`**/api/v1/sessions/${id}`, (route) =>
     route.request().method() === 'GET'
-      ? route.fulfill(envelope(`/api/sessions/${id}`, session))
+      ? route.fulfill(envelope(`/api/v1/sessions/${id}`, session))
       : route.fallback()
   );
-  await page.route(`**/api/sessions/${id}/workflows`, (route) =>
-    route.fulfill(envelope(`/api/sessions/${id}/workflows`, workflows))
+  await page.route(`**/api/v1/sessions/${id}/workflows`, (route) =>
+    route.fulfill(envelope(`/api/v1/sessions/${id}/workflows`, workflows))
   );
   // the Run dialog reads the definition to build its form: one input, `branch`
-  await page.route(`**/api/sessions/${id}/workflows/*`, (route) =>
+  await page.route(`**/api/v1/sessions/${id}/workflows/*`, (route) =>
     route.fulfill(
-      envelope(`/api/sessions/${id}/workflows/check`, {
+      envelope(`/api/v1/sessions/${id}/workflows/check`, {
         workflowId: 'check',
         nodes: [
           { nodeId: 'n', type: 'MAPPER', config: { b: '${start.branch}' } },
@@ -98,15 +98,17 @@ async function mockSession(
       })
     )
   );
-  await page.route('**/api/executions?*', (route) => {
+  await page.route('**/api/v1/executions?*', (route) => {
     runSearches.push(new URL(route.request().url()));
-    return route.fulfill(envelope('/api/executions', runs));
+    return route.fulfill(envelope('/api/v1/executions', runs));
   });
   return { runSearches };
 }
 
 const row = (page: Page, workflowId: string) =>
   page.getByTestId(`workflow-row-${workflowId}`);
+
+const START_ROUTE = '**/api/v1/sessions/dogfood/workflows/check/executions';
 
 test.describe('Session details - header panel', () => {
   test.beforeEach(async ({ page }) => {
@@ -199,9 +201,9 @@ test.describe('Session details - actions', () => {
     context,
   }) => {
     await context.grantPermissions(['clipboard-read', 'clipboard-write']);
-    await page.route('**/api/sessions/dogfood/config', (route) =>
+    await page.route('**/api/v1/sessions/dogfood/config', (route) =>
       route.fulfill(
-        envelope('/api/sessions/dogfood/config', {
+        envelope('/api/v1/sessions/dogfood/config', {
           sessionId: 'dogfood',
           name: 'dogfood',
           description: '',
@@ -249,7 +251,7 @@ test.describe('Session details - actions', () => {
   });
 
   test('a failed export shows why', async ({ page }) => {
-    await page.route('**/api/sessions/dogfood/config', (route) =>
+    await page.route('**/api/v1/sessions/dogfood/config', (route) =>
       route.fulfill({
         status: 500,
         contentType: 'application/json',
@@ -360,13 +362,13 @@ test.describe('Session details - running a workflow', () => {
     page,
   }) => {
     const started: { body: unknown; key: string | undefined }[] = [];
-    await page.route('**/api/workflow/start', (route) => {
+    await page.route(START_ROUTE, (route) => {
       started.push({
         body: route.request().postDataJSON(),
         key: route.request().headers()['idempotency-key'],
       });
       return route.fulfill(
-        envelope('/api/workflow/start', { executionId: 'exec-new-1' })
+        envelope('/executions', { executionId: 'exec-new-1' })
       );
     });
     const dialog = page.getByRole('dialog', { name: 'Run workflow' });
@@ -379,8 +381,6 @@ test.describe('Session details - running a workflow', () => {
     );
     expect(started).toHaveLength(1);
     expect(started[0].body).toEqual({
-      sessionId: 'dogfood',
-      workflowId: 'check',
       payload: { branch: 'main' },
     });
     expect(started[0].key).toBeTruthy();
@@ -388,10 +388,10 @@ test.describe('Session details - running a workflow', () => {
 
   test('fills the payload from the form field', async ({ page }) => {
     let body: unknown;
-    await page.route('**/api/workflow/start', (route) => {
+    await page.route(START_ROUTE, (route) => {
       body = route.request().postDataJSON();
       return route.fulfill(
-        envelope('/api/workflow/start', { executionId: 'exec-new-3' })
+        envelope('/executions', { executionId: 'exec-new-3' })
       );
     });
     const dialog = page.getByRole('dialog', { name: 'Run workflow' });
@@ -408,10 +408,10 @@ test.describe('Session details - running a workflow', () => {
     page,
   }) => {
     let body: unknown;
-    await page.route('**/api/workflow/start', (route) => {
+    await page.route(START_ROUTE, (route) => {
       body = route.request().postDataJSON();
       return route.fulfill(
-        envelope('/api/workflow/start', { executionId: 'exec-new-2' })
+        envelope('/executions', { executionId: 'exec-new-2' })
       );
     });
     await page
@@ -427,7 +427,7 @@ test.describe('Session details - running a workflow', () => {
     page,
   }) => {
     let called = false;
-    await page.route('**/api/workflow/start', (route) => {
+    await page.route(START_ROUTE, (route) => {
       called = true;
       return route.fallback();
     });
@@ -442,7 +442,7 @@ test.describe('Session details - running a workflow', () => {
   });
 
   test('a server refusal is shown in the dialog', async ({ page }) => {
-    await page.route('**/api/workflow/start', (route) =>
+    await page.route(START_ROUTE, (route) =>
       route.fulfill({
         status: 409,
         contentType: 'application/json',
@@ -460,7 +460,7 @@ test.describe('Session details - running a workflow', () => {
     page,
   }) => {
     let called = false;
-    await page.route('**/api/workflow/start', (route) => {
+    await page.route(START_ROUTE, (route) => {
       called = true;
       return route.fallback();
     });
@@ -552,12 +552,12 @@ test.describe('Session details - recent runs', () => {
 
 test.describe('Session details - states', () => {
   test('shows a loading state while the session loads', async ({ page }) => {
-    await page.route('**/api/sessions/dogfood', async (route) => {
+    await page.route('**/api/v1/sessions/dogfood', async (route) => {
       await new Promise((resolve) => setTimeout(resolve, 1_000));
-      return route.fulfill(envelope('/api/sessions/dogfood', SESSION));
+      return route.fulfill(envelope('/api/v1/sessions/dogfood', SESSION));
     });
-    await page.route('**/api/sessions/dogfood/workflows', (route) =>
-      route.fulfill(envelope('/api/sessions/dogfood/workflows', WORKFLOWS))
+    await page.route('**/api/v1/sessions/dogfood/workflows', (route) =>
+      route.fulfill(envelope('/api/v1/sessions/dogfood/workflows', WORKFLOWS))
     );
     await page.goto('/sessions/dogfood');
 
@@ -568,7 +568,7 @@ test.describe('Session details - states', () => {
   });
 
   test('shows an error when the session cannot be loaded', async ({ page }) => {
-    await page.route('**/api/sessions/dogfood', (route) =>
+    await page.route('**/api/v1/sessions/dogfood', (route) =>
       route.fulfill({
         status: 500,
         contentType: 'application/json',
@@ -585,10 +585,10 @@ test.describe('Session details - states', () => {
   test('shows an error when the workflows cannot be loaded', async ({
     page,
   }) => {
-    await page.route('**/api/sessions/dogfood', (route) =>
-      route.fulfill(envelope('/api/sessions/dogfood', SESSION))
+    await page.route('**/api/v1/sessions/dogfood', (route) =>
+      route.fulfill(envelope('/api/v1/sessions/dogfood', SESSION))
     );
-    await page.route('**/api/sessions/dogfood/workflows', (route) =>
+    await page.route('**/api/v1/sessions/dogfood/workflows', (route) =>
       route.fulfill({
         status: 500,
         contentType: 'application/json',
@@ -606,7 +606,7 @@ test.describe('Session details - states', () => {
     page,
   }) => {
     const seen: string[] = [];
-    await page.route('**/api/sessions/**', (route) => {
+    await page.route('**/api/v1/sessions/**', (route) => {
       seen.push(new URL(route.request().url()).pathname);
       return route.fallback();
     });
@@ -621,9 +621,9 @@ test.describe('Session details - states', () => {
 test.describe('Session details - a VIEWER key', () => {
   test.beforeEach(async ({ page }) => {
     await mockSession(page);
-    await page.route('**/api/me', (route) =>
+    await page.route('**/api/v1/me', (route) =>
       route.fulfill(
-        envelope('/api/me', {
+        envelope('/api/v1/me', {
           authenticated: true,
           keyName: 'reader',
           role: 'VIEWER',

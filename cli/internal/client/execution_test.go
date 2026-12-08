@@ -29,7 +29,7 @@ func TestGetExecution(t *testing.T) {
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
-	if method != "GET" || path != "/api/executions/e1" {
+	if method != "GET" || path != "/api/v1/executions/e1" {
 		t.Errorf("request = %s %s", method, path)
 	}
 	if p.Status != "SUCCESS" || len(p.Tasks) != 1 || p.Tasks[0].NodeID != "n" {
@@ -52,7 +52,7 @@ func TestRetryNode(t *testing.T) {
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
-	if method != "POST" || path != "/api/executions/e 1/nodes/n/1/retry" {
+	if method != "POST" || path != "/api/v1/executions/e 1/nodes/n/1/retry" {
 		t.Errorf("request = %s %s", method, path)
 	}
 	if r.ExecutionID != "new-1" {
@@ -69,14 +69,14 @@ func TestBreakpoint(t *testing.T) {
 	if _, err := c.SetBreakpoint("e1", "n1", "payload.status", "error"); err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
-	if method != "POST" || path != "/api/executions/e1/nodes/n1/breakpoint" || query != "equals=error&field=payload.status" {
+	if method != "POST" || path != "/api/v1/executions/e1/nodes/n1/breakpoint" || query != "equals=error&field=payload.status" {
 		t.Errorf("set request = %s %s ?%s", method, path, query)
 	}
 
 	if _, err := c.ClearBreakpoint("e1", "n1"); err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
-	if method != "DELETE" || path != "/api/executions/e1/nodes/n1/breakpoint" {
+	if method != "DELETE" || path != "/api/v1/executions/e1/nodes/n1/breakpoint" {
 		t.Errorf("clear request = %s %s", method, path)
 	}
 
@@ -150,7 +150,7 @@ func TestGetNodeOutput(t *testing.T) {
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
-	if method != "GET" || path != "/api/executions/e1/nodes/n/output" {
+	if method != "GET" || path != "/api/v1/executions/e1/nodes/n/output" {
 		t.Errorf("request = %s %s", method, path)
 	}
 	for _, want := range []string{"stream=stderr", "tail=5", "limit=10", "context=0", "grep=a+b"} {

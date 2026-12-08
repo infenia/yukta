@@ -49,7 +49,7 @@ func TestTestCmd_sendsTheSpecWithoutTheWorkflowId_andPrintsEachAssertion(t *test
 	if err != nil {
 		t.Fatal(err)
 	}
-	if path != "POST /api/sessions/s/workflows/deploy/test" {
+	if path != "POST /api/v1/sessions/s/workflows/deploy/test" {
 		t.Errorf("request %q", path)
 	}
 	if _, has := got["workflowId"]; has || got["input"].(map[string]any)["env"] != "prod" {

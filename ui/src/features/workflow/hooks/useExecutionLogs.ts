@@ -56,7 +56,7 @@ export function useExecutionLogs(
 
   const url =
     sessionId && executionId
-      ? api`/api/sessions/${sessionId}/executions/${executionId}/logs/entries`
+      ? api`/api/v1/executions/${executionId}/logs/entries?sessionId=${sessionId}`
       : null;
 
   const onEntry = useCallback((entry: LogEntry) => {

@@ -69,7 +69,7 @@ class PluginControllerTest {
     final var result =
         webTestClient
             .get()
-            .uri("/api/plugins")
+            .uri("/api/v1/plugins")
             .exchange()
             .expectStatus()
             .isOk()
@@ -100,7 +100,7 @@ class PluginControllerTest {
 
     webTestClient
         .get()
-        .uri("/api/plugins")
+        .uri("/api/v1/plugins")
         .exchange()
         .expectStatus()
         .isOk()
@@ -139,7 +139,7 @@ class PluginControllerTest {
     final var result =
         webTestClient
             .get()
-            .uri("/api/plugins/test-plugin")
+            .uri("/api/v1/plugins/test-plugin")
             .exchange()
             .expectStatus()
             .isOk()
@@ -165,7 +165,7 @@ class PluginControllerTest {
     final var result =
         webTestClient
             .get()
-            .uri("/api/plugins/unknown")
+            .uri("/api/v1/plugins/unknown")
             .exchange()
             .expectStatus()
             .isNotFound()
@@ -185,7 +185,7 @@ class PluginControllerTest {
     final var result =
         webTestClient
             .get()
-            .uri("/api/plugins/test-plugin")
+            .uri("/api/v1/plugins/test-plugin")
             .exchange()
             .expectStatus()
             .isOk()
@@ -204,7 +204,7 @@ class PluginControllerTest {
     final var result =
         webTestClient
             .get()
-            .uri("/api/plugins")
+            .uri("/api/v1/plugins")
             .exchange()
             .expectStatus()
             .is5xxServerError()
@@ -240,7 +240,7 @@ class PluginControllerTest {
     final EntityExchangeResult<byte[]> result =
         webTestClient
             .get()
-            .uri("/api/plugins/PROCESS_EXECUTOR/usage")
+            .uri("/api/v1/plugins/PROCESS_EXECUTOR/usage")
             .exchange()
             .expectStatus()
             .isOk()

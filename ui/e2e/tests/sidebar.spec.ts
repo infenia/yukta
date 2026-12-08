@@ -32,7 +32,7 @@ test.describe('Sidebar (desktop rail)', () => {
 
   for (const { label, path } of SECTIONS) {
     test(`${label} opens ${path} and is marked current`, async ({ page }) => {
-      await page.route('**/api/config?*', (route) =>
+      await page.route('**/api/v1/config?*', (route) =>
         route.fulfill(envelope('/config', []))
       );
       await page.goto('/sessions');
@@ -50,8 +50,8 @@ test.describe('Sidebar (desktop rail)', () => {
   }
 
   test('Sessions stays current on a page under /sessions', async ({ page }) => {
-    await page.route('**/api/templates*', (route) =>
-      route.fulfill(envelope('/api/templates', []))
+    await page.route('**/api/v1/templates*', (route) =>
+      route.fulfill(envelope('/api/v1/templates', []))
     );
     await page.goto('/sessions/new');
 

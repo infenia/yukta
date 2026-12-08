@@ -51,10 +51,10 @@ describe('ApiError', () => {
 
 describe('api', () => {
   it('encodes interpolated values only', () => {
-    expect(api`/api/sessions/${'a/b?c#d'}/x/${42}`).toBe(
-      '/api/sessions/a%2Fb%3Fc%23d/x/42'
+    expect(api`/api/v1/sessions/${'a/b?c#d'}/x/${42}`).toBe(
+      '/api/v1/sessions/a%2Fb%3Fc%23d/x/42'
     );
-    expect(api`/api/sessions`).toBe('/api/sessions');
+    expect(api`/api/v1/sessions`).toBe('/api/v1/sessions');
   });
 });
 

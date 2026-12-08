@@ -101,14 +101,14 @@ func TestWatchCmd_untilDoneReportsAlreadyFinishedRun(t *testing.T) {
 	release := make(chan struct{})
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
-		case "/api/events/stream":
+		case "/api/v1/events/stream":
 			w.Header().Set("Content-Type", "text/event-stream")
 			w.(http.Flusher).Flush()
 			select { // stay open and silent until the test is over
 			case <-release:
 			case <-r.Context().Done():
 			}
-		case "/api/executions/e":
+		case "/api/v1/executions/e":
 			w.Header().Set("Content-Type", "application/json")
 			_, _ = io.WriteString(w, `{"data":{"executionId":"e","workflowId":"w","status":"SUCCESS"}}`)
 		default:
@@ -146,14 +146,14 @@ func TestWatchCmd_untilDoneReplaysEndedNodes(t *testing.T) {
 	release := make(chan struct{})
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
-		case "/api/events/stream":
+		case "/api/v1/events/stream":
 			w.Header().Set("Content-Type", "text/event-stream")
 			w.(http.Flusher).Flush()
 			select {
 			case <-release:
 			case <-r.Context().Done():
 			}
-		case "/api/executions/e":
+		case "/api/v1/executions/e":
 			w.Header().Set("Content-Type", "application/json")
 			_, _ = io.WriteString(w, `{"data":{"executionId":"e","status":"FAILURE","tasks":[`+
 				`{"nodeId":"spotless","status":"SUCCESS"},{"nodeId":"tests","status":"FAILURE"},{"nodeId":"cli","status":"PENDING"}]}}`)
@@ -180,14 +180,14 @@ func TestWatchCmd_quietUntilDoneShowsTheReasonOfAMissedFailure(t *testing.T) {
 	release := make(chan struct{})
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
-		case "/api/events/stream":
+		case "/api/v1/events/stream":
 			w.Header().Set("Content-Type", "text/event-stream")
 			w.(http.Flusher).Flush()
 			select {
 			case <-release:
 			case <-r.Context().Done():
 			}
-		case "/api/executions/e":
+		case "/api/v1/executions/e":
 			w.Header().Set("Content-Type", "application/json")
 			_, _ = io.WriteString(w, `{"data":{"executionId":"e","status":"FAILURE","tasks":[`+
 				`{"nodeId":"tests","status":"FAILURE","metadata":{"error":"Process timed out after 300s"}}]}}`)

@@ -20,19 +20,19 @@ class ApiRequestMetricsTest {
 
   @ParameterizedTest
   @CsvSource({
-    "GET,/api/sessions,READ",
-    "HEAD,/api/sessions/s,READ",
-    "POST,/api/sessions/workflow/start,RUN",
-    "POST,/api/sessions/s/executions/e/restart,RUN",
-    "POST,/api/sessions/s/executions/e/restart/n,RUN",
-    "POST,/api/sessions/s/test-runs,RUN",
+    "GET,/api/v1/sessions,READ",
+    "HEAD,/api/v1/sessions/s,READ",
+    "POST,/api/v1/sessions/s/workflows/w/executions,RUN",
+    "POST,/api/v1/sessions/s/executions/e/restart,RUN",
+    "POST,/api/v1/sessions/s/executions/e/restart/n,RUN",
+    "POST,/api/v1/sessions/s/test-runs,RUN",
     "POST,/hooks/s/p,RUN",
-    "POST,/api/sessions,CHANGE",
-    "PUT,/api/sessions/s,CHANGE",
-    "PATCH,/api/sessions/s,CHANGE",
-    "DELETE,/api/sessions/s,CHANGE",
-    "POST,/api/executions/e/pause,CHANGE",
-    "OPTIONS,/api/sessions,OTHER"
+    "POST,/api/v1/sessions,CHANGE",
+    "PUT,/api/v1/sessions/s,CHANGE",
+    "PATCH,/api/v1/sessions/s,CHANGE",
+    "DELETE,/api/v1/sessions/s,CHANGE",
+    "POST,/api/v1/executions/e/pause,CHANGE",
+    "OPTIONS,/api/v1/sessions,OTHER"
   })
   void classifiesByMethodAndPath(final String method, final String path, final Operation expected) {
     assertThat(ApiRequestMetrics.classify(method, path)).contains(expected);
@@ -43,8 +43,8 @@ class ApiRequestMetricsTest {
     "GET,/",
     "GET,/assets/app.js",
     "GET,/actuator/health",
-    "GET,/api/metrics/snapshot",
-    "GET,/api/metrics",
+    "GET,/api/v1/metrics/snapshot",
+    "GET,/api/v1/metrics",
     "POST,/mcp"
   })
   void doesNotCountWhatIsNotTheApiOrIsTheMetricsEndpoints(final String method, final String path) {

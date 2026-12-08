@@ -13,14 +13,14 @@ Reading needs only the `VIEWER` role; sending an agent a message needs `OPERATOR
 
 | Method and path | Result |
 |---|---|
-| `GET /api/conversations` | Conversations the caller reaches, newest first |
-| `GET /api/executions/{executionId}/conversations` | Those of a run and, by default, of its child runs |
-| `GET /api/conversations/{id}` | One conversation |
-| `GET /api/conversations/{id}/events` | A page of its events |
-| `POST /api/conversations/{id}/messages` | Send a message to the agent |
-| `GET /api/executions/{executionId}/conversations/stream` | Server-sent events for a run and its child runs |
+| `GET /api/v1/conversations` | Conversations the caller reaches, newest first |
+| `GET /api/v1/executions/{executionId}/conversations` | Those of a run and, by default, of its child runs |
+| `GET /api/v1/conversations/{id}` | One conversation |
+| `GET /api/v1/conversations/{id}/events` | A page of its events |
+| `POST /api/v1/conversations/{id}/messages` | Send a message to the agent |
+| `GET /api/v1/executions/{executionId}/conversations/stream` | Server-sent events for a run and its child runs |
 
-A key limited to some sessions reaches only `/api/executions/{executionId}/…` of runs in its sessions; a conversation of another session is `404`, as one that does not exist.
+A key limited to some sessions reaches only `/api/v1/executions/{executionId}/…` of runs in its sessions; a conversation of another session is `404`, as one that does not exist.
 
 ## The conversation
 
@@ -43,18 +43,18 @@ A key limited to some sessions reaches only `/api/executions/{executionId}/…` 
 
 ## Lists
 
-`GET /api/conversations` and `GET /api/executions/{executionId}/conversations` take:
+`GET /api/v1/conversations` and `GET /api/v1/executions/{executionId}/conversations` take:
 
 | Parameter | Default | Meaning |
 |---|---|---|
 | `state` | all | Comma-separated states. An unknown one is a `400` that lists the valid ones. |
 | `tree` | `true` | With a run: also the runs below it. `false`: only that run. |
-| `sessionId`, `executionId` | none | Only on `/api/conversations`: narrow the list. |
+| `sessionId`, `executionId` | none | Only on `/api/v1/conversations`: narrow the list. |
 | `limit` | `100` | Most conversations returned, at most `500`. |
 
 ## Events
 
-`GET /api/conversations/{id}/events?after=&limit=&kinds=`
+`GET /api/v1/conversations/{id}/events?after=&limit=&kinds=`
 
 An event has `seq` (strictly increasing over all conversations and events), `conversationId`, `timestamp`, `kind`, `itemId` and `data`. Events with the same `itemId` describe one item: message pieces are appended in order, a later tool, plan or request event replaces the fields it carries.
 
@@ -77,7 +77,7 @@ An agent's request is answered on the [input request](/api/executions) endpoints
 
 Each call is a control command: ordered, reviewed and audited. All answer `202`.
 
-- `POST /api/conversations/{id}/messages` with `{"text": "Also update the README", "interrupt": false}` sends a message (`text` is required; `interrupt` defaults to `false`). The message waits for the end of the agent's turn unless the agent takes it during the turn or `interrupt` is `true`. The answer holds `queued`: whether it waits for the end of the turn.
+- `POST /api/v1/conversations/{id}/messages` with `{"text": "Also update the README", "interrupt": false}` sends a message (`text` is required; `interrupt` defaults to `false`). The message waits for the end of the agent's turn unless the agent takes it during the turn or `interrupt` is `true`. The answer holds `queued`: whether it waits for the end of the turn.
 
 Errors: `403` when the caller may not steer this conversation, `404` when it is unknown or not reachable, `409` (`not_live`, or `unsupported` with the capability), `413` over `yukta.agents.max-message-bytes` and `429` over `yukta.agents.messages-per-minute` (messages only).
 
@@ -87,10 +87,10 @@ Interrupting or ending an agent and typing into a terminal agent are planned for
 
 ## The stream
 
-`GET /api/executions/{executionId}/conversations/stream`
+`GET /api/v1/executions/{executionId}/conversations/stream`
 
 ```http
-GET /api/executions/550e8400-e29b-41d4-a716-446655440000/conversations/stream?tree=true
+GET /api/v1/executions/550e8400-e29b-41d4-a716-446655440000/conversations/stream?tree=true
 Accept: text/event-stream
 Last-Event-ID: 41
 ```

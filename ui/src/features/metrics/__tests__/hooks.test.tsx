@@ -97,7 +97,7 @@ describe('useMetricStream', () => {
       {}
     );
     renderHook(() => useMetricStream(true), { wrapper: wrapperFor(client) });
-    expect(streamedUrl).toBe('/api/metrics/stream');
+    expect(streamedUrl).toBe('/api/v1/metrics/stream');
 
     act(() =>
       handler({

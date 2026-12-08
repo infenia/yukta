@@ -57,7 +57,7 @@ const MAX = 500;
 
 const getAudit = (limit: number, executionId: string, before?: string) =>
   fetchApi<ControlAuditEntry[]>(
-    `/api/control/audit?limit=${limit}` +
+    `/api/v1/control/audit?limit=${limit}` +
       (executionId ? `&executionId=${encodeURIComponent(executionId)}` : '') +
       (before ? `&before=${encodeURIComponent(before)}` : '')
   );

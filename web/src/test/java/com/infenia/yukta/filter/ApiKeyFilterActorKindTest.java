@@ -25,7 +25,7 @@ class ApiKeyFilterActorKindTest {
     new ApiKeyFilter(environment)
         .filter(
             MockServerWebExchange.from(
-                MockServerHttpRequest.get("/api/sessions").header("X-API-Key", key)),
+                MockServerHttpRequest.get("/api/v1/sessions").header("X-API-Key", key)),
             _ ->
                 Mono.deferContextual(ctx -> {
                   kind.set(ctx.getOrDefault(ControlActor.KIND_KEY, null));

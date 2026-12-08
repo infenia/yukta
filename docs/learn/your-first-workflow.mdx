@@ -82,7 +82,7 @@ It is small on purpose. A CI pipeline and a team of AI agents use the same loop,
     Each box in the picture is a **node**, with a `type` that says what it does. Each arrow is an **edge**. The mapper's `mapping` builds a new message from the old one: `payload.name` is the name we will send in, and the text in single quotes is a literal. Now send it to the server:
 
     ```bash
-    curl -X POST http://localhost:9858/api/sessions \
+    curl -X POST http://localhost:9858/api/v1/sessions \
       -H "Content-Type: application/json" -d @session.json
     ```
 
@@ -99,9 +99,9 @@ It is small on purpose. A CI pipeline and a team of AI agents use the same loop,
     A **run** is one execution of a workflow. We start one and hand it a name:
 
     ```bash
-    curl -X POST http://localhost:9858/api/workflow/start \
+    curl -X POST http://localhost:9858/api/v1/sessions/demo/workflows/greet/executions \
       -H "Content-Type: application/json" \
-      -d '{"sessionId":"demo","workflowId":"greet","payload":{"name":"Ada"}}'
+      -d '{"payload":{"name":"Ada"}}'
     ```
 
     The server answers `202 Accepted` at once and keeps running the workflow in the background. You should see an **execution id**, which is your ticket number for this run:
@@ -125,7 +125,7 @@ It is small on purpose. A CI pipeline and a team of AI agents use the same loop,
     We ask the server how the run went:
 
     ```bash
-    curl http://localhost:9858/api/executions/$EXEC
+    curl http://localhost:9858/api/v1/executions/$EXEC
     ```
 
     You should see the run `SUCCESS` and one entry per node, each with its own status (shortened here):
@@ -155,7 +155,7 @@ It is small on purpose. A CI pipeline and a team of AI agents use the same loop,
 
     ```bash
     curl -H "Accept: application/json" \
-      http://localhost:9858/api/sessions/demo/executions/$EXEC/results
+      http://localhost:9858/api/v1/executions/$EXEC/results?sessionId=demo
     ```
 
     You should see the greeting in the first event (shortened):
@@ -175,7 +175,7 @@ It is small on purpose. A CI pipeline and a team of AI agents use the same loop,
     The log shows what each node saw and sent on. The nodes log in no fixed order, so read it by node name:
 
     ```bash
-    curl -N http://localhost:9858/api/sessions/demo/executions/$EXEC/logs
+    curl -N "http://localhost:9858/api/v1/executions/$EXEC/logs?sessionId=demo"
     ```
 
     ```text

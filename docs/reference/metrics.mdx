@@ -125,20 +125,20 @@ Values of the `reason` tag on `yukta.executions.rejected`, from `ExecutionSchedu
 
 ## Metric history API
 
-The web UI's Control page reads a short history of server metrics from `GET /api/metrics/*`, sampled in memory. `range` is `15m`, `1h`, `6h` or `24h`. `scope` is `global` (default), `session:<id>` or `workflow:<id>`; a scope other than `global` has only the run series (`runs.*`, `duration.*`, `queue.*`).
+The web UI's Control page reads a short history of server metrics from `GET /api/v1/metrics/*`, sampled in memory. `range` is `15m`, `1h`, `6h` or `24h`. `scope` is `global` (default), `session:<id>` or `workflow:<id>`; a scope other than `global` has only the run series (`runs.*`, `duration.*`, `queue.*`).
 
 | Endpoint | Returns |
 |---|---|
-| `GET /api/metrics/catalog` | The series keys of the newest sample |
-| `GET /api/metrics/series?names=…` | Points of the named series (meter names or series keys, comma-separated; `range` defaults to `1h`) |
-| `GET /api/metrics/snapshot` | The newest sample |
-| `GET /api/metrics/heatmap` | Runs and failures per minute (`range` defaults to `24h`) |
-| `GET /api/metrics/modules` | One row per plugin type, busiest first: executions, failures, mean duration |
-| `GET /api/metrics/nodes` | The slowest nodes by 95th percentile duration; `limit` 1 to 100, default `10` |
-| `GET /api/metrics/workflows` | One row per workflow with runs, slowest first: runs, failures, p50 and p95 run time in milliseconds; `range`, and `limit` 1 to 100, default `20`. Two sessions that use the same workflow id share a row |
-| `GET /api/metrics/annotations` | Control commands, applied or rejected, oldest first |
-| `GET /api/metrics/runs/live` | Each running run with its progress and its workflow's usual p95 duration |
-| `GET /api/metrics/stream` | Server-sent stream of metric samples; it carries no history |
+| `GET /api/v1/metrics/catalog` | The series keys of the newest sample |
+| `GET /api/v1/metrics/series?names=…` | Points of the named series (meter names or series keys, comma-separated; `range` defaults to `1h`) |
+| `GET /api/v1/metrics/snapshot` | The newest sample |
+| `GET /api/v1/metrics/heatmap` | Runs and failures per minute (`range` defaults to `24h`) |
+| `GET /api/v1/metrics/modules` | One row per plugin type, busiest first: executions, failures, mean duration |
+| `GET /api/v1/metrics/nodes` | The slowest nodes by 95th percentile duration; `limit` 1 to 100, default `10` |
+| `GET /api/v1/metrics/workflows` | One row per workflow with runs, slowest first: runs, failures, p50 and p95 run time in milliseconds; `range`, and `limit` 1 to 100, default `20`. Two sessions that use the same workflow id share a row |
+| `GET /api/v1/metrics/annotations` | Control commands, applied or rejected, oldest first |
+| `GET /api/v1/metrics/runs/live` | Each running run with its progress and its workflow's usual p95 duration |
+| `GET /api/v1/metrics/stream` | Server-sent stream of metric samples; it carries no history |
 
 ## Related
 

@@ -41,6 +41,8 @@ type Client struct {
 	StreamIdle       time.Duration
 	StreamReconnects int
 	StreamWait       time.Duration
+	// Version is the release of this CLI, compared with the server's minClientVersion; "" or "dev" skips it.
+	Version string
 	// Warnings receives a line when the server says an endpoint is deprecated; nil = stderr.
 	Warnings io.Writer
 }
@@ -68,7 +70,7 @@ func NewClient(baseURL string) *Client {
 }
 
 // newRequestWithBody creates a new HTTP request with optional body.
-// The path should be relative to the base URL (e.g., "/api/sessions").
+// The path should be relative to the base URL (e.g., "/api/v1/sessions").
 // If body is nil, the request will have no body.
 func (c *Client) newRequestWithBody(method string, path string, body []byte) (*http.Request, error) {
 	if method == "" {
@@ -131,7 +133,7 @@ func isLoopbackHost(host string) bool {
 }
 
 // newRequest creates a new HTTP request for the given method and path.
-// The path should be relative to the base URL (e.g., "/api/sessions").
+// The path should be relative to the base URL (e.g., "/api/v1/sessions").
 func (c *Client) newRequest(method string, path string) (*http.Request, error) {
 	return c.newRequestWithBody(method, path, nil)
 }
@@ -148,12 +150,16 @@ type apiError struct {
 	status     int
 	body       string
 	retryAfter time.Duration // from the Retry-After header; 0 if absent
+	mismatch   string        // why this CLI and the server do not fit together, if they do not
 }
 
 func (e *apiError) Error() string {
 	hint := ""
 	if e.status == http.StatusUnauthorized {
 		hint = " (the server needs an API key: set YUKTA_TOKEN, or use --token-file)"
+	}
+	if e.mismatch != "" {
+		hint += " (" + e.mismatch + ")"
 	}
 	return fmt.Sprintf("API error: status %d: %s%s", e.status, e.message(), hint)
 }
@@ -290,7 +296,9 @@ func (c *Client) send(req *http.Request) ([]byte, http.Header, error) {
 
 	// Check for non-2xx status codes
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		return nil, nil, newAPIError(resp, body)
+		ae := newAPIError(resp, body)
+		ae.mismatch = c.mismatch(req, ae.status)
+		return nil, nil, ae
 	}
 
 	return body, resp.Header, nil

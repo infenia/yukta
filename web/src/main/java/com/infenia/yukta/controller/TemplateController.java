@@ -36,7 +36,7 @@ import tools.jackson.databind.json.JsonMapper;
  * from a working definition.
  */
 @RestController
-@RequestMapping("/api/templates")
+@RequestMapping("/api/v1/templates")
 @Tag(name = "Templates API", description = "Example sessions to start from")
 public class TemplateController {
 

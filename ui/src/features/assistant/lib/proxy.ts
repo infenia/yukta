@@ -28,7 +28,7 @@ export async function* streamProxy(
   config: { key: string; baseUrl?: string },
   signal: AbortSignal
 ): AsyncGenerator<string> {
-  const res = await fetch(`/api/assistant/proxy/${provider}`, {
+  const res = await fetch(`/api/v1/assistant/proxy/${provider}`, {
     method: 'POST',
     signal,
     headers: {

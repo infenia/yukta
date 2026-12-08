@@ -21,8 +21,8 @@ func TestSendCommand_success(t *testing.T) {
 		if r.Method != "POST" {
 			t.Errorf("expected POST, got %s", r.Method)
 		}
-		if r.URL.Path != "/api/control/workflows/workflow-123/nodes/node-1/command" {
-			t.Errorf("expected /api/control/workflows/workflow-123/nodes/node-1/command, got %s", r.URL.Path)
+		if r.URL.Path != "/api/v1/sessions/s1/workflows/workflow-123/nodes/node-1/commands" {
+			t.Errorf("expected /api/v1/sessions/s1/workflows/workflow-123/nodes/node-1/commands, got %s", r.URL.Path)
 		}
 
 		response := map[string]interface{}{
@@ -110,7 +110,7 @@ func TestSendCommand_emptySessionID(t *testing.T) {
 
 func TestSendCommand_sendsExecutionID(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if got := r.URL.RawQuery; got != "executionId=e1&sessionId=s1" {
+		if got := r.URL.RawQuery; got != "executionId=e1" {
 			t.Errorf("unexpected query %q", got)
 		}
 		_ = json.NewEncoder(w).Encode(map[string]interface{}{"data": map[string]interface{}{}})

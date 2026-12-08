@@ -39,28 +39,28 @@ for _ in $(seq 20); do (echo > "/dev/tcp/127.0.0.1/$PORT") 2>/dev/null && break;
 (echo > "/dev/tcp/127.0.0.1/$PORT") 2>/dev/null || { echo "FAIL: pager did not start on port $PORT (in use?)"; exit 1; }
 
 start_alert() { # start_alert ID SERVICE SEVERITY -> execution id
-  api POST /api/workflow/start "$(jq -nc --arg s "$SID" --arg i "$1" --arg v "$2" --arg e "$3" \
-    '{sessionId:$s, workflowId:"alert", payload:{alertId:$i, service:$v, severity:$e, summary:"health check failing"}}')" | jq -r .data.executionId
+  api POST "/api/v1/sessions/$SID/workflows/alert/executions" "$(jq -nc --arg i "$1" --arg v "$2" --arg e "$3" \
+    '{payload:{alertId:$i, service:$v, severity:$e, summary:"health check failing"}}')" | jq -r .data.executionId
 }
 wait_status() { # wait_status EID WANT
   local st=""
   for _ in $(seq "${WAIT_SECONDS:-60}"); do
-    st=$(api GET "/api/executions/$1" 2>/dev/null | jq -r .data.status || true)
+    st=$(api GET "/api/v1/executions/$1" 2>/dev/null | jq -r .data.status || true)
     [[ $st =~ $TERMINAL_STATUSES ]] && break; sleep 1
   done
   [[ $st == "$2" ]] && echo "    PASS execution $st" || { echo "    FAIL execution status $st (want $2)"; exit 1; }
 }
 await_approval() { # await_approval EID NODE: the pending list names the node that waits
   for _ in $(seq 60); do
-    api GET "/api/sessions/$SID/inputs?state=OPEN,ESCALATED" | jq -e --arg e "$1" --arg n "$2" '.data[] | select(.executionId == $e and .nodeId == $n)' >/dev/null && { echo "    approval pending at $2"; return; }
+    api GET "/api/v1/sessions/$SID/inputs?state=OPEN,ESCALATED" | jq -e --arg e "$1" --arg n "$2" '.data[] | select(.executionId == $e and .nodeId == $n)' >/dev/null && { echo "    approval pending at $2"; return; }
     sleep 0.5
   done
   echo "    FAIL no pending approval at $2"; exit 1
 }
 decide() { # decide EID NODE SIGNAL DECISION
   local row
-  row=$(api GET "/api/sessions/$SID/inputs?state=OPEN,ESCALATED" | jq -c --arg e "$1" --arg n "$2" '[.data[] | select(.executionId == $e and .nodeId == $n)][0]')
-  api POST "/api/executions/$1/inputs/$(jq -r .id <<<"$row")/answer" "$(jq -n --arg d "$4" --argjson v "$(jq .version <<<"$row")" '{decision: $d, expectedVersion: $v}')" >/dev/null && echo "    on-call answers $3=$4"
+  row=$(api GET "/api/v1/sessions/$SID/inputs?state=OPEN,ESCALATED" | jq -c --arg e "$1" --arg n "$2" '[.data[] | select(.executionId == $e and .nodeId == $n)][0]')
+  api POST "/api/v1/executions/$1/inputs/$(jq -r .id <<<"$row")/answer" "$(jq -n --arg d "$4" --argjson v "$(jq .version <<<"$row")" '{decision: $d, expectedVersion: $v}')" >/dev/null && echo "    on-call answers $3=$4"
 }
 # The page is sent on a branch parallel to the wait, so a check may run just before its effect lands: retry for 5 s.
 check() { local d=$1; shift; local n; for n in $(seq 20); do "$@" && break; sleep 0.25; done; if "$@"; then echo "    PASS $d"; else echo "    FAIL $d"; for f in "$SANDBOX"/*.log "$PAGES"; do echo "--- $f"; cat "$f" 2>/dev/null; done; exit 1; fi; }
@@ -89,7 +89,7 @@ echo "== 3. high alert, service stays down, on-call acknowledges"
 e=$(start_alert "D1-$RUN" dead-db high);        await_approval "$e" wait-ack
 check "paged (NOTIFY_TERMINAL reached the pager)" has "$PAGES" "PAGE on-call: dead-db still failing after 3 restarts (high, alert D1-$RUN)"
 check "incident opened" has "$SANDBOX/incidents.log" "INCIDENT OPENED status=open alert=D1-$RUN service=dead-db severity=high restarts=3"
-advice=$(api GET "/api/sessions/$SID/inputs?state=ESCALATED" | jq -r --arg e "$e" '[.data[] | select(.executionId == $e and .nodeId == "wait-ack")][0].advice // ""')
+advice=$(api GET "/api/v1/sessions/$SID/inputs?state=ESCALATED" | jq -r --arg e "$e" '[.data[] | select(.executionId == $e and .nodeId == "wait-ack")][0].advice // ""')
 check "supervisor advised the on-call" test "${advice#*check the last deploy}" != "$advice"
 decide "$e" wait-ack ack approve;               wait_status "$e" SUCCESS
 check "ack recorded"   has "$SANDBOX/incidents.log" "INCIDENT ACKNOWLEDGED by on-call | INCIDENT OPENED status=open alert=D1-$RUN"

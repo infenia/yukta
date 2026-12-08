@@ -22,8 +22,8 @@ func TestListPlugins_success(t *testing.T) {
 		if r.Method != "GET" {
 			t.Errorf("expected GET, got %s", r.Method)
 		}
-		if r.URL.Path != "/api/plugins" {
-			t.Errorf("expected /api/plugins, got %s", r.URL.Path)
+		if r.URL.Path != "/api/v1/plugins" {
+			t.Errorf("expected /api/v1/plugins, got %s", r.URL.Path)
 		}
 
 		response := map[string]interface{}{
@@ -126,8 +126,8 @@ func TestGetPluginDetails_success(t *testing.T) {
 		if r.Method != "GET" {
 			t.Errorf("expected GET, got %s", r.Method)
 		}
-		if r.URL.Path != "/api/plugins/test-plugin" {
-			t.Errorf("expected /api/plugins/test-plugin, got %s", r.URL.Path)
+		if r.URL.Path != "/api/v1/plugins/test-plugin" {
+			t.Errorf("expected /api/v1/plugins/test-plugin, got %s", r.URL.Path)
 		}
 
 		response := map[string]interface{}{

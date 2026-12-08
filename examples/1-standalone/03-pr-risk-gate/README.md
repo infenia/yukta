@@ -66,23 +66,23 @@ reaches `reviewer`, it **escalates** the input request with advice, so the revie
 supervisor first and adds the declaration:
 
 ```bash
-curl -X PUT localhost:9858/api/supervisors/example-03-reviewer-advice -H 'Content-Type: application/json' -d @supervisor.json
-curl -X POST localhost:9858/api/sessions -H 'Content-Type: application/json' \
+curl -X PUT localhost:9858/api/v1/supervisors/example-03-reviewer-advice -H 'Content-Type: application/json' -d @supervisor.json
+curl -X POST localhost:9858/api/v1/sessions -H 'Content-Type: application/json' \
   -d "$(jq '.workflows.pr.assignments = [{supervisor: "example-03-reviewer-advice", nodes: ["reviewer"]}]' session.json)"
 ```
 
-`run.sh` reads the open request (`GET /api/sessions/<s>/inputs?state=ESCALATED`) and checks the advice before it answers. Make it yours: add
+`run.sh` reads the open request (`GET /api/v1/sessions/<s>/inputs?state=ESCALATED`) and checks the advice before it answers. Make it yours: add
 an `if` on `context` or `prompt`, or use a `workflow` supervisor to build the advice with an `LLM_CALL`.
 
 ## Trigger
 
 ```bash
-curl -X POST localhost:9858/api/workflow/start -H 'Content-Type: application/json' \
-  -d "{\"sessionId\":\"example-03-pr-risk-gate\",\"workflowId\":\"pr\",\"payload\":$(cat borderline.json)}"
+curl -X POST localhost:9858/api/v1/sessions/example-03-pr-risk-gate/workflows/pr/executions -H 'Content-Type: application/json' \
+  -d "{\"payload\":$(cat borderline.json)}"
 
 # a borderline PR now waits; answer it
-curl localhost:9858/api/sessions/example-03-pr-risk-gate/inputs?state=OPEN
-curl -X POST "localhost:9858/api/executions/<executionId>/inputs/<requestId>/answer" \
+curl localhost:9858/api/v1/sessions/example-03-pr-risk-gate/inputs?state=OPEN
+curl -X POST "localhost:9858/api/v1/executions/<executionId>/inputs/<requestId>/answer" \
   -H 'Content-Type: application/json' -d '{"decision":"approve"}'
 ```
 

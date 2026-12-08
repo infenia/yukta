@@ -7,5 +7,7 @@ import type { WorkflowSummary } from '../types/session';
 export async function getSessionWorkflows(
   sessionId: string
 ): Promise<WorkflowSummary[]> {
-  return fetchApi<WorkflowSummary[]>(api`/api/sessions/${sessionId}/workflows`);
+  return fetchApi<WorkflowSummary[]>(
+    api`/api/v1/sessions/${sessionId}/workflows`
+  );
 }

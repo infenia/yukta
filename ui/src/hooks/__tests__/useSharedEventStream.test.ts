@@ -10,7 +10,7 @@ import {
 import { setApiKey } from '@/lib/apiKey';
 import { shareName, useSharedEventStream } from '../useSharedEventStream';
 
-const URL = '/api/notifications/stream';
+const URL = '/api/v1/notifications/stream';
 
 /** Web Locks as the browser does it for exclusive locks: one holder per name, the rest wait in turn. */
 class FakeLocks {
@@ -155,7 +155,7 @@ describe('shareName', () => {
     setApiKey('secret-key');
     const name = await shareName(URL);
     expect(name).toMatch(
-      /^yukta-stream:\/api\/notifications\/stream:[0-9a-f]{64}$/
+      /^yukta-stream:\/api\/v1\/notifications\/stream:[0-9a-f]{64}$/
     );
     expect(name).not.toContain('secret-key');
     setApiKey(null);

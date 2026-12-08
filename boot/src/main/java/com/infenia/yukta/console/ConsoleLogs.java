@@ -113,7 +113,7 @@ public final class ConsoleLogs extends AppenderBase<ILoggingEvent> {
   }
 
   private static boolean isPoll(final String msg) {
-    return msg.contains("GET /api/executions") || msg.contains("GET /actuator/health");
+    return msg.contains("GET /api/v1/executions") || msg.contains("GET /actuator/health");
   }
 
   private static String shortName(final String logger) {

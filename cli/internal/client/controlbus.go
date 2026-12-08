@@ -9,15 +9,6 @@ import (
 	"net/url"
 )
 
-// nodeQuery is the query of a node-level call: the session always, the run when given.
-func nodeQuery(sessionID, executionID string) string {
-	q := url.Values{"sessionId": {sessionID}}
-	if executionID != "" {
-		q.Set("executionId", executionID)
-	}
-	return "?" + q.Encode()
-}
-
 // SendCommand sends a command to a specific node in a workflow.
 // The command payload is provided as raw JSON bytes.
 // The response is a generic map since Message<?> is dynamically typed on the Java side.
@@ -36,7 +27,10 @@ func (c *Client) SendCommand(sessionID, workflowID, executionID, nodeID string, 
 		return nil, fmt.Errorf("commandPayloadJSON cannot be empty")
 	}
 
-	path := apiPath("/api/control/workflows/%s/nodes/%s/command", workflowID, nodeID) + nodeQuery(sessionID, executionID)
+	path := apiPath("/api/v1/sessions/%s/workflows/%s/nodes/%s/commands", sessionID, workflowID, nodeID)
+	if executionID != "" {
+		path += "?executionId=" + url.QueryEscape(executionID)
+	}
 	req, err := c.newRequestWithBody("POST", path, commandPayloadJSON)
 	if err != nil {
 		return nil, err

@@ -87,7 +87,7 @@ class WorkflowValidationControllerTest {
   private WebTestClient.ResponseSpec post(final String body) {
     return client
         .post()
-        .uri("/api/sessions/validate")
+        .uri("/api/v1/sessions/validate")
         .contentType(MediaType.APPLICATION_JSON)
         .bodyValue(body)
         .exchange();
