@@ -75,7 +75,9 @@ const server = setupServer(
     })
   ),
   http.get('/api/v1/supervisors', () => envelope(supervisors)),
-  http.get('/api/v1/supervisors/decisions', () => envelope(decisions)),
+  http.get('/api/v1/supervisors/decisions', () =>
+    envelope({ items: decisions })
+  ),
   http.get('/api/v1/supervisors/assignments', ({ request }) => {
     const source = new URL(request.url).searchParams.get('source');
     return envelope(
@@ -114,10 +116,12 @@ const server = setupServer(
     return envelope(null);
   }),
   http.get('/api/v1/sessions/summaries', () =>
-    envelope([
-      { sessionId: 's1', name: 'Alpha' },
-      { sessionId: 's2', name: '' },
-    ])
+    envelope({
+      items: [
+        { sessionId: 's1', name: 'Alpha' },
+        { sessionId: 's2', name: '' },
+      ],
+    })
   ),
   http.get('/api/v1/sessions/:id/workflows', () =>
     envelope([

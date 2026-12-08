@@ -161,9 +161,9 @@ Returns session ids in alphabetical order.
 | Query parameter | Meaning |
 |---|---|
 | `limit` | Items per page, 1 to 1000. Default 500 |
-| `cursor` | The last session id of the previous page |
+| `cursor` | The `nextCursor` of the previous page |
 
-**Response `data`**: an array of session ids. When more remain, the `X-Next-Cursor` header holds the cursor for the next page.
+**Response `data`**: a [page](/api/overview#paging) of session ids.
 
 ```http
 GET /api/v1/sessions?limit=2
@@ -174,7 +174,7 @@ GET /api/v1/sessions?limit=2
   "timestamp": "2026-07-19T10:15:30.123456",
   "status": 200,
   "message": "Sessions retrieved successfully",
-  "data": ["build", "demo"]
+  "data": { "items": ["build", "demo"], "nextCursor": "MjpkZW1v", "total": 5 }
 }
 ```
 
@@ -182,9 +182,9 @@ GET /api/v1/sessions?limit=2
 
 `GET /api/v1/sessions/summaries`
 
-Returns one lean row per session, ordered by session id, for tables. The rows come from one read of the session settings and workflow counts; the workflow definitions are not loaded. A session that cannot be read is skipped. It takes the same `limit` and `cursor` parameters and the same `X-Next-Cursor` header as the list above.
+Returns one lean row per session, ordered by session id, for tables. The rows come from one read of the session settings and workflow counts; the workflow definitions are not loaded. A session that cannot be read is skipped. It takes the same `limit` and `cursor` parameters as the list above.
 
-**Response `data`**: an array of rows.
+**Response `data`**: a page of rows.
 
 | Field | Type | Meaning |
 |---|---|---|
@@ -201,17 +201,19 @@ Returns one lean row per session, ordered by session id, for tables. The rows co
   "timestamp": "2026-07-19T10:15:30.123456",
   "status": 200,
   "message": "Session summaries retrieved",
-  "data": [
-    {
-      "sessionId": "demo",
-      "name": "Demo",
-      "description": "Greet a user",
-      "initiator": "docs",
-      "tags": ["team"],
-      "projectPath": "/tmp",
-      "workflowCount": 1
-    }
-  ]
+  "data": {
+    "items": [
+      {
+        "sessionId": "demo",
+        "name": "Demo",
+        "description": "Greet a user",
+        "initiator": "docs",
+        "tags": ["team"],
+        "projectPath": "/tmp",
+        "workflowCount": 1
+      }
+    ]
+  }
 }
 ```
 

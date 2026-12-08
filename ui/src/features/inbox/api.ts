@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // SPDX-FileCopyrightText: 2026 Infenia Private Limited
 
-import { api, fetchApi } from '@/lib/apiClient';
+import { api, fetchApi, fetchItems } from '@/lib/apiClient';
 import type { InputRequest } from '@/features/workflow/api/inputs';
 
 export type NotificationKind = 'INFO' | 'ACTION';
@@ -45,7 +45,7 @@ export interface NotificationEvent {
 export const NOTIFICATIONS_STREAM = '/api/v1/notifications/stream';
 
 export const listNotifications = () =>
-  fetchApi<AppNotification[]>('/api/v1/notifications?size=200');
+  fetchItems<AppNotification>('/api/v1/notifications?limit=200');
 
 /** Marks the given notifications read, or every one when no ids are given. */
 export const markNotificationsRead = (ids?: string[]) =>

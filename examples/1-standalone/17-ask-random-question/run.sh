@@ -13,7 +13,7 @@ apply_session session.json
 answer() {  # EID NODE JSON-BODY-FIELDS: wait for the open request of NODE and answer it
   local row i
   for ((i = 0; i < 40; i++)); do
-    row=$(api GET "/api/v1/sessions/$SID/inputs?state=OPEN" | jq -c --arg e "$1" --arg n "$2" '[.data[] | select(.executionId == $e and .nodeId == $n)][0] // empty')
+    row=$(api GET "/api/v1/sessions/$SID/inputs?state=OPEN" | jq -c --arg e "$1" --arg n "$2" '[.data.items[] | select(.executionId == $e and .nodeId == $n)][0] // empty')
     [[ -n $row ]] && break; sleep 1
   done
   [[ -n $row ]] || { echo "    FAIL: node $2 never asked"; exit 1; }

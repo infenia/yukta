@@ -295,7 +295,7 @@ func (c *Client) GetSupervisorDecisions(supervisor string, limit int) (any, erro
 	if len(query) > 0 {
 		path += "?" + query.Encode()
 	}
-	return c.getData(path)
+	return c.getItems(path)
 }
 
 // SaveSupervisor creates or replaces a supervisor from its JSON body, which names its id.
@@ -329,12 +329,12 @@ func (c *Client) GetSessionConfig(sessionID string) (any, error) {
 
 // GetControlAudit lists control commands, newest first; limit 0 and an empty executionID mean no filter.
 func (c *Client) GetControlAudit(limit int, executionID string) (any, error) {
-	return c.getData("/api/v1/control/audit" + query(limit, "limit", "executionId", executionID))
+	return c.getItems("/api/v1/control/audit" + query(limit, "limit", "executionId", executionID))
 }
 
 // SearchExecutions searches runs across sessions; empty or zero arguments are left out.
 func (c *Client) SearchExecutions(sessionID, filter string, limit int) (any, error) {
-	return c.getData("/api/v1/executions" + query(limit, "limit", "sessionId", sessionID, "filter", filter))
+	return c.getItems("/api/v1/executions" + query(limit, "limit", "sessionId", sessionID, "filter", filter))
 }
 
 // RecoverExecution recovers an aborted execution.

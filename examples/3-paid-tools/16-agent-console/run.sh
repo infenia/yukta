@@ -15,7 +15,7 @@ apply_session session.json
 run_workflow . chain SUCCESS "reading the review"
 
 echo "--> the conversations of the run"
-count=$(api GET "/api/v1/conversations?sessionId=example-16-agent-console" | jq '.data | length')
+count=$(api GET "/api/v1/conversations?sessionId=example-16-agent-console" | jq '.data.items | length')
 echo "    conversations of the session: $count"
 [[ "$count" -ge 2 ]] || { echo "    FAIL: expected a conversation for each agent"; exit 1; }
 echo "    PASS: a conversation for each agent"

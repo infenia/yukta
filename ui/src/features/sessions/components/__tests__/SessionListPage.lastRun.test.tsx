@@ -31,20 +31,22 @@ const run = (executionId: string, status: string) => ({
 
 const server = setupServer(
   http.get('/api/v1/sessions/summaries', () =>
-    ok([
-      createMockSession({
-        sessionId: 'dogfood',
-        name: 'dogfood',
-        projectPath: '/srv/dogfood',
-        lastRun: run('a1', 'RUNNING'),
-      }),
-      createMockSession({ sessionId: 'idle', name: 'idle', lastRun: null }),
-      createMockSession({
-        sessionId: 'waiting',
-        name: 'waiting',
-        lastRun: { ...run('q1', 'QUEUED'), startTime: null },
-      }),
-    ])
+    ok({
+      items: [
+        createMockSession({
+          sessionId: 'dogfood',
+          name: 'dogfood',
+          projectPath: '/srv/dogfood',
+          lastRun: run('a1', 'RUNNING'),
+        }),
+        createMockSession({ sessionId: 'idle', name: 'idle', lastRun: null }),
+        createMockSession({
+          sessionId: 'waiting',
+          name: 'waiting',
+          lastRun: { ...run('q1', 'QUEUED'), startTime: null },
+        }),
+      ],
+    })
   )
 );
 
@@ -89,13 +91,15 @@ describe('SessionListPage last run', () => {
   it('shows the session name once: the ID appears only when it is not the name slug', async () => {
     server.use(
       http.get('/api/v1/sessions/summaries', () =>
-        ok([
-          createMockSession({
-            sessionId: 'build-pipeline',
-            name: 'Build Pipeline',
-          }),
-          createMockSession({ sessionId: 'ci-7', name: 'Build Pipeline' }),
-        ])
+        ok({
+          items: [
+            createMockSession({
+              sessionId: 'build-pipeline',
+              name: 'Build Pipeline',
+            }),
+            createMockSession({ sessionId: 'ci-7', name: 'Build Pipeline' }),
+          ],
+        })
       )
     );
     renderList();

@@ -63,7 +63,7 @@ export const options = {
 };
 
 export function read() {
-  const list = http.get(`${BASE_URL}/api/v1/notifications?size=200`, { headers, tags: { op: 'inbox' } });
+  const list = http.get(`${BASE_URL}/api/v1/notifications?limit=200`, { headers, tags: { op: 'inbox' } });
   inboxMs.add(list.timings.duration);
   const sum = http.get(`${BASE_URL}/api/v1/notifications/summary`, { headers, tags: { op: 'summary' } });
   summaryMs.add(sum.timings.duration);

@@ -42,15 +42,17 @@ let breakpoint: { field: string; equals: string } | null = null;
 let skipped = false;
 
 const server = setupServer(
-  http.get('/api/v1/sessions/:sid/inputs', () => ok([])),
+  http.get('/api/v1/sessions/:sid/inputs', () => ok({ items: [] })),
   http.get('/api/v1/sessions/:sid/workflows/:wid/graph', () =>
     ok(createMockGraph())
   ),
   http.get('/api/v1/sessions/:sid/workflows/:wid/executions', () =>
-    ok([
-      createMockExecution(),
-      createMockExecution({ executionId: 'restarted' }),
-    ])
+    ok({
+      items: [
+        createMockExecution(),
+        createMockExecution({ executionId: 'restarted' }),
+      ],
+    })
   ),
   http.get('/api/v1/executions/:eid', ({ params }) => {
     const progress = createMockProgress({

@@ -103,7 +103,7 @@ const server = setupServer(
       unownedWorkflows: [{ sessionId: 's1', workflowId: 'w1' }],
     })
   ),
-  http.get('/api/v1/supervisors/decisions', () => ok(decisions))
+  http.get('/api/v1/supervisors/decisions', () => ok({ items: decisions }))
 );
 
 beforeAll(() => server.listen());

@@ -29,7 +29,7 @@ func flaky(t *testing.T, status, failures int, header map[string]string) (*Clien
 			w.WriteHeader(status)
 			return
 		}
-		_, _ = w.Write([]byte(`{"data":["a"]}`))
+		_, _ = w.Write([]byte(`{"data":{"items":["a"]}}`))
 	}))
 	t.Cleanup(srv.Close)
 	c := NewClient(srv.URL)

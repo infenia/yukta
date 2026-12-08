@@ -113,15 +113,18 @@ function Runs() {
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const filters = parseFilters(params);
-  const [page, setPage] = useState(0);
+  // the cursor of every page after the first, up to the one shown
+  const [cursors, setCursors] = useState<string[]>([]);
+  const page = cursors.length;
+  const cursor: string | undefined = cursors[page - 1];
   const [pageSize, setPageSize] = useState(PAGE_SIZES[0]);
   const sessions = useSessionSummaries();
   const sessionNames = new Map(
     sessions.data?.map((session) => [session.sessionId, session.name])
   );
   const runs = useQuery({
-    queryKey: ['runs', filters, page, pageSize],
-    queryFn: ({ signal }) => searchRunPage(filters, page, pageSize, signal),
+    queryKey: ['runs', filters, cursor, pageSize],
+    queryFn: ({ signal }) => searchRunPage(filters, cursor, pageSize, signal),
     placeholderData: (previous) => previous,
     ...LIVE_LIST,
   });
@@ -140,12 +143,13 @@ function Runs() {
 
   const set = (change: Partial<RunFilters>) => {
     setParams(toParams({ ...filters, ...change }), { replace: true });
-    setPage(0);
+    setCursors([]);
   };
 
   const total = runs.data?.total ?? 0;
+  const next = runs.data?.nextCursor;
   const first = total === 0 ? 0 : page * pageSize + 1;
-  const last = page * pageSize + (runs.data?.runs.length ?? 0);
+  const last = page * pageSize + (runs.data?.items.length ?? 0);
 
   return (
     <div className="flex flex-1 flex-col gap-4 px-4 py-6 sm:px-6">
@@ -273,7 +277,7 @@ function Runs() {
         />
       ) : runs.isPending ? (
         <StateMessage tone="loading" title="Loading…" />
-      ) : runs.data.runs.length === 0 ? (
+      ) : runs.data.items.length === 0 ? (
         <StateMessage title="No runs found.">
           Change the filters, or run a workflow.
         </StateMessage>
@@ -296,7 +300,7 @@ function Runs() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {runs.data.runs.map((run) => (
+                {runs.data.items.map((run) => (
                   <TableRow
                     key={run.executionId}
                     tabIndex={0}
@@ -448,7 +452,7 @@ function Runs() {
               value={String(pageSize)}
               onValueChange={(size) => {
                 setPageSize(Number(size));
-                setPage(0);
+                setCursors([]);
               }}
               options={PAGE_SIZES.map((n) => ({
                 value: String(n),
@@ -460,15 +464,15 @@ function Runs() {
               type="button"
               variant="outline"
               disabled={page === 0}
-              onClick={() => setPage((n) => n - 1)}
+              onClick={() => setCursors((c) => c.slice(0, -1))}
             >
               Previous
             </Button>
             <Button
               type="button"
               variant="outline"
-              disabled={last >= total}
-              onClick={() => setPage((n) => n + 1)}
+              disabled={!next || runs.isPlaceholderData}
+              onClick={() => next && setCursors((c) => [...c, next])}
             >
               Next
             </Button>

@@ -124,7 +124,7 @@ async function mockNotifications(
         });
   });
   await page.route('**/api/v1/notifications?*', (r) =>
-    r.fulfill(envelope('/notifications', list))
+    r.fulfill(envelope('/notifications', { items: list }))
   );
   return calls;
 }

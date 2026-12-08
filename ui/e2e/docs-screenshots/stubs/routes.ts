@@ -86,10 +86,11 @@ export const base: Stub = async (page) => {
   // 404 is what a server without the endpoint answers; the UI is written for it
   await get(page, /\/api\/v1\/(edition|me)$/, null, 404);
   await empty(/\/api\/v1\/plugins$/);
-  await empty(/\/api\/v1\/inputs(\?|$)/);
+  await empty(/\/api\/v1\/inputs(\?|$)/, { items: [] });
   await empty(/\/api\/v1\/workers$/);
   await empty(/\/api\/v1\/supervisors$/);
-  await empty(/\/api\/v1\/supervisors\/(assignments|decisions)(\?|$)/);
+  await empty(/\/api\/v1\/supervisors\/assignments(\?|$)/);
+  await empty(/\/api\/v1\/supervisors\/decisions(\?|$)/, { items: [] });
   await empty(/\/api\/v1\/supervisors\/[^/]+\/assignments$/);
   await empty(/\/api\/v1\/supervisors\/status$/);
   await empty(/\/api\/v1\/supervisor-engines$/);
@@ -105,14 +106,15 @@ export const base: Stub = async (page) => {
     unowned: 0,
     unownedWorkflows: [],
   });
-  await empty(/\/api\/v1\/control\/(heartbeats|audit)/);
-  await empty(/\/api\/v1\/sessions\/[^/]+\/inputs(\?|$)/);
+  await empty(/\/api\/v1\/control\/heartbeats/);
+  await empty(/\/api\/v1\/control\/audit/, { items: [] });
+  await empty(/\/api\/v1\/sessions\/[^/]+\/inputs(\?|$)/, { items: [] });
   await empty(/\/api\/v1\/sessions\/[^/]+\/workflows\/[^/]+\/versions/);
   await empty(
     /\/api\/v1\/metrics\/(heatmap|modules|nodes|annotations|runs\/live)(\?|$)/
   );
   // The inbox in the header: no notifications, default preferences.
-  await empty(/\/api\/v1\/notifications(\?|$)/);
+  await empty(/\/api\/v1\/notifications(\?|$)/, { items: [] });
   await empty(/\/api\/v1\/notifications\/preferences$/, {
     levels: {},
     mutedSessions: [],
@@ -129,7 +131,7 @@ export const base: Stub = async (page) => {
   });
   await empty(/\/api\/v1\/metrics\/series(\?|$)/, { range: '1h', series: {} });
   await empty(/\/api\/v1\/plugins\/[^/]+\/usage$/);
-  await empty(/\/api\/v1\/executions(\?|$)/);
+  await empty(/\/api\/v1\/executions(\?|$)/, { items: [], total: 0 });
   await empty(/\/api\/v1\/executions\/counts$/, {
     running: 0,
     queued: 0,
@@ -160,7 +162,7 @@ export const base: Stub = async (page) => {
 
 export const sessions: Stub = async (page) => {
   await page.route('**/api/v1/sessions/summaries*', (route) =>
-    route.fulfill(ok(SESSIONS))
+    route.fulfill(ok({ items: SESSIONS }))
   );
 };
 
@@ -180,11 +182,9 @@ export const releaseRun: Stub = async (page) => {
     /\/api\/v1\/sessions\/[^/]+\/workflows\/[^/]+\/graph$/,
     GRAPH
   );
-  await get(
-    page,
-    /\/api\/v1\/sessions\/[^/]+\/workflows\/[^/]+\/executions$/,
-    EXECUTIONS
-  );
+  await get(page, /\/api\/v1\/sessions\/[^/]+\/workflows\/[^/]+\/executions$/, {
+    items: EXECUTIONS,
+  });
   await get(page, /\/api\/v1\/sessions\/[^/]+\/workflows\/[^/]+$/, {
     workflowId: GRAPH.workflowId,
     nodes: SESSION_DRAFT.workflows['release'].nodes,
@@ -208,12 +208,12 @@ export const pendingInput: Stub = async (page) => {
         new URL(route.request().url()).searchParams
           .get('state')
           ?.includes('OPEN')
-          ? [PENDING_INPUT]
-          : []
+          ? { items: [PENDING_INPUT] }
+          : { items: [] }
       )
     )
   );
-  await get(page, /\/api\/v1\/inputs(\?|$)/, [PENDING_INPUT]);
+  await get(page, /\/api\/v1\/inputs(\?|$)/, { items: [PENDING_INPUT] });
 };
 
 export const plugins: Stub = async (page) => {
@@ -240,7 +240,9 @@ export const supervisors: Stub = async (page) => {
     const id = route.request().url().split('/').slice(-2)[0];
     return route.fulfill(ok(ASSIGNMENTS.filter((a) => a.supervisorId === id)));
   });
-  await get(page, /\/api\/v1\/supervisors\/decisions(\?|$)/, DECISIONS);
+  await get(page, /\/api\/v1\/supervisors\/decisions(\?|$)/, {
+    items: DECISIONS,
+  });
   await get(page, /\/api\/v1\/supervisors\/[^/]+\/versions$/, []);
   await get(page, /\/api\/v1\/supervisors\/[^/]+\/credential(\?|$)/, null, 404);
   await get(page, /\/api\/v1\/supervisors\/[^/]+\/engine\/rules$/, RULES_VIEW);

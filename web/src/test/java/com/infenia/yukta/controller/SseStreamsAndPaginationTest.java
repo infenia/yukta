@@ -5,12 +5,13 @@ package com.infenia.yukta.controller;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.infenia.yukta.model.api.ApiResponse;
+import com.infenia.yukta.model.api.Page;
 import java.time.Duration;
 import java.util.List;
 import lombok.NoArgsConstructor;
 import org.junit.jupiter.api.Test;
-import org.springframework.http.ResponseEntity;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.http.codec.ServerSentEvent;
 import org.springframework.web.server.ServerWebInputException;
 import reactor.core.publisher.Flux;
@@ -65,26 +66,41 @@ class SseStreamsAndPaginationTest {
   }
 
   @Test
-  void testPageClampsLimitAndAnnouncesNextCursor() {
+  void pagesFollowTheCursorToTheEnd() {
     final List<String> all = List.of("a", "b", "c");
 
-    final ResponseEntity<ApiResponse<List<String>>> first =
-        Pagination.page(all, 2, null, id -> id, "m");
-    assertThat(first.getBody().data()).containsExactly("a", "b");
-    assertThat(first.getHeaders().getFirst(Pagination.NEXT_CURSOR)).isEqualTo("b");
+    final Page<String> first = Pagination.page(all, 2, null, id -> id);
+    final Page<String> last = Pagination.page(all, 2, first.nextCursor(), id -> id);
 
-    final var last = Pagination.page(all, 2, "b", id -> id, "m");
-    assertThat(last.getBody().data()).containsExactly("c");
-    assertThat(last.getHeaders().containsHeader(Pagination.NEXT_CURSOR)).isFalse();
-
-    assertThat(Pagination.page(all, 0, null, id -> id, "m").getBody().data()).hasSize(3);
-    assertThat(Pagination.page(all, 99_999, null, id -> id, "m").getBody().data()).hasSize(3);
+    assertThat(first.items()).containsExactly("a", "b");
+    assertThat(first.total()).isEqualTo(3);
+    assertThat(last.items()).containsExactly("c");
+    assertThat(last.nextCursor()).isNull();
   }
 
   @Test
-  void testUnknownCursorIsRefused() {
-    assertThatThrownBy(() -> Pagination.page(List.of("a", "b"), 5, "zzz", id -> id, "m"))
+  void cursorWhoseItemLeftTheListSkipsNothing() {
+    final String cursor =
+        Pagination.page(List.of("a", "b", "c", "d"), 2, null, i -> i).nextCursor();
+
+    assertThat(Pagination.page(List.of("a", "c", "d"), 2, cursor, i -> i).items())
+        .containsExactly("c", "d");
+    assertThat(Pagination.page(List.<String>of(), 2, cursor, i -> i).items()).isEmpty();
+  }
+
+  @Test
+  void sizeHasDefaultAndMaximum() {
+    assertThat(Pagination.size(null)).isEqualTo(500);
+    assertThat(Pagination.size(0)).isEqualTo(500);
+    assertThat(Pagination.size(7)).isEqualTo(7);
+    assertThat(Pagination.size(99_999)).isEqualTo(1_000);
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {"?", "nope", "zzz"})
+  void cursorThatWasNotGivenOutIsRefused(final String cursor) {
+    assertThatThrownBy(() -> Pagination.page(List.of("a", "b"), 5, cursor, id -> id))
         .isInstanceOf(ServerWebInputException.class)
-        .hasMessageContaining("Unknown cursor: zzz");
+        .hasMessageContaining("Unknown cursor");
   }
 }

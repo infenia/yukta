@@ -30,7 +30,7 @@ const server = setupServer(
       timestamp: new Date().toISOString(),
       status: 200,
       message: 'Session summaries retrieved successfully',
-      data: mockSessions,
+      data: { items: mockSessions },
       path: '/api/v1/sessions/summaries',
     });
   })
@@ -159,10 +159,12 @@ describe('SessionListPage', () => {
         http.get('/api/v1/sessions/summaries', () =>
           HttpResponse.json({
             status: 200,
-            data: [
-              mockSessions[0],
-              { ...mockSessions[1], description: undefined },
-            ],
+            data: {
+              items: [
+                mockSessions[0],
+                { ...mockSessions[1], description: undefined },
+              ],
+            },
           })
         )
       );

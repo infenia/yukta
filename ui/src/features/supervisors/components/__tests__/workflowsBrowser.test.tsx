@@ -68,7 +68,7 @@ const server = setupServer(
       { type: 'rules', displayName: 'Rules', category: 'RULES', icon: 'rule' },
     ])
   ),
-  http.get('/api/v1/supervisors/decisions', () => ok(decisions)),
+  http.get('/api/v1/supervisors/decisions', () => ok({ items: decisions })),
   http.get('/api/v1/supervision/summary', () => ok(summary)),
   http.get('/api/v1/supervision/ownership', ({ request }) => {
     const url = new URL(request.url);

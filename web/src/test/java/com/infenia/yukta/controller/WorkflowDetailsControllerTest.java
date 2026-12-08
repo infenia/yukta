@@ -116,10 +116,10 @@ class WorkflowDetailsControllerTest {
         .exchange()
         .expectStatus()
         .isOk()
-        .expectHeader()
-        .valueEquals("X-Next-Cursor", "e2")
         .expectBody()
-        .jsonPath("$.data[0].executionId")
+        .jsonPath("$.data.nextCursor")
+        .isEqualTo("MTplMg")
+        .jsonPath("$.data.items[0].executionId")
         .isEqualTo("e2");
     client
         .get()

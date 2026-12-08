@@ -147,14 +147,14 @@ public class ConversationProvider {
    *
    * @param sessionId the session of the conversation
    * @param id the conversation
-   * @param afterSeq only events after this sequence number
+   * @param cursor only events after this sequence number
    * @param limit most items, up to 100
    * @return the conversation and its items
    */
   public Mono<AgentConversationView> get(
       final String sessionId,
       final String id,
-      final @Nullable Long afterSeq,
+      final @Nullable Long cursor,
       final @Nullable Integer limit) {
     final Predicate<String> reaches = reaches(sessionId);
     final int size = limit == null || limit < 1 ? MAX_ITEMS : Math.min(limit, MAX_ITEMS);
@@ -162,7 +162,7 @@ public class ConversationProvider {
         .require(id, reaches)
         .flatMap(conversation ->
             queries
-                .events(id, afterSeq == null ? 0 : afterSeq, size, READABLE, reaches)
+                .events(id, cursor == null ? 0 : cursor, size, READABLE, reaches)
                 .map(page ->
                     new AgentConversationView(
                         summary(conversation),

@@ -138,13 +138,6 @@ func (c *Client) newRequest(method string, path string) (*http.Request, error) {
 	return c.newRequestWithBody(method, path, nil)
 }
 
-// doRequest executes an HTTP request and returns the response body as bytes.
-// It handles response status codes and errors appropriately.
-func (c *Client) doRequest(req *http.Request) ([]byte, error) {
-	body, _, err := c.doRequestHeader(req)
-	return body, err
-}
-
 // apiError is a non-2xx answer.
 type apiError struct {
 	status     int
@@ -240,17 +233,16 @@ func newAPIError(resp *http.Response, body []byte) *apiError {
 	return ae
 }
 
-// doRequestHeader is doRequest that also returns the response headers. With c.Retries > 0 it
-// repeats a retryable failure, pausing c.RetryWait (doubling) or the server's Retry-After.
-func (c *Client) doRequestHeader(req *http.Request) ([]byte, http.Header, error) {
+// doRequest sends a request and returns the response body. With c.Retries > 0 it repeats a retryable failure, pausing c.RetryWait (doubling) or the server's Retry-After.
+func (c *Client) doRequest(req *http.Request) ([]byte, error) {
 	if req == nil {
-		return nil, nil, errors.New("request cannot be nil")
+		return nil, errors.New("request cannot be nil")
 	}
 	wait := c.RetryWait
 	for attempt := 0; ; attempt++ {
-		body, header, err := c.send(req)
+		body, err := c.send(req)
 		if err == nil || attempt >= c.Retries || !retryable(req, err) {
-			return body, header, err
+			return body, err
 		}
 		pause := wait
 		var ae *apiError
@@ -260,19 +252,19 @@ func (c *Client) doRequestHeader(req *http.Request) ([]byte, http.Header, error)
 		select {
 		case <-time.After(min(pause, maxRetryWait)):
 		case <-req.Context().Done():
-			return nil, nil, err
+			return nil, err
 		}
 		wait *= 2
 		if req.GetBody != nil {
 			if req.Body, err = req.GetBody(); err != nil {
-				return nil, nil, fmt.Errorf("failed to rewind request body: %w", err)
+				return nil, fmt.Errorf("failed to rewind request body: %w", err)
 			}
 		}
 	}
 }
 
 // send makes one attempt.
-func (c *Client) send(req *http.Request) ([]byte, http.Header, error) {
+func (c *Client) send(req *http.Request) ([]byte, error) {
 
 	if c.Timeout > 0 {
 		ctx, cancel := context.WithTimeout(req.Context(), c.Timeout)
@@ -282,24 +274,24 @@ func (c *Client) send(req *http.Request) ([]byte, http.Header, error) {
 
 	resp, err := c.HTTPClient.Do(req)
 	if err != nil {
-		return nil, nil, fmt.Errorf("request failed: %w", err)
+		return nil, fmt.Errorf("request failed: %w", err)
 	}
 	defer resp.Body.Close()
 	c.warnDeprecated(resp)
 
 	body, err := io.ReadAll(resp.Body)
 	if err != nil {
-		return nil, nil, fmt.Errorf("failed to read response body: %w", err)
+		return nil, fmt.Errorf("failed to read response body: %w", err)
 	}
 
 	// Check for non-2xx status codes
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
 		ae := newAPIError(resp, body)
 		ae.mismatch = c.mismatch(req, ae.status)
-		return nil, nil, ae
+		return nil, ae
 	}
 
-	return body, resp.Header, nil
+	return body, nil
 }
 
 // apiPath fills the %s placeholders in format with URL-path-escaped args, so IDs

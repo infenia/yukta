@@ -474,13 +474,13 @@ class SupervisorsControllerTest {
     when(host.decisions(null, 500)).thenReturn(List.of(newer, older));
 
     StepVerifier.create(controller.decisions(null, "a1", 50))
-        .assertNext(r -> assertThat(r.data()).containsExactly(older))
+        .assertNext(r -> assertThat(r.data().items()).containsExactly(older))
         .verifyComplete();
     StepVerifier.create(controller.decisions("s1", null, 50))
-        .assertNext(r -> assertThat(r.data()).containsExactly(newer, older))
+        .assertNext(r -> assertThat(r.data().items()).containsExactly(newer, older))
         .verifyComplete();
     StepVerifier.create(controller.decisions(null, null, 9999))
-        .assertNext(r -> assertThat(r.data()).hasSize(2))
+        .assertNext(r -> assertThat(r.data().items()).hasSize(2))
         .verifyComplete();
   }
 

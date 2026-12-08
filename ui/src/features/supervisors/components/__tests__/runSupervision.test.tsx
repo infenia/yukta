@@ -48,7 +48,7 @@ const server = setupServer(
   http.get('/api/v1/supervisors', () => ok([])),
   http.get('/api/v1/supervisor-engines', () => ok([])),
   http.get('/api/v1/supervisors/assignments', () => ok([])),
-  http.get('/api/v1/supervisors/decisions', () => ok(decisions))
+  http.get('/api/v1/supervisors/decisions', () => ok({ items: decisions }))
 );
 beforeAll(() => server.listen());
 afterEach(() => {

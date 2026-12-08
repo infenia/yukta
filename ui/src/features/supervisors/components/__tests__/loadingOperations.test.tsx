@@ -38,7 +38,7 @@ const server = setupServer(
   ),
   http.get('/api/v1/supervisors/assignments', () => ok([])),
   http.get('/api/v1/supervisors/:id/assignments', () => ok([])),
-  http.get('/api/v1/supervisors/decisions', () => ok([])),
+  http.get('/api/v1/supervisors/decisions', () => ok({ items: [] })),
   http.get('/api/v1/supervisor-engines', () => ok([])),
   http.get('/api/v1/supervisors/:id/versions', () => ok([]))
 );

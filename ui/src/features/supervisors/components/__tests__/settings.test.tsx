@@ -88,7 +88,7 @@ const server = setupServer(
   http.get('/api/v1/supervisors/:id/engine/rules', () =>
     envelope(rules, rulesStatus)
   ),
-  http.get('/api/v1/executions', () => envelope(runs)),
+  http.get('/api/v1/executions', () => envelope({ items: runs })),
   http.post('/api/v1/supervisors/:id/engine/rules/replay', () =>
     envelope(replay.data, replay.status)
   ),

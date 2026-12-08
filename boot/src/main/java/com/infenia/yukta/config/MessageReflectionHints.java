@@ -4,6 +4,7 @@ package com.infenia.yukta.config;
 
 import com.infenia.yukta.message.DefaultMessage;
 import com.infenia.yukta.model.api.ApiResponse;
+import com.infenia.yukta.model.api.Page;
 import com.infenia.yukta.model.api.Problem;
 import com.infenia.yukta.security.ApiKeys;
 import java.util.List;
@@ -133,7 +134,11 @@ public class MessageReflectionHints {
       // the array class ...FieldError[]").
       new BindingReflectionHintsRegistrar()
           .registerReflectionHints(
-              hints.reflection(), ApiResponse.class, Problem.class, Problem.FieldError.class);
+              hints.reflection(),
+              ApiResponse.class,
+              Page.class,
+              Problem.class,
+              Problem.FieldError.class);
       registerRecordArrays(hints);
       registerMetricsEndpoint(hints);
       // WireSchemas reads these from the classpath at startup; a native image drops resources it

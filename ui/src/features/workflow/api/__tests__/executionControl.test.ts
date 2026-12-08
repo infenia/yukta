@@ -90,9 +90,7 @@ describe('executionControl api', () => {
   it('starts a workflow with the payload and idempotency key', async () => {
     const result = await startWorkflow('s 1', 'wf', { a: 1 }, 'key-1');
     expect(result.executionId).toBe('e1');
-    expect(calls[0]).toBe(
-      'start key-1 {"payload":{"a":1}}'
-    );
+    expect(calls[0]).toBe('start key-1 {"payload":{"a":1}}');
   });
 
   it('stops a workflow with a mode', async () => {

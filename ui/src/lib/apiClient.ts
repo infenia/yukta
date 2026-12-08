@@ -59,26 +59,23 @@ export function api(
   );
 }
 
+/** One page of a list. */
+export interface Page<T> {
+  items: T[];
+  /** Pass it as `cursor` to read the next page; absent on the last page. */
+  nextCursor?: string;
+  /** How many items the whole list has, when the server counts them. */
+  total?: number;
+}
+
+/** The items of one page of a list. */
+export const fetchItems = async <T>(path: string): Promise<T[]> =>
+  (await fetchApi<Page<T>>(path)).items;
+
 export async function fetchApi<T>(
   path: string,
   options?: RequestInit
 ): Promise<T> {
-  return (await fetchApiPage<T>(path, options)).data;
-}
-
-/** One page of a list, and the cursor of the next page when the server announced one. */
-export interface Page<T> {
-  data: T;
-  nextCursor: string | null;
-  /** The X-Total-Count header (matches before paging), when the server sent one. */
-  total: number | null;
-}
-
-/** Like fetchApi, but also returns the X-Next-Cursor header of a paged list. */
-export async function fetchApiPage<T>(
-  path: string,
-  options?: RequestInit
-): Promise<Page<T>> {
   let response: Response;
   // a read that gets no answer fails instead of spinning forever; writes may take their time
   const read = !options?.method || options.method === 'GET';
@@ -156,19 +153,13 @@ export async function fetchApiPage<T>(
   if (json === null && response.status !== 204) {
     throw new ApiError(response.status, 'Failed to parse JSON response');
   }
-  return {
-    data: json?.data as T,
-    nextCursor: response.headers.get('X-Next-Cursor'),
-    total: response.headers.has('X-Total-Count')
-      ? Number(response.headers.get('X-Total-Count'))
-      : null,
-  };
+  return json?.data as T;
 }
 
 /**
- * Every item of a paged list: follows X-Next-Cursor until the server stops announcing one, or
- * `maxPages` pages have been read (then the rest is left out rather than the browser kept busy).
- * `path` may already carry a query string.
+ * Every item of a paged list: follows nextCursor until the last page, or `maxPages` pages have been
+ * read (then the rest is left out rather than the browser kept busy). `path` may already carry a
+ * query string.
  */
 export async function fetchAllPages<T>(
   path: string,
@@ -177,14 +168,15 @@ export async function fetchAllPages<T>(
 ): Promise<T[]> {
   const items: T[] = [];
   const separator = path.includes('?') ? '&' : '?';
-  let cursor: string | null = null;
-  for (let page = 0; page < maxPages; page += 1) {
-    const url: string = `${path}${separator}limit=${pageSize}${
-      cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''
-    }`;
-    const result: Page<T[]> = await fetchApiPage<T[]>(url);
-    items.push(...result.data);
-    cursor = result.nextCursor;
+  let cursor: string | undefined;
+  for (let n = 0; n < maxPages; n += 1) {
+    const page: Page<T> = await fetchApi<Page<T>>(
+      `${path}${separator}limit=${pageSize}${
+        cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''
+      }`
+    );
+    items.push(...page.items);
+    cursor = page.nextCursor;
     if (!cursor) break;
   }
   return items;

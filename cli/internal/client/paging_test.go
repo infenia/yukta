@@ -4,6 +4,7 @@
 package client
 
 import (
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -17,13 +18,11 @@ func TestGetSessions_followsNextCursorToTheLastPage(t *testing.T) {
 		cursors = append(cursors, cursor)
 		switch cursor {
 		case "":
-			w.Header().Set("X-Next-Cursor", "b")
-			_, _ = w.Write([]byte(`{"data":["a","b"]}`))
+			_, _ = w.Write([]byte(`{"data":{"items":["a","b"],"nextCursor":"b"}}`))
 		case "b":
-			w.Header().Set("X-Next-Cursor", "d e")
-			_, _ = w.Write([]byte(`{"data":["c","d"]}`))
+			_, _ = w.Write([]byte(`{"data":{"items":["c","d"],"nextCursor":"d e"}}`))
 		default:
-			_, _ = w.Write([]byte(`{"data":["e"]}`))
+			_, _ = w.Write([]byte(`{"data":{"items":["e"]}}`))
 		}
 	}))
 	defer srv.Close()
@@ -41,11 +40,10 @@ func TestGetSessions_followsNextCursorToTheLastPage(t *testing.T) {
 func TestGetWorkflowHistory_followsNextCursor(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Query().Get("cursor") == "" {
-			w.Header().Set("X-Next-Cursor", "x")
-			_, _ = w.Write([]byte(`{"data":[{"executionId":"1"}]}`))
+			_, _ = w.Write([]byte(`{"data":{"items":[{"executionId":"1"}],"nextCursor":"x"}}`))
 			return
 		}
-		_, _ = w.Write([]byte(`{"data":[{"executionId":"2"}]}`))
+		_, _ = w.Write([]byte(`{"data":{"items":[{"executionId":"2"}]}}`))
 	}))
 	defer srv.Close()
 
@@ -58,8 +56,7 @@ func TestGetWorkflowHistory_followsNextCursor(t *testing.T) {
 
 func TestGetPages_repeatedCursor_failsInsteadOfLooping(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-		w.Header().Set("X-Next-Cursor", "same")
-		_, _ = w.Write([]byte(`{"data":["a"]}`))
+		_, _ = w.Write([]byte(`{"data":{"items":["a"],"nextCursor":"same"}}`))
 	}))
 	defer srv.Close()
 
@@ -74,8 +71,7 @@ func TestGetPages_tooManyPages_fails(t *testing.T) {
 	n := 0
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		n++
-		w.Header().Set("X-Next-Cursor", strings.Repeat("c", 1)+string(rune('a'+n%26))+string(rune('a'+n/26%26))+string(rune('a'+n/676%26)))
-		_, _ = w.Write([]byte(`{"data":[]}`))
+		_, _ = fmt.Fprintf(w, `{"data":{"items":[],"nextCursor":"c%d"}}`, n)
 	}))
 	defer srv.Close()
 
@@ -88,7 +84,7 @@ func TestGetPages_tooManyPages_fails(t *testing.T) {
 
 func TestGetAll_itemOfWrongType_fails(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-		_, _ = w.Write([]byte(`{"data":[1]}`))
+		_, _ = w.Write([]byte(`{"data":{"items":[1]}}`))
 	}))
 	defer srv.Close()
 

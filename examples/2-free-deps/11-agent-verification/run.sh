@@ -54,7 +54,7 @@ outcome_of() {  # NODE: the outcome the parent terminal NODE reported, or nothin
 children() {
   local c
   CHILDREN=()
-  for c in $(api GET /api/v1/executions | jq -r --arg s "$SID" '[.data[] | select(.sessionId == $s and .workflowId == "attempt")] | sort_by(.startTime) | .[].executionId'); do
+  for c in $(api GET /api/v1/executions | jq -r --arg s "$SID" '[.data.items[] | select(.sessionId == $s and .workflowId == "attempt")] | sort_by(.startTime) | .[].executionId'); do
     curl -s -m 10 ${YUKTA_API_KEY:+-H "X-API-Key: $YUKTA_API_KEY"} "$YUKTA_URL/api/v1/executions/$c/logs?sessionId=$SID" | grep -qF "yukta.parentExecutionId=$EID" && CHILDREN+=("$c")
   done
 }

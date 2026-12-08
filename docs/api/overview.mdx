@@ -113,28 +113,44 @@ Two kinds of response do not use the envelope: the event streams, and `GET /api/
 
 ## Paging
 
-List endpoints that can grow large are paged with a cursor.
+List endpoints that can grow large are all paged the same way.
 
-| Parameter | Meaning | Default |
+| Parameter | Meaning |
+|---|---|
+| `limit` | Items per page. Each list has a default and a maximum |
+| `cursor` | The `nextCursor` of the previous page. Leave it out for the first page |
+
+`data` is one page:
+
+| Field | Meaning |
+|---|---|
+| `items` | The items of this page |
+| `nextCursor` | Send it as `cursor` to read the next page. Absent on the last page |
+| `total` | How many items the whole list has. Absent when that is not counted |
+
+A cursor is opaque: send it back as you got it. One that cannot be read is a `400`.
+
+| List | Default | Maximum |
 |---|---|---|
-| `limit` | Items per page. Values below 1 mean the default; the maximum is 1000 | 500 |
-| `cursor` | The id of the last item of the previous page | first page |
+| `GET /api/v1/sessions`, `/sessions/summaries`, `/sessions/{sessionId}/executions`, `/sessions/{sessionId}/workflows/{workflowId}/executions`, `/sessions/{sessionId}/inputs` | 500 | 1000 |
+| `GET /api/v1/executions`, `/inputs` | 100 | 1000 |
+| `GET /api/v1/conversations`, `/executions/{executionId}/conversations`, `/conversations/{id}/events` | 100 | 500 |
+| `GET /api/v1/control/audit` | 100 | 500 |
+| `GET /api/v1/events/history` | 100 | 500 |
+| `GET /api/v1/notifications` | 50 | 200 |
 
-When more items remain, the response carries an `X-Next-Cursor` header holding the cursor for the next page. When the header is absent, you have the last page. A cursor that matches no item returns the first page again.
-
-Paged endpoints: `GET /api/v1/sessions`, `GET /api/v1/sessions/summaries`, `GET /api/v1/sessions/{sessionId}/executions` and `GET /api/v1/sessions/{sessionId}/workflows/{workflowId}/executions`. Two other lists take only a `limit` and no cursor: `GET /api/v1/executions` (default 100, maximum 1000) and `GET /api/v1/control/audit` (default 100, maximum 500).
+`GET /api/v1/supervisors/decisions` answers with the same `items`, in one page.
 
 ```http
 GET /api/v1/sessions?limit=2
 ```
 
-```http
-HTTP/1.1 200 OK
-X-Next-Cursor: build-b
+```json
+{ "status": 200, "data": { "items": ["build", "demo"], "nextCursor": "MjpkZW1v", "total": 5 } }
 ```
 
 ```http
-GET /api/v1/sessions?limit=2&cursor=build-b
+GET /api/v1/sessions?limit=2&cursor=MjpkZW1v
 ```
 
 ## Idempotent start

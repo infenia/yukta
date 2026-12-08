@@ -66,8 +66,8 @@ const waiting = `{"data":{"id":"r2","executionId":"e1","state":"OPEN","kind":"TE
 
 func TestListOneSessionAsTable(t *testing.T) {
 	rec := &recorder{}
-	body := `{"data":[{"sessionId":"s1","executionId":"e1","id":"r1","nodeId":"gate","kind":"TEXT","risk":"LOW",` +
-		`"state":"OPEN","tier":"default","prompt":"` + strings.Repeat("p", 70) + `"}]}`
+	body := `{"data":{"items":[{"sessionId":"s1","executionId":"e1","id":"r1","nodeId":"gate","kind":"TEXT","risk":"LOW",` +
+		`"state":"OPEN","tier":"default","prompt":"` + strings.Repeat("p", 70) + `"}]}}`
 	out, err := run(t, rec.client(t, 200, body), "table", "list", "--session", "s1", "--state", "OPEN")
 	if err != nil {
 		t.Fatal(err)
@@ -80,10 +80,10 @@ func TestListOneSessionAsTable(t *testing.T) {
 func TestListAllSessionsAsJSON(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path == "/api/v1/sessions" {
-			_, _ = w.Write([]byte(`{"data":["s1"]}`))
+			_, _ = w.Write([]byte(`{"data":{"items":["s1"]}}`))
 			return
 		}
-		_, _ = w.Write([]byte(`{"data":[{"id":"r1","sessionId":"s1","prompt":"short"}]}`))
+		_, _ = w.Write([]byte(`{"data":{"items":[{"id":"r1","sessionId":"s1","prompt":"short"}]}}`))
 	}))
 	defer server.Close()
 

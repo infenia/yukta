@@ -52,7 +52,9 @@ class NotificationsE2eTest {
         .atMost(WAIT)
         .until(() -> {
           for (final JsonNode item :
-              admin.data(admin.client().get().uri("/api/v1/notifications?kind=INFO").exchange())) {
+              admin
+                  .data(admin.client().get().uri("/api/v1/notifications?kind=INFO").exchange())
+                  .path("items")) {
             if (title.equals(item.path("title").asString())) {
               found[0] = item;
             }

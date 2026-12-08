@@ -69,7 +69,7 @@ async function mockRuns(
   let runs = initial;
   const searches: URL[] = [];
   await page.route('**/api/v1/sessions/summaries*', (route) =>
-    route.fulfill(envelope('/summaries', SESSIONS))
+    route.fulfill(envelope('/summaries', { items: SESSIONS }))
   );
   await page.route('**/api/v1/sessions/build/workflows', (route) =>
     route.fulfill(
@@ -111,14 +111,15 @@ async function mockRuns(
       .filter(
         (r) => !q.get('text') || r.executionId.includes(q.get('text') ?? '')
       );
-    const offset = Number(q.get('offset') ?? 0);
-    return route.fulfill({
-      ...envelope(
-        '/executions',
-        found.slice(offset, offset + Number(q.get('limit') ?? 100))
-      ),
-      headers: { 'X-Total-Count': String(found.length) },
-    });
+    const offset = Number(q.get('cursor') ?? 0);
+    const end = offset + Number(q.get('limit') ?? 100);
+    return route.fulfill(
+      envelope('/executions', {
+        items: found.slice(offset, end),
+        total: found.length,
+        nextCursor: end < found.length ? String(end) : undefined,
+      })
+    );
   });
   return { searches, set: (next) => (runs = next) };
 }
@@ -215,7 +216,7 @@ test.describe('Runs - the table', () => {
     await expect(page.getByText('Failed to load runs')).toBeVisible();
 
     await page.route('**/api/v1/executions?*', (route) =>
-      route.fulfill(envelope('/executions', [run(7)]))
+      route.fulfill(envelope('/executions', { items: [run(7)] }))
     );
     await page.getByRole('button', { name: 'Retry' }).click();
     await expect(page.getByRole('link', { name: '0007abcd' })).toBeVisible();
@@ -226,7 +227,7 @@ test.describe('Runs - the table', () => {
     await mockRuns(page, [run(1)]);
     await page.route('**/api/v1/executions?*', async (route) => {
       await new Promise((resolve) => setTimeout(resolve, 800));
-      return route.fulfill(envelope('/executions', [run(1)]));
+      return route.fulfill(envelope('/executions', { items: [run(1)] }));
     });
     await page.goto('/runs');
 
@@ -523,7 +524,7 @@ test.describe('Runs - paging', () => {
     await page.getByRole('button', { name: 'Next' }).click();
 
     await expect(page.getByText(/26–50 of 150 runs/)).toBeVisible();
-    expect(lastSearch(mock).searchParams.get('offset')).toBe('25');
+    expect(lastSearch(mock).searchParams.get('cursor')).toBe('25');
   });
 
   test('a new filter starts again from the first page', async ({ page }) => {
@@ -537,8 +538,8 @@ test.describe('Runs - paging', () => {
     ]);
 
     await expect
-      .poll(() => lastSearch(mock).searchParams.get('offset'))
-      .toBe('0');
+      .poll(() => lastSearch(mock).searchParams.get('cursor'))
+      .toBeNull();
   });
 
   test('a short list has no next page', async ({ page }) => {

@@ -53,7 +53,7 @@ const server = setupServer(
       timestamp: 't',
       status: 200,
       message: 'ok',
-      data,
+      data: { items: data },
       path: '/',
     })
   )

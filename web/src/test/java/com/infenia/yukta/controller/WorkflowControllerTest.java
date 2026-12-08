@@ -400,20 +400,20 @@ class WorkflowControllerTest {
         .exchange()
         .expectStatus()
         .isOk()
-        .expectHeader()
-        .valueEquals("X-Next-Cursor", "e2")
         .expectBody()
-        .jsonPath("$.data.length()")
+        .jsonPath("$.data.nextCursor")
+        .isEqualTo("MjplMg")
+        .jsonPath("$.data.items.length()")
         .isEqualTo(2);
 
     client
         .get()
-        .uri("/api/v1/sessions/s1/executions?limit=2&cursor=e2")
+        .uri("/api/v1/sessions/s1/executions?limit=2&cursor=MjplMg")
         .exchange()
-        .expectHeader()
-        .doesNotExist("X-Next-Cursor")
         .expectBody()
-        .jsonPath("$.data[0].executionId")
+        .jsonPath("$.data.nextCursor")
+        .doesNotExist()
+        .jsonPath("$.data.items[0].executionId")
         .isEqualTo("e3");
   }
 
@@ -444,9 +444,9 @@ class WorkflowControllerTest {
           .uri("/api/v1/sessions/s1/executions?" + query[0])
           .exchange()
           .expectBody()
-          .jsonPath("$.data.length()")
+          .jsonPath("$.data.items.length()")
           .isEqualTo(query[0].startsWith("since") ? 2 : 1)
-          .jsonPath("$.data[0].executionId")
+          .jsonPath("$.data.items[0].executionId")
           .isEqualTo(query[1]);
     }
     client
@@ -454,7 +454,7 @@ class WorkflowControllerTest {
         .uri("/api/v1/sessions/s1/executions")
         .exchange()
         .expectBody()
-        .jsonPath("$.data.length()")
+        .jsonPath("$.data.items.length()")
         .isEqualTo(4);
   }
 

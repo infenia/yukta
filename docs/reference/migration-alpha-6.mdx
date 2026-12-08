@@ -43,6 +43,25 @@ Errors are `application/problem+json` ([RFC 9457](https://www.rfc-editor.org/rfc
 
 A refusal by the key or host check now has this body too. An MCP tool error now starts with the same code. See [Errors](/api/errors#codes) for the list.
 
+## Lists are pages
+
+Every paged list takes `limit` and `cursor`, and `data` is `{"items": [...], "nextCursor": "...", "total": n}`. Scripts that read `.data[]` of these lists now read `.data.items[]`. See [Paging](/api/overview#paging) for the lists.
+
+| Before | Now |
+|---|---|
+| `X-Next-Cursor` header | `data.nextCursor` |
+| `X-Total-Count` header | `data.total` |
+| `offset` on `/executions` | `cursor` |
+| `page` and `size` on `/notifications` | `cursor` and `limit` |
+| `before` on `/control/audit` and `/events/history` | `cursor` |
+| `after` on `/conversations/{id}/events` | `cursor` |
+| `afterCursor` on `/executions/{executionId}/results` | `cursor` |
+| `afterCursor` of MCP `get_execution_logs` and `get_execution_result`, `afterSeq` of `get_agent_conversation` | `cursor` |
+| `next` in the answer of MCP `get_agent_conversation` | `nextCursor` |
+| `yukta-cli conversations show --after` | `--cursor` (JSON output: `next` is now `nextCursor`) |
+
+A cursor that cannot be read is a `400`; it returned the first page before. The [agent API](/reference/supervisors/engines) (`/api/agent/v1`) does not change.
+
 ## Keys limited to sessions can do more
 
 An `OPERATOR` key limited to sessions can now start workflows in its sessions. An `ADMIN` key limited to sessions can now send node commands in its sessions. Both were refused before.

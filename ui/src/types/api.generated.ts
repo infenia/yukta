@@ -334,7 +334,7 @@ export interface paths {
         };
         /**
          * List control commands
-         * @description Lists the newest control commands recorded in the execution log (applied or refused), with the actor that sent them. Page back with before, the time of the oldest entry received
+         * @description Lists the newest control commands recorded in the execution log (applied or refused), with the actor that sent them. Paged with limit and cursor.
          */
         get: operations["list_5"];
         put?: never;
@@ -354,7 +354,7 @@ export interface paths {
         };
         /**
          * List agent conversations
-         * @description The conversations of all sessions the caller reaches, newest first. Narrow them with state, sessionId and executionId; with executionId, tree=true (the default) also lists those of the runs below it. limit defaults to 100, at most 500. An unknown state is a 400.
+         * @description The conversations of all sessions the caller reaches, newest first. Narrow them with state, sessionId and executionId; with executionId, tree=true (the default) also lists those of the runs below it. Paged with limit (default 100, at most 500) and cursor. An unknown state is a 400.
          */
         get: operations["listConversations"];
         put?: never;
@@ -394,7 +394,7 @@ export interface paths {
         };
         /**
          * Read the events of an agent conversation
-         * @description A page of events in the order of their sequence numbers, after the event whose number is given in after (default: from the start). limit defaults to 100, at most 500. When more events follow, the X-Next-Cursor header holds the number to pass as after. Terminal output is kept in a ring of bytes, so an old chunk may be gone.
+         * @description A page of events in the order of their sequence numbers, from the start or after cursor. limit defaults to 100, at most 500. Terminal output is kept in a ring of bytes, so an old chunk may be gone.
          */
         get: operations["getEvents"];
         put?: never;
@@ -416,7 +416,7 @@ export interface paths {
         put?: never;
         /**
          * Send a message to an agent
-         * @description A control command: ordered, reviewed and audited. The message waits for the end of the agent's turn (queued) unless the agent takes it during the turn. 403 when the caller may not steer this conversation (role OPERATOR and the steerAudience), 404 when it is unknown or not reachable, 409 not_live or unsupported (with the capability), 413 over max-message-bytes, 429 over messages-per-minute.
+         * @description A control command: ordered, reviewed and audited. The message waits for the end of the agent's turn (queued) unless the agent takes it during the turn. 403 when the caller may not steer this conversation (role OPERATOR and the steerAudience), 404 when it is unknown or not reachable, 409 NOT_LIVE or UNSUPPORTED (with the capability), 413 over max-message-bytes, 429 over messages-per-minute.
          */
         post: operations["sendMessage"];
         delete?: never;
@@ -454,7 +454,7 @@ export interface paths {
         };
         /**
          * List past events
-         * @description The newest events of the activity feed, kept in memory or, with PostgreSQL, durably. Log lines are not kept. Page back with before.
+         * @description The newest events of the activity feed, kept in memory or, with PostgreSQL, durably. Log lines are not kept. Paged with limit and cursor.
          */
         get: operations["history"];
         put?: never;
@@ -494,7 +494,7 @@ export interface paths {
         };
         /**
          * Search runs across sessions
-         * @description Lists the runs of all sessions (or of sessionId), newest first, narrowed by workflowId, status (one or several, comma separated), text (in the execution, workflow or session id) and since/until (start time, ISO date-time). Page with limit and offset; X-Total-Count has the number of matching runs. The history of each session is bounded by yukta.execution-log.retained-runs.
+         * @description Lists the runs of all sessions (or of sessionId), newest first, narrowed by workflowId, status (one or several, comma separated), text (in the execution, workflow or session id) and since/until (start time, ISO date-time). Paged with limit and cursor; total is the number of matching runs. The history of each session is bounded by yukta.execution-log.retained-runs.
          */
         get: operations["search"];
         put?: never;
@@ -1143,7 +1143,7 @@ export interface paths {
         };
         /**
          * List open input requests across sessions
-         * @description The input requests of all sessions that wait for an answer (OPEN and ESCALATED), newest first, at most limit (default 100, up to 1000).
+         * @description The input requests of all sessions that wait for an answer (OPEN and ESCALATED), newest first, paged with limit and cursor.
          */
         get: operations["listOpenInputs"];
         put?: never;
@@ -1414,7 +1414,7 @@ export interface paths {
         };
         /**
          * List my notifications
-         * @description The notifications the caller may see, newest change first, without those the caller dismissed. Each has read and dismissed and, for an action, the input request, so it can be answered without a second call. severity is a minimum. The total is in X-Total-Count. 503 on a standby server.
+         * @description The notifications the caller may see, newest change first, without those the caller dismissed. Each has read and dismissed and, for an action, the input request, so it can be answered without a second call. severity is a minimum. Paged with limit and cursor. 503 on a standby server.
          */
         get: operations["list_4"];
         put?: never;
@@ -1616,7 +1616,7 @@ export interface paths {
         };
         /**
          * List all sessions
-         * @description Lists session identifiers alphabetically. A further page is announced in the X-Next-Cursor header.
+         * @description Lists session identifiers alphabetically, paged with limit and cursor.
          */
         get: operations["listSessions"];
         put?: never;
@@ -1640,7 +1640,7 @@ export interface paths {
         };
         /**
          * List session summaries
-         * @description Lean per-session rows for table display, alphabetical by session ID. Only the session settings and workflow counts are read, not the definitions. A further page is announced in the X-Next-Cursor header.
+         * @description Lean per-session rows for table display, alphabetical by session ID. Only the session settings and workflow counts are read, not the definitions. Paged with limit and cursor.
          */
         get: operations["listSessionSummaries"];
         put?: never;
@@ -1744,7 +1744,7 @@ export interface paths {
         };
         /**
          * Get workflow history
-         * @description Lists the executions of a session, newest first. A further page is announced in the X-Next-Cursor header. Narrow it with workflowId, status, text (text in the execution id) and since/until (start time range, ISO date-time).
+         * @description Lists the executions of a session, newest first, paged with limit and cursor. Narrow it with workflowId, status, text (text in the execution id) and since/until (start time range, ISO date-time).
          */
         get: operations["getWorkflowHistory"];
         put?: never;
@@ -1764,7 +1764,7 @@ export interface paths {
         };
         /**
          * List input requests
-         * @description The input requests of the session, newest first, by default those that wait for an answer (state=OPEN,ESCALATED). state takes a comma-separated list of OPEN, ESCALATED, ANSWERED, EXPIRED and CANCELLED; an unknown state is a 400. Finished requests are kept up to yukta.input.memory-max. Paged with limit and cursor (X-Next-Cursor header).
+         * @description The input requests of the session, newest first, by default those that wait for an answer (state=OPEN,ESCALATED). state takes a comma-separated list of OPEN, ESCALATED, ANSWERED, EXPIRED and CANCELLED; an unknown state is a 400. Finished requests are kept up to yukta.input.memory-max. Paged with limit and cursor.
          */
         get: operations["listInputs"];
         put?: never;
@@ -1848,7 +1848,7 @@ export interface paths {
         };
         /**
          * Get the execution history for a workflow
-         * @description Execution summaries of a single workflow, most recent first. An empty list means the workflow has never been executed. A further page is announced in the X-Next-Cursor header.
+         * @description Execution summaries of a single workflow, most recent first. An empty list means the workflow has never been executed. Paged with limit and cursor.
          */
         get: operations["getWorkflowExecutions"];
         put?: never;
@@ -2732,27 +2732,6 @@ export interface components {
             timestamp?: string;
         };
         /** @description The envelope of a successful answer */
-        ApiResponseListActivityHistoryEntry: {
-            /** @description The response data */
-            data?: components["schemas"]["ActivityHistoryEntry"][];
-            /**
-             * @description A human-readable message
-             * @example Operation successful
-             */
-            message?: string;
-            /**
-             * Format: int32
-             * @description The HTTP status code
-             * @example 200
-             */
-            status?: number;
-            /**
-             * Format: date-time
-             * @description The time the response was generated
-             */
-            timestamp?: string;
-        };
-        /** @description The envelope of a successful answer */
         ApiResponseListAnnotation: {
             /** @description The response data */
             data?: components["schemas"]["Annotation"][];
@@ -2816,69 +2795,6 @@ export interface components {
             timestamp?: string;
         };
         /** @description The envelope of a successful answer */
-        ApiResponseListControlAuditEntry: {
-            /** @description The response data */
-            data?: components["schemas"]["ControlAuditEntry"][];
-            /**
-             * @description A human-readable message
-             * @example Operation successful
-             */
-            message?: string;
-            /**
-             * Format: int32
-             * @description The HTTP status code
-             * @example 200
-             */
-            status?: number;
-            /**
-             * Format: date-time
-             * @description The time the response was generated
-             */
-            timestamp?: string;
-        };
-        /** @description The envelope of a successful answer */
-        ApiResponseListConversationEventResponse: {
-            /** @description The response data */
-            data?: components["schemas"]["ConversationEventResponse"][];
-            /**
-             * @description A human-readable message
-             * @example Operation successful
-             */
-            message?: string;
-            /**
-             * Format: int32
-             * @description The HTTP status code
-             * @example 200
-             */
-            status?: number;
-            /**
-             * Format: date-time
-             * @description The time the response was generated
-             */
-            timestamp?: string;
-        };
-        /** @description The envelope of a successful answer */
-        ApiResponseListConversationResponse: {
-            /** @description The response data */
-            data?: components["schemas"]["ConversationResponse"][];
-            /**
-             * @description A human-readable message
-             * @example Operation successful
-             */
-            message?: string;
-            /**
-             * Format: int32
-             * @description The HTTP status code
-             * @example 200
-             */
-            status?: number;
-            /**
-             * Format: date-time
-             * @description The time the response was generated
-             */
-            timestamp?: string;
-        };
-        /** @description The envelope of a successful answer */
         ApiResponseListDefinitionRevision: {
             /** @description The response data */
             data?: components["schemas"]["DefinitionRevision"][];
@@ -2921,27 +2837,6 @@ export interface components {
             timestamp?: string;
         };
         /** @description The envelope of a successful answer */
-        ApiResponseListHit: {
-            /** @description The response data */
-            data?: components["schemas"]["Hit"][];
-            /**
-             * @description A human-readable message
-             * @example Operation successful
-             */
-            message?: string;
-            /**
-             * Format: int32
-             * @description The HTTP status code
-             * @example 200
-             */
-            status?: number;
-            /**
-             * Format: date-time
-             * @description The time the response was generated
-             */
-            timestamp?: string;
-        };
-        /** @description The envelope of a successful answer */
         ApiResponseListInfo: {
             /** @description The response data */
             data?: components["schemas"]["Info"][];
@@ -2966,27 +2861,6 @@ export interface components {
         ApiResponseListInputRequest: {
             /** @description The response data */
             data?: components["schemas"]["InputRequest"][];
-            /**
-             * @description A human-readable message
-             * @example Operation successful
-             */
-            message?: string;
-            /**
-             * Format: int32
-             * @description The HTTP status code
-             * @example 200
-             */
-            status?: number;
-            /**
-             * Format: date-time
-             * @description The time the response was generated
-             */
-            timestamp?: string;
-        };
-        /** @description The envelope of a successful answer */
-        ApiResponseListInputRequestView: {
-            /** @description The response data */
-            data?: components["schemas"]["InputRequestView"][];
             /**
              * @description A human-readable message
              * @example Operation successful
@@ -3068,27 +2942,6 @@ export interface components {
             timestamp?: string;
         };
         /** @description The envelope of a successful answer */
-        ApiResponseListNotificationView: {
-            /** @description The response data */
-            data?: components["schemas"]["NotificationView"][];
-            /**
-             * @description A human-readable message
-             * @example Operation successful
-             */
-            message?: string;
-            /**
-             * Format: int32
-             * @description The HTTP status code
-             * @example 200
-             */
-            status?: number;
-            /**
-             * Format: date-time
-             * @description The time the response was generated
-             */
-            timestamp?: string;
-        };
-        /** @description The envelope of a successful answer */
         ApiResponseListPoolLoad: {
             /** @description The response data */
             data?: components["schemas"]["PoolLoad"][];
@@ -3152,51 +3005,9 @@ export interface components {
             timestamp?: string;
         };
         /** @description The envelope of a successful answer */
-        ApiResponseListSessionListItem: {
-            /** @description The response data */
-            data?: components["schemas"]["SessionListItem"][];
-            /**
-             * @description A human-readable message
-             * @example Operation successful
-             */
-            message?: string;
-            /**
-             * Format: int32
-             * @description The HTTP status code
-             * @example 200
-             */
-            status?: number;
-            /**
-             * Format: date-time
-             * @description The time the response was generated
-             */
-            timestamp?: string;
-        };
-        /** @description The envelope of a successful answer */
         ApiResponseListString: {
             /** @description The response data */
             data?: string[];
-            /**
-             * @description A human-readable message
-             * @example Operation successful
-             */
-            message?: string;
-            /**
-             * Format: int32
-             * @description The HTTP status code
-             * @example 200
-             */
-            status?: number;
-            /**
-             * Format: date-time
-             * @description The time the response was generated
-             */
-            timestamp?: string;
-        };
-        /** @description The envelope of a successful answer */
-        ApiResponseListSupervisorDecision: {
-            /** @description The response data */
-            data?: components["schemas"]["SupervisorDecision"][];
             /**
              * @description A human-readable message
              * @example Operation successful
@@ -3709,6 +3520,237 @@ export interface components {
         ApiResponseOwnership: {
             /** @description The response data */
             data?: components["schemas"]["Ownership"];
+            /**
+             * @description A human-readable message
+             * @example Operation successful
+             */
+            message?: string;
+            /**
+             * Format: int32
+             * @description The HTTP status code
+             * @example 200
+             */
+            status?: number;
+            /**
+             * Format: date-time
+             * @description The time the response was generated
+             */
+            timestamp?: string;
+        };
+        /** @description The envelope of a successful answer */
+        ApiResponsePageActivityHistoryEntry: {
+            /** @description The response data */
+            data?: components["schemas"]["PageActivityHistoryEntry"];
+            /**
+             * @description A human-readable message
+             * @example Operation successful
+             */
+            message?: string;
+            /**
+             * Format: int32
+             * @description The HTTP status code
+             * @example 200
+             */
+            status?: number;
+            /**
+             * Format: date-time
+             * @description The time the response was generated
+             */
+            timestamp?: string;
+        };
+        /** @description The envelope of a successful answer */
+        ApiResponsePageControlAuditEntry: {
+            /** @description The response data */
+            data?: components["schemas"]["PageControlAuditEntry"];
+            /**
+             * @description A human-readable message
+             * @example Operation successful
+             */
+            message?: string;
+            /**
+             * Format: int32
+             * @description The HTTP status code
+             * @example 200
+             */
+            status?: number;
+            /**
+             * Format: date-time
+             * @description The time the response was generated
+             */
+            timestamp?: string;
+        };
+        /** @description The envelope of a successful answer */
+        ApiResponsePageConversationEventResponse: {
+            /** @description The response data */
+            data?: components["schemas"]["PageConversationEventResponse"];
+            /**
+             * @description A human-readable message
+             * @example Operation successful
+             */
+            message?: string;
+            /**
+             * Format: int32
+             * @description The HTTP status code
+             * @example 200
+             */
+            status?: number;
+            /**
+             * Format: date-time
+             * @description The time the response was generated
+             */
+            timestamp?: string;
+        };
+        /** @description The envelope of a successful answer */
+        ApiResponsePageConversationResponse: {
+            /** @description The response data */
+            data?: components["schemas"]["PageConversationResponse"];
+            /**
+             * @description A human-readable message
+             * @example Operation successful
+             */
+            message?: string;
+            /**
+             * Format: int32
+             * @description The HTTP status code
+             * @example 200
+             */
+            status?: number;
+            /**
+             * Format: date-time
+             * @description The time the response was generated
+             */
+            timestamp?: string;
+        };
+        /** @description The envelope of a successful answer */
+        ApiResponsePageHit: {
+            /** @description The response data */
+            data?: components["schemas"]["PageHit"];
+            /**
+             * @description A human-readable message
+             * @example Operation successful
+             */
+            message?: string;
+            /**
+             * Format: int32
+             * @description The HTTP status code
+             * @example 200
+             */
+            status?: number;
+            /**
+             * Format: date-time
+             * @description The time the response was generated
+             */
+            timestamp?: string;
+        };
+        /** @description The envelope of a successful answer */
+        ApiResponsePageInputRequestView: {
+            /** @description The response data */
+            data?: components["schemas"]["PageInputRequestView"];
+            /**
+             * @description A human-readable message
+             * @example Operation successful
+             */
+            message?: string;
+            /**
+             * Format: int32
+             * @description The HTTP status code
+             * @example 200
+             */
+            status?: number;
+            /**
+             * Format: date-time
+             * @description The time the response was generated
+             */
+            timestamp?: string;
+        };
+        /** @description The envelope of a successful answer */
+        ApiResponsePageNotificationView: {
+            /** @description The response data */
+            data?: components["schemas"]["PageNotificationView"];
+            /**
+             * @description A human-readable message
+             * @example Operation successful
+             */
+            message?: string;
+            /**
+             * Format: int32
+             * @description The HTTP status code
+             * @example 200
+             */
+            status?: number;
+            /**
+             * Format: date-time
+             * @description The time the response was generated
+             */
+            timestamp?: string;
+        };
+        /** @description The envelope of a successful answer */
+        ApiResponsePageSessionListItem: {
+            /** @description The response data */
+            data?: components["schemas"]["PageSessionListItem"];
+            /**
+             * @description A human-readable message
+             * @example Operation successful
+             */
+            message?: string;
+            /**
+             * Format: int32
+             * @description The HTTP status code
+             * @example 200
+             */
+            status?: number;
+            /**
+             * Format: date-time
+             * @description The time the response was generated
+             */
+            timestamp?: string;
+        };
+        /** @description The envelope of a successful answer */
+        ApiResponsePageString: {
+            /** @description The response data */
+            data?: components["schemas"]["PageString"];
+            /**
+             * @description A human-readable message
+             * @example Operation successful
+             */
+            message?: string;
+            /**
+             * Format: int32
+             * @description The HTTP status code
+             * @example 200
+             */
+            status?: number;
+            /**
+             * Format: date-time
+             * @description The time the response was generated
+             */
+            timestamp?: string;
+        };
+        /** @description The envelope of a successful answer */
+        ApiResponsePageSupervisorDecision: {
+            /** @description The response data */
+            data?: components["schemas"]["PageSupervisorDecision"];
+            /**
+             * @description A human-readable message
+             * @example Operation successful
+             */
+            message?: string;
+            /**
+             * Format: int32
+             * @description The HTTP status code
+             * @example 200
+             */
+            status?: number;
+            /**
+             * Format: date-time
+             * @description The time the response was generated
+             */
+            timestamp?: string;
+        };
+        /** @description The envelope of a successful answer */
+        ApiResponsePageWorkflowExecutionSummary: {
+            /** @description The response data */
+            data?: components["schemas"]["PageWorkflowExecutionSummary"];
             /**
              * @description A human-readable message
              * @example Operation successful
@@ -5210,6 +5252,138 @@ export interface components {
             sessionId?: string;
             workflowId?: string;
         };
+        /** @description One page of a list */
+        PageActivityHistoryEntry: {
+            /** @description The items of this page */
+            items: components["schemas"]["ActivityHistoryEntry"][];
+            /** @description Pass it as cursor to read the next page; absent on the last page */
+            nextCursor?: string;
+            /**
+             * Format: int32
+             * @description How many items the whole list has; absent when that is not counted
+             */
+            total?: number;
+        };
+        /** @description One page of a list */
+        PageControlAuditEntry: {
+            /** @description The items of this page */
+            items: components["schemas"]["ControlAuditEntry"][];
+            /** @description Pass it as cursor to read the next page; absent on the last page */
+            nextCursor?: string;
+            /**
+             * Format: int32
+             * @description How many items the whole list has; absent when that is not counted
+             */
+            total?: number;
+        };
+        /** @description One page of a list */
+        PageConversationEventResponse: {
+            /** @description The items of this page */
+            items: components["schemas"]["ConversationEventResponse"][];
+            /** @description Pass it as cursor to read the next page; absent on the last page */
+            nextCursor?: string;
+            /**
+             * Format: int32
+             * @description How many items the whole list has; absent when that is not counted
+             */
+            total?: number;
+        };
+        /** @description One page of a list */
+        PageConversationResponse: {
+            /** @description The items of this page */
+            items: components["schemas"]["ConversationResponse"][];
+            /** @description Pass it as cursor to read the next page; absent on the last page */
+            nextCursor?: string;
+            /**
+             * Format: int32
+             * @description How many items the whole list has; absent when that is not counted
+             */
+            total?: number;
+        };
+        /** @description One page of a list */
+        PageHit: {
+            /** @description The items of this page */
+            items: components["schemas"]["Hit"][];
+            /** @description Pass it as cursor to read the next page; absent on the last page */
+            nextCursor?: string;
+            /**
+             * Format: int32
+             * @description How many items the whole list has; absent when that is not counted
+             */
+            total?: number;
+        };
+        /** @description One page of a list */
+        PageInputRequestView: {
+            /** @description The items of this page */
+            items: components["schemas"]["InputRequestView"][];
+            /** @description Pass it as cursor to read the next page; absent on the last page */
+            nextCursor?: string;
+            /**
+             * Format: int32
+             * @description How many items the whole list has; absent when that is not counted
+             */
+            total?: number;
+        };
+        /** @description One page of a list */
+        PageNotificationView: {
+            /** @description The items of this page */
+            items: components["schemas"]["NotificationView"][];
+            /** @description Pass it as cursor to read the next page; absent on the last page */
+            nextCursor?: string;
+            /**
+             * Format: int32
+             * @description How many items the whole list has; absent when that is not counted
+             */
+            total?: number;
+        };
+        /** @description One page of a list */
+        PageSessionListItem: {
+            /** @description The items of this page */
+            items: components["schemas"]["SessionListItem"][];
+            /** @description Pass it as cursor to read the next page; absent on the last page */
+            nextCursor?: string;
+            /**
+             * Format: int32
+             * @description How many items the whole list has; absent when that is not counted
+             */
+            total?: number;
+        };
+        /** @description One page of a list */
+        PageString: {
+            /** @description The items of this page */
+            items: string[];
+            /** @description Pass it as cursor to read the next page; absent on the last page */
+            nextCursor?: string;
+            /**
+             * Format: int32
+             * @description How many items the whole list has; absent when that is not counted
+             */
+            total?: number;
+        };
+        /** @description One page of a list */
+        PageSupervisorDecision: {
+            /** @description The items of this page */
+            items: components["schemas"]["SupervisorDecision"][];
+            /** @description Pass it as cursor to read the next page; absent on the last page */
+            nextCursor?: string;
+            /**
+             * Format: int32
+             * @description How many items the whole list has; absent when that is not counted
+             */
+            total?: number;
+        };
+        /** @description One page of a list */
+        PageWorkflowExecutionSummary: {
+            /** @description The items of this page */
+            items: components["schemas"]["WorkflowExecutionSummary"][];
+            /** @description Pass it as cursor to read the next page; absent on the last page */
+            nextCursor?: string;
+            /**
+             * Format: int32
+             * @description How many items the whole list has; absent when that is not counted
+             */
+            total?: number;
+        };
         Permissions: {
             changeLimits?: boolean;
             controlRuns?: boolean;
@@ -6538,7 +6712,7 @@ export interface operations {
             query?: {
                 limit?: number;
                 executionId?: string;
-                before?: string;
+                cursor?: string;
             };
             header?: never;
             path?: never;
@@ -6552,7 +6726,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["ApiResponseListControlAuditEntry"];
+                    "*/*": components["schemas"]["ApiResponsePageControlAuditEntry"];
                 };
             };
         };
@@ -6570,6 +6744,8 @@ export interface operations {
                 tree?: boolean;
                 /** @description Most conversations returned (default 100, at most 500) */
                 limit?: number;
+                /** @description nextCursor of the previous page */
+                cursor?: string;
             };
             header?: never;
             path?: never;
@@ -6583,7 +6759,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["ApiResponseListConversationResponse"];
+                    "*/*": components["schemas"]["ApiResponsePageConversationResponse"];
                 };
             };
         };
@@ -6614,8 +6790,8 @@ export interface operations {
     getEvents: {
         parameters: {
             query?: {
-                /** @description Sequence number of the last event the caller has */
-                after?: number;
+                /** @description nextCursor of the previous page */
+                cursor?: string;
                 /** @description Most events returned (default 100, at most 500) */
                 limit?: number;
                 /** @description Comma-separated event kinds: STATE, MESSAGE, TOOL, PLAN, REQUEST, TERMINAL, RESULT, NOTICE; none means all */
@@ -6636,7 +6812,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["ApiResponseListConversationEventResponse"];
+                    "*/*": components["schemas"]["ApiResponsePageConversationEventResponse"];
                 };
             };
         };
@@ -6692,8 +6868,8 @@ export interface operations {
         parameters: {
             query?: {
                 limit?: number;
-                /** @description Only events with a lower seq */
-                before?: number;
+                /** @description nextCursor of the previous page */
+                cursor?: string;
                 type?: string;
                 severity?: string;
             };
@@ -6709,7 +6885,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["ApiResponseListActivityHistoryEntry"];
+                    "*/*": components["schemas"]["ApiResponsePageActivityHistoryEntry"];
                 };
             };
         };
@@ -6748,7 +6924,7 @@ export interface operations {
             query: {
                 sessionId?: string;
                 limit?: number;
-                offset?: number;
+                cursor?: string;
                 includeInternal?: boolean;
                 filter: components["schemas"]["HistoryFilter"];
             };
@@ -6764,7 +6940,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["ApiResponseListHit"];
+                    "*/*": components["schemas"]["ApiResponsePageHit"];
                 };
             };
         };
@@ -6826,6 +7002,8 @@ export interface operations {
                 state?: string;
                 /** @description Most conversations returned (default 100, at most 500) */
                 limit?: number;
+                /** @description nextCursor of the previous page */
+                cursor?: string;
             };
             header?: never;
             path: {
@@ -6842,7 +7020,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["ApiResponseListConversationResponse"];
+                    "*/*": components["schemas"]["ApiResponsePageConversationResponse"];
                 };
             };
         };
@@ -7541,7 +7719,7 @@ export interface operations {
                 /** @description Only this terminal node (the execution-end event always comes) */
                 nodeId?: string;
                 /** @description nextCursor of an earlier read */
-                afterCursor?: number;
+                cursor?: number;
                 /** @description Output fields to keep in the payloads: stdout, stderr or both */
                 include?: string;
             };
@@ -7701,6 +7879,8 @@ export interface operations {
             query?: {
                 /** @description Most requests returned (default 100, at most 1000) */
                 limit?: number;
+                /** @description nextCursor of the previous page */
+                cursor?: string;
             };
             header?: never;
             path?: never;
@@ -7714,7 +7894,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["ApiResponseListInputRequestView"];
+                    "*/*": components["schemas"]["ApiResponsePageInputRequestView"];
                 };
             };
         };
@@ -8020,10 +8200,10 @@ export interface operations {
                 unread?: boolean;
                 /** @description Only this session */
                 sessionId?: string;
-                /** @description Page, from 0 */
-                page?: number;
                 /** @description Page size (default 50, at most 200) */
-                size?: number;
+                limit?: number;
+                /** @description nextCursor of the previous page */
+                cursor?: string;
             };
             header?: never;
             path?: never;
@@ -8037,7 +8217,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["ApiResponseListNotificationView"];
+                    "*/*": components["schemas"]["ApiResponsePageNotificationView"];
                 };
             };
         };
@@ -8332,7 +8512,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["ApiResponseListString"];
+                    "*/*": components["schemas"]["ApiResponsePageString"];
                 };
             };
         };
@@ -8380,7 +8560,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["ApiResponseListSessionListItem"];
+                    "*/*": components["schemas"]["ApiResponsePageSessionListItem"];
                 };
             };
         };
@@ -8525,7 +8705,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["ApiResponseListWorkflowExecutionSummary"];
+                    "*/*": components["schemas"]["ApiResponsePageWorkflowExecutionSummary"];
                 };
             };
         };
@@ -8541,7 +8721,7 @@ export interface operations {
                 executionId?: string;
                 /** @description Page size (default 500, at most 1000) */
                 limit?: number;
-                /** @description Id of the last request of the previous page */
+                /** @description nextCursor of the previous page */
                 cursor?: string;
             };
             header?: never;
@@ -8559,7 +8739,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["ApiResponseListInputRequestView"];
+                    "*/*": components["schemas"]["ApiResponsePageInputRequestView"];
                 };
             };
         };
@@ -8687,7 +8867,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["ApiResponseListWorkflowExecutionSummary"];
+                    "*/*": components["schemas"]["ApiResponsePageWorkflowExecutionSummary"];
                 };
             };
         };
@@ -9215,7 +9395,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["ApiResponseListSupervisorDecision"];
+                    "*/*": components["schemas"]["ApiResponsePageSupervisorDecision"];
                 };
             };
         };

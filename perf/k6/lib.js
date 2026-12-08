@@ -68,9 +68,9 @@ export function teardown(ctx) {
           console.error(`TEARDOWN ${name}: history answered ${r.status}`);
           break;
         }
-        const ids = r.json('data').map((x) => x.executionId);
+        const ids = r.json('data.items').map((x) => x.executionId);
         if (ids.length) (stuck[name] = stuck[name] || []).push(...ids);
-        const next = r.headers['X-Next-Cursor'];
+        const next = r.json('data.nextCursor');
         cursor = next ? `&cursor=${next}` : '';
       } while (cursor);
     }

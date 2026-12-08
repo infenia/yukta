@@ -136,7 +136,7 @@ async function mockSupervisors(
     )
   );
   await page.route(/\/api\/v1\/supervisors\/decisions(\?|$)/, (r) =>
-    r.fulfill(envelope('/decisions', DECISIONS))
+    r.fulfill(envelope('/decisions', { items: DECISIONS }))
   );
   await page.route(/\/api\/v1\/supervisors\/[^/]+\/credential(\?|$)/, (r) =>
     r.fulfill(envelope('/credential', null, 404))

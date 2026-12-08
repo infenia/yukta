@@ -91,27 +91,14 @@ func (c *Client) ListNotifications(q NotificationQuery) ([]Notification, error) 
 		params.Set("unread", "true")
 	}
 	if q.Size > 0 {
-		params.Set("size", strconv.Itoa(q.Size))
+		params.Set("limit", strconv.Itoa(q.Size))
 	}
 	path := "/api/v1/notifications"
 	if len(params) > 0 {
 		path += "?" + params.Encode()
 	}
-	req, err := c.newRequest("GET", path)
-	if err != nil {
-		return nil, err
-	}
-	data, err := c.doRequest(req)
-	if err != nil {
-		return nil, err
-	}
-	var response struct {
-		Data []Notification `json:"data"`
-	}
-	if err := json.Unmarshal(data, &response); err != nil {
-		return nil, fmt.Errorf("failed to unmarshal response: %w", err)
-	}
-	return response.Data, nil
+	found, _, err := getSome[Notification](c, path)
+	return found, err
 }
 
 // MarkNotificationsRead marks the listed notifications, or with all every one the caller sees, read.

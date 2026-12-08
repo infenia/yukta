@@ -71,11 +71,10 @@ func TestListInputs_pathStatesAndPages(t *testing.T) {
 		}
 		queries = append(queries, r.URL.RawQuery)
 		if r.URL.Query().Get("cursor") == "" {
-			w.Header().Set("X-Next-Cursor", "r2")
-			_, _ = w.Write([]byte(`{"data":[{"id":"r1"},{"id":"r2"}]}`))
+			_, _ = w.Write([]byte(`{"data":{"items":[{"id":"r1"},{"id":"r2"}],"nextCursor":"r2"}}`))
 			return
 		}
-		_, _ = w.Write([]byte(`{"data":[{"id":"r3"}]}`))
+		_, _ = w.Write([]byte(`{"data":{"items":[{"id":"r3"}]}}`))
 	}))
 	defer server.Close()
 
@@ -93,7 +92,7 @@ func TestListInputs_pathStatesAndPages(t *testing.T) {
 
 func TestListInputs_withoutStatesSendsNoQuery(t *testing.T) {
 	s := &inputServer{}
-	c := s.start(t, 200, `{"data":[]}`)
+	c := s.start(t, 200, `{"data":{"items":[]}}`)
 	if _, err := c.ListInputs("s1", ""); err != nil {
 		t.Fatal(err)
 	}
@@ -106,11 +105,11 @@ func TestListAllInputs_readsEverySession(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case "/api/v1/sessions":
-			_, _ = w.Write([]byte(`{"data":["s1","s2"]}`))
+			_, _ = w.Write([]byte(`{"data":{"items":["s1","s2"]}}`))
 		case "/api/v1/sessions/s1/inputs":
-			_, _ = w.Write([]byte(`{"data":[{"id":"r1","sessionId":"s1"}]}`))
+			_, _ = w.Write([]byte(`{"data":{"items":[{"id":"r1","sessionId":"s1"}]}}`))
 		default:
-			_, _ = w.Write([]byte(`{"data":[{"id":"r2","sessionId":"s2"}]}`))
+			_, _ = w.Write([]byte(`{"data":{"items":[{"id":"r2","sessionId":"s2"}]}}`))
 		}
 	}))
 	defer server.Close()
@@ -132,7 +131,7 @@ func TestListAllInputs_failures(t *testing.T) {
 
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path == "/api/v1/sessions" {
-			_, _ = w.Write([]byte(`{"data":["s1"]}`))
+			_, _ = w.Write([]byte(`{"data":{"items":["s1"]}}`))
 			return
 		}
 		http.Error(w, `{"detail":"no"}`, http.StatusForbidden)

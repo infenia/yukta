@@ -20,7 +20,7 @@ func TestGetSessions_success_returnsSessionList(t *testing.T) {
 			t.Errorf("expected GET method, got %s", r.Method)
 		}
 		w.WriteHeader(http.StatusOK)
-		_, _ = w.Write([]byte(`{"data":["session-1","session-2","session-3"]}`))
+		_, _ = w.Write([]byte(`{"data":{"items":["session-1","session-2","session-3"]}}`))
 	}))
 	defer server.Close()
 
@@ -44,7 +44,7 @@ func TestGetSessions_success_returnsSessionList(t *testing.T) {
 func TestGetSessions_emptyList_returnsEmpty(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusOK)
-		_, _ = w.Write([]byte(`{"data":[]}`))
+		_, _ = w.Write([]byte(`{"data":{"items":[]}}`))
 	}))
 	defer server.Close()
 
@@ -539,7 +539,7 @@ func TestGetData_listEndpoints(t *testing.T) {
 	var path string
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		path = r.URL.Path
-		_, _ = w.Write([]byte(`{"data":[{"ok":true}]}`))
+		_, _ = w.Write([]byte(`{"data":{"items":[{"ok":true}]}}`))
 	}))
 	defer srv.Close()
 	c := NewClient(srv.URL)

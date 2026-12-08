@@ -8,6 +8,7 @@ import com.infenia.yukta.dto.response.SessionListItem;
 import com.infenia.yukta.dto.response.WorkflowSummary;
 import com.infenia.yukta.mapper.SessionMapper;
 import com.infenia.yukta.model.api.ApiResponse;
+import com.infenia.yukta.model.api.Page;
 import com.infenia.yukta.model.execution.WorkflowExecutionSummary;
 import com.infenia.yukta.model.session.SessionConfigResponse;
 import com.infenia.yukta.model.workflow.WorkflowDefinition;
@@ -179,10 +180,8 @@ public class SessionConfigController {
   @GetMapping
   @Operation(
       summary = "List all sessions",
-      description =
-          "Lists session identifiers alphabetically. A further page is announced in the"
-              + " X-Next-Cursor header.")
-  public Mono<ResponseEntity<ApiResponse<List<String>>>> listSessions(
+      description = "Lists session identifiers alphabetically, paged with limit and cursor.")
+  public Mono<ApiResponse<Page<String>>> listSessions(
       @RequestParam(required = false) final Integer limit,
       @RequestParam(required = false) final String cursor,
       @RequestParam(defaultValue = FALSE_DEFAULT) final boolean includeInternal) {
@@ -192,7 +191,10 @@ public class SessionConfigController {
         .map(com.infenia.yukta.model.session.SessionSummary::sessionId)
         .collectList()
         .map(ids ->
-            Pagination.page(ids, limit, cursor, id -> id, "Sessions retrieved successfully"));
+            ApiResponse.success(
+                200,
+                "Sessions retrieved successfully",
+                Pagination.page(ids, Pagination.size(limit), cursor, id -> id)));
   }
 
   /**
@@ -208,9 +210,9 @@ public class SessionConfigController {
       summary = "List session summaries",
       description =
           "Lean per-session rows for table display, alphabetical by session ID. Only the session"
-              + " settings and workflow counts are read, not the definitions. A further page is"
-              + " announced in the X-Next-Cursor header.")
-  public Mono<ResponseEntity<ApiResponse<List<SessionListItem>>>> listSessionSummaries(
+              + " settings and workflow counts are read, not the definitions. Paged with limit and"
+              + " cursor.")
+  public Mono<ApiResponse<Page<SessionListItem>>> listSessionSummaries(
       @RequestParam(required = false) final Integer limit,
       @RequestParam(required = false) final String cursor,
       @RequestParam(defaultValue = FALSE_DEFAULT) final boolean includeInternal) {
@@ -219,17 +221,18 @@ public class SessionConfigController {
         .getSessionSummaries(includeInternal)
         .collectList()
         .flatMap(summaries -> {
-          final Pagination.Slice<com.infenia.yukta.model.session.SessionSummary> page =
-              Pagination.slice(
+          final Page<com.infenia.yukta.model.session.SessionSummary> page =
+              Pagination.page(
                   summaries,
-                  limit,
+                  Pagination.size(limit),
                   cursor,
                   com.infenia.yukta.model.session.SessionSummary::sessionId);
           return Flux.fromIterable(page.items())
               .map(sessionMapper::summaryToSessionListItem)
               .concatMap(this::withLastRun)
               .collectList()
-              .map(items -> Pagination.respond(items, page.next(), "Session summaries retrieved"));
+              .map(items ->
+                  ApiResponse.success(200, "Session summaries retrieved", page.withItems(items)));
         });
   }
 

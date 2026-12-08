@@ -71,13 +71,13 @@ class ExecutionSearchControllerTest {
         .uri("/api/v1/executions")
         .exchange()
         .expectBody()
-        .jsonPath("$.data.length()")
+        .jsonPath("$.data.items.length()")
         .isEqualTo(4)
-        .jsonPath("$.data[0].executionId")
+        .jsonPath("$.data.items[0].executionId")
         .isEqualTo("b1")
-        .jsonPath("$.data[0].sessionId")
+        .jsonPath("$.data.items[0].sessionId")
         .isEqualTo("s2")
-        .jsonPath("$.data[3].executionId")
+        .jsonPath("$.data.items[3].executionId")
         .isEqualTo("b2");
   }
 
@@ -90,16 +90,16 @@ class ExecutionSearchControllerTest {
         .uri("/api/v1/executions?sessionId=s1&status=failure")
         .exchange()
         .expectBody()
-        .jsonPath("$.data.length()")
+        .jsonPath("$.data.items.length()")
         .isEqualTo(1)
-        .jsonPath("$.data[0].executionId")
+        .jsonPath("$.data.items[0].executionId")
         .isEqualTo("a2");
     client
         .get()
         .uri("/api/v1/executions?limit=2")
         .exchange()
         .expectBody()
-        .jsonPath("$.data.length()")
+        .jsonPath("$.data.items.length()")
         .isEqualTo(2);
     // each session gives at most limit runs, and the newest of all still wins
     client
@@ -107,33 +107,33 @@ class ExecutionSearchControllerTest {
         .uri("/api/v1/executions?limit=1")
         .exchange()
         .expectBody()
-        .jsonPath("$.data.length()")
+        .jsonPath("$.data.items.length()")
         .isEqualTo(1)
-        .jsonPath("$.data[0].executionId")
+        .jsonPath("$.data.items[0].executionId")
         .isEqualTo("b1");
     client
         .get()
         .uri("/api/v1/executions?limit=0")
         .exchange()
         .expectBody()
-        .jsonPath("$.data.length()")
-        .isEqualTo(1);
+        .jsonPath("$.data.items.length()")
+        .isEqualTo(4);
   }
 
   @Test
-  void offsetPagesTheRunsAndTheTotalIsInHeader() {
+  void cursorPagesTheRunsAndTheTotalIsInThePage() {
     history();
 
     client
         .get()
-        .uri("/api/v1/executions?limit=2&offset=2")
+        .uri("/api/v1/executions?limit=2&cursor=MjphMQ")
         .exchange()
-        .expectHeader()
-        .valueEquals("X-Total-Count", "4")
         .expectBody()
-        .jsonPath("$.data.length()")
+        .jsonPath("$.data.total")
+        .isEqualTo(4)
+        .jsonPath("$.data.items.length()")
         .isEqualTo(2)
-        .jsonPath("$.data[0].executionId")
+        .jsonPath("$.data.items[0].executionId")
         .isEqualTo("a2");
   }
 
@@ -146,23 +146,23 @@ class ExecutionSearchControllerTest {
         .uri("/api/v1/executions?text=OTHER")
         .exchange()
         .expectBody()
-        .jsonPath("$.data.length()")
+        .jsonPath("$.data.items.length()")
         .isEqualTo(1)
-        .jsonPath("$.data[0].executionId")
+        .jsonPath("$.data.items[0].executionId")
         .isEqualTo("b1");
     client
         .get()
         .uri("/api/v1/executions?text=s1")
         .exchange()
         .expectBody()
-        .jsonPath("$.data.length()")
+        .jsonPath("$.data.items.length()")
         .isEqualTo(2);
     client
         .get()
         .uri("/api/v1/executions?status=failure,queued")
         .exchange()
         .expectBody()
-        .jsonPath("$.data.length()")
+        .jsonPath("$.data.items.length()")
         .isEqualTo(2);
   }
 
@@ -178,9 +178,9 @@ class ExecutionSearchControllerTest {
         .uri("/api/v1/executions?workflowId=wf")
         .exchange()
         .expectBody()
-        .jsonPath("$.data.length()")
+        .jsonPath("$.data.items.length()")
         .isEqualTo(1)
-        .jsonPath("$.data[0].executionId")
+        .jsonPath("$.data.items[0].executionId")
         .isEqualTo("a1");
   }
 
@@ -218,9 +218,9 @@ class ExecutionSearchControllerTest {
         .uri("/api/v1/executions")
         .exchange()
         .expectBody()
-        .jsonPath("$.data[0].initiator")
+        .jsonPath("$.data.items[0].initiator")
         .isEqualTo("yk check")
-        .jsonPath("$.data[1].initiator")
+        .jsonPath("$.data.items[1].initiator")
         .isEmpty();
   }
 
@@ -247,11 +247,11 @@ class ExecutionSearchControllerTest {
         .uri("/api/v1/executions")
         .exchange()
         .expectBody()
-        .jsonPath("$.data[0].nodes.done")
+        .jsonPath("$.data.items[0].nodes.done")
         .isEqualTo(11)
-        .jsonPath("$.data[0].nodes.total")
+        .jsonPath("$.data.items[0].nodes.total")
         .isEqualTo(100)
-        .jsonPath("$.data[0].nodes.failed")
+        .jsonPath("$.data.items[0].nodes.failed")
         .isEqualTo("spotbugs");
   }
 

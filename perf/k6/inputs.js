@@ -100,7 +100,7 @@ export function setup() {
     open = [];
     for (let i = 0; i < SESSIONS; i++) {
       const r = http.get(`${BASE_URL}/api/v1/sessions/${sid(i)}/inputs?limit=1000`, { headers });
-      if (r.status === 200) open.push(...r.json('data').map((x) => ({ e: x.executionId, r: x.id })));
+      if (r.status === 200) open.push(...r.json('data.items').map((x) => ({ e: x.executionId, r: x.id })));
     }
     if (open.length >= OPEN) break;
     sleep(1);
@@ -142,7 +142,7 @@ export function teardown(ctx) {
   let open = 0;
   for (let i = 0; i < SESSIONS; i++) {
     const r = http.get(`${BASE_URL}/api/v1/sessions/${sid(i)}/inputs?limit=1000`, { headers });
-    if (r.status === 200) open += r.json('data').length;
+    if (r.status === 200) open += r.json('data.items').length;
   }
   lostRequests.add(Math.max(0, OPEN - ANSWERS - open));
   const sweep = metric('yukta.input.sweep', '');

@@ -63,7 +63,7 @@ func (s *treeServer) handler(t *testing.T) http.Handler {
 			_, _ = io.WriteString(w, `{"data":{"executionId":"`+id+`","sessionId":"s","workflowId":"w","status":"`+status+`"}}`)
 		case r.URL.Path == "/api/v1/sessions/s/executions":
 			w.Header().Set("Content-Type", "application/json")
-			_, _ = io.WriteString(w, `{"data":[`+s.history+`]}`)
+			_, _ = io.WriteString(w, `{"data":{"items":[`+s.history+`]}}`)
 		default:
 			t.Errorf("unexpected path %s", r.URL.Path)
 		}

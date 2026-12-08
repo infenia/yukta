@@ -26,7 +26,7 @@ answer() {
       e=$(jq -r .executionId <<<"$r")
       [[ "$ANSWERED" == *" $e "* ]] && continue
       [[ "$(api GET "/api/v1/executions/$e" | jq -r .data.rootExecutionId)" == "$RUN" ]] && { row=$r; break; }
-    done < <(api GET "/api/v1/sessions/$SID/inputs?state=OPEN" | jq -c '.data[] | select(.context.signal == "decision")')
+    done < <(api GET "/api/v1/sessions/$SID/inputs?state=OPEN" | jq -c '.data.items[] | select(.context.signal == "decision")')
     [[ -n "$row" ]] && break
     sleep 0.5
   done

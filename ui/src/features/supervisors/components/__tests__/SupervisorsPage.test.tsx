@@ -117,7 +117,7 @@ const server = setupServer(
     rolledBack = new URL(request.url).search;
     return ok(sup('lead'));
   }),
-  http.get('/api/v1/supervisors/decisions', () => ok([]))
+  http.get('/api/v1/supervisors/decisions', () => ok({ items: [] }))
 );
 beforeAll(() => server.listen());
 afterEach(() => {

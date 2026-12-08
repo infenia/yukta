@@ -50,11 +50,12 @@ A key limited to some sessions reaches only `/api/v1/executions/{executionId}/â€
 | `state` | all | Comma-separated states. An unknown one is a `400` that lists the valid ones. |
 | `tree` | `true` | With a run: also the runs below it. `false`: only that run. |
 | `sessionId`, `executionId` | none | Only on `/api/v1/conversations`: narrow the list. |
-| `limit` | `100` | Most conversations returned, at most `500`. |
+| `limit` | `100` | Conversations per page, at most `500`. |
+| `cursor` | first page | The `nextCursor` of the previous [page](/api/overview#paging). |
 
 ## Events
 
-`GET /api/v1/conversations/{id}/events?after=&limit=&kinds=`
+`GET /api/v1/conversations/{id}/events?cursor=&limit=&kinds=`
 
 An event has `seq` (strictly increasing over all conversations and events), `conversationId`, `timestamp`, `kind`, `itemId` and `data`. Events with the same `itemId` describe one item: message pieces are appended in order, a later tool, plan or request event replaces the fields it carries.
 
@@ -69,7 +70,7 @@ An event has `seq` (strictly increasing over all conversations and events), `con
 | `RESULT` | `status`, `reason?`, `text`, `turn` |
 | `NOTICE` | `level` (`INFO`, `WARN`, `ERROR`), `text` |
 
-Text is cut at `yukta.agents.max-message-bytes` and tool input and output at `max-tool-bytes` (`truncated: true`); secrets are replaced. A page has at most 500 events (`limit`, default 100). When more follow, the response header `X-Next-Cursor` holds the number to pass as `after`. Terminal output is kept in a ring of bytes, so an old chunk may be gone, and over `yukta.agents.max-events-per-conversation` the oldest events go first and a `NOTICE` says so.
+Text is cut at `yukta.agents.max-message-bytes` and tool input and output at `max-tool-bytes` (`truncated: true`); secrets are replaced. A page has at most 500 events (`limit`, default 100). When more follow, `nextCursor` is the `cursor` of the next page. Terminal output is kept in a ring of bytes, so an old chunk may be gone, and over `yukta.agents.max-events-per-conversation` the oldest events go first and a `NOTICE` says so.
 
 An agent's request is answered on the [input request](/api/executions) endpoints, not here.
 

@@ -34,7 +34,9 @@ test.describe('The API key gate', () => {
         ? route.fulfill({
             status: 200,
             contentType: 'application/json',
-            body: JSON.stringify(envelope('/api/v1/sessions/summaries', [])),
+            body: JSON.stringify(
+              envelope('/api/v1/sessions/summaries', { items: [] })
+            ),
           })
         : route.fulfill(unauthorized)
     );

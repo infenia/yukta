@@ -11,7 +11,7 @@ import {
   type ReactNode,
 } from 'react';
 import { useEventSourceJson } from '@/hooks/useEventSourceJson';
-import { fetchApi } from '@/lib/apiClient';
+import { fetchApi, type Page } from '@/lib/apiClient';
 import {
   appendBounded,
   prependHistory,
@@ -50,7 +50,7 @@ export function ControlEventsProvider({ children }: { children: ReactNode }) {
   });
   // history entries get negative numbers, falling as they get older, so they sort before live ones
   const histSeq = useRef(-1);
-  const oldest = useRef<number | null>(null);
+  const next = useRef<string | undefined>(undefined);
   const loading = useRef(false);
   const mounted = useRef(true);
   const [history, setHistory] = useState({ hasMore: false, loading: false });
@@ -59,13 +59,13 @@ export function ControlEventsProvider({ children }: { children: ReactNode }) {
     if (loading.current) return;
     loading.current = true;
     setHistory((h) => ({ ...h, loading: true }));
-    const before = oldest.current === null ? '' : `&before=${oldest.current}`;
-    fetchApi<HistoryRow[]>(
-      `/api/v1/events/history?limit=${HISTORY_PAGE}${before}`
+    const cursor = next.current ? `&cursor=${next.current}` : '';
+    fetchApi<Page<HistoryRow>>(
+      `/api/v1/events/history?limit=${HISTORY_PAGE}${cursor}`
     )
-      .then((rows) => {
+      .then(({ items: rows, nextCursor }) => {
         if (!mounted.current) return;
-        if (rows.length > 0) oldest.current = rows[rows.length - 1].seq;
+        next.current = nextCursor;
         const numbered = rows.map((row) => ({
           ...row.envelope,
           seq: histSeq.current--,
@@ -74,7 +74,7 @@ export function ControlEventsProvider({ children }: { children: ReactNode }) {
           ...previous,
           events: prependHistory(previous.events, numbered),
         }));
-        setHistory({ hasMore: rows.length === HISTORY_PAGE, loading: false });
+        setHistory({ hasMore: !!nextCursor, loading: false });
       })
       .catch(() => {
         if (mounted.current) setHistory({ hasMore: false, loading: false });

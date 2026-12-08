@@ -26,7 +26,7 @@ let runs: unknown[] = [];
 const server = setupServer(
   http.get('/api/v1/executions', ({ request }) => {
     requests.push(new URL(request.url).searchParams);
-    return ok(runs);
+    return ok({ items: runs });
   })
 );
 

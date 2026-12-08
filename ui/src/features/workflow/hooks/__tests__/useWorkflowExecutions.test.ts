@@ -15,7 +15,7 @@ const server = setupServer(
       timestamp: '2026-07-26T00:00:00Z',
       status: 200,
       message: 'Workflow executions retrieved',
-      data: [createMockExecution()],
+      data: { items: [createMockExecution()] },
       path: '/api/v1/sessions/s1/workflows/wf-982-xk-11/executions',
     })
   )

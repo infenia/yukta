@@ -755,7 +755,7 @@ Plugins write log lines while they run; they reach the feed, the stores and the 
 
 **Configure:** `yukta.logs.store` (retention, capped at 24 h)
 
-**Surface:** REST `GET …/logs` (SSE). MCP `get_execution_logs` with `afterCursor` (the previous `nextCursor`).
+**Surface:** REST `GET …/logs` (SSE). MCP `get_execution_logs` with `cursor` (the previous `nextCursor`).
 
 **Source:** `PluginLogStore` `PluginLogStoreConfig` `PluginLogEntry` `WorkflowLogEvent`
 
@@ -772,7 +772,7 @@ A separate channel, apart from logs, recording what reaches every terminal node 
 
 **Configure:** `yukta.results.retained-events` (1000 per run) · `yukta.results.retention` (1h after last use) · `yukta.results.max-executions` (200)
 
-**Surface:** REST `GET /api/v1/executions/{e}/results` (SSE, or JSON with `Accept: application/json` and `afterCursor`). MCP `get_execution_result`. CLI `yukta result`. UI progress panel.
+**Surface:** REST `GET /api/v1/executions/{e}/results` (SSE, or JSON with `Accept: application/json` and `cursor`). MCP `get_execution_result`. CLI `yukta result`. UI progress panel.
 
 **Source:** `ExecutionResultService` `ResultChannel` `ResultEvent` `TerminalNodeAssemblerStrategy`
 

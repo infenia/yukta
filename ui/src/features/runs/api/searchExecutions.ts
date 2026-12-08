@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // SPDX-FileCopyrightText: 2026 Infenia Private Limited
 
-import { fetchApi, fetchApiPage } from '@/lib/apiClient';
+import { fetchApi, type Page } from '@/lib/apiClient';
 import { statusList, timeBounds, type RunFilters } from '../lib/filters';
 
 /** One run found by the search. */
@@ -28,26 +28,19 @@ export interface RunCounts {
 export const getRunCounts = () =>
   fetchApi<RunCounts>('/api/v1/executions/counts');
 
-/** One page of runs, and how many runs match in all. */
-export interface RunPage {
-  runs: RunHit[];
-  total: number;
-}
-
-/** Page `page` (from 0) of the runs that match, newest first, across all sessions (or one). */
-export async function searchRunPage(
+/** A page of the runs that match, newest first, across all sessions (or one). */
+export function searchRunPage(
   filters: RunFilters,
-  page: number,
+  /** The nextCursor of the page before; undefined for the first page. */
+  cursor: string | undefined,
   pageSize: number,
   /** Aborts the request when the query is dropped (a newer filter, a page left). */
   signal?: AbortSignal,
   now = Date.now()
-): Promise<RunPage> {
-  const params = new URLSearchParams({
-    limit: String(pageSize),
-    offset: String(page * pageSize),
-  });
-  const wanted: Record<string, string> = {
+): Promise<Page<RunHit>> {
+  const params = new URLSearchParams({ limit: String(pageSize) });
+  const wanted: Record<string, string | undefined> = {
+    cursor,
     sessionId: filters.session,
     workflowId: filters.workflow,
     status: statusList(filters.status).join(','),
@@ -57,11 +50,7 @@ export async function searchRunPage(
   for (const [key, value] of Object.entries(wanted)) {
     if (value) params.set(key, value);
   }
-  const { data, total } = await fetchApiPage<RunHit[]>(
-    `/api/v1/executions?${params}`,
-    { signal }
-  );
-  return { runs: data, total: total ?? data.length };
+  return fetchApi<Page<RunHit>>(`/api/v1/executions?${params}`, { signal });
 }
 
 /** The newest `limit` runs that match (one page, no total). */
@@ -71,5 +60,5 @@ export async function searchExecutions(
   signal?: AbortSignal,
   now = Date.now()
 ): Promise<RunHit[]> {
-  return (await searchRunPage(filters, 0, limit, signal, now)).runs;
+  return (await searchRunPage(filters, undefined, limit, signal, now)).items;
 }

@@ -436,7 +436,9 @@ func (c *Client) GetExecutionTree(executionID string) ([]WorkflowExecutionSummar
 		return nil, fmt.Errorf("executionID cannot be empty")
 	}
 
-	return getAll[WorkflowExecutionSummary](c, apiPath("/api/v1/executions/%s/tree", executionID))
+	var runs []WorkflowExecutionSummary
+	err := c.callData("GET", apiPath("/api/v1/executions/%s/tree", executionID), nil, &runs)
+	return runs, err
 }
 
 // GetWorkflowHistory retrieves the execution history of all workflows for a session.

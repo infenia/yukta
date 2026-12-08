@@ -23,9 +23,9 @@ import (
 	"github.com/spf13/cobra"
 )
 
-const inbox = `{"data":[` +
+const inbox = `{"data":{"items":[` +
 	`{"id":"n1","kind":"ACTION","severity":"WARN","category":"input","title":"Deploy\u001b[31m now?","state":"ACTIVE","sessionId":"s1","updatedAt":"t1","read":false,"executionId":"e1","inputRequestId":"r1"},` +
-	`{"id":"n2","kind":"INFO","severity":"ERROR","category":"run.failed","title":"Run failed","state":"ACTIVE","updatedAt":"t2","read":true}]}`
+	`{"id":"n2","kind":"INFO","severity":"ERROR","category":"run.failed","title":"Run failed","state":"ACTIVE","updatedAt":"t2","read":true}]}}`
 
 // run executes a command and returns what it printed to stdout.
 func run(t *testing.T, cmd *cobra.Command, format string, args ...string) (string, error) {
@@ -78,7 +78,7 @@ func TestList_tableAndJSONAndFilters(t *testing.T) {
 	if strings.Contains(out, "\x1b") {
 		t.Error("control characters must not be printed")
 	}
-	if !strings.Contains(seen[0], "kind=ACTION") || !strings.Contains(seen[0], "size=200") {
+	if !strings.Contains(seen[0], "kind=ACTION") || !strings.Contains(seen[0], "limit=200") {
 		t.Errorf("request = %v", seen)
 	}
 

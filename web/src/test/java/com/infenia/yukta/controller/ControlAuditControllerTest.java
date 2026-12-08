@@ -37,7 +37,7 @@ class ControlAuditControllerTest {
   @Test
   void list_returnsControlCommandsNewestFirstWithTheirActor() {
     final var entries =
-        java.util.Objects.requireNonNull(controller().list(100, null, null).block()).data();
+        java.util.Objects.requireNonNull(controller().list(100, null, null).block()).data().items();
 
     assertThat(entries)
         .extracting(
@@ -55,7 +55,7 @@ class ControlAuditControllerTest {
   @Test
   void list_namesTheSessionAndWorkflowOfRunsTheTrackerStillHolds() {
     final var entries =
-        java.util.Objects.requireNonNull(controller().list(100, null, null).block()).data();
+        java.util.Objects.requireNonNull(controller().list(100, null, null).block()).data().items();
 
     assertThat(entries)
         .extracting(
@@ -77,16 +77,23 @@ class ControlAuditControllerTest {
                 new ControlAuditController(log, mock(TaskTrackerService.class))
                     .list(10, null, null)
                     .block())
-            .data();
+            .data()
+            .items();
 
     assertThat(entries).singleElement().satisfies(e -> assertThat(e.sessionId()).isNull());
   }
 
   @Test
   void list_filtersByExecutionAndLimit() {
-    assertThat(java.util.Objects.requireNonNull(controller().list(100, "e1", null).block()).data())
+    assertThat(
+            java.util.Objects.requireNonNull(controller().list(100, "e1", null).block())
+                .data()
+                .items())
         .hasSize(2);
-    assertThat(java.util.Objects.requireNonNull(controller().list(0, null, null).block()).data())
+    assertThat(
+            java.util.Objects.requireNonNull(controller().list(0, null, null).block())
+                .data()
+                .items())
         .hasSize(1);
   }
 
@@ -118,11 +125,41 @@ class ControlAuditControllerTest {
   }
 
   @Test
-  void list_withBeforeReturnsOnlyOlderCommands() {
-    final var all = controller().list(100, null, java.time.Instant.now().plusSeconds(60)).block();
-    final var none = controller().list(100, null, java.time.Instant.EPOCH).block();
+  void list_pagesBackWithTheCursor() {
+    final java.time.Instant time = java.time.Instant.parse("2026-12-08T10:00:00.123456789Z");
+    final ControlAuditController controller = controller("old", time, "new", time.plusNanos(1));
 
-    assertThat(java.util.Objects.requireNonNull(all).data()).hasSize(3);
-    assertThat(java.util.Objects.requireNonNull(none).data()).isEmpty();
+    final var newest = controller.list(1, null, null).block().data();
+    final var older = controller.list(2, null, newest.nextCursor()).block().data();
+
+    assertThat(newest.items()).extracting(ControlAuditEntry::executionId).containsExactly("new");
+    assertThat(older.items()).extracting(ControlAuditEntry::executionId).containsExactly("old");
+    assertThat(older.nextCursor()).isNull();
+  }
+
+  private static ControlAuditController controller(
+      final String first,
+      final java.time.Instant firstTime,
+      final String second,
+      final java.time.Instant secondTime) {
+    final var log = new InMemoryExecutionLogStore();
+    log.append(command(first, firstTime));
+    log.append(command(second, secondTime));
+    return new ControlAuditController(log, mock(TaskTrackerService.class));
+  }
+
+  private static ExecutionLogEvent command(final String run, final java.time.Instant time) {
+    return new ExecutionLogEvent(
+        ExecutionLogEvent.Type.CONTROL_APPLIED,
+        run,
+        "",
+        "",
+        null,
+        null,
+        null,
+        null,
+        null,
+        time,
+        null);
   }
 }

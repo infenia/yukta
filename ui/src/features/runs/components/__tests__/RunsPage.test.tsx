@@ -30,11 +30,9 @@ import { RunsPage } from '../RunsPage';
 import { parseFilters, timeBounds, toParams } from '../../lib/filters';
 import type { RunHit } from '../../api/searchExecutions';
 
-const withTotal = (data: unknown) =>
-  HttpResponse.json(
-    { timestamp: 't', status: 200, message: 'ok', data, path: '/' },
-    { headers: { 'X-Total-Count': String(total) } }
-  );
+/** A page of runs; the cursor is simply where the next one starts. */
+const withTotal = (items: unknown[], end = items.length) =>
+  ok({ items, total, nextCursor: end < total ? String(end) : undefined });
 
 const ok = (data: unknown) =>
   HttpResponse.json({
@@ -64,10 +62,12 @@ const recovered: string[] = [];
 
 const server = setupServer(
   http.get('/api/v1/sessions/summaries', () =>
-    ok([
-      createMockSession({ sessionId: 's1', name: 'One' }),
-      createMockSession({ sessionId: 's2', name: '' }),
-    ])
+    ok({
+      items: [
+        createMockSession({ sessionId: 's1', name: 'One' }),
+        createMockSession({ sessionId: 's2', name: '' }),
+      ],
+    })
   ),
   http.get('/api/v1/sessions/s1/workflows', () => ok([{ workflowId: 'wf' }])),
   http.get('/api/v1/executions', ({ request }) => {
@@ -75,7 +75,7 @@ const server = setupServer(
     requests.push(params);
     if (fail) return HttpResponse.json({ detail: 'down' }, { status: 500 });
     const limit = Number(params.get('limit'));
-    const offset = Number(params.get('offset') ?? 0);
+    const offset = Number(params.get('cursor') ?? 0);
     return withTotal(
       Array.from(
         { length: Math.max(0, Math.min(limit, total - offset)) },
@@ -90,7 +90,8 @@ const server = setupServer(
                 : {}
           );
         }
-      )
+      ),
+      offset + limit
     );
   }),
   http.get('/api/v1/executions/counts', () =>
@@ -177,7 +178,7 @@ describe('RunsPage', () => {
       '/sessions/s1/workflow/wf?exec=0000xyz-abcdef'
     );
     expect(requests[0].get('limit')).toBe('25');
-    expect(requests[0].get('offset')).toBe('0');
+    expect(requests[0].has('cursor')).toBe(false);
     expect(screen.getAllByText('9s')).toHaveLength(2);
     // the session by its name, then the workflow; and how many runs
     const cell = screen
@@ -189,7 +190,9 @@ describe('RunsPage', () => {
 
   it('names a session without a name by its ID, and counts one run', async () => {
     server.use(
-      http.get('/api/v1/executions', () => ok([hit(0, { sessionId: 's2' })]))
+      http.get('/api/v1/executions', () =>
+        ok({ items: [hit(0, { sessionId: 's2' })], total: 1 })
+      )
     );
     renderAt('/runs?range=24h');
     await screen.findByRole('link', { name: '0000xyz-' });
@@ -244,12 +247,14 @@ describe('RunsPage', () => {
   it('shows who started each run in an Initiator column, between Duration and Actions', async () => {
     server.use(
       http.get('/api/v1/executions', () =>
-        ok([
-          hit(0, { initiator: 'yk check' }),
-          hit(1),
-          hit(2, { nodes: { done: 3, total: 0, failed: null } }),
-          hit(3, { nodes: { done: 9, total: 4, failed: null } }),
-        ])
+        ok({
+          items: [
+            hit(0, { initiator: 'yk check' }),
+            hit(1),
+            hit(2, { nodes: { done: 3, total: 0, failed: null } }),
+            hit(3, { nodes: { done: 9, total: 4, failed: null } }),
+          ],
+        })
       )
     );
     renderAt('/runs');
@@ -558,16 +563,16 @@ describe('RunsPage', () => {
     expect(screen.getByRole('button', { name: 'Previous' })).toBeDisabled();
 
     await user.click(screen.getByRole('button', { name: 'Next' }));
-    await waitFor(() => expect(requests.at(-1)?.get('offset')).toBe('25'));
+    await waitFor(() => expect(requests.at(-1)?.get('cursor')).toBe('25'));
     await user.click(await screen.findByRole('button', { name: 'Next' }));
-    await waitFor(() => expect(requests.at(-1)?.get('offset')).toBe('50'));
+    await waitFor(() => expect(requests.at(-1)?.get('cursor')).toBe('50'));
     expect(await screen.findByText(/51–60 of 60 runs/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Next' })).toBeDisabled();
     await user.click(screen.getByRole('button', { name: 'Previous' }));
-    await waitFor(() => expect(requests.at(-1)?.get('offset')).toBe('25'));
+    await waitFor(() => expect(requests.at(-1)?.get('cursor')).toBe('25'));
 
     await choose(user, screen.getByLabelText('Status'), 'ERROR');
-    await waitFor(() => expect(requests.at(-1)?.get('offset')).toBe('0'));
+    await waitFor(() => expect(requests.at(-1)?.has('cursor')).toBe(false));
   });
 
   it('changes the page size', async () => {

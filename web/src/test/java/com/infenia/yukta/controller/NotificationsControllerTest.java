@@ -164,15 +164,25 @@ class NotificationsControllerTest {
     raise("b", "s2", "role:VIEWER");
     raise("c", "s1", "role:ADMIN");
 
-    get("a-key", BASE).expectStatus().isOk().expectBody().jsonPath("$.data.length()").isEqualTo(3);
-    get("v-key", BASE).expectStatus().isOk().expectBody().jsonPath("$.data.length()").isEqualTo(2);
+    get("a-key", BASE)
+        .expectStatus()
+        .isOk()
+        .expectBody()
+        .jsonPath("$.data.items.length()")
+        .isEqualTo(3);
+    get("v-key", BASE)
+        .expectStatus()
+        .isOk()
+        .expectBody()
+        .jsonPath("$.data.items.length()")
+        .isEqualTo(2);
     get("s-key", BASE)
         .expectStatus()
         .isOk()
         .expectBody()
-        .jsonPath("$.data.length()")
+        .jsonPath("$.data.items.length()")
         .isEqualTo(1)
-        .jsonPath("$.data[0].sessionId")
+        .jsonPath("$.data.items[0].sessionId")
         .isEqualTo("s1");
   }
 
@@ -201,16 +211,25 @@ class NotificationsControllerTest {
     service.resolve("input:x", "done").block();
     service.markRead("admin", List.of(info.id())).block();
 
-    get("a-key", BASE + "?state=RESOLVED").expectBody().jsonPath("$.data.length()").isEqualTo(1);
-    get("a-key", BASE + "?kind=INFO").expectBody().jsonPath("$.data.length()").isEqualTo(2);
-    get("a-key", BASE + "?severity=ERROR").expectBody().jsonPath("$.data.length()").isEqualTo(1);
-    get("a-key", BASE + "?unread=true").expectBody().jsonPath("$.data.length()").isEqualTo(2);
-    get("a-key", BASE + "?sessionId=s2").expectBody().jsonPath("$.data.length()").isEqualTo(1);
-    get("a-key", BASE + "?size=1&page=1")
-        .expectHeader()
-        .valueEquals("X-Total-Count", "3")
+    get("a-key", BASE + "?state=RESOLVED")
         .expectBody()
-        .jsonPath("$.data.length()")
+        .jsonPath("$.data.items.length()")
+        .isEqualTo(1);
+    get("a-key", BASE + "?kind=INFO").expectBody().jsonPath("$.data.items.length()").isEqualTo(2);
+    get("a-key", BASE + "?severity=ERROR")
+        .expectBody()
+        .jsonPath("$.data.items.length()")
+        .isEqualTo(1);
+    get("a-key", BASE + "?unread=true").expectBody().jsonPath("$.data.items.length()").isEqualTo(2);
+    get("a-key", BASE + "?sessionId=s2")
+        .expectBody()
+        .jsonPath("$.data.items.length()")
+        .isEqualTo(1);
+    get("a-key", BASE + "?limit=1")
+        .expectBody()
+        .jsonPath("$.data.total")
+        .isEqualTo(3)
+        .jsonPath("$.data.items.length()")
         .isEqualTo(1);
   }
 
@@ -223,9 +242,9 @@ class NotificationsControllerTest {
         .expectStatus()
         .isOk()
         .expectBody()
-        .jsonPath("$.data[0].input.id")
+        .jsonPath("$.data.items[0].input.id")
         .isEqualTo("r1")
-        .jsonPath("$.data[0].read")
+        .jsonPath("$.data.items[0].read")
         .isEqualTo(false);
   }
 
@@ -331,7 +350,7 @@ class NotificationsControllerTest {
     final Notification other = raise("b", "s2", "role:VIEWER");
 
     delete("a-key", BASE + "/" + info.id()).expectStatus().isOk();
-    get("a-key", BASE).expectBody().jsonPath("$.data.length()").isEqualTo(2);
+    get("a-key", BASE).expectBody().jsonPath("$.data.items.length()").isEqualTo(2);
     delete("a-key", BASE + "/" + act.id()).expectStatus().isEqualTo(409);
     delete("s-key", BASE + "/" + other.id()).expectStatus().isNotFound();
     delete("a-key", BASE + "/nope").expectStatus().isNotFound();
@@ -409,7 +428,7 @@ class NotificationsControllerTest {
   void openServerHasOneSharedInbox() {
     raise("a", null, "key:local");
 
-    open.get().uri(BASE).exchange().expectBody().jsonPath("$.data.length()").isEqualTo(1);
+    open.get().uri(BASE).exchange().expectBody().jsonPath("$.data.items.length()").isEqualTo(1);
   }
 
   // ---- stream ----
@@ -590,7 +609,7 @@ class NotificationsControllerTest {
 
     get("a-key", BASE + "?state=ACTIVE")
         .expectBody()
-        .jsonPath("$.data[0].input.answer.decision")
+        .jsonPath("$.data.items[0].input.answer.decision")
         .isEqualTo("approve");
     get("a-key", BASE + "/summary").expectBody().jsonPath("$.data.actions").isEqualTo(1);
   }

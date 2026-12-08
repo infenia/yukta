@@ -6,6 +6,7 @@ import com.infenia.yukta.dto.response.AssignmentView;
 import com.infenia.yukta.dto.response.SupervisorValidation;
 import com.infenia.yukta.dto.response.SupervisorView;
 import com.infenia.yukta.model.api.ApiResponse;
+import com.infenia.yukta.model.api.Page;
 import com.infenia.yukta.plugin.control.Supervisor;
 import com.infenia.yukta.plugin.control.SupervisorAttachment;
 import com.infenia.yukta.plugin.control.SupervisorScope;
@@ -558,14 +559,17 @@ public class SupervisorsController {
    */
   @GetMapping("/decisions")
   @Operation(summary = "Recent supervisor decisions")
-  public Mono<ApiResponse<List<SupervisorDecision>>> decisions(
+  public Mono<ApiResponse<Page<SupervisorDecision>>> decisions(
       @RequestParam(required = false) final @Nullable String supervisor,
       @RequestParam(required = false) final @Nullable String attachment,
       @RequestParam(defaultValue = "50") final int limit) {
     final int most = Math.min(MAX_DECISIONS, Math.max(1, limit));
     if (attachment != null || supervisor == null) {
-      return Mono.fromSupplier(
-          () -> ApiResponse.success(200, "Decisions retrieved", host.decisions(attachment, most)));
+      return Mono.fromSupplier(() ->
+          ApiResponse.success(
+              200,
+              "Decisions retrieved",
+              Pagination.after(host.decisions(attachment, most), null)));
     }
     return service
         .attachments()
@@ -577,7 +581,7 @@ public class SupervisorsController {
         .sort(Comparator.comparing(SupervisorDecision::time).reversed())
         .take(most)
         .collectList()
-        .map(list -> ApiResponse.success(200, "Decisions retrieved", list));
+        .map(list -> ApiResponse.success(200, "Decisions retrieved", Pagination.after(list, null)));
   }
 
   // ---- helpers

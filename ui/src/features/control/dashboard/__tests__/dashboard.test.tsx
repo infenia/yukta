@@ -86,18 +86,24 @@ const server = setupServer(
     ])
   ),
   http.get('/api/v1/sessions/summaries', () =>
-    ok([
-      {
-        sessionId: 's1',
-        name: 'Alpha',
-        lastRun: { executionId: 'x', workflowId: 'wf-last', status: 'SUCCESS' },
-      },
-    ])
+    ok({
+      items: [
+        {
+          sessionId: 's1',
+          name: 'Alpha',
+          lastRun: {
+            executionId: 'x',
+            workflowId: 'wf-last',
+            status: 'SUCCESS',
+          },
+        },
+      ],
+    })
   ),
   http.get('/api/v1/sessions/:id', ({ params }) =>
     ok({ sessionId: String(params.id), name: 'Alpha', workflowIds: ['wf-own'] })
   ),
-  http.get('/api/v1/inputs', () => ok(approvals)),
+  http.get('/api/v1/inputs', () => ok({ items: approvals })),
   http.get('/api/v1/metrics/snapshot', ({ request }) =>
     metricsFail
       ? HttpResponse.json({ detail: 'down' }, { status: 500 })

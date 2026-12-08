@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // SPDX-FileCopyrightText: 2026 Infenia Private Limited
 
-import { api, fetchApi } from '@/lib/apiClient';
+import { api, fetchApi, fetchItems } from '@/lib/apiClient';
 import type {
   AttachmentView,
   Decision,
@@ -101,7 +101,7 @@ export const setAttachmentEnabled = async (id: string, enabled: boolean) => {
 export const getSupervisorDecisions = (supervisor?: string, limit = 50) => {
   const query = new URLSearchParams({ limit: String(limit) });
   if (supervisor) query.set('supervisor', supervisor);
-  return fetchApi<Decision[]>(`/api/v1/supervisors/decisions?${query}`);
+  return fetchItems<Decision>(`/api/v1/supervisors/decisions?${query}`);
 };
 
 /** What the control bus reports about each running supervisor. */

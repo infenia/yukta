@@ -90,7 +90,9 @@ const server = setupServer(
           { status: recoverStatus }
         );
   }),
-  http.get('/api/v1/sessions/:sid/workflows/:wid/executions', () => ok(runs)),
+  http.get('/api/v1/sessions/:sid/workflows/:wid/executions', () =>
+    ok({ items: runs })
+  ),
   http.post('/api/v1/executions/:id/:action', ({ params, request }) => {
     calls.push(`${params.action} ${params.id}${new URL(request.url).search}`);
     return ok({ executionId: 'restarted' });

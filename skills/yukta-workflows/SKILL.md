@@ -46,8 +46,8 @@ Every tool that takes an `executionId` also takes the `sessionId` that owns it.
 | `get_failure_digest` | `VIEWER` | `sessionId`, `executionId` |
 | `search_logs` | `VIEWER` | `sessionId`, `executionId`, optional `includeChildren`, `nodes`, `stream`, `level`, `grep`, `context`, `mode`, `maxMatches`, `cursor` |
 | `get_node_output` | `VIEWER` | `sessionId`, `executionId`, `nodeId`, optional `stream`, `tail`, `head`, `offset`, `limit`, `grep`, `context` |
-| `get_execution_logs` | `VIEWER` | `sessionId`, `executionId`, optional `tailLines`, `filterPattern`, `afterCursor`, `nodeId`, `level` |
-| `get_execution_result` | `VIEWER` | `sessionId`, `executionId`, optional `afterCursor` |
+| `get_execution_logs` | `VIEWER` | `sessionId`, `executionId`, optional `tailLines`, `filterPattern`, `cursor`, `nodeId`, `level` |
+| `get_execution_result` | `VIEWER` | `sessionId`, `executionId`, optional `cursor` |
 | `control_workflow` | `OPERATOR` | `sessionId`, `action`, `executionId`, `workflowId`, `fromNodeId`, optional `reason`, `tree`, `mode` |
 | `control_node` | `OPERATOR` | `sessionId`, `executionId`, `nodeId`, `action`, optional `immediate`, `reason` |
 | `set_node_breakpoint` | `OPERATOR` | `sessionId`, `executionId`, `nodeId`, `field`, `equalsValue` |
@@ -86,7 +86,7 @@ Every tool that takes an `executionId` also takes the `sessionId` that owns it.
 | `note_workflow_version` | `OPERATOR` | `sessionId`, `workflowId`, `version`, `note` |
 | `get_control_bus_status` | `VIEWER` | optional `filterType` |
 | `list_agent_conversations` | `VIEWER` | optional `sessionId`, `executionId`, `state` |
-| `get_agent_conversation` | `VIEWER` | `sessionId`, `conversationId`, optional `afterSeq`, `limit` |
+| `get_agent_conversation` | `VIEWER` | `sessionId`, `conversationId`, optional `cursor`, `limit` |
 | `send_agent_message` | `OPERATOR` | `sessionId`, `conversationId`, `text` |
 
 ## Ask the user first
@@ -119,7 +119,7 @@ Never put credentials, keys or tokens in a workflow you create or in a message; 
 
 1. `start_workflow` with `sessionId` and `workflowId` returns `executionId`. It has no payload argument: the run starts with an empty trigger payload.
 2. Watch with `get_execution_status` and `waitSeconds: 30`: it answers as soon as the run status or a node's status changes (or after 30 s with the current one); call it again until the run has finished. Without `waitSeconds` it answers at once, so do not call it in a tight loop.
-3. While it runs, read the log with `get_execution_logs`: pass the previous call's `nextCursor` as `afterCursor` to receive only new lines. Use
+3. While it runs, read the log with `get_execution_logs`: pass the previous call's `nextCursor` as `cursor` to receive only new lines. Use
    `filterPattern` (a regular expression, at most 200 characters) and `tailLines` to keep the answer small.
 4. When it has ended, `get_execution_result` gives what reached the terminal nodes (`complete` is `true` once the run ended).
 

@@ -38,7 +38,7 @@ func TestExecutionCommands(t *testing.T) {
 		{"stop", `{"data":{"executionIds":["a","b"]}}`, []string{"stop", "s", "w"}, "POST /api/v1/sessions/s/workflows/w/executions/stop", "Stopped 2 execution(s)\n  - a\n  - b"},
 		{"status", `{"data":{"executionId":"exec-1","workflowId":"w","status":"RUNNING","tasks":[{}]}}`,
 			[]string{"status", "s", "e"}, "GET /api/v1/executions/e", "Tasks:    1"},
-		{"history", `{"data":[{"executionId":"exec-1","workflowId":"w","status":"DONE"}]}`,
+		{"history", `{"data":{"items":[{"executionId":"exec-1","workflowId":"w","status":"DONE"}]}}`,
 			[]string{"history", "s"}, "GET /api/v1/sessions/s/executions", "Total Executions: 1"},
 	}
 	for _, tt := range tests {
@@ -66,7 +66,7 @@ func TestExecutionCommands_jsonOutput(t *testing.T) {
 	for _, args := range [][]string{{"status", "s", "e"}, {"history", "s"}, {"start", "s", "w"}} {
 		c, _ := testutil.Server(t, 200, `{"data":{"executionId":"exec-1"}}`)
 		if args[0] == "history" {
-			c, _ = testutil.Server(t, 200, `{"data":[{"executionId":"exec-1"}]}`)
+			c, _ = testutil.Server(t, 200, `{"data":{"items":[{"executionId":"exec-1"}]}}`)
 		}
 		out, err := testutil.Run(t, WorkflowCmd(c), args...)
 		if err != nil || !strings.Contains(out, "exec-1") {

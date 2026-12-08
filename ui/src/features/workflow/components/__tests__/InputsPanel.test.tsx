@@ -71,7 +71,9 @@ const server = setupServer(
     if (listFails) {
       return HttpResponse.json({ detail: 'down' }, { status: 500 });
     }
-    return ok(url.searchParams.get('state')?.includes('OPEN') ? open : history);
+    return ok({
+      items: url.searchParams.get('state')?.includes('OPEN') ? open : history,
+    });
   }),
   http.get('/api/v1/executions/e1/inputs/r1', () => ok(request())),
   http.post(

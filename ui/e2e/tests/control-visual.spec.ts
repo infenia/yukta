@@ -22,18 +22,25 @@ async function mockControlPage(page: Page) {
     '**/api/v1/supervisors',
     '**/api/v1/supervisors/status',
     '**/api/v1/supervisors/assignments*',
-    '**/api/v1/supervisors/decisions*',
-    '**/api/v1/control/audit*',
     '**/api/v1/control/heartbeats',
     '**/api/v1/workers',
     '**/api/v1/metrics/heatmap*',
     '**/api/v1/metrics/modules*',
     '**/api/v1/metrics/annotations*',
     '**/api/v1/metrics/runs/live',
+  ];
+  const emptyPages = [
+    '**/api/v1/supervisors/decisions*',
+    '**/api/v1/control/audit*',
     '**/api/v1/sessions/summaries*',
   ];
   for (const pattern of empty) {
     await page.route(pattern, (route) => route.fulfill(envelope(pattern, [])));
+  }
+  for (const pattern of emptyPages) {
+    await page.route(pattern, (route) =>
+      route.fulfill(envelope(pattern, { items: [] }))
+    );
   }
   // the slowest nodes name the node, its workflow and its session
   await page.route('**/api/v1/metrics/nodes*', (route) =>

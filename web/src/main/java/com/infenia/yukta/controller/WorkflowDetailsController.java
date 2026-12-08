@@ -6,6 +6,7 @@ import com.infenia.yukta.dto.response.WorkflowGraph;
 import com.infenia.yukta.dto.response.WorkflowGraphNode;
 import com.infenia.yukta.mapper.WorkflowMapper;
 import com.infenia.yukta.model.api.ApiResponse;
+import com.infenia.yukta.model.api.Page;
 import com.infenia.yukta.model.execution.WorkflowExecutionSummary;
 import com.infenia.yukta.model.workflow.WorkflowDefinition;
 import com.infenia.yukta.service.NotFoundException;
@@ -18,7 +19,6 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
-import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -82,7 +82,7 @@ public class WorkflowDetailsController {
    * @param sessionId the session
    * @param workflowId the workflow
    * @param limit page size (default 500, at most 1000)
-   * @param cursor execution ID of the last item of the previous page
+   * @param cursor {@code nextCursor} of the previous page
    * @return one page of execution summaries
    */
   @GetMapping("/executions")
@@ -90,9 +90,8 @@ public class WorkflowDetailsController {
       summary = "Get the execution history for a workflow",
       description =
           "Execution summaries of a single workflow, most recent first. An empty list means the"
-              + " workflow has never been executed. A further page is announced in the"
-              + " X-Next-Cursor header.")
-  public Mono<ResponseEntity<ApiResponse<List<WorkflowExecutionSummary>>>> getWorkflowExecutions(
+              + " workflow has never been executed. Paged with limit and cursor.")
+  public Mono<ApiResponse<Page<WorkflowExecutionSummary>>> getWorkflowExecutions(
       @Parameter(description = SESSION_ID) @PathVariable final String sessionId,
       @Parameter(description = WORKFLOW_ID) @PathVariable final String workflowId,
       @RequestParam(required = false) final Integer limit,
@@ -100,12 +99,14 @@ public class WorkflowDetailsController {
     return definition(sessionId, workflowId)
         .flatMap(def -> controlBus.getHistory(sessionId, workflowId))
         .map(executions ->
-            Pagination.page(
-                executions,
-                limit,
-                cursor,
-                WorkflowExecutionSummary::executionId,
-                "Workflow executions retrieved"));
+            ApiResponse.success(
+                200,
+                "Workflow executions retrieved",
+                Pagination.page(
+                    executions,
+                    Pagination.size(limit),
+                    cursor,
+                    WorkflowExecutionSummary::executionId)));
   }
 
   private Mono<WorkflowDefinition> definition(final String sessionId, final String workflowId) {

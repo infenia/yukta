@@ -52,14 +52,14 @@ wait_status() { # wait_status EID WANT
 }
 await_approval() { # await_approval EID NODE: the pending list names the node that waits
   for _ in $(seq 60); do
-    api GET "/api/v1/sessions/$SID/inputs?state=OPEN,ESCALATED" | jq -e --arg e "$1" --arg n "$2" '.data[] | select(.executionId == $e and .nodeId == $n)' >/dev/null && { echo "    approval pending at $2"; return; }
+    api GET "/api/v1/sessions/$SID/inputs?state=OPEN,ESCALATED" | jq -e --arg e "$1" --arg n "$2" '.data.items[] | select(.executionId == $e and .nodeId == $n)' >/dev/null && { echo "    approval pending at $2"; return; }
     sleep 0.5
   done
   echo "    FAIL no pending approval at $2"; exit 1
 }
 decide() { # decide EID NODE SIGNAL DECISION
   local row
-  row=$(api GET "/api/v1/sessions/$SID/inputs?state=OPEN,ESCALATED" | jq -c --arg e "$1" --arg n "$2" '[.data[] | select(.executionId == $e and .nodeId == $n)][0]')
+  row=$(api GET "/api/v1/sessions/$SID/inputs?state=OPEN,ESCALATED" | jq -c --arg e "$1" --arg n "$2" '[.data.items[] | select(.executionId == $e and .nodeId == $n)][0]')
   api POST "/api/v1/executions/$1/inputs/$(jq -r .id <<<"$row")/answer" "$(jq -n --arg d "$4" --argjson v "$(jq .version <<<"$row")" '{decision: $d, expectedVersion: $v}')" >/dev/null && echo "    on-call answers $3=$4"
 }
 # The page is sent on a branch parallel to the wait, so a check may run just before its effect lands: retry for 5 s.
@@ -89,7 +89,7 @@ echo "== 3. high alert, service stays down, on-call acknowledges"
 e=$(start_alert "D1-$RUN" dead-db high);        await_approval "$e" wait-ack
 check "paged (NOTIFY_TERMINAL reached the pager)" has "$PAGES" "PAGE on-call: dead-db still failing after 3 restarts (high, alert D1-$RUN)"
 check "incident opened" has "$SANDBOX/incidents.log" "INCIDENT OPENED status=open alert=D1-$RUN service=dead-db severity=high restarts=3"
-advice=$(api GET "/api/v1/sessions/$SID/inputs?state=ESCALATED" | jq -r --arg e "$e" '[.data[] | select(.executionId == $e and .nodeId == "wait-ack")][0].advice // ""')
+advice=$(api GET "/api/v1/sessions/$SID/inputs?state=ESCALATED" | jq -r --arg e "$e" '[.data.items[] | select(.executionId == $e and .nodeId == "wait-ack")][0].advice // ""')
 check "supervisor advised the on-call" test "${advice#*check the last deploy}" != "$advice"
 decide "$e" wait-ack ack approve;               wait_status "$e" SUCCESS
 check "ack recorded"   has "$SANDBOX/incidents.log" "INCIDENT ACKNOWLEDGED by on-call | INCIDENT OPENED status=open alert=D1-$RUN"

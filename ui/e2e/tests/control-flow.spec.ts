@@ -63,7 +63,12 @@ async function mockControl(
           contentType: 'application/json',
           body: '{"detail":"audit is down"}',
         })
-      : r.fulfill(envelope('/audit', opts.audit ?? []));
+      : r.fulfill(
+          envelope('/audit', {
+            items: opts.audit ?? [],
+            nextCursor: (opts.audit ?? []).length >= 50 ? 'next' : undefined,
+          })
+        );
   });
   await page.route('**/api/v1/scheduler/limits*', (r) =>
     opts.limitsStatus

@@ -60,10 +60,10 @@ type ConversationEvent struct {
 	Data           map[string]any `json:"data"`
 }
 
-// ConversationEventsPage is a page of events and where the next one starts (0 on the last).
+// ConversationEventsPage is a page of events and the cursor of the next one (empty on the last).
 type ConversationEventsPage struct {
 	Events []ConversationEvent
-	Next   int64
+	Next   string
 }
 
 // ConversationListOptions narrows ListConversations.
@@ -100,6 +100,10 @@ func (c *Client) ListConversations(opts ConversationListOptions) ([]Conversation
 	if len(params) > 0 {
 		path += "?" + params.Encode()
 	}
+	if opts.Limit > 0 {
+		found, _, err := getSome[Conversation](c, path)
+		return found, err
+	}
 	return getAll[Conversation](c, path)
 }
 
@@ -115,36 +119,18 @@ func (c *Client) GetConversation(id string) (*Conversation, error) {
 	return &out, nil
 }
 
-// ConversationEvents reads a page of the events after the sequence number after (0: from the start).
-func (c *Client) ConversationEvents(id string, after int64, limit int) (*ConversationEventsPage, error) {
+// ConversationEvents reads a page of the events; cursor is the Next of the page before ("": from the
+// start).
+func (c *Client) ConversationEvents(id, cursor string, limit int) (*ConversationEventsPage, error) {
 	if err := requireConversationID(id); err != nil {
 		return nil, err
 	}
-	params := url.Values{"after": {strconv.FormatInt(after, 10)}}
-	if limit > 0 {
-		params.Set("limit", strconv.Itoa(limit))
-	}
-	req, err := c.newRequest("GET", apiPath("/api/v1/conversations/%s/events", id)+"?"+params.Encode())
+	path := apiPath("/api/v1/conversations/%s/events", id) + query(limit, "limit", "cursor", cursor)
+	events, next, err := getSome[ConversationEvent](c, path)
 	if err != nil {
 		return nil, err
 	}
-	body, header, err := c.doRequestHeader(req)
-	if err != nil {
-		return nil, err
-	}
-	var response struct {
-		Data []ConversationEvent `json:"data"`
-	}
-	if err := json.Unmarshal(body, &response); err != nil {
-		return nil, fmt.Errorf("failed to unmarshal response: %w", err)
-	}
-	page := &ConversationEventsPage{Events: response.Data}
-	if next := header.Get(nextCursorHeader); next != "" {
-		if page.Next, err = strconv.ParseInt(next, 10, 64); err != nil {
-			return nil, fmt.Errorf("bad %s %q: %w", nextCursorHeader, next, err)
-		}
-	}
-	return page, nil
+	return &ConversationEventsPage{Events: events, Next: next}, nil
 }
 
 // SendConversationMessage sends a message to the agent; it reports whether the message waits for

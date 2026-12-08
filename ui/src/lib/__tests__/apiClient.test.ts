@@ -6,7 +6,7 @@ import {
   api,
   fetchAllPages,
   fetchApi,
-  fetchApiPage,
+  fetchItems,
   ApiError,
   errorDetail,
   isNotFound,
@@ -282,51 +282,24 @@ describe('paged lists', () => {
     global.fetch = vi.fn();
   });
 
-  const page = (data: number[]): ApiResponse<number[]> => ({
-    timestamp: 't',
+  const page = (items: number[], nextCursor?: string) => ({
+    ok: true,
     status: 200,
-    message: 'ok',
-    data,
-    path: '/api/list',
+    statusText: '',
+    headers: new Headers(),
+    json: () => Promise.resolve({ data: { items, nextCursor } }),
   });
 
-  it('returns the X-Total-Count the server announced', async () => {
-    mockFetch({
-      ok: true,
-      status: 200,
-      body: page([1]),
-      headers: { 'X-Total-Count': '57' },
-    });
-    await expect(fetchApiPage('/api/list')).resolves.toMatchObject({
-      total: 57,
-    });
-  });
-
-  it('returns the cursor the server announced, or null', async () => {
-    mockFetch({
-      ok: true,
-      status: 200,
-      body: page([1]),
-      headers: { 'X-Next-Cursor': 'c1' },
-    });
-    await expect(fetchApiPage('/api/list')).resolves.toEqual({
-      data: [1],
-      nextCursor: 'c1',
-      total: null,
-    });
-    mockFetch({ ok: true, status: 200, body: page([2]) });
-    await expect(fetchApiPage('/api/list')).resolves.toEqual({
-      data: [2],
-      nextCursor: null,
-      total: null,
-    });
+  it('returns the items of one page', async () => {
+    global.fetch = vi.fn().mockResolvedValue(page([1, 2], 'more'));
+    await expect(fetchItems('/api/list')).resolves.toEqual([1, 2]);
   });
 
   it('follows the cursor until the last page', async () => {
     const fetchMock = vi
       .fn()
-      .mockResolvedValueOnce(answer(page([1, 2]), 'a b'))
-      .mockResolvedValueOnce(answer(page([3])));
+      .mockResolvedValueOnce(page([1, 2], 'a b'))
+      .mockResolvedValueOnce(page([3]));
     global.fetch = fetchMock;
 
     await expect(fetchAllPages('/api/list', 2, 10)).resolves.toEqual([1, 2, 3]);
@@ -337,7 +310,7 @@ describe('paged lists', () => {
   });
 
   it('adds to a query string that is already there, and stops at maxPages', async () => {
-    const fetchMock = vi.fn().mockResolvedValue(answer(page([1]), 'more'));
+    const fetchMock = vi.fn().mockResolvedValue(page([1], 'more'));
     global.fetch = fetchMock;
 
     await expect(fetchAllPages('/api/list?x=1', 1, 2)).resolves.toEqual([1, 1]);
@@ -345,13 +318,3 @@ describe('paged lists', () => {
     expect(fetchMock.mock.calls[0][0]).toBe('/api/list?x=1&limit=1');
   });
 });
-
-function answer(body: unknown, cursor?: string) {
-  return {
-    ok: true,
-    status: 200,
-    statusText: '',
-    headers: new Headers(cursor ? { 'X-Next-Cursor': cursor } : {}),
-    json: () => Promise.resolve(body),
-  };
-}

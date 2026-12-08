@@ -111,7 +111,7 @@ class ConversationProviderTest {
 
     final var view = provider.get("s-1", "c-1", null, null).block();
 
-    assertThat(view.next()).isEqualTo(7L);
+    assertThat(view.nextCursor()).isEqualTo(7L);
     assertThat(view.items())
         .singleElement()
         .satisfies(item -> {

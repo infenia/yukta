@@ -16,7 +16,7 @@ import (
 	"time"
 )
 
-const inboxBody = `{"data":[{"id":"n1","key":"input:r1","kind":"ACTION","severity":"WARN","category":"input","title":"Deploy?","state":"ACTIVE","count":1,"seq":4,"createdAt":"t","updatedAt":"t","read":false,"dismissed":false,"executionId":"e1","inputRequestId":"r1"}]}`
+const inboxBody = `{"data":{"items":[{"id":"n1","key":"input:r1","kind":"ACTION","severity":"WARN","category":"input","title":"Deploy?","state":"ACTIVE","count":1,"seq":4,"createdAt":"t","updatedAt":"t","read":false,"dismissed":false,"executionId":"e1","inputRequestId":"r1"}]}}`
 
 func TestListNotifications_sendsFiltersAndDecodes(t *testing.T) {
 	var query string
@@ -31,7 +31,7 @@ func TestListNotifications_sendsFiltersAndDecodes(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, want := range []string{"state=ACTIVE", "kind=ACTION", "severity=WARN", "sessionId=s1", "unread=true", "size=200"} {
+	for _, want := range []string{"state=ACTIVE", "kind=ACTION", "severity=WARN", "sessionId=s1", "unread=true", "limit=200"} {
 		if !strings.Contains(query, want) {
 			t.Errorf("query %q lacks %s", query, want)
 		}

@@ -71,7 +71,7 @@ describe('assignments through the supervisor API', () => {
     server.use(
       http.get('/api/v1/supervisors/decisions', ({ request }) => {
         asked = new URL(request.url).search;
-        return envelope([]);
+        return envelope({ items: [] });
       })
     );
     await getSupervisorDecisions('guard', 5);

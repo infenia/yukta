@@ -17,7 +17,7 @@ call() { curl -fsS "${auth[@]+"${auth[@]}"}" "$@"; }
 case "${1:-list}" in
   list)
     call "${YUKTA_URL}/api/v1/inputs?limit=${LIMIT:-50}" |
-      jq -r '.data[] | [.id, .executionId, .risk, .tier, (.prompt | .[0:60])] | @tsv'
+      jq -r '.data.items[] | [.id, .executionId, .risk, .tier, (.prompt | .[0:60])] | @tsv'
     ;;
   answer)
     [[ $# -ge 4 ]] || { echo "usage: $0 answer EXECUTION REQUEST DECISION [TEXT]" >&2; exit 2; }

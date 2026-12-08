@@ -199,7 +199,7 @@ Declares every command, its arguments and flags, calls the matching client funct
 - Most 'do something to this id' commands are built by one generic helper, `Action`. A command supplies its usage text, how many arguments it takes, the client call to make and a one-line success message. The helper adds the 'if `-o json` print the raw answer, else print the message' behaviour. This replaced about a dozen near-identical files and means pause, resume, step and stop all behave the same way.
 - Commands that take JSON (`controlbus command` and `session apply`) accept either a file path or inline JSON. The code checks whether a file with that name exists; if so it reads it, otherwise it treats the argument itself as JSON. Example: `yukta-cli controlbus command --session s1 wf1 node1 cmd.jsno` (typo) does not say 'file not found'. It says 'invalid JSON', because the typo was parsed as JSON text.
 - `workflow start` takes `--payload` or `--payload-file`. They exclude each other, and the content must be a JSON object. `workflow stop` takes no options and always sends the default stop mode, so the server's `?mode=DRAIN|CANCEL|KILL` choice is unreachable. `workflow node stop` has `--immediate` and `--reason`, but it always sends `reason=`, even when empty, which replaces the server's default reason text.
-- None of the list commands accept `--limit` or a cursor. The server returns at most 500 items per page by default (1,000 at most) and announces a next page in an `X-Next-Cursor` header, which the CLI never reads. An installation with more than 500 sessions is silently shown only the first 500.
+- List commands read every page: the server returns at most 500 items per page by default (1,000 at most) and the CLI follows `nextCursor` to the end.
 
 - **Guarantees.** Argument counts are checked before any request is sent, and every id is a required positional argument. Payload and JSON arguments are parsed locally before sending.
 - **State.** None. The only shared variable is the chosen output format.
@@ -620,7 +620,7 @@ Found by comparing the web controllers with the commands. Each is a candidate fo
 | POST /api/v1/executions/\{eid\}/priority | Change a queued run's priority. | Queue management. |
 | POST /api/v1/scheduler/limits | Change run limits at run time. | Operations. |
 | ?mode= on POST /api/v1/sessions/\{sid\}/workflows/\{wid\}/executions/stop | DRAIN (default), CANCEL or KILL. | Choosing how hard to stop. |
-| ?limit= and ?cursor= on list endpoints | Paging with an X-Next-Cursor response header. | Seeing beyond the first 500 items. |
+| ?limit= and ?cursor= on list endpoints | Paging: data holds items and nextCursor. | Seeing beyond the first 500 items. |
 | Idempotency-Key header on POST /api/v1/sessions/\{sessionId\}/workflows/\{workflowId\}/executions | Repeat-safe starts. | Safe retries in pipelines. |
 | Last-Event-ID header on streams | Resume a stream without repeats. | Reconnecting watchers. |
 | GET /api/v1/sessions/\{sid\}/inputs and POST .../inputs/\{id\}/answer, POST .../versions/note, rollback, diff | Open input requests and workflow versions. | Answering approval steps and rolling back from the terminal. |
@@ -767,7 +767,7 @@ The Makefile is the source of truth. Gradle task names are listed for people who
 | Loopback | The address 127.0.0.1, reachable only from the same machine. | The server's default, which is why an open API is acceptable locally. |
 | Idempotency key | A caller-chosen label that makes a repeated request return the first result instead of acting twice. | The server supports it on start; the CLI cannot send it. |
 | Pagination and cursor | Returning a long list in pages; a cursor is the 'where I stopped' marker for the next page. | The CLI never asks for page two. |
-| X-Next-Cursor | The response header in which the server names the cursor of the next page. | Not read by the CLI. |
+| nextCursor | The field in which the server gives the cursor of the next page. | The CLI follows it. |
 | Execution | One live run of a workflow with its own id. | Run-control commands take the execution id. |
 | Session | A workspace grouping workflows, runs and configuration. | Most commands start with a session id. |
 | Node | One step of a workflow. | Node commands act on a single step of a live run. |

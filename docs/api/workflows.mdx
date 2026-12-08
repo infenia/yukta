@@ -80,9 +80,9 @@ Returns the nodes and edges enriched with what a canvas needs to draw them, plus
 
 `GET /api/v1/sessions/{sessionId}/workflows/{workflowId}/executions`
 
-Returns run summaries of this workflow, newest first. An empty list means the workflow has never run. It takes `limit` and `cursor` and announces more pages in the `X-Next-Cursor` header; see [paging](/api/overview#paging).
+Returns run summaries of this workflow, newest first. An empty list means the workflow has never run. It takes `limit` and `cursor`.
 
-**Response `data`**: an array of run summaries.
+**Response `data`**: a [page](/api/overview#paging) of run summaries.
 
 | Field | Type | Meaning |
 |---|---|---|
@@ -281,7 +281,7 @@ Returns the runs of every workflow in the session, newest first. It takes `limit
 | `since` | Only runs that started at or after this time, an ISO-8601 instant in UTC such as `2026-07-19T00:00:00Z` |
 | `until` | Only runs that started at or before this time |
 
-**Response `data`**: run summaries, as in the per-workflow list. How many runs the history keeps is set by `yukta.execution-log.retained-runs` (default `500`).
+**Response `data`**: a page of run summaries, as in the per-workflow list. How many runs the history keeps is set by `yukta.execution-log.retained-runs` (default `500`).
 
 **Errors**: `404` if the session does not exist.
 

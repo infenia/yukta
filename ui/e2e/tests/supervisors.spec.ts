@@ -185,7 +185,7 @@ async function mockSupervisors(page: Page) {
     r.fulfill(envelope('/versions', []))
   );
   await page.route(/\/api\/v1\/supervisors\/decisions(\?|$)/, (r) =>
-    r.fulfill(envelope('/decisions', DECISIONS))
+    r.fulfill(envelope('/decisions', { items: DECISIONS }))
   );
   // the Decision makers view reads the presets and the users of the chosen type
   await page.route(
@@ -336,38 +336,40 @@ test.describe('Supervision on a workflow', () => {
   test('an input request says how it got to you', async ({ page }, info) => {
     await page.route('**/api/v1/sessions/*/inputs*', (r) =>
       r.fulfill(
-        envelope('/inputs', [
-          {
-            id: 'req-1',
-            sessionId: 'SESSION_A92_XP_2024',
-            workflowId: 'wf-982-xk-11',
-            executionId: 'exec-091-qp-55',
-            nodeId: 'Sink_Storage',
-            state: 'ESCALATED',
-            version: 3,
-            kind: 'APPROVAL',
-            prompt: 'Stop the release?',
-            context: {},
-            options: [],
-            responseSchema: null,
-            risk: 'MEDIUM',
-            tier: 'people',
-            advice: null,
-            deadline: null,
-            createdAt: now,
-            updatedAt: now,
-            answer: null,
-            asked: [
-              {
-                who: 'build-agent',
-                said: 'asked for approval',
-                reason: null,
-                at: now,
-              },
-              { who: 'release-lead', said: 'silent', reason: null, at: now },
-            ],
-          },
-        ])
+        envelope('/inputs', {
+          items: [
+            {
+              id: 'req-1',
+              sessionId: 'SESSION_A92_XP_2024',
+              workflowId: 'wf-982-xk-11',
+              executionId: 'exec-091-qp-55',
+              nodeId: 'Sink_Storage',
+              state: 'ESCALATED',
+              version: 3,
+              kind: 'APPROVAL',
+              prompt: 'Stop the release?',
+              context: {},
+              options: [],
+              responseSchema: null,
+              risk: 'MEDIUM',
+              tier: 'people',
+              advice: null,
+              deadline: null,
+              createdAt: now,
+              updatedAt: now,
+              answer: null,
+              asked: [
+                {
+                  who: 'build-agent',
+                  said: 'asked for approval',
+                  reason: null,
+                  at: now,
+                },
+                { who: 'release-lead', said: 'silent', reason: null, at: now },
+              ],
+            },
+          ],
+        })
       )
     );
     await page.goto(WORKFLOW_URL);

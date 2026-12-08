@@ -100,7 +100,7 @@ async function mockSession(
   );
   await page.route('**/api/v1/executions?*', (route) => {
     runSearches.push(new URL(route.request().url()));
-    return route.fulfill(envelope('/api/v1/executions', runs));
+    return route.fulfill(envelope('/api/v1/executions', { items: runs }));
   });
   return { runSearches };
 }

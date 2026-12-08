@@ -63,7 +63,7 @@ func TestListAndShowPrintJSONWhenAsked(t *testing.T) {
 		t.Errorf("list: %v %s", err, listed)
 	}
 	shown := testutil.Capture(t, func() { _, err = run(t, ConversationsCmd(c), "show", "c1") })
-	if err != nil || !strings.Contains(shown, `"events"`) || !strings.Contains(shown, `"next": 7`) {
+	if err != nil || !strings.Contains(shown, `"events"`) || !strings.Contains(shown, `"nextCursor": "Nw"`) {
 		t.Errorf("show: %v %s", err, shown)
 	}
 }
