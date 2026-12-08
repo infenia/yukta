@@ -81,7 +81,7 @@ public class Pagination {
       }
     }
     // the item is gone, so what came after it moved up by one
-    return (int) Math.clamp(place - 1, 0, all.size());
+    return Math.clamp(place - 1, 0, all.size());
   }
 
   /**

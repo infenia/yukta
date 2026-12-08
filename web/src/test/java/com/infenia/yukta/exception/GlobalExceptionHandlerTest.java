@@ -671,7 +671,7 @@ class GlobalExceptionHandlerTest {
         .expectNextMatches(resp -> {
           final Problem body = (Problem) resp.getBody();
           return resp.getStatusCode() == HttpStatus.BAD_REQUEST
-              && body.detail().contains("schemaVersion 9")
+              && String.valueOf(body.detail()).contains("schemaVersion 9")
               && "UNSUPPORTED_SCHEMA_VERSION".equals(body.code());
         })
         .verifyComplete();

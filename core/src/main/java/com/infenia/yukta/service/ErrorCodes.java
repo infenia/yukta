@@ -33,6 +33,7 @@ public class ErrorCodes {
    * @param error the error
    * @return its code, or null for an error that is not the caller's to act on
    */
+  @SuppressWarnings("PMD.ShortMethodName")
   public static @Nullable String of(final Throwable error) {
     return switch (error) {
       case UnsupportedSchemaVersionException _ -> UnsupportedSchemaVersionException.CODE;

@@ -305,6 +305,4 @@ public class ApiKeyFilter implements WebFilter {
         .map(header -> match.reaches(header.sessionId()))
         .defaultIfEmpty(false);
   }
-
-  /** Ends the exchange with the same JSON shape as the other errors: status and message. */
 }

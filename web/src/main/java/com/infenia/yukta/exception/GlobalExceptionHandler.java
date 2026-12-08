@@ -55,8 +55,7 @@ import tools.jackson.databind.exc.UnrecognizedPropertyException;
   "PMD.TooManyMethods",
   "PMD.CouplingBetweenObjects",
   "PMD.ExcessiveImports",
-  "PMD.GodClass",
-  "PMD.AvoidDuplicateLiterals"
+  "PMD.GodClass"
 })
 public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 

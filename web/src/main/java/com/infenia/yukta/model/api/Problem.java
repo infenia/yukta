@@ -56,6 +56,7 @@ public record Problem(
    * @param errors the wrong fields
    * @return the problem
    */
+  @SuppressWarnings("PMD.ShortMethodName")
   public static Problem of(
       final HttpStatus status,
       @Nullable final String code,

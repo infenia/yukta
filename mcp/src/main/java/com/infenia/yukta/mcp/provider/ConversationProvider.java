@@ -38,11 +38,7 @@ import reactor.core.publisher.Mono;
     name = "enabled",
     havingValue = "true",
     matchIfMissing = true)
-@SuppressWarnings({
-  "PMD.UseObjectForClearerAPI",
-  "PMD.TooManyMethods",
-  "PMD.CouplingBetweenObjects"
-})
+@SuppressWarnings({"PMD.UseObjectForClearerAPI", "PMD.TooManyMethods"})
 public class ConversationProvider {
   // DEFERRED(agent-control): held back for a future release, needs more testing. Not dead code.
   // interrupt, end, screen and keys below have no MCP tool in this release (ConversationTools);
@@ -314,7 +310,6 @@ public class ConversationProvider {
         action, conversation.executionId(), conversation.nodeId(), List.of(), message);
   }
 
-  /** A refusal a tool caller can act on. */
   /** The caller reaches the session it names; with none named, every session its key reaches. */
   private static Predicate<String> reaches(final @Nullable String sessionId) {
     final String wanted = blank(sessionId);

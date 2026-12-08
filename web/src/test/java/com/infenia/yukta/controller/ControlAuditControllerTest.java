@@ -34,6 +34,17 @@ class ControlAuditControllerTest {
     return new ControlAuditController(log, tracker);
   }
 
+  private static ControlAuditController controller(
+      final String first,
+      final java.time.Instant firstTime,
+      final String second,
+      final java.time.Instant secondTime) {
+    final var log = new InMemoryExecutionLogStore();
+    log.append(command(first, firstTime));
+    log.append(command(second, secondTime));
+    return new ControlAuditController(log, mock(TaskTrackerService.class));
+  }
+
   @Test
   void list_returnsControlCommandsNewestFirstWithTheirActor() {
     final var entries =
@@ -129,23 +140,15 @@ class ControlAuditControllerTest {
     final java.time.Instant time = java.time.Instant.parse("2026-12-08T10:00:00.123456789Z");
     final ControlAuditController controller = controller("old", time, "new", time.plusNanos(1));
 
-    final var newest = controller.list(1, null, null).block().data();
-    final var older = controller.list(2, null, newest.nextCursor()).block().data();
+    final var newest =
+        java.util.Objects.requireNonNull(controller.list(1, null, null).block()).data();
+    final var older =
+        java.util.Objects.requireNonNull(controller.list(2, null, newest.nextCursor()).block())
+            .data();
 
     assertThat(newest.items()).extracting(ControlAuditEntry::executionId).containsExactly("new");
     assertThat(older.items()).extracting(ControlAuditEntry::executionId).containsExactly("old");
     assertThat(older.nextCursor()).isNull();
-  }
-
-  private static ControlAuditController controller(
-      final String first,
-      final java.time.Instant firstTime,
-      final String second,
-      final java.time.Instant secondTime) {
-    final var log = new InMemoryExecutionLogStore();
-    log.append(command(first, firstTime));
-    log.append(command(second, secondTime));
-    return new ControlAuditController(log, mock(TaskTrackerService.class));
   }
 
   private static ExecutionLogEvent command(final String run, final java.time.Instant time) {
