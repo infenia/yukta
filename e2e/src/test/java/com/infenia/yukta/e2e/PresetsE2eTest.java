@@ -89,7 +89,7 @@ class PresetsE2eTest {
             "projectPath",
             "/tmp",
             "workflows",
-            Map.of(WORKFLOW, workflow)));
+            List.of(workflow)));
   }
 
   /** A rule document holding one rule. */

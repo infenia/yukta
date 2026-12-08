@@ -19,6 +19,7 @@ import { http, HttpResponse } from 'msw';
 import { renderWithProviders } from '@/test/utils/testUtils';
 import type { SessionDraft } from '../../types';
 import { WorkflowEditorPage } from '../WorkflowEditorPage';
+import { fromWire } from '../../api';
 
 vi.mock('@/features/workflow/components/WorkflowCanvas', () => ({
   WorkflowCanvas: () => <div data-testid="canvas" />,
@@ -91,7 +92,7 @@ const server = setupServer(
         { status: 400 }
       );
     }
-    saved.push((await request.json()) as SessionDraft);
+    saved.push(fromWire((await request.json()) as SessionDraft));
     return ok(null);
   })
 );

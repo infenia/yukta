@@ -35,6 +35,12 @@ const session = (main = workflow(['a', 'z'], [['a', 'z']])) => ({
   workflows: { main },
 });
 
+/** Saved sessions list their workflows; the pasted ones here still have them by id. */
+const onTheWire = (s: ReturnType<typeof session>) => ({
+  ...s,
+  workflows: Object.values(s.workflows),
+});
+
 interface Options {
   /** The session already on the server; none when omitted (404). */
   existing?: ReturnType<typeof session>;
@@ -202,7 +208,7 @@ test.describe('Session import - checking', () => {
     await page.getByRole('button', { name: 'Import session' }).click();
 
     await expect(page).toHaveURL(/\/sessions\/imported$/);
-    expect(saves).toEqual([session()]);
+    expect(saves).toEqual([onTheWire(session())]);
   });
 
   test('every workflow is checked by the server, and the ones it refuses are listed', async ({
@@ -382,6 +388,6 @@ test.describe('Session import - replacing an existing session', () => {
     await page.getByRole('button', { name: 'Replace session' }).click();
 
     await expect(page).toHaveURL(/\/sessions\/imported$/);
-    expect(saves).toEqual([incoming]);
+    expect(saves).toEqual([onTheWire(incoming)]);
   });
 });

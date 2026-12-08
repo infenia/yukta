@@ -86,7 +86,7 @@ node_reached security-escalation || { echo "    FAIL reject: security-escalation
 [[ $(lines changelog.log) == 2 && $(lines outbox.log) == "$before" ]] || { echo "    FAIL reject: merge or message sent"; exit 1; }
 
 echo "--> major bump: nobody reviews in time (wait shortened to 2 s for the test)"
-jq '.workflows.updates.nodes |= map(if .nodeId == "review-queue" then .config.timeoutSeconds = 2 else . end)' session.json >"$OUT/fast.json"
+jq '(.workflows[] | select(.workflowId == "updates")).nodes |= map(if .nodeId == "review-queue" then .config.timeoutSeconds = 2 else . end)' session.json >"$OUT/fast.json"
 api POST /api/v1/sessions "$(cat "$OUT/fast.json")" >/dev/null
 start_run major-bump.json; wait_done
 expect timeout "decision=STILL_IN_REVIEW"

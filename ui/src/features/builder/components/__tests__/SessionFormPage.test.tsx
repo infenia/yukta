@@ -9,6 +9,8 @@ import { http, HttpResponse } from 'msw';
 import { renderWithProviders } from '@/test/utils/testUtils';
 import { SessionFormPage } from '../SessionFormPage';
 import { slugify, starterSession } from '../SessionFormPage.helpers';
+import type { SessionDraft } from '../../types';
+import { fromWire } from '../../api';
 
 const posted: unknown[] = [];
 let failure: Response | null = null;
@@ -100,7 +102,7 @@ const server = setupServer(
       : HttpResponse.json({ detail: 'Forbidden' }, { status: 403 });
   }),
   http.post('/api/v1/sessions', async ({ request }) => {
-    posted.push(await request.json());
+    posted.push(fromWire((await request.json()) as SessionDraft));
     return (
       failure ??
       HttpResponse.json({
@@ -297,7 +299,7 @@ describe('SessionFormPage, new', () => {
       initiator: 'ui',
       tags: {},
     });
-    expect(mcp.arguments.config.workflows.main.workflowId).toBe('main');
+    expect(mcp.arguments.config.workflows[0].workflowId).toBe('main');
 
     await user.click(within(panel).getByRole('tab', { name: 'curl' }));
     expect(code()).toMatch(

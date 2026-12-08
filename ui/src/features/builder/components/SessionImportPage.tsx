@@ -178,7 +178,7 @@ export function SessionImportPage() {
               onChange={(event) => load(event.target.value, null)}
               rows={14}
               spellCheck={false}
-              placeholder='{ "sessionId": "my-session", "workflows": { ... } }'
+              placeholder='{ "sessionId": "my-session", "workflows": [ ... ] }'
               aria-invalid={live !== null && 'error' in live}
               className={`${textareaFieldClassName} text-code-sm min-h-80`}
             />

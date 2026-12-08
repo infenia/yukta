@@ -24,6 +24,7 @@ import {
 import type { SessionDraft, ValidationResult } from '../../types';
 import { WorkflowEditorPage } from '../WorkflowEditorPage';
 import { toPreviewGraph } from '../WorkflowEditorPage.helpers';
+import { fromWire } from '../../api';
 
 vi.mock('@/features/workflow/components/WorkflowCanvas', () => ({
   WorkflowCanvas: ({
@@ -111,7 +112,7 @@ const server = setupServer(
   http.post('/api/v1/sessions', async ({ request }) => {
     if (saveFails)
       return HttpResponse.json({ detail: 'disk full' }, { status: 500 });
-    saved.push((await request.json()) as SessionDraft);
+    saved.push(fromWire((await request.json()) as SessionDraft));
     return ok(null);
   })
 );

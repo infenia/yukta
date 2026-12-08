@@ -79,6 +79,32 @@
         },
         "type" : "object"
       },
+      "ApiResponseConfigRequest" : {
+        "description" : "The envelope of a successful answer",
+        "properties" : {
+          "data" : {
+            "$ref" : "#/components/schemas/ConfigRequest",
+            "description" : "The response data"
+          },
+          "message" : {
+            "description" : "A human-readable message",
+            "example" : "Operation successful",
+            "type" : "string"
+          },
+          "status" : {
+            "description" : "The HTTP status code",
+            "example" : 200,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "timestamp" : {
+            "description" : "The time the response was generated",
+            "format" : "date-time",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "ApiResponseContractView" : {
         "description" : "The envelope of a successful answer",
         "properties" : {
@@ -1898,32 +1924,6 @@
         },
         "type" : "object"
       },
-      "ApiResponseSessionConfigResponse" : {
-        "description" : "The envelope of a successful answer",
-        "properties" : {
-          "data" : {
-            "$ref" : "#/components/schemas/SessionConfigResponse",
-            "description" : "The response data"
-          },
-          "message" : {
-            "description" : "A human-readable message",
-            "example" : "Operation successful",
-            "type" : "string"
-          },
-          "status" : {
-            "description" : "The HTTP status code",
-            "example" : 200,
-            "format" : "int32",
-            "type" : "integer"
-          },
-          "timestamp" : {
-            "description" : "The time the response was generated",
-            "format" : "date-time",
-            "type" : "string"
-          }
-        },
-        "type" : "object"
-      },
       "ApiResponseSessionDetails" : {
         "description" : "The envelope of a successful answer",
         "properties" : {
@@ -2261,11 +2261,11 @@
         },
         "type" : "object"
       },
-      "ApiResponseWorkflowDefinition" : {
+      "ApiResponseWorkflowDefinitionRequest" : {
         "description" : "The envelope of a successful answer",
         "properties" : {
           "data" : {
-            "$ref" : "#/components/schemas/WorkflowDefinition",
+            "$ref" : "#/components/schemas/WorkflowDefinitionRequest",
             "description" : "The response data"
           },
           "message" : {
@@ -2729,12 +2729,12 @@
             "type" : "object"
           },
           "workflows" : {
-            "additionalProperties" : {
+            "description" : "The workflows of the session, each with its own workflowId",
+            "items" : {
               "$ref" : "#/components/schemas/WorkflowDefinitionRequest"
             },
-            "description" : "A map of workflow definition requests keyed by workflow ID",
-            "minProperties" : 1,
-            "type" : "object"
+            "minItems" : 1,
+            "type" : "array"
           }
         },
         "required" : [ "name", "sessionId", "workflows" ],
@@ -3111,27 +3111,6 @@
             "type" : "integer"
           }
         },
-        "type" : "object"
-      },
-      "Edge" : {
-        "description" : "A connection between two nodes",
-        "properties" : {
-          "source" : {
-            "description" : "Source node ID",
-            "minLength" : 1,
-            "type" : "string"
-          },
-          "sourcePort" : {
-            "description" : "Source port name (optional; omit to route all messages)",
-            "type" : [ "string", "null" ]
-          },
-          "target" : {
-            "description" : "Target node ID",
-            "minLength" : 1,
-            "type" : "string"
-          }
-        },
-        "required" : [ "source", "target" ],
         "type" : "object"
       },
       "EdgeRequest" : {
@@ -4098,43 +4077,6 @@
         },
         "type" : "object"
       },
-      "Node" : {
-        "description" : "A single node in the workflow DAG",
-        "properties" : {
-          "color" : {
-            "description" : "Palette color of the node, for display only: teal, sky, violet, magenta, stone",
-            "pattern" : "teal|sky|violet|magenta|stone",
-            "type" : [ "string", "null" ]
-          },
-          "config" : {
-            "additionalProperties" : { },
-            "description" : "Plugin configuration",
-            "type" : "object"
-          },
-          "description" : {
-            "description" : "Optional description of what this node does; the UI info button shows it. Without it, the plugin description is shown",
-            "maxLength" : 1000,
-            "minLength" : 0,
-            "type" : [ "string", "null" ]
-          },
-          "group" : {
-            "description" : "The stage the node belongs to, for display only: the UI groups nodes of one stage. Without it, nodes group by node-ID prefix (before the first dot)",
-            "type" : [ "string", "null" ]
-          },
-          "nodeId" : {
-            "description" : "Unique ID for the node",
-            "minLength" : 1,
-            "type" : "string"
-          },
-          "type" : {
-            "description" : "Plugin type",
-            "minLength" : 1,
-            "type" : "string"
-          }
-        },
-        "required" : [ "nodeId", "type" ],
-        "type" : "object"
-      },
       "NodeCommandResponse" : {
         "description" : "A node's answer to an administrative command",
         "properties" : {
@@ -4211,9 +4153,8 @@
         "description" : "A single node in the workflow DAG",
         "properties" : {
           "color" : {
-            "description" : "Palette color of the node, for display only: teal, sky, violet, magenta, stone",
-            "pattern" : "teal|sky|violet|magenta|stone",
-            "type" : [ "string", "null" ]
+            "type" : "string",
+            "writeOnly" : true
           },
           "config" : {
             "additionalProperties" : { },
@@ -4239,6 +4180,11 @@
             "description" : "Plugin type",
             "minLength" : 1,
             "type" : "string"
+          },
+          "ui" : {
+            "$ref" : "#/components/schemas/NodeUi",
+            "description" : "How the node is drawn; runs do not use it",
+            "type" : "null"
           }
         },
         "required" : [ "nodeId", "type" ],
@@ -4276,6 +4222,17 @@
           },
           "workflowId" : {
             "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "NodeUi" : {
+        "description" : "How a node is drawn",
+        "properties" : {
+          "color" : {
+            "description" : "Palette color of the node: teal, sky, violet, magenta, stone",
+            "pattern" : "teal|sky|violet|magenta|stone",
+            "type" : [ "string", "null" ]
           }
         },
         "type" : "object"
@@ -5085,44 +5042,6 @@
       "ServerSentEventResultEvent" : { },
       "ServerSentEventSignalEnvelope" : { },
       "ServerSentEventString" : { },
-      "SessionConfigResponse" : {
-        "properties" : {
-          "assignments" : {
-            "items" : {
-              "$ref" : "#/components/schemas/SupervisorRef"
-            },
-            "type" : "array"
-          },
-          "description" : {
-            "type" : "string"
-          },
-          "initiator" : {
-            "type" : "string"
-          },
-          "name" : {
-            "type" : "string"
-          },
-          "projectPath" : {
-            "type" : "string"
-          },
-          "sessionId" : {
-            "type" : "string"
-          },
-          "tags" : {
-            "additionalProperties" : {
-              "type" : "string"
-            },
-            "type" : "object"
-          },
-          "workflows" : {
-            "additionalProperties" : {
-              "$ref" : "#/components/schemas/WorkflowDefinition"
-            },
-            "type" : "object"
-          }
-        },
-        "type" : "object"
-      },
       "SessionDetails" : {
         "description" : "Details of a session including metadata and workflows",
         "properties" : {
@@ -6050,74 +5969,6 @@
         },
         "type" : "object"
       },
-      "WorkflowDefinition" : {
-        "description" : "Definition of a reactive workflow DAG",
-        "properties" : {
-          "admission" : {
-            "$ref" : "#/components/schemas/WorkflowAdmission",
-            "description" : "How runs are admitted on top of the server's limits",
-            "type" : "null"
-          },
-          "assignments" : {
-            "description" : "What supervisors own in this workflow; assigned when it is saved",
-            "items" : {
-              "$ref" : "#/components/schemas/SupervisorRef"
-            },
-            "maxItems" : 20,
-            "minItems" : 0,
-            "type" : "array"
-          },
-          "description" : {
-            "description" : "A human-readable description of the workflow",
-            "example" : "Nightly report",
-            "maxLength" : 256,
-            "minLength" : 0,
-            "type" : "string"
-          },
-          "durable" : {
-            "description" : "Whether an interrupted run of this workflow may be resumed after a restart (default true); false for a workflow that must not run twice",
-            "type" : [ "boolean", "null" ]
-          },
-          "edges" : {
-            "description" : "Edges connecting the nodes",
-            "items" : {
-              "$ref" : "#/components/schemas/Edge"
-            },
-            "maxItems" : 2000,
-            "minItems" : 0,
-            "type" : "array"
-          },
-          "groupColors" : {
-            "additionalProperties" : {
-              "type" : "string"
-            },
-            "description" : "Palette color of a group by group name, for display only: teal, sky, violet, magenta, stone. Groups without an entry keep the default look",
-            "type" : [ "object", "null" ]
-          },
-          "nodes" : {
-            "description" : "Nodes in the workflow",
-            "items" : {
-              "$ref" : "#/components/schemas/Node"
-            },
-            "maxItems" : 500,
-            "minItems" : 1,
-            "type" : "array"
-          },
-          "schemaVersion" : {
-            "description" : "Version of the definition format; absent counts as 1, a later one is refused",
-            "example" : 1,
-            "format" : "int32",
-            "type" : "integer"
-          },
-          "workflowId" : {
-            "description" : "Unique workflow identifier",
-            "minLength" : 1,
-            "type" : "string"
-          }
-        },
-        "required" : [ "description", "edges", "nodes", "workflowId" ],
-        "type" : "object"
-      },
       "WorkflowDefinitionRequest" : {
         "description" : "Definition of a reactive workflow DAG",
         "properties" : {
@@ -6157,8 +6008,8 @@
             "additionalProperties" : {
               "type" : "string"
             },
-            "description" : "Palette color of a group by group name, for display only: teal, sky, violet, magenta, stone",
-            "type" : [ "object", "null" ]
+            "type" : "object",
+            "writeOnly" : true
           },
           "nodes" : {
             "description" : "Nodes in the workflow",
@@ -6173,6 +6024,11 @@
             "example" : 1,
             "format" : "int32",
             "type" : [ "integer", "null" ]
+          },
+          "ui" : {
+            "$ref" : "#/components/schemas/WorkflowUi",
+            "description" : "How the workflow is drawn; runs do not use it",
+            "type" : "null"
           },
           "workflowId" : {
             "description" : "Unique workflow identifier",
@@ -6484,6 +6340,19 @@
           "timeoutSeconds" : {
             "format" : "int32",
             "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "WorkflowUi" : {
+        "description" : "How a workflow is drawn",
+        "properties" : {
+          "groupColors" : {
+            "additionalProperties" : {
+              "type" : "string"
+            },
+            "description" : "Palette color of a group by group name: teal, sky, violet, magenta, stone. Groups without an entry keep the default look",
+            "type" : "object"
           }
         },
         "type" : "object"
@@ -10196,7 +10065,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/ApiResponseSessionConfigResponse"
+                  "$ref" : "#/components/schemas/ApiResponseConfigRequest"
                 }
               }
             },
@@ -10461,7 +10330,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/ApiResponseWorkflowDefinition"
+                  "$ref" : "#/components/schemas/ApiResponseWorkflowDefinitionRequest"
                 }
               }
             },

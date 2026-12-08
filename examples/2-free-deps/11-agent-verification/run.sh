@@ -20,7 +20,7 @@ cp patch-guard.sh "$BASE/"
 # (default: echo, which a server that refuses commands, or has no shell, cannot run)
 require_process() {
   local cmd=${1:-'["echo","ok"]'} msg=${2:-"the server does not run commands (set yukta.process.allowed-commands=sh,echo or YUKTA_PROCESS_ALLOW_ANY=true)"}
-  local probe='{"sessionId":"example-uc-probe","name":"probe","description":"probe","initiator":"examples","projectPath":"/tmp","workflows":{"p":{"workflowId":"p","description":"p","nodes":[{"nodeId":"t","type":"CONSTANT_SOURCE","config":{}},{"nodeId":"e","type":"PROCESS_EXECUTOR","config":{"command":__CMD__}},{"nodeId":"x","type":"CONSOLE_TERMINAL","config":{}}],"edges":[{"source":"t","target":"e"},{"source":"e","target":"x"}]}}}'
+  local probe='{"sessionId":"example-uc-probe","name":"probe","description":"probe","initiator":"examples","projectPath":"/tmp","workflows":[{"workflowId":"p","description":"p","nodes":[{"nodeId":"t","type":"CONSTANT_SOURCE","config":{}},{"nodeId":"e","type":"PROCESS_EXECUTOR","config":{"command":__CMD__}},{"nodeId":"x","type":"CONSOLE_TERMINAL","config":{}}],"edges":[{"source":"t","target":"e"},{"source":"e","target":"x"}]}]}'
   probe=${probe/__CMD__/$cmd}
   local eid st i
   api POST /api/v1/sessions "$probe" >/dev/null

@@ -26,9 +26,13 @@ public record SupervisorRef(
             description =
                 "Node ids or <prefix>.* selectors; the supervisor then watches only those nodes."
                     + " Workflow definitions only; missing means the whole workflow",
-            nullable = true)
+            nullable = true,
+            requiredMode = Schema.RequiredMode.NOT_REQUIRED)
         @Nullable List<String> nodes,
-    @Schema(description = "Whether it runs; true when missing", nullable = true)
+    @Schema(
+            description = "Whether it runs; true when missing",
+            nullable = true,
+            requiredMode = Schema.RequiredMode.NOT_REQUIRED)
         @Nullable Boolean enabled) {
 
   /** Keeps an immutable copy of the selectors; an empty list means none. */

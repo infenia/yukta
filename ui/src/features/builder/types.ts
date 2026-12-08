@@ -9,8 +9,8 @@ export interface DraftNode {
   config: Record<string, unknown>;
   /** The stage the node belongs to, for display; absent means its node-ID prefix. */
   group?: string | null;
-  /** The palette color of the node, for display; absent means the default look. */
-  color?: string | null;
+  /** How the node is drawn: its palette color; absent means the default look. */
+  ui?: { color?: string | null };
   /** What the node does; the info button shows it instead of the plugin description. */
   description?: string | null;
 }
@@ -28,8 +28,8 @@ export interface DraftWorkflow {
   edges: DraftEdge[];
   /** What supervisors own in the workflow; assigned when it is saved. */
   assignments?: SupervisorRef[];
-  /** The palette color of a group, by group name. */
-  groupColors?: Record<string, string>;
+  /** How the workflow is drawn: the palette color of a group, by group name. */
+  ui?: { groupColors?: Record<string, string> };
 }
 
 export interface SessionDraft {
@@ -39,6 +39,7 @@ export interface SessionDraft {
   initiator: string;
   tags: Record<string, string>;
   projectPath: string;
+  /** By workflow id; a list on the wire (`toWire`, `fromWire`). */
   workflows: Record<string, DraftWorkflow>;
   /** What supervisors own in the whole session; assigned when it is saved. */
   assignments?: SupervisorRef[];

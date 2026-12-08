@@ -139,7 +139,7 @@ public class WorkflowDetailsController {
                   enriched.outputPorts(),
                   node.group(),
                   subWorkflowId(node),
-                  node.color());
+                  node.ui() == null ? null : node.ui().color());
             })
             .toList();
     return new WorkflowGraph(
@@ -148,6 +148,6 @@ public class WorkflowDetailsController {
         nodes,
         workflowMapper.toGraphEdges(definition.edges()),
         workflowGraphService.computeTopologicalOrder(definition),
-        definition.groupColors());
+        definition.ui() == null ? null : definition.ui().groupColors());
   }
 }

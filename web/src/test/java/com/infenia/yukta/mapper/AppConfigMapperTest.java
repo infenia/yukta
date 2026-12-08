@@ -54,18 +54,11 @@ class AppConfigMapperTest {
   /** Workflow identifier 1. */
   private static final String WORKFLOW_1 = "workflow-1";
 
-  /** Method name for workflow definition request map transformation. */
-  private static final String WF_DEF_REQ_MAP_TO_WF_DEF_MAP =
-      "stringWorkflowDefinitionRequestMapToStringWorkflowDefinitionMap";
-
   /** Method name for node request list to node list transformation. */
   private static final String NODE_REQUEST_LIST_TO_NODE_LIST = "nodeRequestListToNodeList";
 
   /** Method name for edge request list to edge list transformation. */
   private static final String EDGE_REQUEST_LIST_TO_EDGE_LIST = "edgeRequestListToEdgeList";
-
-  /** Suppression type for unchecked casts. */
-  private static final String UNCHECKED = "unchecked";
 
   /** Source node identifier. */
   private static final String SOURCE_NODE = "source-node";
@@ -88,13 +81,16 @@ class AppConfigMapperTest {
             "test-initiator",
             Map.of("env", "test", "version", "1.0"),
             "/home/user/project",
-            Map.of(
-                WORKFLOW_1,
-                new WorkflowDefinitionRequest(
-                    WORKFLOW_1,
-                    "Test Workflow",
-                    List.of(new NodeRequest(NODE_1, PROCESSOR_PLUGIN, Map.of("key", "value"))),
-                    List.of(new EdgeRequest(NODE_1, NODE_1, null)))));
+            List.copyOf(
+                Map.of(
+                        WORKFLOW_1,
+                        new WorkflowDefinitionRequest(
+                            WORKFLOW_1,
+                            "Test Workflow",
+                            List.of(
+                                new NodeRequest(NODE_1, PROCESSOR_PLUGIN, Map.of("key", "value"))),
+                            List.of(new EdgeRequest(NODE_1, NODE_1, null))))
+                    .values()));
 
     final SessionConfigData result = mapper.toData(request);
 
@@ -141,7 +137,7 @@ class AppConfigMapperTest {
         mapper.toNode(new NodeRequest(NODE_1, PROCESSOR_PLUGIN, Map.of(), "stage", "stone"));
 
     assertThat(result.group()).isEqualTo("stage");
-    assertThat(result.color()).isEqualTo("stone");
+    assertThat(result.ui()).isEqualTo(new WorkflowDefinition.NodeUi("stone"));
   }
 
   @Test
@@ -164,8 +160,8 @@ class AppConfigMapperTest {
             List.of(),
             Map.of("stage", "violet"));
 
-    assertThat(mapper.toWorkflowDefinition(request).groupColors())
-        .isEqualTo(Map.of("stage", "violet"));
+    assertThat(mapper.toWorkflowDefinition(request).ui())
+        .isEqualTo(new WorkflowDefinition.WorkflowUi(Map.of("stage", "violet")));
   }
 
   @Test
@@ -177,7 +173,7 @@ class AppConfigMapperTest {
             List.of(new NodeRequest(NODE_1, PROCESSOR_PLUGIN, Map.of())),
             List.of(),
             List.of(),
-            Map.of(),
+            null,
             null,
             false,
             null);
@@ -190,7 +186,7 @@ class AppConfigMapperTest {
     final Node result = mapper.toNode(new NodeRequest(NODE_1, PROCESSOR_PLUGIN, Map.of()));
 
     assertThat(result.group()).isNull();
-    assertThat(result.color()).isNull();
+    assertThat(result.ui()).isNull();
   }
 
   @Test
@@ -223,13 +219,15 @@ class AppConfigMapperTest {
             "initiator",
             null,
             "/home/user/project2",
-            Map.of(
-                WORKFLOW_1,
-                new WorkflowDefinitionRequest(
-                    WORKFLOW_1,
-                    "Test",
-                    List.of(new NodeRequest(NODE_1, TRIGGER_PLUGIN, Map.of())),
-                    List.of())));
+            List.copyOf(
+                Map.of(
+                        WORKFLOW_1,
+                        new WorkflowDefinitionRequest(
+                            WORKFLOW_1,
+                            "Test",
+                            List.of(new NodeRequest(NODE_1, TRIGGER_PLUGIN, Map.of())),
+                            List.of()))
+                    .values()));
 
     final SessionConfigData result = mapper.toData(request);
 
@@ -314,7 +312,7 @@ class AppConfigMapperTest {
             "initiator",
             Map.of("key1", "val1", "key2", "val2"),
             "/home/user/project",
-            workflows);
+            List.copyOf(workflows.values()));
 
     final SessionConfigData result = mapper.toData(request);
 
@@ -382,20 +380,6 @@ class AppConfigMapperTest {
   }
 
   @Test
-  void testStringWorkflowDefinitionRequestMapToStringWorkflowDefinitionMapWithNull()
-      throws NoSuchMethodException,
-          IllegalAccessException,
-          java.lang.reflect.InvocationTargetException {
-    final java.lang.reflect.Method method =
-        AppConfigMapperImpl.class.getDeclaredMethod(WF_DEF_REQ_MAP_TO_WF_DEF_MAP, Map.class);
-    method.setAccessible(true);
-
-    final Object result = method.invoke(mapper, (Object) null);
-
-    assertThat(result).isNull();
-  }
-
-  @Test
   void testNodeRequestListToNodeListWithNull()
       throws NoSuchMethodException,
           IllegalAccessException,
@@ -421,32 +405,6 @@ class AppConfigMapperTest {
     final Object result = method.invoke(mapper, (Object) null);
 
     assertThat(result).isNull();
-  }
-
-  @Test
-  void testStringWorkflowDefinitionRequestMapToStringWorkflowDefinitionMapWithNonNullValue()
-      throws NoSuchMethodException,
-          IllegalAccessException,
-          java.lang.reflect.InvocationTargetException {
-    final java.lang.reflect.Method method =
-        AppConfigMapperImpl.class.getDeclaredMethod(WF_DEF_REQ_MAP_TO_WF_DEF_MAP, Map.class);
-    method.setAccessible(true);
-
-    final Map<String, WorkflowDefinitionRequest> input =
-        Map.of(
-            WORKFLOW_1,
-            new WorkflowDefinitionRequest(
-                WORKFLOW_1,
-                "Test Workflow",
-                List.of(new NodeRequest(NODE_1, PROCESSOR_PLUGIN, Map.of())),
-                List.of()));
-
-    final Object result = method.invoke(mapper, input);
-
-    assertThat(result).isNotNull().isInstanceOf(Map.class);
-    @SuppressWarnings(UNCHECKED)
-    final Map<String, WorkflowDefinition> mapResult = (Map<String, WorkflowDefinition>) result;
-    assertThat(mapResult).hasSize(1).containsKey(WORKFLOW_1);
   }
 
   @Test
@@ -487,39 +445,6 @@ class AppConfigMapperTest {
     assertThat(result).isNotNull().isInstanceOf(List.class);
     final List<?> listResult = (List<?>) result;
     assertThat(listResult).hasSize(2);
-  }
-
-  @Test
-  void testStringWorkflowDefinitionRequestMapToStringWorkflowDefinitionMapWithMultipleEntries()
-      throws NoSuchMethodException,
-          IllegalAccessException,
-          java.lang.reflect.InvocationTargetException {
-    final java.lang.reflect.Method method =
-        AppConfigMapperImpl.class.getDeclaredMethod(WF_DEF_REQ_MAP_TO_WF_DEF_MAP, Map.class);
-    method.setAccessible(true);
-
-    final Map<String, WorkflowDefinitionRequest> input = new ConcurrentHashMap<>();
-    input.put(
-        "w1",
-        new WorkflowDefinitionRequest(
-            "w1",
-            "Workflow 1",
-            List.of(new NodeRequest("n1", PROCESSOR_PLUGIN, Map.of())),
-            List.of()));
-    input.put(
-        "w2",
-        new WorkflowDefinitionRequest(
-            "w2",
-            "Workflow 2",
-            List.of(new NodeRequest("n2", PROCESSOR_PLUGIN, Map.of())),
-            List.of()));
-
-    final Object result = method.invoke(mapper, input);
-
-    assertThat(result).isNotNull().isInstanceOf(Map.class);
-    @SuppressWarnings(UNCHECKED)
-    final Map<String, WorkflowDefinition> mapResult = (Map<String, WorkflowDefinition>) result;
-    assertThat(mapResult).hasSize(2).containsKeys("w1", "w2");
   }
 
   @Test
@@ -567,25 +492,6 @@ class AppConfigMapperTest {
   }
 
   @Test
-  void testStringWorkflowDefinitionRequestMapToStringWorkflowDefinitionMapWithEmptyMap()
-      throws NoSuchMethodException,
-          IllegalAccessException,
-          java.lang.reflect.InvocationTargetException {
-    final java.lang.reflect.Method method =
-        AppConfigMapperImpl.class.getDeclaredMethod(WF_DEF_REQ_MAP_TO_WF_DEF_MAP, Map.class);
-    method.setAccessible(true);
-
-    final Map<String, WorkflowDefinitionRequest> input = new ConcurrentHashMap<>();
-
-    final Object result = method.invoke(mapper, input);
-
-    assertThat(result).isNotNull().isInstanceOf(Map.class);
-    @SuppressWarnings(UNCHECKED)
-    final Map<String, WorkflowDefinition> mapResult = (Map<String, WorkflowDefinition>) result;
-    assertThat(mapResult).isEmpty();
-  }
-
-  @Test
   void testNodeRequestListToNodeListWithEmptyList()
       throws NoSuchMethodException,
           IllegalAccessException,
@@ -619,32 +525,6 @@ class AppConfigMapperTest {
     assertThat(result).isNotNull().isInstanceOf(List.class);
     final List<?> listResult = (List<?>) result;
     assertThat(listResult).isEmpty();
-  }
-
-  @Test
-  void testStringWorkflowDefinitionRequestMapToStringWorkflowDefinitionMapWithSingleEntry()
-      throws NoSuchMethodException,
-          IllegalAccessException,
-          java.lang.reflect.InvocationTargetException {
-    final java.lang.reflect.Method method =
-        AppConfigMapperImpl.class.getDeclaredMethod(WF_DEF_REQ_MAP_TO_WF_DEF_MAP, Map.class);
-    method.setAccessible(true);
-
-    final Map<String, WorkflowDefinitionRequest> input = new ConcurrentHashMap<>();
-    input.put(
-        "only-one",
-        new WorkflowDefinitionRequest(
-            "only-one",
-            "Only Workflow",
-            List.of(new NodeRequest("only-node", PROCESSOR_PLUGIN, Map.of())),
-            List.of()));
-
-    final Object result = method.invoke(mapper, input);
-
-    assertThat(result).isNotNull().isInstanceOf(Map.class);
-    @SuppressWarnings(UNCHECKED)
-    final Map<String, WorkflowDefinition> mapResult = (Map<String, WorkflowDefinition>) result;
-    assertThat(mapResult).hasSize(1).containsKey("only-one");
   }
 
   @Test
@@ -738,14 +618,16 @@ class AppConfigMapperTest {
             "i",
             Map.of(),
             "/home/user/project",
-            Map.of(
-                WORKFLOW_1,
-                new WorkflowDefinitionRequest(
-                    WORKFLOW_1,
-                    "Test Workflow",
-                    List.of(new NodeRequest(NODE_1, PROCESSOR_PLUGIN, Map.of())),
-                    List.of(),
-                    List.of(section))),
+            List.copyOf(
+                Map.of(
+                        WORKFLOW_1,
+                        new WorkflowDefinitionRequest(
+                            WORKFLOW_1,
+                            "Test Workflow",
+                            List.of(new NodeRequest(NODE_1, PROCESSOR_PLUGIN, Map.of())),
+                            List.of(),
+                            List.of(section)))
+                    .values()),
             List.of(whole));
 
     final SessionConfigData data = mapper.toData(request);
@@ -756,7 +638,7 @@ class AppConfigMapperTest {
 
   @Test
   void requestsWithoutDeclarationsDeclareNone() {
-    assertThat(new ConfigRequest("s", "n", "d", "i", Map.of(), ".", Map.of(), null).supervisors())
+    assertThat(new ConfigRequest("s", "n", "d", "i", Map.of(), ".", List.of(), null).supervisors())
         .isEmpty();
     assertThat(new WorkflowDefinitionRequest("w", "d", List.of(), List.of(), null).supervisors())
         .isEmpty();

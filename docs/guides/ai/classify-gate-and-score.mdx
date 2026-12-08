@@ -36,8 +36,8 @@ Add `-H "X-API-Key: $YUKTA_API_KEY"` if your server has keys.
     {
       "sessionId": "decide",
       "name": "Decide",
-      "workflows": {
-        "triage": {
+      "workflows": [
+        {
           "workflowId": "triage",
           "description": "Sort a message by kind",
           "nodes": [
@@ -70,7 +70,7 @@ Add `-H "X-API-Key: $YUKTA_API_KEY"` if your server has keys.
             { "source": "kind", "target": "unsure", "sourcePort": "uncertain" }
           ]
         }
-      }
+      ]
     }
     ```
 

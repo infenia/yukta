@@ -35,8 +35,8 @@ import { Diagram } from "/snippets/diagram.jsx";
     {
       "sessionId": "steer", "name": "Steer",
       "description": "A slow workflow to practise run controls", "initiator": "docs", "projectPath": "/tmp",
-      "workflows": {
-        "slow": {
+      "workflows": [
+        {
           "workflowId": "slow", "description": "Waits 45 seconds, then finishes",
           "nodes": [
             { "nodeId": "start", "type": "API_TRIGGER", "config": {} },
@@ -51,7 +51,7 @@ import { Diagram } from "/snippets/diagram.jsx";
             { "source": "go", "target": "end" }
           ]
         }
-      }
+      ]
     }
     ```
 

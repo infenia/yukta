@@ -942,13 +942,13 @@ function Editor({
                     `description:${node.nodeId}`
                   )
                 }
-                groupColor={workflow.groupColors?.[stageOf(node)]}
+                groupColor={workflow.ui?.groupColors?.[stageOf(node)]}
                 onColorChange={(color) =>
                   update({
                     // a null color is left out of the saved JSON
                     nodes: workflow.nodes.map((n) =>
                       n.nodeId === node.nodeId
-                        ? { ...n, color: color ?? undefined }
+                        ? { ...n, ui: color ? { color } : undefined }
                         : n
                     ),
                   })
@@ -957,14 +957,16 @@ function Editor({
                   const stage = stageOf(node);
                   const next = {
                     ...Object.fromEntries(
-                      Object.entries(workflow.groupColors ?? {}).filter(
+                      Object.entries(workflow.ui?.groupColors ?? {}).filter(
                         ([name]) => name !== stage
                       )
                     ),
                     ...(color ? { [stage]: color } : {}),
                   };
                   update({
-                    groupColors: Object.keys(next).length ? next : undefined,
+                    ui: Object.keys(next).length
+                      ? { groupColors: next }
+                      : undefined,
                   });
                 }}
                 edges={workflow.edges}

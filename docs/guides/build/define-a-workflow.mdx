@@ -47,8 +47,8 @@ import { ReaderState } from "/snippets/reader-state.jsx";
       "description": "Greet a user",
       "initiator": "docs",
       "projectPath": "/tmp",
-      "workflows": {
-        "greet": {
+      "workflows": [
+        {
           "workflowId": "greet",
           "description": "Build a greeting",
           "nodes": [
@@ -62,7 +62,7 @@ import { ReaderState } from "/snippets/reader-state.jsx";
             { "source": "map", "target": "end" }
           ]
         }
-      }
+      ]
     }
     ```
 

@@ -23,6 +23,7 @@ import com.infenia.yukta.mcp.dto.PluginList;
 import com.infenia.yukta.mcp.dto.SchedulerLimitsResult;
 import com.infenia.yukta.mcp.dto.SessionCreationGuide;
 import com.infenia.yukta.mcp.dto.SessionCreationResult;
+import com.infenia.yukta.mcp.dto.SessionDefinition;
 import com.infenia.yukta.mcp.dto.SessionDetails;
 import com.infenia.yukta.mcp.dto.SessionList;
 import com.infenia.yukta.mcp.dto.SupervisionAnswer;
@@ -64,7 +65,6 @@ import com.infenia.yukta.mcp.provider.WorkflowControlProvider;
 import com.infenia.yukta.mcp.provider.WorkflowExecutionProvider;
 import com.infenia.yukta.mcp.provider.WorkflowVersionProvider;
 import com.infenia.yukta.model.execution.WorkflowProgress;
-import com.infenia.yukta.model.session.SessionConfigData;
 import com.infenia.yukta.model.workflow.WorkflowDefinition;
 import com.infenia.yukta.plugin.control.StopMode;
 import com.infenia.yukta.service.diagnosis.LogSearchMode;
@@ -84,7 +84,7 @@ import reactor.core.publisher.Mono;
  */
 @Component
 // create_session binds its config argument by record components, which a native image needs hinted
-@RegisterReflectionForBinding(SessionConfigData.class)
+@RegisterReflectionForBinding(SessionDefinition.class)
 @RequiredArgsConstructor
 @SuppressWarnings({
   "PMD.CouplingBetweenObjects",
@@ -1865,14 +1865,15 @@ public class AppMcpTools {
       @McpToolParam(
               required = true,
               description = "Session configuration (sessionId, name, description, workflows, ...)")
-          final SessionConfigData config,
+          final SessionDefinition config,
       @McpToolParam(
               required = false,
               description =
                   "true to replace an existing session with the same sessionId (default false)")
           final Boolean overwrite) {
     return Refusals.named(
-        sessionInfoProvider.createSession(config, Boolean.TRUE.equals(overwrite)));
+        Mono.defer(() ->
+            sessionInfoProvider.createSession(config.toData(), Boolean.TRUE.equals(overwrite))));
   }
 
   /**

@@ -54,8 +54,8 @@ It is small on purpose. A CI pipeline and a team of AI agents use the same loop,
     {
       "sessionId": "demo",
       "name": "Quickstart",
-      "workflows": {
-        "greet": {
+      "workflows": [
+        {
           "workflowId": "greet",
           "description": "Map the request payload into a greeting",
           "nodes": [
@@ -75,7 +75,7 @@ It is small on purpose. A CI pipeline and a team of AI agents use the same loop,
             { "source": "map", "target": "end" }
           ]
         }
-      }
+      ]
     }
     ```
 

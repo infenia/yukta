@@ -7,21 +7,21 @@
   "tags": {
     "example": "11-agent-verification"
   },
-  "workflows": {
-    "verify-change": {
+  "workflows": [
+    {
       "workflowId": "verify-change",
       "description": "Parent: run the attempt workflow up to 3 times, then record done or stop hard",
       "nodes": [
         {
           "nodeId": "trigger",
           "type": "API_TRIGGER",
-          "color": "sky",
+          "ui": { "color": "sky" },
           "config": {}
         },
         {
           "nodeId": "attempts",
           "type": "LOOP_PREDICATE",
-          "color": "violet",
+          "ui": { "color": "violet" },
           "config": {
             "targetPluginId": "SUB_WORKFLOW",
             "targetConfig": {
@@ -37,7 +37,7 @@
         {
           "nodeId": "decide",
           "type": "BRANCH",
-          "color": "violet",
+          "ui": { "color": "violet" },
           "config": {
             "mode": "EXPRESSION",
             "cases": {
@@ -50,7 +50,7 @@
         {
           "nodeId": "record-done",
           "type": "PROCESS_EXECUTOR",
-          "color": "teal",
+          "ui": { "color": "teal" },
           "config": {
             "command": [
               "echo",
@@ -61,7 +61,7 @@
         {
           "nodeId": "done",
           "type": "OUTCOME_TERMINAL",
-          "color": "stone",
+          "ui": { "color": "stone" },
           "config": {
             "outcome": "SUCCESS",
             "reason": "build, tests, patch guard and coverage passed"
@@ -70,7 +70,7 @@
         {
           "nodeId": "record-stop",
           "type": "PROCESS_EXECUTOR",
-          "color": "teal",
+          "ui": { "color": "teal" },
           "config": {
             "command": [
               "echo",
@@ -81,7 +81,7 @@
         {
           "nodeId": "stopped",
           "type": "OUTCOME_TERMINAL",
-          "color": "stone",
+          "ui": { "color": "stone" },
           "config": {
             "outcome": "ESCALATE",
             "reason": "verification still failing after the retry budget"
@@ -117,20 +117,20 @@
         }
       ]
     },
-    "attempt": {
+    {
       "workflowId": "attempt",
       "description": "One verification pass: build, test, patch guard, coverage. A failed gate calls the fixer and ends with RETRY",
       "nodes": [
         {
           "nodeId": "trigger",
           "type": "API_TRIGGER",
-          "color": "sky",
+          "ui": { "color": "sky" },
           "config": {}
         },
         {
           "nodeId": "build",
           "type": "PROCESS_EXECUTOR",
-          "color": "teal",
+          "ui": { "color": "teal" },
           "config": {
             "command": [
               "sh",
@@ -145,7 +145,7 @@
         {
           "nodeId": "test",
           "type": "PROCESS_EXECUTOR",
-          "color": "teal",
+          "ui": { "color": "teal" },
           "config": {
             "command": [
               "sh",
@@ -160,7 +160,7 @@
         {
           "nodeId": "patch-guard",
           "type": "PROCESS_EXECUTOR",
-          "color": "teal",
+          "ui": { "color": "teal" },
           "config": {
             "command": [
               "sh",
@@ -193,7 +193,7 @@
         {
           "nodeId": "coverage",
           "type": "PROCESS_EXECUTOR",
-          "color": "teal",
+          "ui": { "color": "teal" },
           "config": {
             "command": [
               "sh",
@@ -209,7 +209,7 @@
         {
           "nodeId": "coverage-gate",
           "type": "BRANCH",
-          "color": "violet",
+          "ui": { "color": "violet" },
           "config": {
             "mode": "EXPRESSION",
             "cases": {
@@ -222,7 +222,7 @@
         {
           "nodeId": "gate-failed",
           "type": "MAPPER",
-          "color": "sky",
+          "ui": { "color": "sky" },
           "config": {
             "mode": "PROJECTION",
             "mapping": {
@@ -233,7 +233,7 @@
         {
           "nodeId": "fix",
           "type": "PROCESS_EXECUTOR",
-          "color": "teal",
+          "ui": { "color": "teal" },
           "config": {
             "command": [
               "sh",
@@ -247,7 +247,7 @@
         {
           "nodeId": "retry",
           "type": "OUTCOME_TERMINAL",
-          "color": "stone",
+          "ui": { "color": "stone" },
           "config": {
             "outcome": "RETRY",
             "reason": "a gate failed; the fixer ran"
@@ -256,7 +256,7 @@
         {
           "nodeId": "verified",
           "type": "PROCESS_EXECUTOR",
-          "color": "teal",
+          "ui": { "color": "teal" },
           "config": {
             "command": [
               "echo",
@@ -267,7 +267,7 @@
         {
           "nodeId": "ok",
           "type": "OUTCOME_TERMINAL",
-          "color": "stone",
+          "ui": { "color": "stone" },
           "config": {
             "outcome": "SUCCESS"
           }
@@ -342,5 +342,5 @@
         }
       ]
     }
-  }
+  ]
 }

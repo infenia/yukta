@@ -70,6 +70,14 @@ A cursor that cannot be read is a `400`; it returned the first page before. The 
 
 See [Streams API](/api/streams).
 
+## Workflow JSON
+
+- `workflows` in a session is a list. The server always answers with the list.
+- Colors moved under `ui`: `ui.color` on a node, `ui.groupColors` on a workflow. `group` stays where it was.
+- REST, session files and stored definitions in the old form still load. The MCP tool `create_session` takes only the list.
+
+See [Workflow JSON reference](/reference/workflow-json).
+
 ## Keys limited to sessions can do more
 
 An `OPERATOR` key limited to sessions can now start workflows in its sessions. An `ADMIN` key limited to sessions can now send node commands in its sessions. Both were refused before.

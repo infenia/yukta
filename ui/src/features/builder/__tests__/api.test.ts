@@ -34,7 +34,11 @@ const bodies: unknown[] = [];
 
 const server = setupServer(
   http.get('/api/v1/sessions/:sid/config', ({ params }) =>
-    ok({ ...session, sessionId: params.sid })
+    ok({
+      ...session,
+      sessionId: params.sid,
+      workflows: [{ workflowId: 'wf' }],
+    })
   ),
   http.post('/api/v1/sessions/validate', async ({ request }) => {
     bodies.push(await request.json());
@@ -53,6 +57,7 @@ describe('builder api', () => {
   it('loads the full session config, keeping tag values', async () => {
     const loaded = await getSessionDraft('s 1');
     expect(loaded.sessionId).toBe('s 1');
+    expect(loaded.workflows).toEqual({ wf: { workflowId: 'wf' } });
     expect(loaded.tags).toEqual({ env: 'prod' });
   });
 
@@ -67,7 +72,7 @@ describe('builder api', () => {
     const result = await validateWorkflow(workflow);
 
     expect(result.outputPorts).toEqual({ n1: ['a'] });
-    expect(bodies).toEqual([session, workflow]);
+    expect(bodies).toEqual([{ ...session, workflows: [] }, workflow]);
   });
 
   it('starts a test run under the session', async () => {

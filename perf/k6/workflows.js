@@ -89,6 +89,6 @@ export function sessionBody(name) {
   return {
     sessionId: sessionId(name), name: `k6-${name}`, description: 'k6 perf', initiator: 'k6',
     projectPath: '/tmp', tags: {},
-    workflows: { wf: { workflowId: 'wf', description: name, nodes: w.nodes, edges: w.edges } },
+    workflows: [{ workflowId: 'wf', description: name, nodes: w.nodes, edges: w.edges }],
   };
 }

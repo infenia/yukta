@@ -50,7 +50,8 @@ test.describe('New session', () => {
   test('creates a session from a template, asking only for the working directory', async ({
     page,
   }) => {
-    let saved: { sessionId?: string; workflows?: Record<string, unknown> } = {};
+    let saved: { sessionId?: string; workflows?: { workflowId: string }[] } =
+      {};
     await page.route('**/api/v1/templates', (route) =>
       route.fulfill(envelope('/templates', [template]))
     );
@@ -98,7 +99,7 @@ test.describe('New session', () => {
     await page.getByRole('button', { name: 'Create session' }).click();
 
     await expect.poll(() => saved.sessionId).toBe('01-hello-world-1');
-    expect(Object.keys(saved.workflows ?? {})).toEqual(['hello']);
+    expect(saved.workflows?.map((w) => w.workflowId)).toEqual(['hello']);
   });
 });
 

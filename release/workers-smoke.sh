@@ -49,7 +49,7 @@ done
 grep -q '"native-w1"' <<<"$workers" || die "workers smoke: the worker never registered: $workers"
 log "the worker registered with the control plane"
 
-jq '.sessionId = "placed" | .workflows.greet.nodes[1].config.engine = {placement: {pool: "default"}}' \
+jq '.sessionId = "placed" | (.workflows[] | select(.workflowId == "greet")).nodes[1].config.engine = {placement: {pool: "default"}}' \
   "$RELEASE_DIR/smoke-session.json" |
   curl -fsS -X POST "$base/api/v1/sessions" -H "Content-Type: application/json" -d @- >/dev/null ||
   die "workers smoke: could not apply the session with a placed node"

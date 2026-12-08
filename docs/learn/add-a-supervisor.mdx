@@ -32,8 +32,8 @@ A supervisor has two layers. The **shell** is what Yukta enforces: what the supe
     {
       "sessionId": "nightly",
       "name": "Nightly job",
-      "workflows": {
-        "job": {
+      "workflows": [
+        {
           "workflowId": "job",
           "description": "A slow job we do not want killed half way",
           "nodes": [
@@ -46,7 +46,7 @@ A supervisor has two layers. The **shell** is what Yukta enforces: what the supe
             { "source": "work", "target": "done" }
           ]
         }
-      }
+      ]
     }
     ```
 

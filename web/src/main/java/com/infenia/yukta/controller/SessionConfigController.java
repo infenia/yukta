@@ -3,6 +3,7 @@
 package com.infenia.yukta.controller;
 
 import com.infenia.yukta.dto.request.ConfigRequest;
+import com.infenia.yukta.dto.request.WorkflowDefinitionRequest;
 import com.infenia.yukta.dto.response.ExecutionSummaryResponse;
 import com.infenia.yukta.dto.response.SessionDetails;
 import com.infenia.yukta.dto.response.SessionListItem;
@@ -11,8 +12,6 @@ import com.infenia.yukta.mapper.SessionMapper;
 import com.infenia.yukta.model.api.ApiResponse;
 import com.infenia.yukta.model.api.Page;
 import com.infenia.yukta.model.execution.WorkflowExecutionSummary;
-import com.infenia.yukta.model.session.SessionConfigResponse;
-import com.infenia.yukta.model.workflow.WorkflowDefinition;
 import com.infenia.yukta.service.NotFoundException;
 import com.infenia.yukta.service.control.gateway.ControlBusGateway;
 import com.infenia.yukta.service.session.SessionService;
@@ -160,14 +159,16 @@ public class SessionConfigController {
       description =
           "The full configuration of a session including tag values and workflow definitions,"
               + " so an editor can change it and send it back with POST /api/v1/sessions")
-  public Mono<ApiResponse<SessionConfigResponse>> getSessionConfig(
+  public Mono<ApiResponse<ConfigRequest>> getSessionConfig(
       @Parameter(description = SESSION_ID) @PathVariable final String sessionId) {
     return sessionService
         .getSessionConfig(sessionId)
         .switchIfEmpty(sessionNotFound(sessionId))
         .map(config ->
             ApiResponse.success(
-                200, "Session configuration retrieved", configRedactor.redact(config)));
+                200,
+                "Session configuration retrieved",
+                sessionMapper.toConfig(configRedactor.redact(config))));
   }
 
   /**
@@ -266,7 +267,7 @@ public class SessionConfigController {
    */
   @GetMapping("/{sessionId}/workflows/{workflowId}")
   @Operation(summary = "Get workflow", description = "Retrieves the definition of a workflow")
-  public Mono<ApiResponse<WorkflowDefinition>> getWorkflow(
+  public Mono<ApiResponse<WorkflowDefinitionRequest>> getWorkflow(
       @Parameter(description = SESSION_ID) @PathVariable final String sessionId,
       @Parameter(description = WORKFLOW_ID) @PathVariable final String workflowId) {
     return sessionService
@@ -275,7 +276,9 @@ public class SessionConfigController {
             Mono.error(() ->
                 new NotFoundException(
                     "Workflow not found: '" + workflowId + "' in session: '" + sessionId + "'")))
-        .map(def -> ApiResponse.success(200, "Workflow retrieved", configRedactor.redact(def)));
+        .map(def ->
+            ApiResponse.success(
+                200, "Workflow retrieved", sessionMapper.toWorkflow(configRedactor.redact(def))));
   }
 
   /**

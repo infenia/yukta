@@ -41,8 +41,8 @@ import { Diagram } from "/snippets/diagram.jsx";
     {
       "sessionId": "ask",
       "name": "Ask",
-      "workflows": {
-        "summarise": {
+      "workflows": [
+        {
           "workflowId": "summarise",
           "description": "Summarise a text in two sentences",
           "nodes": [
@@ -68,7 +68,7 @@ import { Diagram } from "/snippets/diagram.jsx";
             { "source": "model", "target": "out" }
           ]
         }
-      }
+      ]
     }
     ```
 

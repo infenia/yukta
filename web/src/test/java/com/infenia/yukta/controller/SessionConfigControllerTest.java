@@ -133,11 +133,11 @@ class SessionConfigControllerTest {
         .uri("/api/v1/sessions/s1/config")
         .exchange()
         .expectBody()
-        .jsonPath("$.data.workflows.wf.nodes[0].config.headers.Authorization")
+        .jsonPath("$.data.workflows[0].nodes[0].config.headers.Authorization")
         .isEqualTo("******")
-        .jsonPath("$.data.workflows.wf.nodes[0].config.headers['X-Id']")
+        .jsonPath("$.data.workflows[0].nodes[0].config.headers['X-Id']")
         .isEqualTo("1")
-        .jsonPath("$.data.workflows.wf.nodes[0].config.url")
+        .jsonPath("$.data.workflows[0].nodes[0].config.url")
         .isEqualTo("http://x");
     client
         .get()
@@ -338,9 +338,35 @@ class SessionConfigControllerTest {
         ArgumentCaptor.forClass(SessionConfigData.class);
     verify(sessionService).applyConfig(captor.capture());
     final WorkflowDefinition stored = captor.getValue().workflows().get("wf");
-    assertThat(stored.nodes().get(0).color()).isEqualTo("teal");
+    assertThat(stored.nodes().get(0).ui()).isEqualTo(new WorkflowDefinition.NodeUi("teal"));
     assertThat(stored.nodes().get(0).group()).isEqualTo("g");
-    assertThat(stored.groupColors()).containsEntry("g", "sky");
+    assertThat(stored.ui()).isEqualTo(new WorkflowDefinition.WorkflowUi(Map.of("g", "sky")));
+  }
+
+  @Test
+  void testApplyConfigAcceptsTheListFormWithUi() {
+    when(sessionService.applyConfig(any())).thenReturn(Mono.empty());
+    final String body =
+        sessionBody(",\"ui\":{\"color\":\"teal\"}", ",\"ui\":{\"groupColors\":{\"g\":\"sky\"}}")
+            .replace("{\"wf\":{\"workflowId\"", "[{\"workflowId\"")
+            .replace("}}}}}", "}}}]}");
+
+    postSession(body).expectStatus().isOk();
+
+    final ArgumentCaptor<SessionConfigData> captor =
+        ArgumentCaptor.forClass(SessionConfigData.class);
+    verify(sessionService).applyConfig(captor.capture());
+    final WorkflowDefinition stored = captor.getValue().workflows().get("wf");
+    assertThat(stored.nodes().get(0).ui()).isEqualTo(new WorkflowDefinition.NodeUi("teal"));
+    assertThat(stored.ui()).isEqualTo(new WorkflowDefinition.WorkflowUi(Map.of("g", "sky")));
+  }
+
+  @Test
+  void testApplyConfigRefusesAKeyThatIsNotTheWorkflowId() {
+    postSession(sessionBody("", "").replace("{\"wf\":{", "{\"other\":{"))
+        .expectStatus()
+        .isBadRequest();
+    postSession("{\"sessionId\":\"s1\",\"workflows\":{\"wf\":null}}").expectStatus().isBadRequest();
   }
 
   @Test
@@ -353,9 +379,9 @@ class SessionConfigControllerTest {
         ArgumentCaptor.forClass(SessionConfigData.class);
     verify(sessionService).applyConfig(captor.capture());
     final WorkflowDefinition stored = captor.getValue().workflows().get("wf");
-    assertThat(stored.nodes().get(0).color()).isNull();
+    assertThat(stored.nodes().get(0).ui()).isNull();
     assertThat(stored.nodes().get(0).group()).isNull();
-    assertThat(stored.groupColors()).isEmpty();
+    assertThat(stored.ui()).isNull();
   }
 
   @ParameterizedTest
@@ -424,7 +450,7 @@ class SessionConfigControllerTest {
         .expectBody()
         .jsonPath("$.data.tags.t")
         .isEqualTo("v")
-        .jsonPath("$.data.workflows.wf.workflowId")
+        .jsonPath("$.data.workflows[0].workflowId")
         .isEqualTo("wf");
     client.get().uri("/api/v1/sessions/nope/config").exchange().expectStatus().isNotFound();
   }

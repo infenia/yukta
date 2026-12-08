@@ -92,11 +92,11 @@ func unique(t *testing.T) string {
 // session is a one-workflow session ("w"): trigger -> step -> terminal.
 func session(id, stepType, stepConfig string) string {
 	return fmt.Sprintf(`{"sessionId":%q,"name":"e2e","description":"d","initiator":"e2e","projectPath":"/tmp",
-"workflows":{"w":{"workflowId":"w","description":"d","nodes":[
+"workflows":[{"workflowId":"w","description":"d","nodes":[
 {"nodeId":"t","type":"CONSTANT_SOURCE","config":{}},
 {"nodeId":"s","type":%q,"config":%s},
 {"nodeId":"e","type":"CONSOLE_TERMINAL","config":{}}],
-"edges":[{"source":"t","target":"s"},{"source":"s","target":"e"}]}}}`, id, stepType, stepConfig)
+"edges":[{"source":"t","target":"s"},{"source":"s","target":"e"}]}]}`, id, stepType, stepConfig)
 }
 
 // echoSession prints text and ends.
@@ -195,11 +195,13 @@ func TestSessionLifecycle(t *testing.T) {
 		t.Errorf("session get: %s", got)
 	}
 	var config struct {
-		SessionID string         `json:"sessionId"`
-		Workflows map[string]any `json:"workflows"`
+		SessionID string `json:"sessionId"`
+		Workflows []struct {
+			WorkflowID string `json:"workflowId"`
+		} `json:"workflows"`
 	}
 	decode(t, ok(t, "-o", "json", "session", "config", id), &config)
-	if config.SessionID != id || config.Workflows["w"] == nil {
+	if config.SessionID != id || len(config.Workflows) != 1 || config.Workflows[0].WorkflowID != "w" {
 		t.Errorf("session config: %+v", config)
 	}
 
@@ -280,10 +282,10 @@ func TestANotificationIsListedReadAndDismissed(t *testing.T) {
 	id := unique(t)
 	title := "e2e " + id
 	apply(t, fmt.Sprintf(`{"sessionId":%q,"name":"e2e","description":"d","initiator":"e2e","projectPath":"/tmp",
-"workflows":{"w":{"workflowId":"w","description":"d","nodes":[
+"workflows":[{"workflowId":"w","description":"d","nodes":[
 {"nodeId":"t","type":"CONSTANT_SOURCE","config":{}},
 {"nodeId":"n","type":"NOTIFY_TERMINAL","config":{"target":"inbox","title":%q,"severity":"INFO","text":"from the cli test"}}],
-"edges":[{"source":"t","target":"n"}]}}}`, id, title))
+"edges":[{"source":"t","target":"n"}]}]}`, id, title))
 	start(t, id)
 
 	var notificationID string

@@ -39,9 +39,9 @@ test('a session is imported, then replaced with a reviewed diff', async ({
   const body = (await (
     await request.get(`/api/v1/sessions/${id}/config`)
   ).json()) as {
-    data: { workflows: { w: { description: string } } };
+    data: { workflows: { description: string }[] };
   };
-  expect(body.data.workflows.w.description).toBe('second');
+  expect(body.data.workflows[0].description).toBe('second');
 });
 
 test('the server refuses a workflow with an unknown plugin type', async ({
@@ -96,13 +96,13 @@ test('editing a session changes its name and tags and keeps its workflows', asyn
         data: {
           name: string;
           tags: Record<string, string>;
-          workflows: Record<string, { description: string }>;
+          workflows: { description: string }[];
         };
       };
       return JSON.stringify([
         body.data.name,
         body.data.tags,
-        body.data.workflows['w']?.description,
+        body.data.workflows[0]?.description,
       ]);
     })
     .toBe(JSON.stringify(['Renamed by e2e', { env: 'test' }, 'kept']));

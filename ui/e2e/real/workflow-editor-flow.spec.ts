@@ -50,15 +50,13 @@ test('a node and an edge are added, validated and saved, and the server keeps th
   ).json()) as {
     data: {
       workflows: {
-        w: {
-          description: string;
-          nodes: { nodeId: string }[];
-          edges: { source: string; target: string }[];
-        };
-      };
+        description: string;
+        nodes: { nodeId: string }[];
+        edges: { source: string; target: string }[];
+      }[];
     };
   };
-  const w = body.data.workflows.w;
+  const w = body.data.workflows[0];
   expect(w.description).toBe('after');
   expect(w.nodes.map((n) => n.nodeId)).toContain('console-terminal-1');
   expect(w.edges).toContainEqual(
@@ -86,9 +84,9 @@ test('the server rejects a workflow that is not valid and nothing is saved', asy
   const body = (await (
     await request.get(`/api/v1/sessions/${id}/config`)
   ).json()) as {
-    data: { workflows: { w: { nodes: unknown[] } } };
+    data: { workflows: { nodes: unknown[] }[] };
   };
-  expect(body.data.workflows.w.nodes).toHaveLength(3);
+  expect(body.data.workflows[0].nodes).toHaveLength(3);
 });
 
 test('discarding drops the draft, and a removed node takes its edges with it', async ({

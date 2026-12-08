@@ -10,6 +10,10 @@ import com.infenia.yukta.model.session.SessionConfigData;
 import com.infenia.yukta.model.workflow.WorkflowDefinition;
 import com.infenia.yukta.model.workflow.WorkflowDefinition.Edge;
 import com.infenia.yukta.model.workflow.WorkflowDefinition.Node;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 
@@ -33,7 +37,7 @@ public interface AppConfigMapper {
    * @return the workflow definition
    */
   @Mapping(target = "supervisors", expression = "java(request.supervisors())")
-  @Mapping(target = "groupColors", expression = "java(request.groupColors())")
+  @Mapping(target = "ui", expression = "java(request.ui())")
   @Mapping(target = "admission", expression = "java(request.admission())")
   @Mapping(target = "durable", expression = "java(request.durable())")
   WorkflowDefinition toWorkflowDefinition(WorkflowDefinitionRequest request);
@@ -54,4 +58,16 @@ public interface AppConfigMapper {
    */
   @Mapping(target = "sourcePort", source = "sourcePort", defaultValue = "default")
   Edge toEdge(EdgeRequest edgeRequest);
+
+  /**
+   * The workflows of a session by id, the form core keeps.
+   *
+   * @param workflows the workflows, with distinct ids
+   * @return the definitions by workflow id
+   */
+  default Map<String, WorkflowDefinition> byId(final List<WorkflowDefinitionRequest> workflows) {
+    return workflows.stream()
+        .map(this::toWorkflowDefinition)
+        .collect(Collectors.toMap(WorkflowDefinition::workflowId, Function.identity()));
+  }
 }

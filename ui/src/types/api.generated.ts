@@ -2564,6 +2564,27 @@ export interface components {
             timestamp?: string;
         };
         /** @description The envelope of a successful answer */
+        ApiResponseConfigRequest: {
+            /** @description The response data */
+            data?: components["schemas"]["ConfigRequest"];
+            /**
+             * @description A human-readable message
+             * @example Operation successful
+             */
+            message?: string;
+            /**
+             * Format: int32
+             * @description The HTTP status code
+             * @example 200
+             */
+            status?: number;
+            /**
+             * Format: date-time
+             * @description The time the response was generated
+             */
+            timestamp?: string;
+        };
+        /** @description The envelope of a successful answer */
         ApiResponseContractView: {
             /** @description The response data */
             data?: components["schemas"]["ContractView"];
@@ -3973,27 +3994,6 @@ export interface components {
             timestamp?: string;
         };
         /** @description The envelope of a successful answer */
-        ApiResponseSessionConfigResponse: {
-            /** @description The response data */
-            data?: components["schemas"]["SessionConfigResponse"];
-            /**
-             * @description A human-readable message
-             * @example Operation successful
-             */
-            message?: string;
-            /**
-             * Format: int32
-             * @description The HTTP status code
-             * @example 200
-             */
-            status?: number;
-            /**
-             * Format: date-time
-             * @description The time the response was generated
-             */
-            timestamp?: string;
-        };
-        /** @description The envelope of a successful answer */
         ApiResponseSessionDetails: {
             /** @description The response data */
             data?: components["schemas"]["SessionDetails"];
@@ -4267,9 +4267,9 @@ export interface components {
             timestamp?: string;
         };
         /** @description The envelope of a successful answer */
-        ApiResponseWorkflowDefinition: {
+        ApiResponseWorkflowDefinitionRequest: {
             /** @description The response data */
-            data?: components["schemas"]["WorkflowDefinition"];
+            data?: components["schemas"]["WorkflowDefinitionRequest"];
             /**
              * @description A human-readable message
              * @example Operation successful
@@ -4559,10 +4559,8 @@ export interface components {
             tags?: {
                 [key: string]: string;
             };
-            /** @description A map of workflow definition requests keyed by workflow ID */
-            workflows: {
-                [key: string]: components["schemas"]["WorkflowDefinitionRequest"];
-            };
+            /** @description The workflows of the session, each with its own workflowId */
+            workflows: components["schemas"]["WorkflowDefinitionRequest"][];
         };
         /** @description One setting as the running server sees it */
         ConfigValue: {
@@ -4773,15 +4771,6 @@ export interface components {
             queued?: number;
             /** Format: int32 */
             running?: number;
-        };
-        /** @description A connection between two nodes */
-        Edge: {
-            /** @description Source node ID */
-            source: string;
-            /** @description Source port name (optional; omit to route all messages) */
-            sourcePort?: string | null;
-            /** @description Target node ID */
-            target: string;
         };
         /** @description A connection between two nodes */
         EdgeRequest: {
@@ -5171,23 +5160,6 @@ export interface components {
             offset?: number | null;
             why?: string;
         };
-        /** @description A single node in the workflow DAG */
-        Node: {
-            /** @description Palette color of the node, for display only: teal, sky, violet, magenta, stone */
-            color?: string | null;
-            /** @description Plugin configuration */
-            config?: {
-                [key: string]: unknown;
-            };
-            /** @description Optional description of what this node does; the UI info button shows it. Without it, the plugin description is shown */
-            description?: string | null;
-            /** @description The stage the node belongs to, for display only: the UI groups nodes of one stage. Without it, nodes group by node-ID prefix (before the first dot) */
-            group?: string | null;
-            /** @description Unique ID for the node */
-            nodeId: string;
-            /** @description Plugin type */
-            type: string;
-        };
         /** @description A node's answer to an administrative command */
         NodeCommandResponse: {
             /** @description The node's reply */
@@ -5221,8 +5193,7 @@ export interface components {
         };
         /** @description A single node in the workflow DAG */
         NodeRequest: {
-            /** @description Palette color of the node, for display only: teal, sky, violet, magenta, stone */
-            color?: string | null;
+            color?: string;
             /** @description Plugin configuration */
             config?: {
                 [key: string]: unknown;
@@ -5235,6 +5206,8 @@ export interface components {
             nodeId: string;
             /** @description Plugin type */
             type: string;
+            /** @description How the node is drawn; runs do not use it */
+            ui?: components["schemas"]["NodeUi"];
         };
         NodeRow: {
             /** Format: int64 */
@@ -5250,6 +5223,11 @@ export interface components {
             runs?: number;
             sessionId?: string;
             workflowId?: string;
+        };
+        /** @description How a node is drawn */
+        NodeUi: {
+            /** @description Palette color of the node: teal, sky, violet, magenta, stone */
+            color?: string | null;
         };
         NodeView: {
             group?: string;
@@ -5618,20 +5596,6 @@ export interface components {
         ServerSentEventResultEvent: unknown;
         ServerSentEventSignalEnvelope: unknown;
         ServerSentEventString: unknown;
-        SessionConfigResponse: {
-            assignments?: components["schemas"]["SupervisorRef"][];
-            description?: string;
-            initiator?: string;
-            name?: string;
-            projectPath?: string;
-            sessionId?: string;
-            tags?: {
-                [key: string]: string;
-            };
-            workflows?: {
-                [key: string]: components["schemas"]["WorkflowDefinition"];
-            };
-        };
         /** @description Details of a session including metadata and workflows */
         SessionDetails: {
             /**
@@ -6055,36 +6019,6 @@ export interface components {
             throttle?: components["schemas"]["Throttle"];
         };
         /** @description Definition of a reactive workflow DAG */
-        WorkflowDefinition: {
-            /** @description How runs are admitted on top of the server's limits */
-            admission?: components["schemas"]["WorkflowAdmission"];
-            /** @description What supervisors own in this workflow; assigned when it is saved */
-            assignments?: components["schemas"]["SupervisorRef"][];
-            /**
-             * @description A human-readable description of the workflow
-             * @example Nightly report
-             */
-            description: string;
-            /** @description Whether an interrupted run of this workflow may be resumed after a restart (default true); false for a workflow that must not run twice */
-            durable?: boolean | null;
-            /** @description Edges connecting the nodes */
-            edges: components["schemas"]["Edge"][];
-            /** @description Palette color of a group by group name, for display only: teal, sky, violet, magenta, stone. Groups without an entry keep the default look */
-            groupColors?: {
-                [key: string]: string;
-            } | null;
-            /** @description Nodes in the workflow */
-            nodes: components["schemas"]["Node"][];
-            /**
-             * Format: int32
-             * @description Version of the definition format; absent counts as 1, a later one is refused
-             * @example 1
-             */
-            schemaVersion?: number;
-            /** @description Unique workflow identifier */
-            workflowId: string;
-        };
-        /** @description Definition of a reactive workflow DAG */
         WorkflowDefinitionRequest: {
             /** @description How runs are admitted on top of the server's limits */
             admission?: components["schemas"]["WorkflowAdmission"];
@@ -6099,10 +6033,9 @@ export interface components {
             durable?: boolean | null;
             /** @description Edges connecting the nodes */
             edges: components["schemas"]["EdgeRequest"][];
-            /** @description Palette color of a group by group name, for display only: teal, sky, violet, magenta, stone */
             groupColors?: {
                 [key: string]: string;
-            } | null;
+            };
             /** @description Nodes in the workflow */
             nodes: components["schemas"]["NodeRequest"][];
             /**
@@ -6111,6 +6044,8 @@ export interface components {
              * @example 1
              */
             schemaVersion?: number | null;
+            /** @description How the workflow is drawn; runs do not use it */
+            ui?: components["schemas"]["WorkflowUi"];
             /** @description Unique workflow identifier */
             workflowId: string;
         };
@@ -6262,6 +6197,13 @@ export interface components {
             };
             /** Format: int32 */
             timeoutSeconds?: number;
+        };
+        /** @description How a workflow is drawn */
+        WorkflowUi: {
+            /** @description Palette color of a group by group name: teal, sky, violet, magenta, stone. Groups without an entry keep the default look */
+            groupColors?: {
+                [key: string]: string;
+            };
         };
         /** @description Result of validating a draft workflow without saving it */
         WorkflowValidationResult: {
@@ -8721,7 +8663,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["ApiResponseSessionConfigResponse"];
+                    "*/*": components["schemas"]["ApiResponseConfigRequest"];
                 };
             };
         };
@@ -8856,7 +8798,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["ApiResponseWorkflowDefinition"];
+                    "*/*": components["schemas"]["ApiResponseWorkflowDefinitionRequest"];
                 };
             };
         };

@@ -44,7 +44,7 @@ interface Saved {
   initiator?: string;
   projectPath?: string;
   tags?: Record<string, string>;
-  workflows?: Record<string, unknown>;
+  workflows?: { workflowId: string }[];
 }
 
 /** Templates and the working-directory check; `saves` collects what the form POSTs. */
@@ -323,7 +323,7 @@ test.describe('New session - the form', () => {
       projectPath: '/srv/pay',
       tags: {},
     });
-    expect(Object.keys(saves[0].workflows ?? {})).toEqual(['main']);
+    expect(saves[0].workflows?.map((w) => w.workflowId)).toEqual(['main']);
   });
 
   test('creating from a template opens its first workflow', async ({

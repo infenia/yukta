@@ -275,26 +275,25 @@ class WorkflowDefinitionTest {
   @ParameterizedTest
   @ValueSource(strings = {"red", "#ff0000", "Teal", ""})
   void colorsOutsideThePaletteAreRejected(final String color) {
-    assertThat(
-            validator.validateProperty(
-                new WorkflowDefinition.Node("n", "t", null, null, color), "color"))
+    assertThat(validator.validateProperty(new WorkflowDefinition.NodeUi(color), "color"))
         .hasSize(1);
     final var definition =
         new WorkflowDefinition("w", "d", List.of(), List.of(), List.of(), Map.of("g", color));
-    assertThat(validator.validateProperty(definition, "groupColors")).hasSize(1);
+    assertThat(validator.validateProperty(definition.ui(), "groupColors")).hasSize(1);
   }
 
   @Test
-  void groupColorsDefaultToEmptyWhenNull() {
+  void aWorkflowWithoutColorsHasNoUi() {
     final var definition = new WorkflowDefinition("w", "d", List.of(), List.of(), List.of(), null);
-    assertThat(definition.groupColors()).isEmpty();
+    assertThat(definition.ui()).isNull();
+    assertThat(WorkflowDefinition.WorkflowUi.of(Map.of())).isNull();
+    assertThat(new WorkflowDefinition.WorkflowUi(null).groupColors()).isEmpty();
   }
 
   @Test
   void colorIsOptional() {
     final var node = Fixtures.node("n", "t", Map.of());
-    assertThat(node.color()).isNull();
-    assertThat(validator.validateProperty(node, "color")).isEmpty();
+    assertThat(node.ui()).isNull();
   }
 
   /** A definition saved before schemaVersion existed (no field) still loads, as version 1. */
@@ -309,6 +308,21 @@ class WorkflowDefinitionTest {
 
     assertThat(read.schemaVersion()).isEqualTo(WorkflowDefinition.SCHEMA_VERSION);
     assertThat(json.writeValueAsString(read)).startsWith("{\"schemaVersion\":1,");
+  }
+
+  @Test
+  void colorsOfARowSavedBeforeUi_areReadAndWrittenUnderUi() {
+    final JsonMapper json = JsonMapper.builder().build();
+    final String old =
+        "{\"workflowId\":\"w\",\"nodes\":[{\"nodeId\":\"a\",\"type\":\"B\",\"color\":\"teal\"}],"
+            + "\"groupColors\":{\"g\":\"sky\"},\"supervisors\":[]}";
+    final WorkflowDefinition read = json.readValue(old, WorkflowDefinition.class);
+    final String written = json.writeValueAsString(read);
+
+    assertThat(written)
+        .contains("\"ui\":{\"color\":\"teal\"}", "\"ui\":{\"groupColors\":{\"g\":\"sky\"}}")
+        .doesNotContain("supervisors");
+    assertThat(json.readValue(written, WorkflowDefinition.class)).isEqualTo(read);
   }
 
   @Test

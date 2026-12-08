@@ -12,7 +12,7 @@ describe('flowLayout', () => {
   it('keeps the color a node declares', () => {
     const flow = flowLayout(
       [
-        { nodeId: 'a', type: 'MAPPER', color: 'teal' },
+        { nodeId: 'a', type: 'MAPPER', ui: { color: 'teal' } },
         { nodeId: 'b', type: 'MAPPER' },
       ],
       [{ source: 'a', target: 'b' }]

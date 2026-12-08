@@ -422,7 +422,24 @@ class AppMcpToolsTest {
     var config = new SessionConfigData("s1", "n", "d", "i", null, null, null);
     when(sessionInfoProvider.createSession(config, false)).thenReturn(Mono.just(response));
 
-    StepVerifier.create(mcpTools.createSession(config, null)).expectNext(response).verifyComplete();
+    final var request =
+        new com.infenia.yukta.mcp.dto.SessionDefinition(
+            "s1", "n", "d", "i", null, null, null, null);
+    StepVerifier.create(mcpTools.createSession(request, null))
+        .expectNext(response)
+        .verifyComplete();
+  }
+
+  @Test
+  void createSessionRefusesTwoWorkflowsWithOneId() {
+    final var workflow =
+        new com.infenia.yukta.model.workflow.WorkflowDefinition(
+            "w", "d", List.of(), List.of(), null, null);
+    final var request =
+        new com.infenia.yukta.mcp.dto.SessionDefinition(
+            "s1", "n", "d", "i", null, null, List.of(workflow, workflow), null);
+    StepVerifier.create(mcpTools.createSession(request, null))
+        .verifyErrorMatches(e -> e.getMessage().contains("Two workflows have the workflowId w"));
   }
 
   @Test

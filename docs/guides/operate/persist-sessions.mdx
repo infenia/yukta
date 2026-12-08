@@ -43,8 +43,8 @@ How the stores work and what each keeps is in [How durability and high availabil
       "sessionId": "hello",
       "name": "Hello",
       "projectPath": "/tmp",
-      "workflows": {
-        "greet": {
+      "workflows": [
+        {
           "workflowId": "greet",
           "nodes": [
             { "nodeId": "start", "type": "CONSTANT_SOURCE", "config": {} },
@@ -52,7 +52,7 @@ How the stores work and what each keeps is in [How durability and high availabil
           ],
           "edges": [{ "source": "start", "target": "end" }]
         }
-      }
+      ]
     }
     ```
 

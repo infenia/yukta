@@ -41,13 +41,13 @@ test('a blank session is created with tags and opens its starter workflow editor
       description: string;
       initiator: string;
       tags: Record<string, string>;
-      workflows: Record<string, unknown>;
+      workflows: { workflowId: string }[];
     };
   };
   expect(body.data.description).toBe('created by the new-session e2e');
   expect(body.data.initiator).toBe('e2e-new');
   expect(body.data.tags).toEqual({ env: 'test', urgent: '' });
-  expect(Object.keys(body.data.workflows)).toEqual(['main']);
+  expect(body.data.workflows.map((w) => w.workflowId)).toEqual(['main']);
 });
 
 test('a working directory the server does not have is flagged', async ({

@@ -131,8 +131,8 @@ import { Diagram } from "/snippets/diagram.jsx";
     A session or workflow can name its supervisors, so imports, templates and every saved version carry them. The supervisor must exist when the definition is saved, and the one-owner rule runs first.
 
     ```json
-    "workflows": {
-      "slow": {
+    "workflows": [
+      {
         "workflowId": "slow",
         "assignments": [
           { "supervisor": "release-guard", "nodes": ["wait"] },
@@ -141,7 +141,7 @@ import { Diagram } from "/snippets/diagram.jsx";
         "nodes": [ "..." ],
         "edges": [ "..." ]
       }
-    }
+    ]
     ```
 
     A session-level `assignments` covers the whole session; a workflow-level one covers the workflow or only the listed `nodes` (ids, `<prefix>.*` or `group:<name>`). `enabled: false` declares and keeps it off. These assignments have source `DEFINITION`: saving the definition takes up what is declared and releases what is no longer declared, never touching hand-made ones. A supervisor a definition names cannot be deleted.

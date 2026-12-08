@@ -34,7 +34,7 @@ const SIZE = 10;
  * Cycles (loops) are fine: dagre breaks them and a wave is just a column.
  */
 export function flowLayout(
-  nodes: { nodeId: string; type: string; color?: string | null }[],
+  nodes: { nodeId: string; type: string; ui?: { color?: string | null } }[],
   edges: { source: string; target: string }[]
 ): Flow {
   if (nodes.length === 0) return { nodes: [], edges: [], waves: 0 };
@@ -66,7 +66,7 @@ export function flowLayout(
       return {
         id: n.nodeId,
         type: n.type,
-        color: n.color,
+        color: n.ui?.color,
         wave: columns.indexOf(x),
         x: pct(x, width),
         y: pct(y, height),

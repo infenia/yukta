@@ -11,6 +11,7 @@ import { renderWithProviders } from '@/test/utils/testUtils';
 import type { SessionDraft } from '../../types';
 import { SessionFormPage } from '../SessionFormPage';
 import { newSession } from '../SessionFormPage.helpers';
+import { fromWire } from '../../api';
 
 const ok = (data: unknown) =>
   HttpResponse.json({
@@ -60,7 +61,7 @@ const server = setupServer(
         { status: 400 }
       );
     }
-    posted.push((await request.json()) as SessionDraft);
+    posted.push(fromWire((await request.json()) as SessionDraft));
     return ok(null);
   })
 );

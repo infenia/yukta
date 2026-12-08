@@ -10,15 +10,39 @@ import type {
   ValidationResult,
 } from './types';
 
+/** A session as the server sends and takes it: its workflows are a list. */
+export type WireSession = Omit<SessionDraft, 'workflows'> & {
+  workflows: DraftWorkflow[];
+};
+
+/** A session of the server, or of a file, which may still have its workflows by id. */
+export const fromWire = (
+  session: WireSession | SessionDraft
+): SessionDraft => ({
+  ...session,
+  workflows: Array.isArray(session.workflows)
+    ? Object.fromEntries(session.workflows.map((w) => [w.workflowId, w]))
+    : session.workflows,
+});
+
+export const toWire = (session: SessionDraft): WireSession => ({
+  ...session,
+  workflows: Object.values(session.workflows),
+});
+
 /** The complete session (tag values and every workflow): saving replaces it, so nothing may be missing. */
-export function getSessionDraft(sessionId: string): Promise<SessionDraft> {
-  return fetchApi<SessionDraft>(api`/api/v1/sessions/${sessionId}/config`);
+export async function getSessionDraft(
+  sessionId: string
+): Promise<SessionDraft> {
+  return fromWire(
+    await fetchApi<WireSession>(api`/api/v1/sessions/${sessionId}/config`)
+  );
 }
 
 export function saveSession(session: SessionDraft): Promise<unknown> {
   return fetchApi<unknown>('/api/v1/sessions', {
     method: 'POST',
-    body: JSON.stringify(session),
+    body: JSON.stringify(toWire(session)),
   });
 }
 
@@ -45,8 +69,9 @@ export function listTemplates(): Promise<TemplateSummary[]> {
   return fetchApi<TemplateSummary[]>('/api/v1/templates');
 }
 
-export function getTemplate(id: string): Promise<TemplateDetail> {
-  return fetchApi<TemplateDetail>(api`/api/v1/templates/${id}`);
+export async function getTemplate(id: string): Promise<TemplateDetail> {
+  const template = await fetchApi<TemplateDetail>(api`/api/v1/templates/${id}`);
+  return { ...template, session: fromWire(template.session) };
 }
 
 export interface TestRunRequest {

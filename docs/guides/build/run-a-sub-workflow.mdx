@@ -33,8 +33,8 @@ import { Diagram } from "/snippets/diagram.jsx";
     {
       "sessionId": "pipeline", "name": "Pipeline",
       "description": "Check, then ship", "initiator": "docs", "projectPath": "/tmp",
-      "workflows": {
-        "check": {
+      "workflows": [
+        {
           "workflowId": "check", "description": "The child: one check",
           "nodes": [
             { "nodeId": "in", "type": "API_TRIGGER", "config": {} },
@@ -44,7 +44,7 @@ import { Diagram } from "/snippets/diagram.jsx";
           ],
           "edges": [ { "source": "in", "target": "verdict" }, { "source": "verdict", "target": "done" } ]
         },
-        "release": {
+        {
           "workflowId": "release", "description": "The parent: check, then ship",
           "nodes": [
             { "nodeId": "start", "type": "API_TRIGGER", "config": {} },
@@ -59,7 +59,7 @@ import { Diagram } from "/snippets/diagram.jsx";
             { "source": "run-check", "target": "stop-here", "sourcePort": "failure" }
           ]
         }
-      }
+      ]
     }
     ```
   </Step>

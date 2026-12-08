@@ -14,7 +14,7 @@ function Harness() {
     nodeId: 'n1',
     type: 'PLAIN',
     config: {},
-    color: 'teal',
+    ui: { color: 'teal' },
   });
   const [groupColor, setGroupColor] = useState<string | null>(null);
   return (
@@ -25,11 +25,11 @@ function Harness() {
         onChange={vi.fn()}
         onGroupChange={vi.fn()}
         groupColor={groupColor}
-        onColorChange={(color) => setNode({ ...node, color })}
+        onColorChange={(color) => setNode({ ...node, ui: { color } })}
         onGroupColorChange={setGroupColor}
       />
       <output data-testid="out">
-        {JSON.stringify({ color: node.color, groupColor })}
+        {JSON.stringify({ color: node.ui?.color, groupColor })}
       </output>
     </>
   );

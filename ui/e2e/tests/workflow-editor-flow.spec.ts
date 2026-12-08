@@ -760,10 +760,13 @@ test.describe('Workflow editor - saving', () => {
       description: 'New description',
     });
     expect(calls.saved).toHaveLength(1);
-    const saved = calls.saved[0] as ReturnType<typeof config>;
+    const saved = calls.saved[0] as {
+      sessionId: string;
+      workflows: { description: string; nodes: { nodeId: string }[] }[];
+    };
     expect(saved.sessionId).toBe('session-1');
-    expect(saved.workflows.build.description).toBe('New description');
-    expect(saved.workflows.build.nodes.map((n) => n.nodeId)).toContain(
+    expect(saved.workflows[0].description).toBe('New description');
+    expect(saved.workflows[0].nodes.map((n) => n.nodeId)).toContain(
       'filesink-1'
     );
   });

@@ -24,7 +24,7 @@ import { Button } from '@/components/ui/button';
 import { iconButton } from '@/components/ui/iconTone';
 import { cn } from '@/lib/utils';
 import { Tip } from '@/components/ui/tooltip';
-import { getSessionDraft } from '@/features/builder/api';
+import { toWire, getSessionDraft } from '@/features/builder/api';
 import {
   CopyAsMenu,
   type CopyChoice,
@@ -107,7 +107,10 @@ function SessionCopyAs({
       ? [
           {
             label: 'Create this session',
-            action: { kind: 'createSession', session: draft.data } as const,
+            action: {
+              kind: 'createSession',
+              session: toWire(draft.data),
+            } as const,
           },
         ]
       : []),
