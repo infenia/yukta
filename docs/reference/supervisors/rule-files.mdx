@@ -19,7 +19,7 @@ A rule has an `id` and exactly one of: `when` with `then` (a reaction), `deny` (
     { "id": "pause-on-repeated-http-failure",
       "when": { "event": "NodeStatusChanged", "status": "FAILURE", "module": "HTTP_REQUEST",
                 "count": 3, "withinSeconds": 60 },
-      "then": { "command": "run.pause" } },
+      "then": [{ "command": "run.pause" }] },
     { "id": "no-kill",
       "deny": { "command": "run.stop", "if": "mode == 'KILL'", "reason": "use DRAIN or CANCEL" } }
   ]
@@ -108,12 +108,12 @@ Every field that is set must match; an omitted field matches any value.
 ```json
 { "id": "too-many-running",
   "when": { "every": "30s", "status": "RUNNING", "if": "read.RUNNING > 10" },
-  "then": { "command": "run.pause", "reason": "more than 10 runs are running" } }
+  "then": [{ "command": "run.pause", "reason": "more than 10 runs are running" }] }
 ```
 
 ## `then`
 
-Exactly one of `command`, `answer` and `escalate`.
+A list of actions, done in order when the rule fires. Each action has exactly one of `command`, `answer` and `escalate`, plus the fields that belong to it. An event counts once for `count`, however many actions the rule has. A single action without the list is read as a list of one. The action names `notify` and `consult` are reserved and refused.
 
 ### `command`
 - **Type:** string
@@ -211,7 +211,7 @@ Parks matching commands and raises an `APPROVAL` input request. A matching `deny
 
 ## Condition fields
 
-A condition is a read-only SpEL expression over one map of fields: no method calls, no types, no assignment. Every field of the kind is present, with `null` when it does not apply.
+A condition is a read-only SpEL expression over one map of fields: literals, field and index access (`metadata['code']`), comparison, `and`/`or`/`not`, arithmetic, `matches` as an operator and `? :`. No method calls (not even the ones [node expressions](/reference/expressions#allowed-methods) allow), no types, no constructors, no beans, no assignment. Every field of the kind is present, with `null` when it does not apply.
 
 | Source | Fields |
 |---|---|

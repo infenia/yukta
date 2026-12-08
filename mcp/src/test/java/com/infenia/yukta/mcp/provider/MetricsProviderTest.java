@@ -5,6 +5,7 @@ package com.infenia.yukta.mcp.provider;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.infenia.yukta.plugin.control.ExecutionEvent;
+import com.infenia.yukta.plugin.control.TaskStatus;
 import com.infenia.yukta.service.metrics.MetricsProperties;
 import com.infenia.yukta.service.metrics.MetricsSampler;
 import com.infenia.yukta.service.metrics.RunAnalytics;
@@ -44,8 +45,10 @@ class MetricsProviderTest {
   private void finishedRun() {
     final Instant now = Instant.now();
     analytics.accept(
-        new ExecutionEvent.WorkflowStatusChanged("e", "s1", "w1", "RUNNING", now.minusMillis(40)));
-    analytics.accept(new ExecutionEvent.WorkflowStatusChanged("e", "s1", "w1", "SUCCESS", now));
+        new ExecutionEvent.WorkflowStatusChanged(
+            "e", "s1", "w1", TaskStatus.RUNNING, now.minusMillis(40)));
+    analytics.accept(
+        new ExecutionEvent.WorkflowStatusChanged("e", "s1", "w1", TaskStatus.SUCCESS, now));
   }
 
   @Test

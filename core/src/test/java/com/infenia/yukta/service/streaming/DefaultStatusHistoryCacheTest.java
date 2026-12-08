@@ -5,8 +5,8 @@ package com.infenia.yukta.service.streaming;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 
-import com.infenia.yukta.model.execution.TaskStatus;
 import com.infenia.yukta.model.execution.WorkflowProgress;
+import com.infenia.yukta.plugin.control.TaskStatus;
 import com.infenia.yukta.testing.Fixtures;
 import com.infenia.yukta.testsupport.YuktaSettings;
 import java.time.Instant;

@@ -12,12 +12,11 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.infenia.yukta.config.YuktaProperties;
-import com.infenia.yukta.model.input.FinalAction;
 import com.infenia.yukta.model.input.InputRoute;
-import com.infenia.yukta.model.input.Mode;
-import com.infenia.yukta.model.input.ResponderType;
 import com.infenia.yukta.model.input.Tier;
 import com.infenia.yukta.model.notify.NotificationRuleSettings;
+import com.infenia.yukta.plugin.control.Principal;
+import com.infenia.yukta.plugin.control.VotingMode;
 import com.infenia.yukta.plugin.input.Audience;
 import com.infenia.yukta.plugin.input.InputKind;
 import com.infenia.yukta.plugin.input.InputRequest;
@@ -115,13 +114,13 @@ class NotificationDeliveryWorkerTest {
             "hook",
             List.of("external:webhook:ops"),
             Duration.ofMinutes(10),
-            Mode.FIRST,
+            VotingMode.FIRST,
             0,
             0,
-            ResponderType.HUMAN,
+            Principal.Kind.HUMAN,
             Map.of("x", 1));
     when(routes.resolve(any(), anyString()))
-        .thenReturn(Mono.just(new InputRoute("ext", List.of(tier), FinalAction.FAIL)));
+        .thenReturn(Mono.just(new InputRoute("ext", List.of(tier), TimeoutAction.FAIL)));
     final YuktaProperties properties =
         new YuktaProperties(
             null,

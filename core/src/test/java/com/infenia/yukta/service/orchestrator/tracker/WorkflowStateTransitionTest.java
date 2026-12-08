@@ -5,7 +5,7 @@ package com.infenia.yukta.service.orchestrator.tracker;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.infenia.yukta.model.execution.TaskProgress;
-import com.infenia.yukta.model.execution.TaskStatus;
+import com.infenia.yukta.plugin.control.TaskStatus;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;

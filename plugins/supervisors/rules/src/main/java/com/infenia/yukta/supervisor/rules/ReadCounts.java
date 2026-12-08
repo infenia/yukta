@@ -20,7 +20,7 @@ final class ReadCounts extends HashMap<String, Object> {
   /* default */ ReadCounts(final List<EngineReads.RunView> runs) {
     super();
     for (final EngineReads.RunView run : runs) {
-      merge(run.status(), 1L, (a, b) -> (Long) a + (Long) b);
+      merge(run.status().name(), 1L, (a, b) -> (Long) a + (Long) b);
     }
   }
 

@@ -2,6 +2,8 @@
 // SPDX-FileCopyrightText: 2026 Infenia Private Limited
 package com.infenia.yukta.model.input;
 
+import com.infenia.yukta.plugin.control.Principal;
+import com.infenia.yukta.plugin.control.VotingMode;
 import com.infenia.yukta.plugin.input.Audience;
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import java.time.Duration;
@@ -22,7 +24,9 @@ import org.jspecify.annotations.Nullable;
  * @param mode how the responders decide; {@code FIRST} when {@code null}
  * @param quorum equal decisions that win in {@code QUORUM} mode, at least two
  * @param minConfidence a supervisor answer below this is advice, not an answer
- * @param type who the tier is meant for; derived from the responders when {@code null}
+ * @param type who the tier is meant for: {@code HUMAN}, or {@code SUPERVISOR} for supervisors and
+ *     other programs, which a request that needs a person skips; derived from the responders when
+ *     {@code null}
  * @param settings settings for the external responders of the tier
  * @since 0.1.0-alpha.4
  */
@@ -33,10 +37,10 @@ public record Tier(
     String name,
     List<String> responders,
     @Nullable Duration timeout,
-    @Nullable Mode mode,
+    @Nullable VotingMode mode,
     int quorum,
     double minConfidence,
-    @Nullable ResponderType type,
+    Principal.@Nullable Kind type,
     @Nullable Map<String, Object> settings) {
 
   /** Start of every message about a tier. */
@@ -70,18 +74,24 @@ public record Tier(
     if (timeout != null && (timeout.isZero() || timeout.isNegative())) {
       throw new IllegalArgumentException(TIER + name + ": timeout must be positive");
     }
-    mode = mode == null ? Mode.FIRST : mode;
-    if (mode == Mode.QUORUM && quorum < MIN_QUORUM) {
+    mode = mode == null ? VotingMode.FIRST : mode;
+    if (mode == VotingMode.QUORUM && quorum < MIN_QUORUM) {
       throw new IllegalArgumentException(TIER + name + ": quorum must be at least 2");
     }
     if (minConfidence < 0 || minConfidence > 1) {
       throw new IllegalArgumentException(TIER + name + ": minConfidence must be 0 to 1");
     }
+    if (mode == VotingMode.ORDERED) {
+      throw new IllegalArgumentException(TIER + name + ": mode ORDERED is for delegation only");
+    }
+    if (type == Principal.Kind.EXTERNAL || type == Principal.Kind.SYSTEM) {
+      throw new IllegalArgumentException(TIER + name + ": type must be HUMAN or SUPERVISOR");
+    }
     if (type == null) {
       type =
           responders.stream().allMatch(r -> r.startsWith("supervisor:"))
-              ? ResponderType.AUTO
-              : ResponderType.HUMAN;
+              ? Principal.Kind.SUPERVISOR
+              : Principal.Kind.HUMAN;
     }
     settings =
         settings == null ? Map.of() : Collections.unmodifiableMap(new LinkedHashMap<>(settings));
@@ -93,6 +103,6 @@ public record Tier(
    * @return true for {@code QUORUM} and {@code UNANIMOUS}
    */
   public boolean votes() {
-    return mode != Mode.FIRST;
+    return mode != VotingMode.FIRST;
   }
 }

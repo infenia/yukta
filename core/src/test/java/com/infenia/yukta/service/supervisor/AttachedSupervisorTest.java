@@ -17,6 +17,7 @@ import com.infenia.yukta.plugin.control.ExecutionControlCommand;
 import com.infenia.yukta.plugin.control.ExecutionEvent;
 import com.infenia.yukta.plugin.control.SupervisorAttachment;
 import com.infenia.yukta.plugin.control.SupervisorScope;
+import com.infenia.yukta.plugin.control.TaskStatus;
 import com.infenia.yukta.service.control.directive.CommandTarget;
 import com.infenia.yukta.service.control.directive.DirectiveDispatcher;
 import com.infenia.yukta.service.log.InMemoryExecutionLogStore;
@@ -108,7 +109,7 @@ class AttachedSupervisorTest {
         .untilAsserted(() -> {
           feed.publish(
               new ExecutionEvent.WorkflowStatusChanged(
-                  execution, session, "w", "RUNNING", Instant.now()));
+                  execution, session, "w", TaskStatus.RUNNING, Instant.now()));
           assertThat(seen).contains(execution);
         });
   }
@@ -134,10 +135,12 @@ class AttachedSupervisorTest {
     publishUntilSeen("in-A", "A");
     assertThat(host.status().getFirst().dryRun()).isFalse();
     feed.publish(
-        new ExecutionEvent.WorkflowStatusChanged("in-B", "B", "w", "RUNNING", Instant.now()));
+        new ExecutionEvent.WorkflowStatusChanged(
+            "in-B", "B", "w", TaskStatus.RUNNING, Instant.now()));
     assertThat(host.detach("b1")).isTrue();
     feed.publish(
-        new ExecutionEvent.WorkflowStatusChanged("after", "A", "w", "RUNNING", Instant.now()));
+        new ExecutionEvent.WorkflowStatusChanged(
+            "after", "A", "w", TaskStatus.RUNNING, Instant.now()));
 
     assertThat(seen).doesNotContain("in-B", "after");
     assertThat(host.detach("b1")).isFalse();
@@ -307,7 +310,8 @@ class AttachedSupervisorTest {
         .atMost(5, TimeUnit.SECONDS)
         .untilAsserted(() -> {
           feed.publish(
-              new ExecutionEvent.WorkflowStatusChanged("x", "A", "w", "RUNNING", Instant.now()));
+              new ExecutionEvent.WorkflowStatusChanged(
+                  "x", "A", "w", TaskStatus.RUNNING, Instant.now()));
           assertThat(host.decisions("chatty", 1000)).hasSize(500);
           // the commands land one by one: wait for the last before reading the newest
           assertThat(host.decisions("chatty", 1000).getFirst().executionId()).isEqualTo("e599");

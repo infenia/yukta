@@ -6,8 +6,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 import static org.mockito.Mockito.mock;
 
-import com.infenia.yukta.model.execution.TaskStatus;
 import com.infenia.yukta.plugin.control.ExecutionEvent;
+import com.infenia.yukta.plugin.control.TaskStatus;
 import com.infenia.yukta.service.log.ExecutionLogEvent;
 import com.infenia.yukta.service.log.InMemoryExecutionLogStore;
 import com.infenia.yukta.service.review.ExecutionEventFeed;
@@ -55,7 +55,7 @@ class TrackerEventFeedTest {
                     ExecutionEvent.NodeStatusChanged.class,
                     node -> {
                       assertThat(node.workflowId()).isEqualTo("wf1");
-                      assertThat(node.status()).isEqualTo("RUNNING");
+                      assertThat(node.status()).isEqualTo(TaskStatus.RUNNING);
                       assertThat(node.metadata()).containsEntry("k", "v");
                     }))
         .anySatisfy(event -> assertThat(event).isInstanceOf(ExecutionEvent.LogLine.class))
@@ -63,7 +63,7 @@ class TrackerEventFeedTest {
             assertThat(event)
                 .isInstanceOfSatisfying(
                     ExecutionEvent.WorkflowStatusChanged.class,
-                    workflow -> assertThat(workflow.status()).isEqualTo("SUCCESS")));
+                    workflow -> assertThat(workflow.status()).isEqualTo(TaskStatus.SUCCESS)));
   }
 
   @Test

@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Infenia Private Limited
 package com.infenia.yukta.plugin.input;
 
+import com.infenia.yukta.plugin.control.Principal;
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import java.time.Instant;
 import java.util.Collections;
@@ -36,7 +37,7 @@ public record InputResponse(
     String decision,
     @Nullable String text,
     Map<String, Object> data,
-    Responder responder,
+    Principal responder,
     @Nullable String rationale,
     @Nullable Double confidence,
     Instant answeredAt) {

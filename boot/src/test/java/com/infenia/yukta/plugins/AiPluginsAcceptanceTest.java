@@ -96,7 +96,8 @@ class AiPluginsAcceptanceTest {
 
   private Map<String, Object> decide(final Object... extra) {
     final Map<String, Object> config = chat(extra);
-    config.put("backend", "LLM");
+    config.remove("provider");
+    config.put("backend", "openai");
     return config;
   }
 

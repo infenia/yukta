@@ -5,6 +5,7 @@ package com.infenia.yukta.model.execution;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.infenia.yukta.plugin.control.TaskStatus;
 import com.infenia.yukta.testing.Fixtures;
 import java.time.Instant;
 import java.time.LocalDateTime;

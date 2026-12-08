@@ -19,7 +19,7 @@ import { Diagram } from "/snippets/diagram.jsx";
 
 **Prerequisites:** the `approvals/deploy` workflow from [Ask for input](/guides/ai/ask-for-input), and a supervisor with `canAnswer: true` that owns `session:approvals` ([Write a rules supervisor](/guides/supervise/write-a-rules-supervisor)). Server settings are `yukta.input.*`; restart the server after changing them. Add `-H "X-API-Key: $YUKTA_API_KEY"` to every `curl` if your server has keys.
 
-By default a request has one tier that any supervisor or operator may answer, with no timeout. A **route** puts several tiers in a row. A tier that times out, or that someone hands the request up from, passes it to the next; the last tier applies the route's `on-final-timeout` (`FAIL` or `USE_DEFAULT`) and then the request's own `onTimeout`.
+By default a request has one tier that any supervisor or operator may answer, with no timeout. A **route** puts several tiers in a row. A tier that times out, or that someone hands the request up from, passes it to the next; the last tier applies the route's `on-final-timeout` (`FAIL`, `USE_DEFAULT`, or `ESCALATE` to ask the operators as a last tier) and then the request's own `onTimeout`.
 
 <Diagram name="guide-route-input-requests" alt="A route puts tiers in a row. An input request goes first to the auto tier of supervisors, then, on a timeout or a hand-up, to people with the OPERATOR role; if the last tier times out, on-final-timeout FAIL fails the asking node." caption="Each tier gets its own timeout; an answer at any tier closes the request." />
 
@@ -37,7 +37,7 @@ By default a request has one tier that any supervisor or operator may answer, wi
           timeout: 30s
           mode: FIRST
           min-confidence: 0.8
-          type: AUTO
+          type: SUPERVISOR
         - name: ops
           responders: ["role:OPERATOR"]
           timeout: 1h

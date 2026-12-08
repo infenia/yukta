@@ -3,8 +3,8 @@
 package com.infenia.yukta.service.orchestrator.tracker;
 
 import com.infenia.yukta.model.execution.TaskProgress;
-import com.infenia.yukta.model.execution.TaskStatus;
 import com.infenia.yukta.model.execution.WorkflowExecutionSummary;
+import com.infenia.yukta.plugin.control.TaskStatus;
 import com.infenia.yukta.service.testrun.DraftRuns;
 import java.time.Instant;
 import java.util.ArrayDeque;

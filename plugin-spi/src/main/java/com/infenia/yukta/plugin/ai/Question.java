@@ -1,13 +1,16 @@
 // SPDX-License-Identifier: Apache-2.0
 // SPDX-FileCopyrightText: 2026 Infenia Private Limited
-package com.infenia.yukta.plugin.decision;
+package com.infenia.yukta.plugin.ai;
 
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/** A constrained question for a decision model: pick an option, answer yes or no, or rate. */
+/**
+ * A constrained question for a decision model: pick an option, answer yes or no, rate, or fill a
+ * schema.
+ */
 public sealed interface Question {
 
   /**
@@ -49,6 +52,21 @@ public sealed interface Question {
     /** Keeps an immutable copy of the levels. */
     public Score {
       levels = List.copyOf(levels);
+    }
+  }
+
+  /**
+   * Answer with data of a given shape. Not every backend can: {@code systemone} refuses it. The
+   * model is told the schema; whoever reads the answer still checks it.
+   *
+   * @param instructions what is asked
+   * @param jsonSchema the JSON Schema of the answer
+   */
+  record Structured(String instructions, Map<String, Object> jsonSchema) implements Question {
+
+    /** Keeps the schema in its given order. */
+    public Structured {
+      jsonSchema = Collections.unmodifiableMap(new LinkedHashMap<>(jsonSchema));
     }
   }
 }

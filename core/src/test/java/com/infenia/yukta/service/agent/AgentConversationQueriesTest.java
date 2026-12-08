@@ -10,7 +10,6 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-import com.infenia.yukta.model.execution.TaskStatus;
 import com.infenia.yukta.model.execution.WorkflowProgress;
 import com.infenia.yukta.plugin.agent.AgentCapability;
 import com.infenia.yukta.plugin.agent.AgentConversation;
@@ -20,6 +19,7 @@ import com.infenia.yukta.plugin.agent.AgentEvent;
 import com.infenia.yukta.plugin.agent.AgentEventKind;
 import com.infenia.yukta.plugin.agent.AgentProtocol;
 import com.infenia.yukta.plugin.agent.AgentState;
+import com.infenia.yukta.plugin.control.TaskStatus;
 import com.infenia.yukta.plugin.input.Audience;
 import com.infenia.yukta.plugin.input.InputIdentity;
 import com.infenia.yukta.service.ConflictException;

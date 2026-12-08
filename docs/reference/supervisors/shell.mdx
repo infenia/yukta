@@ -61,7 +61,7 @@ Body of `PUT /api/supervisors/{id}`, and the arguments of `save_supervisor`.
 - **Type:** object keyed by kind (`APPROVAL`, `INPUT`, `CONSULT`), each `{mode, timeoutSeconds}`
 - **Default:** `mode` `ORDERED`, `timeoutSeconds` `30`
 - **Required:** no
-- **Description:** How parents are asked for each kind of delegation. `mode` is `ORDERED`, `ALL` or `ANY`; a refusal from any parent asked is final in every mode.
+- **Description:** How parents are asked for each kind of delegation. `mode` is `ORDERED`, `FIRST` or `UNANIMOUS`; a refusal from any parent asked is final in every mode.
 
 **Example**
 ```json
@@ -72,7 +72,7 @@ Body of `PUT /api/supervisors/{id}`, and the arguments of `save_supervisor`.
   "settings": { "rules": [], "allowedCommands": ["run.pause"] },
   "dryRun": false,
   "parents": ["lead"],
-  "delegation": { "APPROVAL": { "mode": "ANY", "timeoutSeconds": 60 } }
+  "delegation": { "APPROVAL": { "mode": "FIRST", "timeoutSeconds": 60 } }
 }
 ```
 

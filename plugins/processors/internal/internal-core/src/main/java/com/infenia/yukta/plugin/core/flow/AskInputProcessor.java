@@ -380,7 +380,7 @@ public final class AskInputProcessor implements ProcessorPlugin {
           response.decision(),
           Objects.requireNonNullElse(response.text(), ""),
           response.data(),
-          response.responder().type() + ":" + response.responder().id(),
+          response.responder().kind() + ":" + response.responder().id(),
           response.confidence());
     }
 

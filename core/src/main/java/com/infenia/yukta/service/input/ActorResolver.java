@@ -3,6 +3,7 @@
 package com.infenia.yukta.service.input;
 
 import com.infenia.yukta.plugin.control.ControlActor;
+import com.infenia.yukta.plugin.control.Principal;
 import com.infenia.yukta.plugin.control.SupervisorCapabilities;
 import com.infenia.yukta.plugin.control.SupervisorScope;
 import com.infenia.yukta.plugin.input.InputRisk;
@@ -73,14 +74,14 @@ public class ActorResolver {
    */
   public ActorInfo resolve(final ContextView context) {
     final String actor = context.getOrDefault(ControlActor.CONTEXT_KEY, null);
-    final ControlActor.Kind kind = ControlActor.kindOf(context);
+    final Principal.Kind kind = ControlActor.kindOf(context);
     final ApiKeys.Match match = context.getOrDefault(CallerIdentity.CONTEXT_KEY, null);
     final ActorInfo resolved;
-    if (kind == ControlActor.Kind.SUPERVISOR && actor != null) {
+    if (kind == Principal.Kind.SUPERVISOR && actor != null) {
       resolved = supervisor(actor);
-    } else if (kind == ControlActor.Kind.TOKEN && actor != null) {
+    } else if (kind == Principal.Kind.EXTERNAL && actor != null) {
       resolved = ActorInfo.external(actor.startsWith(TOKEN_PREFIX) ? actor.substring(6) : actor);
-    } else if (kind == ControlActor.Kind.KEY || kind == null && actor == null) {
+    } else if (kind == Principal.Kind.HUMAN || kind == null && actor == null) {
       resolved = fromKey(match, kind == null);
     } else {
       resolved = ActorInfo.unauthenticated();

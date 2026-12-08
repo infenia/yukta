@@ -5,7 +5,6 @@ package com.infenia.yukta.plugin.control;
 import com.infenia.yukta.plugin.agent.AgentConversation;
 import com.infenia.yukta.plugin.core.LogLevel;
 import com.infenia.yukta.plugin.input.InputRequest;
-import com.infenia.yukta.plugin.input.Responder;
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import java.time.Instant;
 import java.util.Collections;
@@ -69,7 +68,7 @@ public sealed interface ExecutionEvent {
    * @param workflowId the workflow it runs
    * @param nodeId the node
    * @param module the node's plugin type
-   * @param status the new status, a {@code TaskStatus} name
+   * @param status the new status
    * @param metadata what the node reported
    * @param timestamp when it happened
    */
@@ -82,7 +81,7 @@ public sealed interface ExecutionEvent {
       String workflowId,
       String nodeId,
       String module,
-      String status,
+      TaskStatus status,
       Map<String, Object> metadata,
       Instant timestamp)
       implements ExecutionEvent {
@@ -101,11 +100,11 @@ public sealed interface ExecutionEvent {
    * @param executionId the execution
    * @param sessionId the session that owns it
    * @param workflowId the workflow it runs
-   * @param status the new status, a {@code TaskStatus} name
+   * @param status the new status
    * @param timestamp when it happened
    */
   record WorkflowStatusChanged(
-      String executionId, String sessionId, String workflowId, String status, Instant timestamp)
+      String executionId, String sessionId, String workflowId, TaskStatus status, Instant timestamp)
       implements ExecutionEvent {}
 
   /**
@@ -367,7 +366,7 @@ public sealed interface ExecutionEvent {
       @Nullable String sessionId,
       @Nullable String workflowId,
       String requestId,
-      Responder responder,
+      Principal responder,
       String decision,
       Instant timestamp,
       @Nullable String nodeId)
@@ -389,7 +388,7 @@ public sealed interface ExecutionEvent {
         final @Nullable String sessionId,
         final @Nullable String workflowId,
         final String requestId,
-        final Responder responder,
+        final Principal responder,
         final String decision,
         final Instant timestamp) {
       this(executionId, sessionId, workflowId, requestId, responder, decision, timestamp, null);

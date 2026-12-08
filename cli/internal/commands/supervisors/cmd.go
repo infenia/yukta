@@ -113,7 +113,7 @@ func parentsCmd(c *client.Client) *cobra.Command {
 			return c.SetParents(args[0], parents, byKind)
 		})
 	set.Flags().StringArrayVar(&parents, "parent", nil, "A parent, in the order they are asked (repeat)")
-	set.Flags().StringArrayVar(&modes, "mode", nil, "approval|input|consult=ordered|all|any (repeat)")
+	set.Flags().StringArrayVar(&modes, "mode", nil, "approval|input|consult=ordered|first|unanimous (repeat)")
 	group.AddCommand(set)
 	return group
 }

@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Infenia Private Limited
 package com.infenia.yukta.plugin.control.engine;
 
+import com.infenia.yukta.plugin.control.TaskStatus;
 import com.infenia.yukta.plugin.input.InputRequest;
 import java.time.Instant;
 import java.util.List;
@@ -20,7 +21,7 @@ public interface EngineReads {
   EngineReads NONE =
       new EngineReads() {
         @Override
-        public Flux<RunView> executions(final @Nullable String status, final int limit) {
+        public Flux<RunView> executions(final @Nullable TaskStatus status, final int limit) {
           return Flux.empty();
         }
 
@@ -36,14 +37,14 @@ public interface EngineReads {
    * @param sessionId its session
    * @param executionId its id
    * @param workflowId its workflow
-   * @param status its status name
+   * @param status its status
    * @param startTime when it started, or {@code null}
    */
   record RunView(
       String sessionId,
       String executionId,
       String workflowId,
-      String status,
+      TaskStatus status,
       @Nullable Instant startTime) {}
 
   /**
@@ -52,7 +53,7 @@ public interface EngineReads {
    * @param run the execution
    * @param nodes the status of each node the supervisor owns, by node id
    */
-  record RunDetail(RunView run, Map<String, String> nodes) {
+  record RunDetail(RunView run, Map<String, TaskStatus> nodes) {
 
     /** Keeps an unmodifiable copy. */
     public RunDetail {
@@ -106,11 +107,11 @@ public interface EngineReads {
   /**
    * The owned executions.
    *
-   * @param status only this status (a {@code TaskStatus} name), or {@code null} for all
+   * @param status only this status, or {@code null} for all
    * @param limit most rows, at most 200
    * @return the executions
    */
-  Flux<RunView> executions(@Nullable String status, int limit);
+  Flux<RunView> executions(@Nullable TaskStatus status, int limit);
 
   /**
    * The open and escalated input requests of what is owned.

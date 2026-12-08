@@ -142,7 +142,7 @@ func (c *Client) GetAgentCredential(id string) (any, error) {
 }
 
 // SetParents makes a supervisor report to these parents, in order, with a delegation mode per
-// kind (approval, input, consult => ORDERED, ALL or ANY); its other settings stay as they are.
+// kind (approval, input, consult => ORDERED, FIRST or UNANIMOUS); its other settings stay as they are.
 func (c *Client) SetParents(id string, parents []string, modes map[string]string) (any, error) {
 	data, err := c.GetSupervisor(id)
 	if err != nil {

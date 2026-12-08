@@ -15,7 +15,7 @@ public interface AiBackend {
   /**
    * The value a plugin's {@code backend} option takes to select this backend.
    *
-   * @return the kind, e.g. {@code SYSTEMONE}
+   * @return the kind, e.g. {@code systemone}
    */
   String kind();
 

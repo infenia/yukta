@@ -3,7 +3,7 @@
 package com.infenia.yukta.service.orchestrator;
 
 import com.infenia.yukta.config.YuktaProperties;
-import com.infenia.yukta.model.execution.TaskStatus;
+import com.infenia.yukta.plugin.control.TaskStatus;
 import com.infenia.yukta.plugin.store.NodeCheckpointStore;
 import com.infenia.yukta.service.leader.LeaderElection;
 import com.infenia.yukta.service.log.ExecutionLogEvent;

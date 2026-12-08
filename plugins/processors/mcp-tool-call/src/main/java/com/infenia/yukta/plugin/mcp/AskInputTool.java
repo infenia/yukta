@@ -266,7 +266,7 @@ class AskInputTool {
     data.put("decision", response.decision());
     data.put("text", response.text());
     data.put("data", response.data());
-    data.put("responder", response.responder().type() + ":" + response.responder().id());
+    data.put("responder", response.responder().kind() + ":" + response.responder().id());
     final String said = response.text();
     final String text =
         said == null || said.isBlank() ? response.decision() : response.decision() + ": " + said;

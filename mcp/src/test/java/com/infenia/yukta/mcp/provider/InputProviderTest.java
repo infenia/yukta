@@ -12,7 +12,8 @@ import static org.mockito.Mockito.when;
 
 import com.infenia.yukta.mcp.dto.ControlActionResult;
 import com.infenia.yukta.mcp.dto.PendingInputs;
-import com.infenia.yukta.model.execution.TaskStatus;
+import com.infenia.yukta.plugin.control.Principal;
+import com.infenia.yukta.plugin.control.TaskStatus;
 import com.infenia.yukta.plugin.input.Audience;
 import com.infenia.yukta.plugin.input.InputForbiddenException;
 import com.infenia.yukta.plugin.input.InputKind;
@@ -23,7 +24,6 @@ import com.infenia.yukta.plugin.input.InputRequestSpec;
 import com.infenia.yukta.plugin.input.InputResponse;
 import com.infenia.yukta.plugin.input.InputRisk;
 import com.infenia.yukta.plugin.input.InputState;
-import com.infenia.yukta.plugin.input.Responder;
 import com.infenia.yukta.plugin.input.TimeoutAction;
 import com.infenia.yukta.service.control.SupervisedControl;
 import com.infenia.yukta.service.control.gateway.ControlBusGateway;
@@ -187,7 +187,7 @@ class InputProviderTest {
                 "ok",
                 "t",
                 Map.of(),
-                new Responder(Responder.Type.HUMAN, "ann"),
+                new Principal(Principal.Kind.HUMAN, "ann"),
                 null,
                 null,
                 T0))

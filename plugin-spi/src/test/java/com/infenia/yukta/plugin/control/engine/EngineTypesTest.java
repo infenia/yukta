@@ -7,6 +7,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.infenia.yukta.plugin.control.DelegationKind;
 import com.infenia.yukta.plugin.control.ExecutionControlCommand;
+import com.infenia.yukta.plugin.control.TaskStatus;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
@@ -42,7 +43,8 @@ class EngineTypesTest {
   void signalsAndDirectivesKeepUnmodifiableCopiesAndNameTheirKind() {
     assertThat(new Signal.Tick(Instant.EPOCH).kind()).isEqualTo(Signal.Kind.TICK);
     final var started =
-        new Signal.Started("first", "c1", List.of("x1:RUNNING"), List.of(), List.of("x1"));
+        new Signal.Started(
+            "first", new Cursor("c1"), List.of("x1:RUNNING"), List.of(), List.of("x1"));
     assertThat(started.kind()).isEqualTo(Signal.Kind.STARTED);
     assertThat(started.held()).containsExactly("x1");
     final var delegated =
@@ -81,7 +83,7 @@ class EngineTypesTest {
     assertThat(
             new Signal.Event(
                     "ev1",
-                    "c1",
+                    new Cursor("c1"),
                     new com.infenia.yukta.plugin.control.ExecutionEvent.ControlOutcome(
                         "e", "s", "w", "PauseWorkflowCommand", null, true, null, Instant.EPOCH))
                 .kind())
@@ -124,11 +126,11 @@ class EngineTypesTest {
 
   @Test
   void theReadViewsKeepImmutableCopies() {
-    final var run = new EngineReads.RunView("s", "e1", "w", "RUNNING", null);
-    final Map<String, String> nodes =
-        new java.util.concurrent.ConcurrentHashMap<>(Map.of("n", "RUNNING"));
+    final var run = new EngineReads.RunView("s", "e1", "w", TaskStatus.RUNNING, null);
+    final Map<String, TaskStatus> nodes =
+        new java.util.concurrent.ConcurrentHashMap<>(Map.of("n", TaskStatus.RUNNING));
     final var detail = new EngineReads.RunDetail(run, nodes);
-    nodes.put("later", "x");
+    nodes.put("later", TaskStatus.SUCCESS);
     assertThat(detail.nodes()).containsOnlyKeys("n");
 
     final List<EngineReads.NodeView> shapeNodes =

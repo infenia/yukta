@@ -927,7 +927,7 @@ public class AppMcpTools {
             p.withTasks(
                 p.tasks().stream()
                     .filter(task ->
-                        task.status() != com.infenia.yukta.model.execution.TaskStatus.SUCCESS)
+                        task.status() != com.infenia.yukta.plugin.control.TaskStatus.SUCCESS)
                     .toList()))
         : progress;
   }

@@ -3,6 +3,7 @@
 package com.infenia.yukta.service.supervisor;
 
 import com.infenia.yukta.plugin.control.ExecutionEvent;
+import com.infenia.yukta.plugin.control.TaskStatus;
 import com.infenia.yukta.service.log.ExecutionLogEvent;
 import java.util.ArrayList;
 import java.util.List;
@@ -26,15 +27,14 @@ public class ReplayEvents {
     final List<ExecutionEvent> events = new ArrayList<>();
     for (final ExecutionLogEvent entry : log) {
       switch (entry.type()) {
-        case RUN_STARTED -> events.add(workflow(entry, "RUNNING"));
+        case RUN_STARTED -> events.add(workflow(entry, TaskStatus.RUNNING));
         case NODE_FINISHED ->
-            events.add(
-                node(entry, entry.nodeId(), entry.status() == null ? "SUCCESS" : entry.status()));
+            events.add(node(entry, entry.nodeId(), statusOr(entry, TaskStatus.SUCCESS)));
         case RUN_FINISHED, RUN_ABORTED -> {
           for (final Map.Entry<String, String> node : entry.nodeStatuses().entrySet()) {
-            events.add(node(entry, node.getKey(), node.getValue()));
+            events.add(node(entry, node.getKey(), TaskStatus.valueOf(node.getValue())));
           }
-          events.add(workflow(entry, entry.status() == null ? "FAILURE" : entry.status()));
+          events.add(workflow(entry, statusOr(entry, TaskStatus.FAILURE)));
         }
         default -> {
           // control entries and bookkeeping are not events of the run
@@ -44,13 +44,17 @@ public class ReplayEvents {
     return events;
   }
 
-  private static ExecutionEvent workflow(final ExecutionLogEvent entry, final String status) {
+  private static TaskStatus statusOr(final ExecutionLogEvent entry, final TaskStatus fallback) {
+    return entry.status() == null ? fallback : TaskStatus.valueOf(entry.status());
+  }
+
+  private static ExecutionEvent workflow(final ExecutionLogEvent entry, final TaskStatus status) {
     return new ExecutionEvent.WorkflowStatusChanged(
         entry.executionId(), entry.sessionId(), entry.workflowId(), status, entry.timestamp());
   }
 
   private static ExecutionEvent node(
-      final ExecutionLogEvent entry, final String nodeId, final String status) {
+      final ExecutionLogEvent entry, final String nodeId, final TaskStatus status) {
     return new ExecutionEvent.NodeStatusChanged(
         entry.executionId(),
         entry.sessionId(),

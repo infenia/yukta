@@ -11,6 +11,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.infenia.yukta.plugin.control.TaskStatus;
 import com.infenia.yukta.plugin.gateway.SubWorkflowGateway;
 import com.infenia.yukta.service.input.DefaultAnswerAuthorizer;
 import com.infenia.yukta.service.orchestrator.SubWorkflowRunner;
@@ -52,7 +53,11 @@ class SupervisorWorkflowRunnerTest {
         .thenReturn(
             Mono.just(
                 new SubWorkflowGateway.Result(
-                    "c1", List.of(Map.of("commands", List.of())), "SUCCESS", "ESCALATE", "hard")));
+                    "c1",
+                    List.of(Map.of("commands", List.of())),
+                    TaskStatus.SUCCESS,
+                    "ESCALATE",
+                    "hard")));
 
     StepVerifier.create(run(runner(4), LONG))
         .assertNext(result -> {

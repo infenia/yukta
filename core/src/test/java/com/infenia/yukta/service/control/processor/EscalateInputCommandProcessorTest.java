@@ -8,6 +8,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import com.infenia.yukta.plugin.control.ExecutionControlCommand.EscalateInputCommand;
+import com.infenia.yukta.plugin.control.Principal;
 import com.infenia.yukta.plugin.input.Audience;
 import com.infenia.yukta.plugin.input.InputForbiddenException;
 import com.infenia.yukta.plugin.input.InputKind;
@@ -15,7 +16,6 @@ import com.infenia.yukta.plugin.input.InputRequest;
 import com.infenia.yukta.plugin.input.InputResponse;
 import com.infenia.yukta.plugin.input.InputRisk;
 import com.infenia.yukta.plugin.input.InputState;
-import com.infenia.yukta.plugin.input.Responder;
 import com.infenia.yukta.security.ApiRole;
 import com.infenia.yukta.service.ConflictException;
 import com.infenia.yukta.service.NotFoundException;
@@ -107,7 +107,7 @@ class EscalateInputCommandProcessorTest {
                 "go",
                 null,
                 Map.of(),
-                new Responder(Responder.Type.HUMAN, "op"),
+                new Principal(Principal.Kind.HUMAN, "op"),
                 null,
                 null,
                 Instant.now()))
@@ -136,7 +136,7 @@ class EscalateInputCommandProcessorTest {
     when(guard.clear("exec", "r1", true))
         .thenReturn(
             Mono.just(
-                new InputCommandGuard.Cleared(request, new Responder(Responder.Type.HUMAN, "op"))));
+                new InputCommandGuard.Cleared(request, new Principal(Principal.Kind.HUMAN, "op"))));
     when(broker.escalate(any(), any(), any(), any())).thenReturn(Mono.empty());
 
     StepVerifier.create(new EscalateInputCommandProcessor(guard, broker).process(escalate("r1")))

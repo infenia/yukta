@@ -75,8 +75,8 @@ public final class DelegationChain {
       final Function<String, Mono<Reply>> ask) {
     return switch (delegation.mode()) {
       case ORDERED -> ordered(delegation, parents, ask);
-      case ALL -> all(delegation, parents, ask);
-      case ANY -> any(delegation, parents, ask);
+      case UNANIMOUS -> all(delegation, parents, ask);
+      default -> any(delegation, parents, ask); // FIRST: a delegation has no QUORUM
     };
   }
 

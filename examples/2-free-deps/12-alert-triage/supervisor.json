@@ -8,12 +8,12 @@
       {
         "id": "advise-the-on-call",
         "when": { "event": "InputRequested" },
-        "then": {
+        "then": [{
           "escalate": {
             "reason": "the automatic fix did not work",
             "advice": "The service is still down after 3 restarts: check the last deploy before you acknowledge."
           }
-        }
+        }]
       }
     ]
   }

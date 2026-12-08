@@ -172,7 +172,7 @@ release-guard's parent.
 **The catch:** the MCP `save_supervisor` tool has no `parents` or `delegation` argument, and it creates the supervisor without parents. The assistant cannot set a parent over MCP. It runs the CLI command for you, or hands it to you:
 
 ```bash
-yukta-cli supervisors parents set release-guard --parent policy --mode approval=all
+yukta-cli supervisors parents set release-guard --parent policy --mode approval=unanimous
 ```
 
 `PUT /api/supervisors/release-guard` with a `parents` list does the same over REST. Run it after any later `save_supervisor` of the child, and confirm with `get_supervisor` that `parents` still lists `policy`.

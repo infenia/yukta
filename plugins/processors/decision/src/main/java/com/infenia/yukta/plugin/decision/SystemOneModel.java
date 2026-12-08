@@ -2,6 +2,9 @@
 // SPDX-FileCopyrightText: 2026 Infenia Private Limited
 package com.infenia.yukta.plugin.decision;
 
+import com.infenia.yukta.plugin.ai.Answer;
+import com.infenia.yukta.plugin.ai.ModelSpec;
+import com.infenia.yukta.plugin.ai.Question;
 import com.infenia.yukta.plugin.core.ConfigField;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -46,14 +49,14 @@ public final class SystemOneModel implements DecisionBackend {
 
   @Override
   public String kind() {
-    return "SYSTEMONE";
+    return "systemone";
   }
 
   @Override
   public String description() {
     return "Ollama System One (0.35+): a small local model with constrained answers and calibrated"
-        + " probabilities. The default; needs no API key. Use backend LLM where Ollama is not"
-        + " available.";
+        + " probabilities. The default; needs no API key. Use a chat backend where Ollama"
+        + " is not available.";
   }
 
   @Override
@@ -72,11 +75,17 @@ public final class SystemOneModel implements DecisionBackend {
   @Override
   public Mono<Map<String, Answer>> answer(
       final ModelSpec spec, final String state, final Map<String, Question> questions) {
+    return Mono.fromSupplier(() -> JSON.writeValueAsString(request(spec, state, questions)))
+        .flatMap(body -> send(spec, body))
+        .map(body -> parse(JSON.readTree(body), questions));
+  }
+
+  private Mono<String> send(final ModelSpec spec, final String request) {
     return client
         .post()
         .uri(spec.baseUrl() + PATH)
         .contentType(MediaType.APPLICATION_JSON)
-        .bodyValue(JSON.writeValueAsString(request(spec, state, questions)))
+        .bodyValue(request)
         .retrieve()
         .onStatus(
             HttpStatusCode::isError,
@@ -91,8 +100,7 @@ public final class SystemOneModel implements DecisionBackend {
                                 + ": "
                                 + body.substring(0, Math.min(body.length(), ERROR_BODY_MAX)))))
         .bodyToMono(String.class)
-        .timeout(spec.timeout())
-        .map(body -> parse(JSON.readTree(body), questions));
+        .timeout(spec.timeout());
   }
 
   private static Map<String, Object> request(
@@ -125,6 +133,9 @@ public final class SystemOneModel implements DecisionBackend {
               "type", "score",
               "instructions", score.instructions(),
               "criteria", score.levels());
+      case Question.Structured _ ->
+          throw new IllegalArgumentException(
+              "System One cannot answer a structured question; use a chat backend");
     };
   }
 
@@ -151,7 +162,8 @@ public final class SystemOneModel implements DecisionBackend {
         yield new Answer.Choice(node.path("choice").asString(""), probabilities);
       }
       case Question.YesNo _ -> new Answer.YesNo(node.path("noul").asDouble(0));
-      case Question.Score _ -> new Answer.Score(node.path("score").asDouble(0));
+      // a score: a structured question was refused before it was sent
+      default -> new Answer.Score(node.path("score").asDouble(0));
     };
   }
 }

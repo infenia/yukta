@@ -9,8 +9,8 @@ import com.infenia.yukta.event.TrackerEvent;
 import com.infenia.yukta.event.WorkflowLogEvent;
 import com.infenia.yukta.event.WorkflowStatusEvent;
 import com.infenia.yukta.model.execution.TaskProgress;
-import com.infenia.yukta.model.execution.TaskStatus;
 import com.infenia.yukta.plugin.control.ExecutionEvent;
+import com.infenia.yukta.plugin.control.TaskStatus;
 import com.infenia.yukta.service.log.ExecutionLogEvent;
 import com.infenia.yukta.service.log.ExecutionLogStore;
 import com.infenia.yukta.service.review.ExecutionEventFeed;
@@ -159,7 +159,7 @@ final class TrackerEventApplier {
             state.workflowId,
             event.nodeId(),
             event.module(),
-            event.status().name(),
+            event.status(),
             event.metadata(),
             Instant.now()));
     final TaskProgress task = state.taskMap.get(event.nodeId());
@@ -227,11 +227,7 @@ final class TrackerEventApplier {
     state.setStatus(event.status());
     eventFeed.publish(
         new ExecutionEvent.WorkflowStatusChanged(
-            event.executionId(),
-            state.sessionId,
-            state.workflowId,
-            event.status().name(),
-            Instant.now()));
+            event.executionId(), state.sessionId, state.workflowId, event.status(), Instant.now()));
     touched.add(state);
     if (event.status().isTerminal()) {
       cleanup.accept(event.executionId());

@@ -9,6 +9,7 @@ import com.infenia.yukta.plugin.control.Decision;
 import com.infenia.yukta.plugin.control.Delegation;
 import com.infenia.yukta.plugin.control.DelegationKind;
 import com.infenia.yukta.plugin.control.ExecutionControlCommand;
+import com.infenia.yukta.plugin.control.Principal;
 import com.infenia.yukta.plugin.control.Supervisor;
 import com.infenia.yukta.plugin.control.SupervisorScope;
 import com.infenia.yukta.plugin.input.InputRisk;
@@ -178,7 +179,7 @@ public class ControlReviewer {
   public Mono<ReviewVerdict> verdict(final ControlRequest request, final Set<String> satisfied) {
     return Mono.deferContextual(context -> {
       final boolean byPerson =
-          context.getOrDefault(ControlActor.KIND_KEY, null) != ControlActor.Kind.SUPERVISOR;
+          context.getOrDefault(ControlActor.KIND_KEY, null) != Principal.Kind.SUPERVISOR;
       final Optional<BoundSupervisor> owner = owner(request);
       final boolean operator =
           ControlActor.Channel.OPERATOR

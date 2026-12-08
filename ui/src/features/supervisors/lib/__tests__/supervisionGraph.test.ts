@@ -9,7 +9,7 @@ const base = {
   supervisor: {
     id: 'guard',
     parents: ['lead'],
-    delegation: { APPROVAL: { mode: 'ALL' } },
+    delegation: { APPROVAL: { mode: 'UNANIMOUS' } },
   },
   all: [
     { id: 'guard', parents: ['lead'] },
@@ -33,7 +33,9 @@ describe('supervisionGraph', () => {
     expect(n['parent:lead'].x).toBeLessThan(n['self'].x);
     expect(n['child:helper'].x).toBeGreaterThan(n['self'].x);
     expect(n['workflow:s/w'].x).toBeGreaterThan(n['self'].x);
-    expect(g.edges.find((e) => e.source === 'parent:lead')?.label).toBe('all');
+    expect(g.edges.find((e) => e.source === 'parent:lead')?.label).toBe(
+      'unanimous'
+    );
     expect(n['child:helper'].supervisor).toBe('helper');
   });
 

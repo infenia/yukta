@@ -12,13 +12,13 @@ import com.infenia.yukta.message.DefaultMessage;
 import com.infenia.yukta.plugin.agent.AgentCommand;
 import com.infenia.yukta.plugin.agent.AgentProtocol;
 import com.infenia.yukta.plugin.agentsession.AgentPreset;
+import com.infenia.yukta.plugin.control.Principal;
 import com.infenia.yukta.plugin.core.PluginLogSink;
 import com.infenia.yukta.plugin.input.Audience;
 import com.infenia.yukta.plugin.input.InputGateway;
 import com.infenia.yukta.plugin.input.InputIdentity;
 import com.infenia.yukta.plugin.input.InputResponse;
 import com.infenia.yukta.plugin.input.InputRisk;
-import com.infenia.yukta.plugin.input.Responder;
 import com.infenia.yukta.plugin.process.ProcessExecutionResult;
 import com.infenia.yukta.plugin.process.ProcessExecutionSpec;
 import com.infenia.yukta.plugin.process.ProcessExecutorGateway;
@@ -343,7 +343,7 @@ class AcpAdapterTest {
         spec ->
             Mono.just(
                 new InputResponse(
-                    "req", "approve", null, Map.of(), Responder.SYSTEM, null, null, Instant.now()));
+                    "req", "approve", null, Map.of(), Principal.SYSTEM, null, null, Instant.now()));
     final String prompt =
         frames.get(4).path("frame").path("params").path("prompt").get(0).path("text").asString();
 
@@ -796,7 +796,7 @@ class AcpAdapterTest {
     return spec ->
         Mono.just(
             new InputResponse(
-                "req", decision, null, Map.of(), Responder.SYSTEM, null, null, Instant.now()));
+                "req", decision, null, Map.of(), Principal.SYSTEM, null, null, Instant.now()));
   }
 
   @Test

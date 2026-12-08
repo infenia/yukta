@@ -20,12 +20,12 @@ import com.infenia.yukta.plugin.control.ControlActor;
 import com.infenia.yukta.plugin.control.Decision;
 import com.infenia.yukta.plugin.control.ExecutionControlCommand;
 import com.infenia.yukta.plugin.control.ExecutionEvent;
+import com.infenia.yukta.plugin.control.Principal;
 import com.infenia.yukta.plugin.input.Asked;
 import com.infenia.yukta.plugin.input.InputKind;
 import com.infenia.yukta.plugin.input.InputRequest;
 import com.infenia.yukta.plugin.input.InputResponse;
 import com.infenia.yukta.plugin.input.InputRisk;
-import com.infenia.yukta.plugin.input.Responder;
 import com.infenia.yukta.security.ApiAuthenticator;
 import com.infenia.yukta.security.AuditRecord;
 import com.infenia.yukta.security.AuditSink;
@@ -87,7 +87,7 @@ class ParkedCommandsTest {
 
   private static final Context AS_SUPERVISOR =
       Context.of(
-          ControlActor.CONTEXT_KEY, "guard", ControlActor.KIND_KEY, ControlActor.Kind.SUPERVISOR);
+          ControlActor.CONTEXT_KEY, "guard", ControlActor.KIND_KEY, Principal.Kind.SUPERVISOR);
 
   private final InputTestSupport.MutableClock clock = new InputTestSupport.MutableClock();
 
@@ -217,7 +217,7 @@ class ParkedCommandsTest {
                 decision,
                 null,
                 Map.of(),
-                new Responder(Responder.Type.HUMAN, "alice"),
+                new Principal(Principal.Kind.HUMAN, "alice"),
                 null,
                 null,
                 Instant.parse("2026-11-02T10:00:01Z")))

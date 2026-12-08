@@ -4,6 +4,10 @@ package com.infenia.yukta.plugin.decision;
 
 import com.infenia.yukta.message.DefaultMessage;
 import com.infenia.yukta.message.Message;
+import com.infenia.yukta.plugin.ai.Answer;
+import com.infenia.yukta.plugin.ai.DecisionModel;
+import com.infenia.yukta.plugin.ai.ModelSpec;
+import com.infenia.yukta.plugin.ai.Question;
 import com.infenia.yukta.plugin.core.ConfigField;
 import com.infenia.yukta.plugin.core.NodeConfig;
 import com.infenia.yukta.plugin.core.PluginTier;
@@ -38,6 +42,12 @@ import tools.jackson.databind.json.JsonMapper;
   "PMD.UseConcurrentHashMap"
 })
 public abstract class DecisionPlugin implements ProcessorPlugin {
+
+  /** The default backend. */
+  private static final String SYSTEM_ONE = "systemone";
+
+  /** The backends a node can name (ADR 0010). */
+  private static final List<String> KINDS = List.of(SYSTEM_ONE, "openai", "anthropic", "ollama");
 
   /** The port of a plugin that does not route. */
   protected static final String PORT_DEFAULT = "default";
@@ -136,8 +146,17 @@ public abstract class DecisionPlugin implements ProcessorPlugin {
       require(config, "model");
       ConfigValidation.concurrency(config, DEFAULT_CONCURRENCY);
       validateStateLimits(config);
-      if (backend(config) == ModelSpec.Backend.LLM) {
-        require(config, "provider");
+      if (!KINDS.contains(backend(config))) {
+        throw new IllegalArgumentException(
+            "backend '"
+                + config.get("backend")
+                + "' is not one of "
+                + KINDS
+                + "; for a chat model, name its provider as the backend");
+      }
+      if (config.get("provider") != null) {
+        throw new IllegalArgumentException(
+            "provider is not an option; name the provider as the backend");
       }
       RunBudgets.validate(config);
       check(config);
@@ -172,27 +191,19 @@ public abstract class DecisionPlugin implements ProcessorPlugin {
         ConfigField.choice(
             "backend",
             false,
-            "SYSTEMONE",
-            "SYSTEMONE: Ollama System One (calibrated probabilities); LLM: any chat model",
-            "SYSTEMONE",
-            "LLM"),
-        ConfigField.choice(
-            "provider",
-            false,
-            null,
-            "Chat provider, for backend LLM",
-            "openai",
-            "anthropic",
-            "ollama"),
+            SYSTEM_ONE,
+            "systemone: Ollama System One (calibrated probabilities); the others: a chat model of"
+                + " that provider",
+            KINDS.toArray(String[]::new)),
         ConfigField.required("model", ConfigField.Type.STRING, "Model name"),
         ConfigField.optional("baseUrl", ConfigField.Type.STRING, null, "Endpoint override"),
         ConfigField.optional(
             "keepAlive",
             ConfigField.Type.STRING,
             null,
-            "SYSTEMONE: how long Ollama keeps the model"),
+            "systemone: how long Ollama keeps the model"),
         ConfigField.optional(
-            "numCtx", ConfigField.Type.NUMBER, null, "SYSTEMONE: context size to load the model"),
+            "numCtx", ConfigField.Type.NUMBER, null, "systemone: context size to load the model"),
         ConfigField.optional("apiKey", ConfigField.Type.SECRET, null, "API key (decrypted:<key>)"),
         ConfigField.optional(
             TIMEOUT, ConfigField.Type.NUMBER, DEFAULT_TIMEOUT_SECONDS, "Timeout in seconds"),
@@ -223,8 +234,8 @@ public abstract class DecisionPlugin implements ProcessorPlugin {
             "budget",
             ConfigField.Type.MAP,
             null,
-            "LLM backend: {maxTokens, maxCalls, agent, hardStop} for all calls of one run, counted"
-                + " with LLM_CALL and MCP_TOOL_CALL in the run's shared budget"),
+            "Chat backends: {maxTokens, maxCalls, agent, hardStop} for all calls of one run,"
+                + " counted with LLM_CALL and MCP_TOOL_CALL in the run's shared budget"),
         ConfigField.optional(
             ConfigValidation.CONCURRENCY_KEY,
             ConfigField.Type.NUMBER,
@@ -255,14 +266,15 @@ public abstract class DecisionPlugin implements ProcessorPlugin {
             model.answer(
                 new ModelSpec(
                     backend(config),
-                    text(config.get("provider")),
                     t.getT1(),
                     baseUrl(config, t.getT2()),
                     blankToNull(t.getT3()),
                     seconds(config),
                     blankToNull(t.getT4()),
                     numCtx(config),
-                    config.get("budget") instanceof final Map<?, ?> budget ? budget : null),
+                    config.get("budget") instanceof final Map<?, ?> budget
+                        ? RunBudgets.read(budget)
+                        : null),
                 state,
                 questions))
         .onErrorMap(error ->
@@ -324,7 +336,7 @@ public abstract class DecisionPlugin implements ProcessorPlugin {
       final Object result,
       final String port) {
     final Map<String, Object> metadata = new HashMap<>(message.metadata());
-    metadata.put(text(config.getOrDefault(INTO, into)), result);
+    metadata.put(string(config, INTO, into), result);
     // from() inherits the upstream port, so always stamp one explicitly
     return DefaultMessage.from(message, message.payload())
         .withMetadata(metadata)
@@ -410,12 +422,11 @@ public abstract class DecisionPlugin implements ProcessorPlugin {
   /** System One has no cloud endpoint; the default is a local Ollama. */
   private static String baseUrl(final Map<String, Object> config, final String configured) {
     final String url = blankToNull(configured);
-    return url == null && backend(config) == ModelSpec.Backend.SYSTEMONE ? LOCAL_OLLAMA : url;
+    return url == null && SYSTEM_ONE.equals(backend(config)) ? LOCAL_OLLAMA : url;
   }
 
-  private static ModelSpec.Backend backend(final Map<String, Object> config) {
-    return ModelSpec.Backend.valueOf(
-        string(config, "backend", "SYSTEMONE").trim().toUpperCase(Locale.ROOT));
+  private static String backend(final Map<String, Object> config) {
+    return string(config, "backend", SYSTEM_ONE).trim().toLowerCase(Locale.ROOT);
   }
 
   private static Duration seconds(final Map<String, Object> config) {
@@ -427,10 +438,6 @@ public abstract class DecisionPlugin implements ProcessorPlugin {
     return config.get("numCtx") == null
         ? null
         : MapUtils.convert(config.get("numCtx"), Integer.class);
-  }
-
-  private static String text(final Object value) {
-    return value == null ? null : value.toString();
   }
 
   private static String blankToNull(final String value) {

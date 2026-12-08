@@ -5,6 +5,7 @@ package com.infenia.yukta.plugin.gateway;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.infenia.yukta.plugin.control.TaskStatus;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -31,7 +32,7 @@ class SubWorkflowGatewayTest {
   void resultWithoutStatus_isSuccessThatReachedNoOutcome() {
     final SubWorkflowGateway.Result result = new SubWorkflowGateway.Result("e1", List.of());
 
-    assertThat(result.status()).isEqualTo("SUCCESS");
+    assertThat(result.status()).isEqualTo(TaskStatus.SUCCESS);
     assertThat(result.outcome()).isNull();
     assertThat(result.reason()).isNull();
   }
@@ -40,11 +41,11 @@ class SubWorkflowGatewayTest {
   void childFailed_keepsTheCausesMessage_andNamesTheRunAndHowItEnded() {
     final IllegalStateException cause = new IllegalStateException("boom");
     final SubWorkflowGateway.ChildFailed failed =
-        new SubWorkflowGateway.ChildFailed("e2", "TIMED_OUT", cause);
+        new SubWorkflowGateway.ChildFailed("e2", TaskStatus.TIMED_OUT, cause);
 
     assertThat(failed).hasMessage("boom").hasCause(cause);
     assertThat(failed.executionId()).isEqualTo("e2");
-    assertThat(failed.status()).isEqualTo("TIMED_OUT");
+    assertThat(failed.status()).isEqualTo(TaskStatus.TIMED_OUT);
   }
 
   @Test

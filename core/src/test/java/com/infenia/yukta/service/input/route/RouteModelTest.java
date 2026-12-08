@@ -6,12 +6,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.infenia.yukta.config.YuktaProperties;
-import com.infenia.yukta.model.input.FinalAction;
 import com.infenia.yukta.model.input.InputRoute;
-import com.infenia.yukta.model.input.Mode;
-import com.infenia.yukta.model.input.ResponderType;
 import com.infenia.yukta.model.input.RouteSettings;
 import com.infenia.yukta.model.input.Tier;
+import com.infenia.yukta.plugin.control.Principal;
+import com.infenia.yukta.plugin.control.VotingMode;
+import com.infenia.yukta.plugin.input.TimeoutAction;
 import com.infenia.yukta.testsupport.YuktaSettings;
 import java.time.Duration;
 import java.util.List;
@@ -31,16 +31,24 @@ class RouteModelTest {
   @Test
   void tierFillsInItsModeTypeAndSettings() {
     final Tier supervisors = tier("auto", List.of("supervisor:*"));
-    assertThat(supervisors.mode()).isEqualTo(Mode.FIRST);
-    assertThat(supervisors.type()).isEqualTo(ResponderType.AUTO);
+    assertThat(supervisors.mode()).isEqualTo(VotingMode.FIRST);
+    assertThat(supervisors.type()).isEqualTo(Principal.Kind.SUPERVISOR);
     assertThat(supervisors.settings()).isEmpty();
     assertThat(supervisors.votes()).isFalse();
 
-    assertThat(tier("ops", List.of("role:OPERATOR")).type()).isEqualTo(ResponderType.HUMAN);
+    assertThat(tier("ops", List.of("role:OPERATOR")).type()).isEqualTo(Principal.Kind.HUMAN);
     assertThat(tier("mixed", List.of("supervisor:*", "external:webhook:ops")).type())
-        .isEqualTo(ResponderType.HUMAN);
+        .isEqualTo(Principal.Kind.HUMAN);
     assertThat(
-            new Tier("v", List.of("supervisor:*"), null, Mode.UNANIMOUS, 0, 0, null, Map.of("a", 1))
+            new Tier(
+                    "v",
+                    List.of("supervisor:*"),
+                    null,
+                    VotingMode.UNANIMOUS,
+                    0,
+                    0,
+                    null,
+                    Map.of("a", 1))
                 .votes())
         .isTrue();
   }
@@ -66,7 +74,7 @@ class RouteModelTest {
             new Tier("t", List.of("supervisor:*"), Duration.ofSeconds(-1), null, 0, 0, null, null))
         .hasMessageContaining("timeout must be positive");
     assertThatThrownBy(
-            () -> new Tier("t", List.of("supervisor:*"), null, Mode.QUORUM, 1, 0, null, null))
+            () -> new Tier("t", List.of("supervisor:*"), null, VotingMode.QUORUM, 1, 0, null, null))
         .hasMessageContaining("quorum must be at least 2");
     assertThatThrownBy(() -> new Tier("t", List.of("supervisor:*"), null, null, 0, 1.5, null, null))
         .hasMessageContaining("minConfidence");
@@ -86,7 +94,7 @@ class RouteModelTest {
         .hasMessageContaining("on-final-timeout");
 
     assertThat(
-            new InputRoute("r", List.of(tier("auto", List.of("supervisor:*"))), FinalAction.FAIL))
+            new InputRoute("r", List.of(tier("auto", List.of("supervisor:*"))), TimeoutAction.FAIL))
         .isNotNull();
     assertThat(new InputRoute("r", List.of(tier("ops", List.of("role:OPERATOR"))), null))
         .isNotNull();
@@ -110,7 +118,7 @@ class RouteModelTest {
     assertThat(settings.tiers()).extracting(Tier::name).containsExactly("auto", "ops");
     assertThat(settings.tiers().getFirst().timeout()).isEqualTo(Duration.ofSeconds(30));
     assertThat(settings.tiers().getFirst().minConfidence()).isEqualTo(0.8);
-    assertThat(settings.onFinalTimeout()).isEqualTo(FinalAction.FAIL);
+    assertThat(settings.onFinalTimeout()).isEqualTo(TimeoutAction.FAIL);
     assertThat(settings.named("default").name()).isEqualTo("default");
 
     assertThatThrownBy(() ->
@@ -149,5 +157,27 @@ class RouteModelTest {
 
     assertThat(resolver.resolve(named, "s").block().name()).isEqualTo("ops");
     assertThat(resolver.resolve(base, "s").block()).isSameAs(RouteResolver.BUILT_IN);
+  }
+
+  @Test
+  void escalatingAtTheEndAddsTierOfOperators() {
+    final InputRoute route =
+        new InputRoute("r", List.of(tier("auto", List.of("supervisor:*"))), TimeoutAction.ESCALATE);
+
+    assertThat(route.tiers()).extracting(Tier::name).containsExactly("auto", "operators");
+    assertThat(route.tiers().getLast().responders()).containsExactly("role:OPERATOR");
+    assertThat(route.tiers().getLast().type()).isEqualTo(Principal.Kind.HUMAN);
+    assertThat(route.onFinalTimeout()).isNull();
+  }
+
+  @Test
+  void tierRefusesModesAndTypesThatAreNotForTiers() {
+    final List<String> who = List.of("supervisor:*");
+    assertThatThrownBy(() -> new Tier("t", who, null, VotingMode.ORDERED, 0, 0, null, null))
+        .hasMessageContaining("ORDERED is for delegation only");
+    assertThatThrownBy(() -> new Tier("t", who, null, null, 0, 0, Principal.Kind.EXTERNAL, null))
+        .hasMessageContaining("type must be HUMAN or SUPERVISOR");
+    assertThatThrownBy(() -> new Tier("t", who, null, null, 0, 0, Principal.Kind.SYSTEM, null))
+        .hasMessageContaining("type must be HUMAN or SUPERVISOR");
   }
 }

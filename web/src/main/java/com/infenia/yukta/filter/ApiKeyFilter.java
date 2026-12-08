@@ -4,6 +4,7 @@ package com.infenia.yukta.filter;
 
 import com.infenia.yukta.model.execution.WorkflowProgress;
 import com.infenia.yukta.plugin.control.ControlActor;
+import com.infenia.yukta.plugin.control.Principal;
 import com.infenia.yukta.security.ApiAuthenticator;
 import com.infenia.yukta.security.ApiAuthenticator.Scope;
 import com.infenia.yukta.security.ApiKeyAuthenticator;
@@ -219,7 +220,7 @@ public class ApiKeyFilter implements WebFilter {
         .contextWrite(ctx -> ctx.put(CallerIdentity.CONTEXT_KEY, match))
         .contextWrite(ctx ->
             ctx.put(ControlActor.CONTEXT_KEY, "key:" + match.name())
-                .put(ControlActor.KIND_KEY, ControlActor.Kind.KEY));
+                .put(ControlActor.KIND_KEY, Principal.Kind.HUMAN));
   }
 
   /** Who is calling, by network address. */

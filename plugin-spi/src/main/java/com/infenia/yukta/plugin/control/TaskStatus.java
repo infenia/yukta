@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // SPDX-FileCopyrightText: 2026 Infenia Private Limited
-package com.infenia.yukta.model.execution;
+package com.infenia.yukta.plugin.control;
 
 import java.util.Arrays;
 

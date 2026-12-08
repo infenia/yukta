@@ -10,6 +10,7 @@ import static org.mockito.Mockito.when;
 
 import com.infenia.yukta.message.DefaultMessage;
 import com.infenia.yukta.message.Message;
+import com.infenia.yukta.plugin.control.Principal;
 import com.infenia.yukta.plugin.core.NodeConfig;
 import com.infenia.yukta.plugin.core.flow.InputFakes.Gateway;
 import com.infenia.yukta.plugin.core.flow.InputFakes.ListStore;
@@ -18,7 +19,6 @@ import com.infenia.yukta.plugin.input.InputKind;
 import com.infenia.yukta.plugin.input.InputOption;
 import com.infenia.yukta.plugin.input.InputResponse;
 import com.infenia.yukta.plugin.input.InputRisk;
-import com.infenia.yukta.plugin.input.Responder;
 import com.infenia.yukta.plugin.input.TimeoutAction;
 import com.infenia.yukta.plugin.util.VariableResolver;
 import java.time.Duration;
@@ -75,7 +75,7 @@ class AskInputProcessorTest {
                     "approve",
                     "go ahead",
                     Map.of("n", 1),
-                    new Responder(Responder.Type.SUPERVISOR, "guard"),
+                    new Principal(Principal.Kind.SUPERVISOR, "guard"),
                     null,
                     0.8,
                     Instant.EPOCH)));

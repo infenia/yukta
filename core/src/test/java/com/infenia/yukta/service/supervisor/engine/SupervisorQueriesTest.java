@@ -11,11 +11,11 @@ import com.infenia.yukta.logging.api.PluginLogEntry;
 import com.infenia.yukta.logging.api.PluginLogStore;
 import com.infenia.yukta.model.control.SchedulerLimits;
 import com.infenia.yukta.model.execution.TaskProgress;
-import com.infenia.yukta.model.execution.TaskStatus;
 import com.infenia.yukta.model.execution.WorkflowExecutionSummary;
 import com.infenia.yukta.model.execution.WorkflowProgress;
 import com.infenia.yukta.model.workflow.WorkflowDefinition;
 import com.infenia.yukta.plugin.control.SupervisorScope;
+import com.infenia.yukta.plugin.control.TaskStatus;
 import com.infenia.yukta.plugin.control.engine.EngineReads;
 import com.infenia.yukta.plugin.core.LogLevel;
 import com.infenia.yukta.plugin.input.InputRequest;
@@ -64,7 +64,7 @@ class SupervisorQueriesTest {
     history();
     final EngineReads reads = queries.readsFor(new SupervisorScope.Workflow("w", "s"));
 
-    assertThat(reads.executions("RUNNING", 10).collectList().block())
+    assertThat(reads.executions(TaskStatus.RUNNING, 10).collectList().block())
         .extracting(EngineReads.RunView::executionId)
         .containsExactly("new", "old");
     assertThat(reads.executions(null, 10).collectList().block()).hasSize(3);
@@ -106,8 +106,10 @@ class SupervisorQueriesTest {
     history();
     final EngineReads reads = queries.readsFor(new SupervisorScope.Workflow("w", "s"));
 
-    assertThat(reads.executions("running", 10).collectList().block()).hasSize(2);
-    org.assertj.core.api.Assertions.assertThatThrownBy(() -> reads.executions("nope", 10))
+    assertThat(SupervisorQueries.statusNamed(null)).isNull();
+    assertThat(reads.executions(SupervisorQueries.statusNamed("running"), 10).collectList().block())
+        .hasSize(2);
+    org.assertj.core.api.Assertions.assertThatThrownBy(() -> SupervisorQueries.statusNamed("nope"))
         .isInstanceOf(IllegalArgumentException.class)
         .hasMessageContaining("RUNNING");
   }

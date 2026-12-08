@@ -163,7 +163,7 @@ public class InputRequestQueries {
             new InputAnsweredException(
                 request.id(),
                 stored.decision(),
-                stored.responder().type() + ":" + stored.responder().id()))
+                stored.responder().kind() + ":" + stored.responder().id()))
         .defaultIfEmpty(new InputAnsweredException(request.id(), null, null))
         .flatMap(Mono::error);
   }

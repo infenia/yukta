@@ -5,6 +5,8 @@ package com.infenia.yukta.plugin.decision;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.infenia.yukta.message.Message;
+import com.infenia.yukta.plugin.ai.Answer;
+import com.infenia.yukta.plugin.ai.Question;
 import com.infenia.yukta.plugin.core.ConfigField;
 import com.infenia.yukta.plugin.core.NodeConfig;
 import java.util.HashMap;

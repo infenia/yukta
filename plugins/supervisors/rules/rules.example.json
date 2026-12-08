@@ -9,12 +9,12 @@
         "count": 3,
         "withinSeconds": 60
       },
-      "then": { "command": "PauseWorkflow" }
+      "then": [{ "command": "PauseWorkflow" }]
     },
     {
       "id": "stop-node-on-server-error",
       "when": { "event": "NodeStatusChanged", "status": "FAILURE", "if": "metadata['code'] == 500" },
-      "then": { "command": "StopNode", "immediate": true, "reason": "server error" }
+      "then": [{ "command": "StopNode", "immediate": true, "reason": "server error" }]
     },
     {
       "id": "no-kill",

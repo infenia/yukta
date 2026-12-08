@@ -5,6 +5,9 @@ package com.infenia.yukta.plugin.decision;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.infenia.yukta.message.Message;
+import com.infenia.yukta.plugin.ai.Answer;
+import com.infenia.yukta.plugin.ai.Budget;
+import com.infenia.yukta.plugin.ai.Question;
 import com.infenia.yukta.plugin.core.ConfigField;
 import com.infenia.yukta.plugin.core.NodeConfig;
 import java.util.HashMap;
@@ -49,7 +52,8 @@ class GateAndScorePluginTest {
         .process(Flux.just(FakeModel.message("x")), NodeConfig.of(config("budget", budget)))
         .blockFirst();
 
-    assertThat(model.asked.getFirst().spec().budget()).isEqualTo(budget);
+    assertThat(model.asked.getFirst().spec().budget())
+        .isEqualTo(new Budget(100L, null, null, null, false));
   }
 
   private static ScorePlugin score(final double score) {

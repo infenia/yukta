@@ -2,6 +2,8 @@
 // SPDX-FileCopyrightText: 2026 Infenia Private Limited
 package com.infenia.yukta.model.execution;
 
+import com.infenia.yukta.plugin.control.TaskStatus;
+
 /**
  * Operator-driven control state of an execution (pause, step, skip, ...).
  *

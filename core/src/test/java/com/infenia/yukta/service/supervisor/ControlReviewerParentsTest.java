@@ -14,12 +14,12 @@ import com.infenia.yukta.plugin.control.ControlRequest;
 import com.infenia.yukta.plugin.control.Decision;
 import com.infenia.yukta.plugin.control.Delegation;
 import com.infenia.yukta.plugin.control.DelegationKind;
-import com.infenia.yukta.plugin.control.DelegationMode;
 import com.infenia.yukta.plugin.control.ExecutionControlCommand;
 import com.infenia.yukta.plugin.control.Supervisor;
 import com.infenia.yukta.plugin.control.SupervisorAttachment;
 import com.infenia.yukta.plugin.control.SupervisorCapabilities;
 import com.infenia.yukta.plugin.control.SupervisorScope;
+import com.infenia.yukta.plugin.control.VotingMode;
 import com.infenia.yukta.plugin.input.InputRisk;
 import com.infenia.yukta.service.review.AttachedSupervisors;
 import com.infenia.yukta.service.review.BoundSupervisor;
@@ -188,7 +188,8 @@ class ControlReviewerParentsTest {
         shell(
             "child",
             Map.of(
-                DelegationKind.APPROVAL, new Delegation(DelegationMode.ALL, Duration.ofSeconds(1))),
+                DelegationKind.APPROVAL,
+                new Delegation(VotingMode.UNANIMOUS, Duration.ofSeconds(1))),
             "a",
             "b");
     known(child, shell("a", Map.of()), shell("b", Map.of()));

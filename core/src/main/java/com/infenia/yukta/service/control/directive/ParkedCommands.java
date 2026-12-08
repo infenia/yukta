@@ -284,7 +284,7 @@ public class ParkedCommands implements CommandProposals {
           held,
           "rejected",
           "rejected by "
-              + response.responder().type().name().toLowerCase(Locale.ROOT)
+              + response.responder().kind().name().toLowerCase(Locale.ROOT)
               + " "
               + response.responder().id());
     }

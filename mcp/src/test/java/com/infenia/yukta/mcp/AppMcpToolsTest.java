@@ -31,11 +31,11 @@ import com.infenia.yukta.mcp.provider.SessionInfoProvider;
 import com.infenia.yukta.mcp.provider.SystemHealthProvider;
 import com.infenia.yukta.mcp.provider.WorkflowControlProvider;
 import com.infenia.yukta.mcp.provider.WorkflowExecutionProvider;
-import com.infenia.yukta.model.execution.TaskStatus;
 import com.infenia.yukta.model.execution.WorkflowExecutionSummary;
 import com.infenia.yukta.model.execution.WorkflowProgress;
 import com.infenia.yukta.model.session.SessionConfigData;
 import com.infenia.yukta.model.workflow.WorkflowDefinition;
+import com.infenia.yukta.plugin.control.TaskStatus;
 import com.infenia.yukta.testing.Fixtures;
 import java.util.List;
 import java.util.Map;
@@ -221,16 +221,16 @@ class AppMcpToolsTest {
   void testGetWorkflowStatusCanHideSucceededNodes() {
     final var ok =
         new com.infenia.yukta.model.execution.TaskProgress(
-            "ok", "M", com.infenia.yukta.model.execution.TaskStatus.SUCCESS, null, null, null);
+            "ok", "M", com.infenia.yukta.plugin.control.TaskStatus.SUCCESS, null, null, null);
     final var bad =
         new com.infenia.yukta.model.execution.TaskProgress(
-            "bad", "M", com.infenia.yukta.model.execution.TaskStatus.FAILURE, null, null, null);
+            "bad", "M", com.infenia.yukta.plugin.control.TaskStatus.FAILURE, null, null, null);
     final var progress =
         new WorkflowProgress(
             "e1",
             "s1",
             "wf",
-            com.infenia.yukta.model.execution.TaskStatus.FAILURE,
+            com.infenia.yukta.plugin.control.TaskStatus.FAILURE,
             List.of(ok, bad),
             java.time.Instant.EPOCH,
             null,

@@ -71,7 +71,7 @@ class MigrationUpgradeTest extends PostgresTestSupport {
       assertThat(scalar(statement, "SELECT to_regclass('half_done')::text")).isNull();
       assertThat(scalar(statement, "SELECT count(*) FROM workflow_definition")).isEqualTo("1");
     }
-    assertThat(flywayFor(schema).load().info().current().getVersion().getVersion()).isEqualTo("3");
+    assertThat(flywayFor(schema).load().info().current().getVersion().getVersion()).isEqualTo("4");
   }
 
   /**
@@ -127,6 +127,41 @@ class MigrationUpgradeTest extends PostgresTestSupport {
       assertThat(scalar(statement, "SELECT nextval('notification_seq')")).isEqualTo("1");
       assertThat(scalar(statement, "SELECT nextval('agent_seq')")).isEqualTo("1");
     }
-    assertThat(flywayFor(schema).load().info().current().getVersion().getVersion()).isEqualTo("3");
+    assertThat(flywayFor(schema).load().info().current().getVersion().getVersion()).isEqualTo("4");
+  }
+
+  /** A supervisor saved with the old delegation modes reads with the new ones. */
+  @Test
+  void delegationModesAreRenamed() throws SQLException {
+    final String schema = "voting_modes_test";
+    try (Connection connection = jdbc();
+        Statement statement = connection.createStatement()) {
+      statement.execute("DROP SCHEMA IF EXISTS " + schema + " CASCADE");
+      flywayFor(schema).target("3").load().migrate();
+      statement.execute(SET_PATH + schema);
+      final String delegation = "{\"APPROVAL\":{\"mode\":\"ALL\"},\"INPUT\":{\"mode\":\"ANY\"}}";
+      statement.execute(
+          "INSERT INTO supervisor (id, type, settings, dry_run, delegation)"
+              + " VALUES ('s', 't', '{}', false, '"
+              + delegation
+              + "')");
+      statement.execute(
+          "INSERT INTO supervisor_version VALUES ('s', 1, now(),"
+              + " '{\"settings\":{\"mode\":\"ALL\"},\"delegation\":"
+              + delegation
+              + "}')");
+      flywayFor(schema).load().migrate();
+
+      assertThat(scalar(statement, "SELECT delegation #>> '{APPROVAL,mode}' FROM supervisor"))
+          .isEqualTo("UNANIMOUS");
+      assertThat(scalar(statement, "SELECT delegation #>> '{INPUT,mode}' FROM supervisor"))
+          .isEqualTo("FIRST");
+      assertThat(
+              scalar(
+                  statement, "SELECT body #>> '{delegation,INPUT,mode}' FROM supervisor_version"))
+          .isEqualTo("FIRST");
+      assertThat(scalar(statement, "SELECT body #>> '{settings,mode}' FROM supervisor_version"))
+          .isEqualTo("ALL");
+    }
   }
 }

@@ -3,6 +3,7 @@
 package com.infenia.yukta.filter;
 
 import com.infenia.yukta.plugin.control.ControlActor;
+import com.infenia.yukta.plugin.control.Principal;
 import com.infenia.yukta.plugin.control.SupervisorContract;
 import com.infenia.yukta.security.CallRateLimiter;
 import com.infenia.yukta.security.RequestPaths;
@@ -144,7 +145,7 @@ public class AgentCredentialFilter implements WebFilter {
         .filter(exchange)
         .contextWrite(ctx ->
             ctx.put(ControlActor.CONTEXT_KEY, supervisor.get())
-                .put(ControlActor.KIND_KEY, ControlActor.Kind.SUPERVISOR));
+                .put(ControlActor.KIND_KEY, Principal.Kind.SUPERVISOR));
   }
 
   private static String remote(final ServerWebExchange exchange) {

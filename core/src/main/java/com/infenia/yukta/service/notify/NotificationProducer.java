@@ -3,10 +3,10 @@
 package com.infenia.yukta.service.notify;
 
 import com.infenia.yukta.config.YuktaProperties;
-import com.infenia.yukta.model.execution.TaskStatus;
 import com.infenia.yukta.plugin.control.ExecutionEvent;
+import com.infenia.yukta.plugin.control.Principal;
+import com.infenia.yukta.plugin.control.TaskStatus;
 import com.infenia.yukta.plugin.input.InputRequest;
-import com.infenia.yukta.plugin.input.Responder;
 import com.infenia.yukta.plugin.notify.Notification;
 import com.infenia.yukta.plugin.notify.NotificationKind;
 import com.infenia.yukta.plugin.notify.NotificationSeverity;
@@ -363,8 +363,8 @@ public class NotificationProducer implements SmartLifecycle {
     return targets.stream().anyMatch(target -> target.startsWith(SUPERVISOR));
   }
 
-  private static String who(final Responder responder) {
-    return switch (responder.type()) {
+  private static String who(final Principal responder) {
+    return switch (responder.kind()) {
       case HUMAN -> PERSON_KEY + responder.id();
       case SUPERVISOR -> SUPERVISOR + responder.id();
       case EXTERNAL -> "external:" + responder.id();
@@ -375,11 +375,11 @@ public class NotificationProducer implements SmartLifecycle {
   // ---- runs ----
 
   private Mono<Void> status(final ExecutionEvent.WorkflowStatusChanged event) {
-    final TaskStatus status = parse(event.status());
+    final TaskStatus status = event.status();
     final String category;
     if (status == TaskStatus.SUCCESS) {
       category = NotificationRules.RUN_FINISHED;
-    } else if (status != null && FAILED.contains(status)) {
+    } else if (FAILED.contains(status)) {
       category = NotificationRules.RUN_FAILED;
     } else {
       return Mono.empty();
@@ -454,14 +454,6 @@ public class NotificationProducer implements SmartLifecycle {
                                 .build())
                         .flatMap(raised -> outbox.enqueueAll(raised, applied.channels()))))
         .then();
-  }
-
-  private static @Nullable TaskStatus parse(final String status) {
-    try {
-      return TaskStatus.valueOf(status);
-    } catch (IllegalArgumentException unknown) {
-      return null;
-    }
   }
 
   // ---- repair and lifecycle ----

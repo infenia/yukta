@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.infenia.yukta.plugin.control.SupervisorPreset;
+import com.infenia.yukta.plugin.control.TaskStatus;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Map;
@@ -34,7 +35,7 @@ class EngineContextTest {
           }
         };
     assertThat(bare.reads()).isSameAs(EngineReads.NONE);
-    assertThat(new EngineReads.RunView("s", "e", "w", "RUNNING", null).executionId())
+    assertThat(new EngineReads.RunView("s", "e", "w", TaskStatus.RUNNING, null).executionId())
         .isEqualTo("e");
   }
 

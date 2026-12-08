@@ -2,6 +2,10 @@
 // SPDX-FileCopyrightText: 2026 Infenia Private Limited
 package com.infenia.yukta.plugin.decision;
 
+import com.infenia.yukta.plugin.ai.Answer;
+import com.infenia.yukta.plugin.ai.DecisionModel;
+import com.infenia.yukta.plugin.ai.ModelSpec;
+import com.infenia.yukta.plugin.ai.Question;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -30,11 +34,11 @@ public final class DecisionModels implements DecisionModel {
   @Override
   public Mono<Map<String, Answer>> answer(
       final ModelSpec spec, final String state, final Map<String, Question> questions) {
-    final DecisionBackend backend = backends.get(spec.backend().name());
+    final DecisionBackend backend = backends.get(spec.kind());
     if (backend == null) {
       return Mono.error(
           new IllegalStateException(
-              "No decision backend '" + spec.backend() + "'; available: " + backends.keySet()));
+              "No decision backend '" + spec.kind() + "'; available: " + backends.keySet()));
     }
     return backend.answer(spec, state, questions);
   }

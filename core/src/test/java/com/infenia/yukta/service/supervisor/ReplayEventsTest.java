@@ -5,13 +5,13 @@ package com.infenia.yukta.service.supervisor;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.infenia.yukta.plugin.control.ExecutionEvent;
+import com.infenia.yukta.plugin.control.TaskStatus;
 import com.infenia.yukta.service.log.ExecutionLogEvent;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 
-@SuppressWarnings("PMD.AvoidDuplicateLiterals")
 class ReplayEventsTest {
 
   @Test
@@ -26,18 +26,18 @@ class ReplayEventsTest {
     assertThat(events.get(0))
         .isInstanceOfSatisfying(
             ExecutionEvent.WorkflowStatusChanged.class,
-            changed -> assertThat(changed.status()).isEqualTo("RUNNING"));
+            changed -> assertThat(changed.status()).isEqualTo(TaskStatus.RUNNING));
     assertThat(events.get(1))
         .isInstanceOfSatisfying(
             ExecutionEvent.NodeStatusChanged.class,
             changed -> {
               assertThat(changed.nodeId()).isEqualTo("n");
-              assertThat(changed.status()).isEqualTo("FAILURE");
+              assertThat(changed.status()).isEqualTo(TaskStatus.FAILURE);
             });
     assertThat(events.get(2))
         .isInstanceOfSatisfying(
             ExecutionEvent.WorkflowStatusChanged.class,
-            changed -> assertThat(changed.status()).isEqualTo("FAILURE"));
+            changed -> assertThat(changed.status()).isEqualTo(TaskStatus.FAILURE));
   }
 
   @Test

@@ -3,10 +3,10 @@
 package com.infenia.yukta.plugin.core.flow;
 
 import com.infenia.yukta.message.Message;
+import com.infenia.yukta.plugin.control.Principal;
 import com.infenia.yukta.plugin.input.InputGateway;
 import com.infenia.yukta.plugin.input.InputRequestSpec;
 import com.infenia.yukta.plugin.input.InputResponse;
-import com.infenia.yukta.plugin.input.Responder;
 import com.infenia.yukta.plugin.store.NodeCheckpointStore;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -50,7 +50,7 @@ final class InputFakes {
         decision,
         text,
         Map.of(),
-        new Responder(Responder.Type.HUMAN, "op"),
+        new Principal(Principal.Kind.HUMAN, "op"),
         null,
         null,
         Instant.EPOCH);

@@ -49,7 +49,9 @@ public class Conditions {
    */
   public static boolean holds(final Expression expression, final Map<String, Object> fields) {
     final EvaluationContext context =
-        SimpleEvaluationContext.forPropertyAccessors(new MapAccessor()).build();
+        SimpleEvaluationContext.forPropertyAccessors(new MapAccessor(false))
+            .withAssignmentDisabled()
+            .build();
     return Boolean.TRUE.equals(expression.getValue(context, fields, Boolean.class));
   }
 }

@@ -3,14 +3,14 @@
 package com.infenia.yukta.service.input.route;
 
 import com.infenia.yukta.config.YuktaProperties;
-import com.infenia.yukta.model.input.FinalAction;
 import com.infenia.yukta.model.input.InputRoute;
-import com.infenia.yukta.model.input.Mode;
-import com.infenia.yukta.model.input.ResponderType;
 import com.infenia.yukta.model.input.RouteSettings;
 import com.infenia.yukta.model.input.Tier;
 import com.infenia.yukta.model.session.SessionSnapshot;
+import com.infenia.yukta.plugin.control.Principal;
+import com.infenia.yukta.plugin.control.VotingMode;
 import com.infenia.yukta.plugin.input.InputRequestSpec;
+import com.infenia.yukta.plugin.input.TimeoutAction;
 import com.infenia.yukta.service.sessionstore.SessionConfigStore;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -46,12 +46,12 @@ public class RouteResolver {
                   "default",
                   List.of("supervisor:*", "role:OPERATOR"),
                   null,
-                  Mode.FIRST,
+                  VotingMode.FIRST,
                   0,
                   0,
-                  ResponderType.HUMAN,
+                  Principal.Kind.HUMAN,
                   null)),
-          FinalAction.FAIL);
+          TimeoutAction.FAIL);
 
   /** The routes of the application, by name. */
   private final Map<String, InputRoute> routes;

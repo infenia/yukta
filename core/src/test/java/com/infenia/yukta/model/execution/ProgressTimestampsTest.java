@@ -4,6 +4,7 @@ package com.infenia.yukta.model.execution;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.infenia.yukta.plugin.control.TaskStatus;
 import com.infenia.yukta.testing.Fixtures;
 import java.time.Duration;
 import java.time.Instant;

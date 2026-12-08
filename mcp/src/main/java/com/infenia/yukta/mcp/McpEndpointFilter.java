@@ -3,6 +3,7 @@
 package com.infenia.yukta.mcp;
 
 import com.infenia.yukta.plugin.control.ControlActor;
+import com.infenia.yukta.plugin.control.Principal;
 import com.infenia.yukta.security.ApiAuthenticator;
 import com.infenia.yukta.security.ApiAuthenticator.Scope;
 import com.infenia.yukta.security.ApiKeyAuthenticator;
@@ -187,7 +188,7 @@ public class McpEndpointFilter implements WebFilter, MeterBinder {
         .contextWrite(ctx -> ctx.put(CallerIdentity.CONTEXT_KEY, match))
         .contextWrite(ctx ->
             ctx.put(ControlActor.CONTEXT_KEY, "key:" + match.name())
-                .put(ControlActor.KIND_KEY, ControlActor.Kind.KEY));
+                .put(ControlActor.KIND_KEY, Principal.Kind.HUMAN));
   }
 
   /**

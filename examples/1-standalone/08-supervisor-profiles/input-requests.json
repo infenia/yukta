@@ -12,13 +12,13 @@
           "event": "InputRequested",
           "if": "kind == 'APPROVAL' and risk == 'LOW' and context['environment'] == 'staging'"
         },
-        "then": {
+        "then": [{
           "answer": {
             "decision": "approve",
             "rationale": "policy 7: low risk changes to staging are pre-approved",
             "confidence": 1.0
           }
-        }
+        }]
       },
       {
         "id": "escalate-everything-else",
@@ -26,12 +26,12 @@
           "event": "InputRequested",
           "if": "not (kind == 'APPROVAL' and risk == 'LOW' and context['environment'] == 'staging')"
         },
-        "then": {
+        "then": [{
           "escalate": {
             "reason": "not covered by policy 7",
             "advice": "Only low risk staging approvals are pre-approved. Check the change and its target environment before you answer."
           }
-        }
+        }]
       }
     ]
   }

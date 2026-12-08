@@ -13,7 +13,7 @@ import com.infenia.yukta.logging.impl.memory.InMemoryPluginLogStore;
 import com.infenia.yukta.mcp.provider.DiagnosisProvider;
 import com.infenia.yukta.mcp.provider.LogProvider;
 import com.infenia.yukta.model.execution.TaskProgress;
-import com.infenia.yukta.model.execution.TaskStatus;
+import com.infenia.yukta.plugin.control.TaskStatus;
 import com.infenia.yukta.plugin.core.LogLevel;
 import com.infenia.yukta.service.control.gateway.ControlBusGateway;
 import com.infenia.yukta.service.diagnosis.FailureDigestService;

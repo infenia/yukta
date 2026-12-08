@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Infenia Private Limited
 package com.infenia.yukta.service.input;
 
-import com.infenia.yukta.model.input.ResponderType;
+import com.infenia.yukta.plugin.control.Principal;
 import com.infenia.yukta.plugin.control.SupervisorCapabilities;
 import com.infenia.yukta.plugin.control.SupervisorScope;
 import com.infenia.yukta.plugin.input.InputForbiddenException;
@@ -147,7 +147,7 @@ public class DefaultAnswerAuthorizer implements AnswerAuthorizer {
           final boolean person =
               route.tiers().stream()
                   .anyMatch(tier ->
-                      tier.name().equals(request.tier()) && tier.type() == ResponderType.HUMAN);
+                      tier.name().equals(request.tier()) && tier.type() == Principal.Kind.HUMAN);
           if (!person) {
             throw deny(request, RULE_RISK, actor, "may answer HIGH only in a tier made for people");
           }

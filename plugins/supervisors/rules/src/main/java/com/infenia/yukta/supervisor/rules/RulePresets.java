@@ -36,7 +36,8 @@ public class RulePresets {
                           "withinSeconds",
                           60),
                       "then",
-                      Map.of(COMMAND, PAUSE, REASON, "3 nodes failed within 60 seconds")))),
+                      List.of(
+                          Map.of(COMMAND, PAUSE, REASON, "3 nodes failed within 60 seconds"))))),
           new SupervisorPreset(
               "approval-gate",
               "A stop of a workflow waits for a person to approve it.",
@@ -63,7 +64,9 @@ public class RulePresets {
                       "when",
                       Map.of("every", "30s", "status", "RUNNING", "if", "idleSeconds > 600"),
                       "then",
-                      Map.of(COMMAND, PAUSE, REASON, "no progress for more than 600 seconds")))),
+                      List.of(
+                          Map.of(
+                              COMMAND, PAUSE, REASON, "no progress for more than 600 seconds"))))),
           new SupervisorPreset(
               "too-many-running",
               "Every 30 seconds, pauses each running workflow while more than 10 are running."
@@ -75,7 +78,7 @@ public class RulePresets {
                       "when",
                       Map.of("every", "30s", "status", "RUNNING", "if", "read.RUNNING > 10"),
                       "then",
-                      Map.of(COMMAND, PAUSE, REASON, "more than 10 runs are running")))));
+                      List.of(Map.of(COMMAND, PAUSE, REASON, "more than 10 runs are running"))))));
 
   private static Map<String, Object> document(final Map<String, Object> rule) {
     return Map.of("schemaVersion", 1, "rules", List.of(rule));

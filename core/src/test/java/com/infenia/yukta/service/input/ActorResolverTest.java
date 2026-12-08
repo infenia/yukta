@@ -7,6 +7,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import com.infenia.yukta.plugin.control.ControlActor;
+import com.infenia.yukta.plugin.control.Principal;
 import com.infenia.yukta.plugin.control.SupervisorAttachment;
 import com.infenia.yukta.plugin.control.SupervisorCapabilities;
 import com.infenia.yukta.plugin.control.SupervisorScope;
@@ -54,7 +55,7 @@ class ActorResolverTest {
         ControlActor.CONTEXT_KEY,
         "key:" + name,
         ControlActor.KIND_KEY,
-        ControlActor.Kind.KEY,
+        Principal.Kind.HUMAN,
         CallerIdentity.CONTEXT_KEY,
         new ApiKeys.Match(name, role, Set.of(sessions)));
   }
@@ -77,7 +78,7 @@ class ActorResolverTest {
                 ControlActor.CONTEXT_KEY,
                 "key:claude",
                 ControlActor.KIND_KEY,
-                ControlActor.Kind.KEY,
+                Principal.Kind.HUMAN,
                 CallerIdentity.CONTEXT_KEY,
                 new ApiKeys.Match("claude", ApiRole.OPERATOR, Set.of("dogfood"), true)));
 
@@ -96,7 +97,7 @@ class ActorResolverTest {
                 ControlActor.CONTEXT_KEY,
                 "guard",
                 ControlActor.KIND_KEY,
-                ControlActor.Kind.SUPERVISOR));
+                Principal.Kind.SUPERVISOR));
 
     assertThat(actor.type()).isEqualTo(ActorInfo.Type.SUPERVISOR);
     assertThat(actor.capabilities().canAnswer()).isTrue();
@@ -111,7 +112,7 @@ class ActorResolverTest {
                 ControlActor.CONTEXT_KEY,
                 "bean",
                 ControlActor.KIND_KEY,
-                ControlActor.Kind.SUPERVISOR));
+                Principal.Kind.SUPERVISOR));
 
     assertThat(actor.type()).isEqualTo(ActorInfo.Type.SUPERVISOR);
     assertThat(actor.capabilities().canAnswer()).isFalse();
@@ -144,7 +145,7 @@ class ActorResolverTest {
     final ActorInfo actor =
         resolver.resolve(
             Context.of(
-                ControlActor.CONTEXT_KEY, "key:x", ControlActor.KIND_KEY, ControlActor.Kind.KEY));
+                ControlActor.CONTEXT_KEY, "key:x", ControlActor.KIND_KEY, Principal.Kind.HUMAN));
 
     assertThat(actor.type()).isEqualTo(ActorInfo.Type.UNAUTHENTICATED);
   }
@@ -157,11 +158,11 @@ class ActorResolverTest {
                 ControlActor.CONTEXT_KEY,
                 "token:ops",
                 ControlActor.KIND_KEY,
-                ControlActor.Kind.TOKEN));
+                Principal.Kind.EXTERNAL));
     final ActorInfo bare =
         resolver.resolve(
             Context.of(
-                ControlActor.CONTEXT_KEY, "ops", ControlActor.KIND_KEY, ControlActor.Kind.TOKEN));
+                ControlActor.CONTEXT_KEY, "ops", ControlActor.KIND_KEY, Principal.Kind.EXTERNAL));
 
     assertThat(prefixed.type()).isEqualTo(ActorInfo.Type.EXTERNAL);
     assertThat(prefixed.id()).isEqualTo("ops");
@@ -212,11 +213,9 @@ class ActorResolverTest {
   @Test
   void supervisorOrTokenKindWithoutActorHasNoIdentity() {
     assertThat(
-            resolver
-                .resolve(Context.of(ControlActor.KIND_KEY, ControlActor.Kind.SUPERVISOR))
-                .type())
+            resolver.resolve(Context.of(ControlActor.KIND_KEY, Principal.Kind.SUPERVISOR)).type())
         .isEqualTo(ActorInfo.Type.UNAUTHENTICATED);
-    assertThat(resolver.resolve(Context.of(ControlActor.KIND_KEY, ControlActor.Kind.TOKEN)).type())
+    assertThat(resolver.resolve(Context.of(ControlActor.KIND_KEY, Principal.Kind.EXTERNAL)).type())
         .isEqualTo(ActorInfo.Type.UNAUTHENTICATED);
   }
 }

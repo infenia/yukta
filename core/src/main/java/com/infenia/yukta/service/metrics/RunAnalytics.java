@@ -2,8 +2,8 @@
 // SPDX-FileCopyrightText: 2026 Infenia Private Limited
 package com.infenia.yukta.service.metrics;
 
-import com.infenia.yukta.model.execution.TaskStatus;
 import com.infenia.yukta.plugin.control.ExecutionEvent;
+import com.infenia.yukta.plugin.control.TaskStatus;
 import com.infenia.yukta.service.log.ExecutionLogEvent;
 import com.infenia.yukta.service.log.ExecutionLogStore;
 import com.infenia.yukta.service.review.EngineLatency;
@@ -660,12 +660,12 @@ public class RunAnalytics {
     final RunState run =
         live.computeIfAbsent(e.executionId(), _ -> new RunState(e.sessionId(), e.workflowId()));
     run.nodesSeen.add(e.nodeId());
-    if (TaskStatus.RUNNING.name().equals(e.status())) {
+    if (e.status() == TaskStatus.RUNNING) {
       run.nodeStarted.putIfAbsent(e.nodeId(), e.timestamp());
-    } else if (TaskStatus.isTerminalName(e.status()) && run.nodesDone.add(e.nodeId())) {
+    } else if (e.status().isTerminal() && run.nodesDone.add(e.nodeId())) {
       final Instant started = run.nodeStarted.remove(e.nodeId());
       final double ms = started == null ? 0 : Duration.between(started, e.timestamp()).toMillis();
-      final boolean failed = FAILED.contains(e.status());
+      final boolean failed = FAILED.contains(e.status().name());
       final List<Bucket> bs = buckets(run, e.timestamp());
       for (final Bucket b : bs) {
         final double[] stat = b.modules.computeIfAbsent(e.module(), _ -> new double[3]);
@@ -693,22 +693,22 @@ public class RunAnalytics {
   private void onRun(final ExecutionEvent.WorkflowStatusChanged e) {
     final RunState run =
         live.computeIfAbsent(e.executionId(), _ -> new RunState(e.sessionId(), e.workflowId()));
-    if (TaskStatus.QUEUED.name().equals(e.status())) {
+    if (e.status() == TaskStatus.QUEUED) {
       run.queuedAt = e.timestamp();
-    } else if (TaskStatus.RUNNING.name().equals(e.status()) && run.startedAt == null) {
+    } else if (e.status() == TaskStatus.RUNNING && run.startedAt == null) {
       run.startedAt = e.timestamp();
       if (run.queuedAt != null) {
         final double wait = Duration.between(run.queuedAt, e.timestamp()).toMillis();
         buckets(run, e.timestamp()).forEach(b -> b.addWait(wait));
       }
-    } else if (TaskStatus.isTerminalName(e.status())) {
+    } else if (e.status().isTerminal()) {
       live.remove(e.executionId());
       if (!seeded) {
         countedLive.add(e.executionId());
       }
       final double ms =
           run.startedAt == null ? -1 : Duration.between(run.startedAt, e.timestamp()).toMillis();
-      buckets(run, e.timestamp()).forEach(b -> b.addRun(e.executionId(), e.status(), ms));
+      buckets(run, e.timestamp()).forEach(b -> b.addRun(e.executionId(), e.status().name(), ms));
     }
   }
 

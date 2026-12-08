@@ -5898,6 +5898,7 @@
         "properties" : {
           "nodes" : {
             "additionalProperties" : {
+              "enum" : [ "PENDING", "QUEUED", "RUNNING", "SUCCESS", "FAILURE", "STOPPED", "CANCELLED", "TIMED_OUT", "SKIPPED", "UPSTREAM_FAILED", "ABORTED" ],
               "type" : "string"
             },
             "type" : "object"
@@ -5970,6 +5971,7 @@
             "type" : "string"
           },
           "status" : {
+            "enum" : [ "PENDING", "QUEUED", "RUNNING", "SUCCESS", "FAILURE", "STOPPED", "CANCELLED", "TIMED_OUT", "SKIPPED", "UPSTREAM_FAILED", "ABORTED" ],
             "type" : "string"
           },
           "workflowId" : {

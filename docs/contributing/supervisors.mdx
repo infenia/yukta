@@ -134,7 +134,7 @@ Take the first option that fits. The later ones need more work and more review.
 | # | Option | Needs a rebuild | When it fits |
 |---|---|---|---|
 | 1 | **Configure an existing type** (a `rules` supervisor with a preset) | No | The behaviour is "if this happens, do that" |
-| 2 | **Combine supervisors** with `parents` and a delegation mode | No | Several checks, one verdict (`ORDERED`, `ALL`, `ANY`) |
+| 2 | **Combine supervisors** with `parents` and a delegation mode | No | Several checks, one verdict (`ORDERED`, `FIRST`, `UNANIMOUS`) |
 | 3 | **A workflow supervisor** (`workflow` type) | No | The decision needs steps: look something up, call a model, then answer |
 | 4 | **An external program** (the `http` or `process` engine) | No | The logic lives in another language or service |
 | 5 | **A new engine** (`SupervisorEngineFactory`, see [Supervisor engines](/reference/supervisors/engines)) | Yes | A reusable, generic type that people configure from the catalog |

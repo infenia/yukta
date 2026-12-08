@@ -4,6 +4,10 @@ package com.infenia.yukta.plugin.decision;
 
 import com.infenia.yukta.message.DefaultMessage;
 import com.infenia.yukta.message.Message;
+import com.infenia.yukta.plugin.ai.Answer;
+import com.infenia.yukta.plugin.ai.DecisionModel;
+import com.infenia.yukta.plugin.ai.ModelSpec;
+import com.infenia.yukta.plugin.ai.Question;
 import com.infenia.yukta.plugin.util.VariableResolver;
 import java.util.ArrayList;
 import java.util.List;

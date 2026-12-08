@@ -10,6 +10,7 @@ import static org.mockito.Mockito.when;
 import com.infenia.yukta.model.execution.TaskProgress;
 import com.infenia.yukta.model.execution.WorkflowProgress;
 import com.infenia.yukta.plugin.control.ExecutionEvent;
+import com.infenia.yukta.plugin.control.TaskStatus;
 import com.infenia.yukta.service.metrics.MetricsProperties;
 import com.infenia.yukta.service.metrics.MetricsSampler;
 import com.infenia.yukta.service.metrics.RunAnalytics;
@@ -60,9 +61,10 @@ class MetricsControllerTest {
     final Instant now = Instant.now();
     analytics.accept(
         new ExecutionEvent.WorkflowStatusChanged(
-            "e-" + session, session, workflow, "RUNNING", now.minusMillis(500)));
+            "e-" + session, session, workflow, TaskStatus.RUNNING, now.minusMillis(500)));
     analytics.accept(
-        new ExecutionEvent.WorkflowStatusChanged("e-" + session, session, workflow, status, now));
+        new ExecutionEvent.WorkflowStatusChanged(
+            "e-" + session, session, workflow, TaskStatus.valueOf(status), now));
   }
 
   @Test
@@ -128,13 +130,13 @@ class MetricsControllerTest {
     finishedRun("s1", "w1", "FAILURE");
     analytics.accept(
         new ExecutionEvent.NodeStatusChanged(
-            "e-s1", "s1", "w1", "n", "echo", "SUCCESS", Map.of(), Instant.now()));
+            "e-s1", "s1", "w1", "n", "echo", TaskStatus.SUCCESS, Map.of(), Instant.now()));
     analytics.accept(
         new ExecutionEvent.ControlOutcome(
             "e-s1", "s1", "w1", "PauseWorkflowCommand", null, true, null, Instant.now()));
     analytics.accept(
         new ExecutionEvent.WorkflowStatusChanged(
-            "live", "s1", "w1", "RUNNING", Instant.now().minusSeconds(5)));
+            "live", "s1", "w1", TaskStatus.RUNNING, Instant.now().minusSeconds(5)));
 
     StepVerifier.create(controller.heatmap("24h", RunAnalytics.GLOBAL))
         .assertNext(

@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 // SPDX-FileCopyrightText: 2026 Infenia Private Limited
-package com.infenia.yukta.plugin.decision;
+package com.infenia.yukta.plugin.ai;
 
+import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.Map;
 
 /** A decision model's answer to a {@link Question}. */
@@ -66,6 +68,24 @@ public sealed interface Answer {
     @Override
     public Map<String, Object> toMap() {
       return Map.of("score", score);
+    }
+  }
+
+  /**
+   * Data in the shape a {@link Question.Structured} asked for, as the model gave it.
+   *
+   * @param value the fields; a value can be {@code null}
+   */
+  record Structured(Map<String, Object> value) implements Answer {
+
+    /** Keeps the fields in their given order. */
+    public Structured {
+      value = Collections.unmodifiableMap(new LinkedHashMap<>(value));
+    }
+
+    @Override
+    public Map<String, Object> toMap() {
+      return value;
     }
   }
 }

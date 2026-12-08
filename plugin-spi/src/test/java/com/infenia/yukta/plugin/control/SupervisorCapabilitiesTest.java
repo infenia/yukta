@@ -213,9 +213,12 @@ class SupervisorCapabilitiesTest {
   @Test
   void actorKindsAreNamed() {
     assertThat(ControlActor.KIND_KEY).isEqualTo("yukta.control.actor.kind");
-    assertThat(ControlActor.Kind.values())
+    assertThat(Principal.Kind.values())
         .containsExactly(
-            ControlActor.Kind.SUPERVISOR, ControlActor.Kind.KEY, ControlActor.Kind.TOKEN);
+            Principal.Kind.SUPERVISOR,
+            Principal.Kind.HUMAN,
+            Principal.Kind.EXTERNAL,
+            Principal.Kind.SYSTEM);
   }
 
   @Test

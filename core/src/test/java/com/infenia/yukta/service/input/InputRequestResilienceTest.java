@@ -12,10 +12,10 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.spy;
 
+import com.infenia.yukta.plugin.control.Principal;
 import com.infenia.yukta.plugin.input.InputRequest;
 import com.infenia.yukta.plugin.input.InputResponse;
 import com.infenia.yukta.plugin.input.InputState;
-import com.infenia.yukta.plugin.input.Responder;
 import com.infenia.yukta.service.input.InputTestSupport.MutableClock;
 import com.infenia.yukta.service.log.InMemoryExecutionLogStore;
 import com.infenia.yukta.service.redact.InputRedactor;
@@ -53,7 +53,7 @@ class InputRequestResilienceTest {
         "go",
         null,
         Map.of(),
-        new Responder(Responder.Type.HUMAN, "ann"),
+        new Principal(Principal.Kind.HUMAN, "ann"),
         null,
         null,
         Instant.parse("2026-11-02T10:00:01Z"));

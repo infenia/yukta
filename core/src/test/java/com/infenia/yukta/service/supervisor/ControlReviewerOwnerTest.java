@@ -10,6 +10,7 @@ import com.infenia.yukta.plugin.control.ControlActor;
 import com.infenia.yukta.plugin.control.ControlRequest;
 import com.infenia.yukta.plugin.control.Decision;
 import com.infenia.yukta.plugin.control.ExecutionControlCommand;
+import com.infenia.yukta.plugin.control.Principal;
 import com.infenia.yukta.plugin.control.SupervisorAttachment;
 import com.infenia.yukta.plugin.control.SupervisorCapabilities;
 import com.infenia.yukta.plugin.control.SupervisorScope;
@@ -35,7 +36,7 @@ import reactor.util.context.Context;
 
 /** Production review: the owner only, and only for what people send. */
 @NoArgsConstructor
-@SuppressWarnings({"PMD.AvoidDuplicateLiterals", "PMD.TooManyMethods"})
+@SuppressWarnings({"PMD.ExcessiveImports", "PMD.AvoidDuplicateLiterals", "PMD.TooManyMethods"})
 class ControlReviewerOwnerTest {
 
   private static final String PAUSE = "PauseWorkflowCommand";
@@ -291,7 +292,7 @@ class ControlReviewerOwnerTest {
                 .verdict(RUN_COMMAND, Set.of())
                 .contextWrite(
                     contextOf(ControlActor.Channel.OPERATOR)
-                        .put(ControlActor.KIND_KEY, ControlActor.Kind.SUPERVISOR)))
+                        .put(ControlActor.KIND_KEY, Principal.Kind.SUPERVISOR)))
         .assertNext(v ->
             assertThat(v)
                 .isInstanceOfSatisfying(

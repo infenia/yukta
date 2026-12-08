@@ -5,9 +5,9 @@ package com.infenia.yukta.service.input;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.infenia.yukta.plugin.control.ControlActor;
+import com.infenia.yukta.plugin.control.Principal;
 import com.infenia.yukta.plugin.input.InputRequest;
 import com.infenia.yukta.plugin.input.InputRisk;
-import com.infenia.yukta.plugin.input.Responder;
 import com.infenia.yukta.security.ApiKeys;
 import com.infenia.yukta.security.ApiRole;
 import com.infenia.yukta.security.CallerIdentity;
@@ -54,9 +54,9 @@ class InputCommandGuardTest {
                         ControlActor.CONTEXT_KEY,
                         "token:ops",
                         ControlActor.KIND_KEY,
-                        ControlActor.Kind.TOKEN)))
+                        Principal.Kind.EXTERNAL)))
         .assertNext(cleared -> {
-          assertThat(cleared.responder()).isEqualTo(new Responder(Responder.Type.EXTERNAL, "ops"));
+          assertThat(cleared.responder()).isEqualTo(new Principal(Principal.Kind.EXTERNAL, "ops"));
           assertThat(cleared.request().id()).isEqualTo(request.id());
         })
         .verifyComplete();
@@ -75,14 +75,14 @@ class InputCommandGuardTest {
             allowAll.clear(EXEC, request.id(), true).contextWrite(InputFlow.asSupervisor("guard")))
         .assertNext(cleared ->
             assertThat(cleared.responder())
-                .isEqualTo(new Responder(Responder.Type.SUPERVISOR, "guard")))
+                .isEqualTo(new Principal(Principal.Kind.SUPERVISOR, "guard")))
         .verifyComplete();
     StepVerifier.create(
             allowAll
                 .clear(EXEC, request.id(), false)
                 .contextWrite(InputFlow.asKey("alice", ApiRole.ADMIN)))
         .assertNext(cleared ->
-            assertThat(cleared.responder()).isEqualTo(new Responder(Responder.Type.HUMAN, "alice")))
+            assertThat(cleared.responder()).isEqualTo(new Principal(Principal.Kind.HUMAN, "alice")))
         .verifyComplete();
   }
 
@@ -100,12 +100,12 @@ class InputCommandGuardTest {
                         ControlActor.CONTEXT_KEY,
                         "key:claude",
                         ControlActor.KIND_KEY,
-                        ControlActor.Kind.KEY,
+                        Principal.Kind.HUMAN,
                         CallerIdentity.CONTEXT_KEY,
                         new ApiKeys.Match("claude", ApiRole.OPERATOR, Set.of(), true))))
         .assertNext(cleared ->
             assertThat(cleared.responder())
-                .isEqualTo(new Responder(Responder.Type.EXTERNAL, "claude")))
+                .isEqualTo(new Principal(Principal.Kind.EXTERNAL, "claude")))
         .verifyComplete();
   }
 }

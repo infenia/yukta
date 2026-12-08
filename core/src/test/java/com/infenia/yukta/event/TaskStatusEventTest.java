@@ -4,7 +4,7 @@ package com.infenia.yukta.event;
 
 import static org.assertj.core.api.Assertions.*;
 
-import com.infenia.yukta.model.execution.TaskStatus;
+import com.infenia.yukta.plugin.control.TaskStatus;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;

@@ -629,8 +629,8 @@ def guide_build_a_hierarchy():
     def over(t):
         out = []
         modes = (("ORDERED", "asked one by one; a silent parent passes it on", t["processor"]),
-                 ("ALL", "asked at once; all must allow, one refusal is final", t["processor"]),
-                 ("ANY", "asked at once; the first answer decides", t["processor"]))
+                 ("UNANIMOUS", "asked at once; all must allow, one refusal is final", t["processor"]),
+                 ("FIRST", "asked at once; the first answer decides", t["processor"]))
         y = 276
         for i, (m, s, col) in enumerate(modes):
             c, w = chip(24, y + i * 30, m, t, col)
@@ -641,7 +641,7 @@ def guide_build_a_hierarchy():
 
     d = Scene("guide-build-a-hierarchy",
               "The owner release-guard parks a command that needs approval and asks its parents "
-              "first, under a delegation mode: ORDERED, ALL or ANY. A refusal ends the command; a "
+              "first, under a delegation mode: ORDERED, UNANIMOUS or FIRST. A refusal ends the command; a "
               "parent with no opinion leaves it to a person.", under, over, w=W, h=H)
     d.node("own", 24, 112, 190, 76, "terminal", "release-guard", ["owns the workflow"], "eye")
     d.node("p1", 300, 62, 184, 66, "terminal", "policy", ["rules, global"], "shield")

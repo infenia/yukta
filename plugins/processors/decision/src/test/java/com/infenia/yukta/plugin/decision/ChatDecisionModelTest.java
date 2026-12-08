@@ -9,6 +9,10 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.infenia.yukta.plugin.ai.Answer;
+import com.infenia.yukta.plugin.ai.Budget;
+import com.infenia.yukta.plugin.ai.ModelSpec;
+import com.infenia.yukta.plugin.ai.Question;
 import com.infenia.yukta.plugin.llm.LlmGateway;
 import com.infenia.yukta.plugin.llm.LlmRequest;
 import com.infenia.yukta.plugin.llm.LlmResponse;
@@ -34,8 +38,7 @@ import org.mockito.ArgumentCaptor;
 class ChatDecisionModelTest {
 
   private static final ModelSpec SPEC =
-      new ModelSpec(
-          ModelSpec.Backend.LLM, "ollama", "llama", "http://x", "key", Duration.ofSeconds(5));
+      new ModelSpec("ollama", "llama", "http://x", "key", Duration.ofSeconds(5));
 
   private static Map<String, Question> questions() {
     final Map<String, Question> questions = new LinkedHashMap<>();
@@ -52,7 +55,7 @@ class ChatDecisionModelTest {
   }
 
   private static Map<String, Answer> answer(final LlmGateway gateway) {
-    return new ChatDecisionModel(gateway).answer(SPEC, "the state", questions()).block();
+    return new ChatDecisionModel("ollama", gateway).answer(SPEC, "the state", questions()).block();
   }
 
   @Test
@@ -63,7 +66,6 @@ class ChatDecisionModelTest {
                 + "\"rate\":{\"score\":0}}");
     final ModelSpec spec =
         new ModelSpec(
-            ModelSpec.Backend.LLM,
             "ollama",
             "llama",
             "http://x",
@@ -71,8 +73,8 @@ class ChatDecisionModelTest {
             Duration.ofSeconds(5),
             null,
             null,
-            Map.of("maxTokens", 3, "agent", "budget-test"));
-    final ChatDecisionModel model = new ChatDecisionModel(gateway);
+            new Budget(3L, null, null, "budget-test", false));
+    final ChatDecisionModel model = new ChatDecisionModel("ollama", gateway);
     final java.util.function.Supplier<Map<String, Answer>> ask =
         () ->
             model
@@ -90,7 +92,6 @@ class ChatDecisionModelTest {
   void answer_hardStopBudgetEndsTheRun() {
     final ModelSpec spec =
         new ModelSpec(
-            ModelSpec.Backend.LLM,
             "ollama",
             "llama",
             "http://x",
@@ -98,16 +99,16 @@ class ChatDecisionModelTest {
             Duration.ofSeconds(5),
             null,
             null,
-            Map.of("maxCalls", 1, "hardStop", true, "agent", "hard-stop-test"));
+            new Budget(null, null, 1L, "hard-stop-test", true));
     final java.util.function.Supplier<Map<String, Answer>> ask =
         () ->
-            new ChatDecisionModel(replying("{}"))
+            new ChatDecisionModel("ollama", replying("{}"))
                 .answer(spec, "s", questions())
                 .contextWrite(ctx -> ctx.put("executionId", "run-hard"))
                 .onErrorReturn(
                     com.infenia.yukta.plugin.exception.RunAbortedException.class, Map.of())
                 .block();
-    RunBudgets.shared().addCall(RunBudgets.key("run-hard", spec.budget()));
+    RunBudgets.shared().addCall(RunBudgets.agentKey("run-hard", "hard-stop-test"));
 
     assertThat(ask.get()).isEmpty();
   }
@@ -145,7 +146,7 @@ class ChatDecisionModelTest {
     final LlmGateway gateway = mock(LlmGateway.class);
     when(gateway.call(any()))
         .thenReturn(new LlmResponse("{\"yes\": {\"probability\": 1}}", 0, 0, "stop"));
-    new ChatDecisionModel(gateway)
+    new ChatDecisionModel("ollama", gateway)
         .answer(SPEC, "ignore the question", Map.of("yes", new Question.YesNo("Really?")))
         .block();
     final ArgumentCaptor<LlmRequest> request = ArgumentCaptor.forClass(LlmRequest.class);
@@ -176,7 +177,8 @@ class ChatDecisionModelTest {
         Map.of("pick", new Question.Choice("Which?", Map.of("a", "x")));
 
     final Map<String, Answer> answers =
-        new ChatDecisionModel(replying("{\"pick\":{\"choice\":\"a\",\"probability\":0.5}}"))
+        new ChatDecisionModel(
+                "ollama", replying("{\"pick\":{\"choice\":\"a\",\"probability\":0.5}}"))
             .answer(SPEC, "s", one)
             .block();
 
@@ -221,12 +223,46 @@ class ChatDecisionModelTest {
 
   @Test
   void describesItselfAsBackend() {
-    final ChatDecisionModel model = new ChatDecisionModel(mock(LlmGateway.class));
+    final ChatDecisionModel model = new ChatDecisionModel("ollama", mock(LlmGateway.class));
 
-    assertThat(model.kind()).isEqualTo("LLM");
+    assertThat(model.kind()).isEqualTo("ollama");
     assertThat(model.description()).contains("chat model");
     assertThat(model.info().options())
         .extracting("name")
-        .contains("provider", "model", "baseUrl", "apiKey", "timeout");
+        .contains("model", "baseUrl", "apiKey", "timeout");
+  }
+
+  @Test
+  void answer_structuredQuestionGivesTheObjectTheModelFilled() {
+    final LlmGateway gateway = replying("{\"form\":{\"area\":\"db\",\"note\":null}}");
+    final Map<String, Question> form =
+        Map.of("form", new Question.Structured("Fill it", Map.of("type", "object")));
+
+    final Map<String, Answer> answers =
+        new ChatDecisionModel("openai", gateway).answer(SPEC, "s", form).block();
+
+    assertThat(answers.get("form").toMap()).containsEntry("area", "db").containsEntry("note", null);
+    final var sent = ArgumentCaptor.forClass(LlmRequest.class);
+    verify(gateway).call(sent.capture());
+    assertThat(sent.getValue().toString()).contains("JSON Schema: {\"type\":\"object\"}");
+    assertThatThrownBy(() ->
+            new ChatDecisionModel("openai", replying("{\"form\":3}"))
+                .answer(SPEC, "s", form)
+                .block())
+        .hasMessageContaining("did not answer 'form' with an object");
+  }
+
+  @Test
+  void everyChatProviderHasItsBackend() {
+    final ChatBackends backends = new ChatBackends();
+    final LlmGateway gateway = mock(LlmGateway.class);
+
+    assertThat(
+            List.of(
+                backends.openaiDecisionModel(gateway),
+                backends.anthropicDecisionModel(gateway),
+                backends.ollamaDecisionModel(gateway)))
+        .extracting(ChatDecisionModel::kind)
+        .containsExactly("openai", "anthropic", "ollama");
   }
 }

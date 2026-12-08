@@ -4,6 +4,7 @@ package com.infenia.yukta.service.review;
 
 import com.infenia.yukta.plugin.control.ControlActor;
 import com.infenia.yukta.plugin.control.ControlRequest;
+import com.infenia.yukta.plugin.control.Principal;
 import com.infenia.yukta.plugin.control.SupervisorScope;
 import java.time.Duration;
 import java.util.List;
@@ -35,7 +36,7 @@ public final class PipelineReviewer extends ControlReviewer {
   public Mono<ReviewVerdict> verdict(final ControlRequest request, final Set<String> satisfied) {
     return Mono.deferContextual(context -> {
       final boolean byPerson =
-          context.getOrDefault(ControlActor.KIND_KEY, null) != ControlActor.Kind.SUPERVISOR;
+          context.getOrDefault(ControlActor.KIND_KEY, null) != Principal.Kind.SUPERVISOR;
       final List<ExecutionSupervisor> asked =
           Stream.concat(
                   beans.stream()

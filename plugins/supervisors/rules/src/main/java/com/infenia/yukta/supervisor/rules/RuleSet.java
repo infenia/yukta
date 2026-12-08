@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Infenia Private Limited
 package com.infenia.yukta.supervisor.rules;
 
+import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import java.util.List;
 import org.jspecify.annotations.Nullable;
@@ -14,10 +15,10 @@ import org.jspecify.annotations.Nullable;
  *   {"id": "pause-on-repeated-failure",
  *    "when": {"event": "NodeStatusChanged", "status": "FAILURE", "module": "HTTP_REQUEST",
  *             "count": 3, "withinSeconds": 60},
- *    "then": {"command": "PauseWorkflow"}},
+ *    "then": [{"command": "PauseWorkflow"}]},
  *   {"id": "auto-approve-staging",
  *    "when": {"event": "InputRequested", "if": "risk == 'LOW'"},
- *    "then": {"answer": {"decision": "approve", "rationale": "policy 7"}}},
+ *    "then": [{"answer": {"decision": "approve", "rationale": "policy 7"}}]},
  *   {"id": "no-kill",
  *    "deny": {"command": "StopWorkflowCommand", "if": "mode == 'KILL'", "reason": "use DRAIN"}},
  *   {"id": "prod-stop-needs-approval",
@@ -49,16 +50,22 @@ public record RuleSet(@Nullable Integer schemaVersion, List<Rule> rules) {
    *
    * @param id names the rule in logs
    * @param when the events that trigger it
-   * @param then what to do when triggered
+   * @param then what to do when triggered, in order; a single action is read as a list of one
    * @param deny the commands to refuse
    * @param requireApproval the commands that run only once someone approves them
    */
+  @SuppressWarnings("PMD.NullAssignment") // null says that the rule does not react to events
   public record Rule(
       String id,
       @Nullable When when,
-      @Nullable Then then,
+      @JsonFormat(with = JsonFormat.Feature.ACCEPT_SINGLE_VALUE_AS_ARRAY) @Nullable List<Then> then,
       @Nullable Deny deny,
       @Nullable RequireApproval requireApproval) {
+
+    /** Keeps an immutable copy of the actions. */
+    public Rule {
+      then = then == null ? null : List.copyOf(then);
+    }
 
     /**
      * A rule without an approval gate.
@@ -71,7 +78,7 @@ public record RuleSet(@Nullable Integer schemaVersion, List<Rule> rules) {
     public Rule(
         final String id,
         final @Nullable When when,
-        final @Nullable Then then,
+        final @Nullable List<Then> then,
         final @Nullable Deny deny) {
       this(id, when, then, deny, null);
     }
@@ -130,8 +137,10 @@ public record RuleSet(@Nullable Integer schemaVersion, List<Rule> rules) {
   }
 
   /**
-   * What a rule does when it fires: send a command, or answer or escalate the input request of the
-   * event. Exactly one of {@code command}, {@code answer} and {@code escalate} is set.
+   * One action of a rule that fires: send a command, or answer or escalate the input request of the
+   * event. Exactly one of {@code command}, {@code answer} and {@code escalate} is set; that key
+   * says what the action is. {@code notify} and {@code consult} are reserved for later actions and
+   * refused.
    *
    * @param command {@code PauseWorkflow}, {@code ResumeWorkflow}, {@code StopWorkflow}, {@code
    *     PauseNode}, {@code ResumeNode}, {@code StopNode}, {@code Restart} or {@code

@@ -24,7 +24,6 @@ import com.infenia.yukta.plugin.control.ExecutionControlCommand.StepNodeCommand;
 import com.infenia.yukta.plugin.control.ExecutionControlCommand.StopNodeCommand;
 import com.infenia.yukta.plugin.control.ExecutionControlCommand.StopWorkflowCommand;
 import com.infenia.yukta.plugin.core.LogLevel;
-import com.infenia.yukta.plugin.input.Responder;
 import java.util.List;
 import java.util.Map;
 import lombok.NoArgsConstructor;
@@ -81,10 +80,11 @@ class NodeOfCommandsAndEventsTest {
 
   @Test
   void eventsNameTheirNodeWhenTheyHaveOne() {
-    final Responder responder = Responder.SYSTEM;
+    final Principal responder = Principal.SYSTEM;
 
     assertThat(
-            new ExecutionEvent.NodeStatusChanged("e", "s", "w", "n", "m", "RUNNING", null, NOW)
+            new ExecutionEvent.NodeStatusChanged(
+                    "e", "s", "w", "n", "m", TaskStatus.RUNNING, null, NOW)
                 .nodeId())
         .isEqualTo("n");
     assertThat(new ExecutionEvent.LogLine("e", "s", "w", "n", "x", LogLevel.INFO, NOW).nodeId())
@@ -108,14 +108,16 @@ class NodeOfCommandsAndEventsTest {
 
   @Test
   void runEventsNameNoNode() {
-    assertThat(new ExecutionEvent.WorkflowStatusChanged("e", "s", "w", "RUNNING", NOW).nodeId())
+    assertThat(
+            new ExecutionEvent.WorkflowStatusChanged("e", "s", "w", TaskStatus.RUNNING, NOW)
+                .nodeId())
         .isNull();
     assertThat(new ExecutionEvent.EventsMissed(1, NOW).nodeId()).isNull();
     assertThat(
             new ExecutionEvent.ControlOutcome("e", "s", "w", "C", null, true, null, NOW).nodeId())
         .isNull();
     assertThat(
-            new ExecutionEvent.InputAnswered("e", "s", "w", "r", Responder.SYSTEM, "d", NOW)
+            new ExecutionEvent.InputAnswered("e", "s", "w", "r", Principal.SYSTEM, "d", NOW)
                 .nodeId())
         .isNull();
     assertThat(new ExecutionEvent.InputExpired("e", "s", "w", "r", NOW).nodeId()).isNull();

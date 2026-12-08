@@ -6313,7 +6313,7 @@ export interface components {
         };
         RunDetail: {
             nodes?: {
-                [key: string]: string;
+                [key: string]: "PENDING" | "QUEUED" | "RUNNING" | "SUCCESS" | "FAILURE" | "STOPPED" | "CANCELLED" | "TIMED_OUT" | "SKIPPED" | "UPSTREAM_FAILED" | "ABORTED";
             };
             run?: components["schemas"]["RunView"];
         };
@@ -6340,7 +6340,8 @@ export interface components {
             sessionId?: string;
             /** Format: date-time */
             startTime?: string;
-            status?: string;
+            /** @enum {string} */
+            status?: "PENDING" | "QUEUED" | "RUNNING" | "SUCCESS" | "FAILURE" | "STOPPED" | "CANCELLED" | "TIMED_OUT" | "SKIPPED" | "UPSTREAM_FAILED" | "ABORTED";
             workflowId?: string;
         };
         SchedulerLimits: {

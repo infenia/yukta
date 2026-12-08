@@ -107,6 +107,7 @@ public final class SpelUtils {
                 SpelBudget.guard(DataBindingPropertyAccessor.forReadOnlyAccess()))
             .withRootObject(root)
             .withMethodResolvers(SAFE_METHODS)
+            .withAssignmentDisabled()
             .build();
     if (variables != null) {
       variables.forEach(context::setVariable);

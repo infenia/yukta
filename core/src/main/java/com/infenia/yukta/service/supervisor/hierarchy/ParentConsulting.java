@@ -18,8 +18,8 @@ import reactor.core.publisher.Mono;
  *
  * <ul>
  *   <li>{@code ORDERED}: the parents in order; the first answer is the result.
- *   <li>{@code ANY}: all at once; the first answer to arrive is the result.
- *   <li>{@code ALL}: all at once; the result holds every answer given.
+ *   <li>{@code FIRST}: all at once; the first answer to arrive is the result.
+ *   <li>{@code UNANIMOUS}: all at once; the result holds every answer given.
  * </ul>
  *
  * <p>When no parent answers the result is empty; the asking engine decides what that means for it.
@@ -47,17 +47,18 @@ public class ParentConsulting {
               .next()
               .map(ParentConsulting::single)
               .defaultIfEmpty(Map.of());
-      case ANY ->
+      case UNANIMOUS ->
+          Flux.fromIterable(parents)
+              .flatMap(parent -> one(how, parent, ask))
+              .collectList()
+              .map(ParentConsulting::merged);
+      // FIRST: a delegation has no QUORUM
+      default ->
           Flux.fromIterable(parents)
               .flatMap(parent -> one(how, parent, ask))
               .next()
               .map(ParentConsulting::single)
               .defaultIfEmpty(Map.of());
-      case ALL ->
-          Flux.fromIterable(parents)
-              .flatMap(parent -> one(how, parent, ask))
-              .collectList()
-              .map(ParentConsulting::merged);
     };
   }
 

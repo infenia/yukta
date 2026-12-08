@@ -157,15 +157,15 @@ func TestAssignmentsAreChangedOnlyForTheOnesMadeByHand(t *testing.T) {
 }
 
 func TestParentsAreSetAndTheDelegationModesAreKeptOrChanged(t *testing.T) {
-	r, c := newLastCall(t, `{"data":{"id":"p","type":"rules","description":"d","dryRun":false,"settings":{"a":1},"delegation":{"INPUT":{"mode":"ALL"}}}}`)
+	r, c := newLastCall(t, `{"data":{"id":"p","type":"rules","description":"d","dryRun":false,"settings":{"a":1},"delegation":{"INPUT":{"mode":"UNANIMOUS"}}}}`)
 
-	if _, err := c.SetParents("p", []string{"boss"}, map[string]string{"approval": "any"}); err != nil {
+	if _, err := c.SetParents("p", []string{"boss"}, map[string]string{"approval": "first"}); err != nil {
 		t.Fatal(err)
 	}
 	if r.method != "PUT" || r.uri != "/api/supervisors/p" {
 		t.Errorf("unexpected call: %s %s", r.method, r.uri)
 	}
-	for _, want := range []string{`"parents":["boss"]`, `"APPROVAL":{"mode":"ANY"}`, `"INPUT":{"mode":"ALL"}`, `"type":"rules"`} {
+	for _, want := range []string{`"parents":["boss"]`, `"APPROVAL":{"mode":"FIRST"}`, `"INPUT":{"mode":"UNANIMOUS"}`, `"type":"rules"`} {
 		if !strings.Contains(r.body, want) {
 			t.Errorf("%s missing from %s", want, r.body)
 		}
