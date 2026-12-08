@@ -225,10 +225,17 @@ class SessionLifecycleE2eTest {
   void theListEndpointsAnswerWithTheEnvelope(final Api api) {
     for (final String path :
         new String[] {
-          "/api/v1/plugins", "/api/v1/templates", "/api/v1/sessions", "/api/v1/sessions/summaries",
-          "/api/v1/executions", "/api/v1/metrics/snapshot", "/api/v1/supervisors",
-              "/api/v1/edition",
-          "/api/v1/me", "/api/v1/scheduler/limits"
+          "/api/v1/plugins",
+          "/api/v1/templates",
+          "/api/v1/sessions",
+          "/api/v1/sessions/summaries",
+          "/api/v1/executions",
+          "/api/v1/metrics/snapshot",
+          "/api/v1/supervisors",
+          "/api/v1/edition",
+          "/api/v1/me",
+          "/api/v1/meta",
+          "/api/v1/scheduler/limits"
         }) {
       final Reply reply = api.call("GET", path, null);
       assertThat(reply.status()).as("%s: %s", path, reply.body()).isEqualTo(200);

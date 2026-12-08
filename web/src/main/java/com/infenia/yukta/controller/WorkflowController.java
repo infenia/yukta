@@ -78,7 +78,7 @@ public class WorkflowController {
    *
    * @param sessionId the session
    * @param workflowId the workflow
-   * @param request optional trigger payload, initiator and options; the body may be left out
+   * @param body optional trigger payload, initiator and options
    * @param idempotencyKey optional key that makes retries return the original execution
    * @param wait seconds to wait for the run's REPLY terminal, or null to answer at once
    * @return the new execution ID, with the reply when one came in time

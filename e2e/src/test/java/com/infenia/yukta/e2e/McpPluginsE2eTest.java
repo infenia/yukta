@@ -73,7 +73,7 @@ class McpPluginsE2eTest {
     assertThat(scenarios.awaitTerminal(execution, Duration.ofSeconds(30)).path("status").asString())
         .isEqualTo("SUCCESS");
     return api.call(
-            "GET", "/api/v1/sessions/" + session + "/executions/" + execution + "/results", null)
+            "GET", "/api/v1/executions/" + execution + "/results?sessionId=" + session, null)
         .body();
   }
 

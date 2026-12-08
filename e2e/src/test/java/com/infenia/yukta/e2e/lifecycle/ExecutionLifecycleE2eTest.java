@@ -83,7 +83,7 @@ class ExecutionLifecycleE2eTest {
   @Test
   void theResultsAreReadAsJsonAndAsStreamThatEnds(final Scenarios scenarios) {
     final String[] ids = run(scenarios, "results");
-    final String path = "/api/v1/sessions/" + ids[0] + "/executions/" + ids[1] + "/results";
+    final String path = "/api/v1/executions/" + ids[1] + "/results?sessionId=" + ids[0];
 
     final JsonNode results = JSON.readTree(admin.call("GET", path, null).body());
     assertThat(results.path("complete").asBoolean()).isTrue();
@@ -96,7 +96,7 @@ class ExecutionLifecycleE2eTest {
   @Test
   void theLogsAndTheNodeOutputHoldWhatTheStepPrinted(final Scenarios scenarios) {
     final String[] ids = run(scenarios, "printed-by-e2e");
-    final String logs = "/api/v1/sessions/" + ids[0] + "/executions/" + ids[1] + "/logs";
+    final String logs = "/api/v1/executions/" + ids[1] + "/logs";
 
     assertThat(Api.eventsUntilEnd(admin.client().get().uri(logs), WAIT)).contains("printed-by-e2e");
     assertThat(Api.eventsUntilEnd(admin.client().get().uri(logs + "/entries"), WAIT))

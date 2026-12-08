@@ -4,8 +4,8 @@ package com.infenia.yukta.dto.request;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import java.util.HashMap;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import lombok.NoArgsConstructor;
 import org.junit.jupiter.api.Test;
 
@@ -20,7 +20,7 @@ class WorkflowStartRequestTest {
 
   @Test
   void payloadIsCopied() {
-    final Map<String, Object> source = new HashMap<>(Map.of("message", "hi"));
+    final Map<String, Object> source = new ConcurrentHashMap<>(Map.of("message", "hi"));
     final WorkflowStartRequest request = new WorkflowStartRequest(source, null, null);
     source.put("later", "x");
 

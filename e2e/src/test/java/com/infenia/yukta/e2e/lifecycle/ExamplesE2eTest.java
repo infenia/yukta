@@ -126,7 +126,7 @@ class ExamplesE2eTest {
       final Scenarios scenarios, final String session, final String execution) {
     scenarios.awaitTerminal(execution, WAIT);
     return Api.eventsUntilEnd(
-        admin.client().get().uri("/api/v1/executions/{e}/logs?sessionId={s}", session, execution),
+        admin.client().get().uri("/api/v1/executions/{e}/logs?sessionId={s}", execution, session),
         WAIT);
   }
 
