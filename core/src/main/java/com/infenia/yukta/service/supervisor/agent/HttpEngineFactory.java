@@ -64,7 +64,8 @@ public final class HttpEngineFactory implements SupervisorEngineFactory {
             Signal.Kind.REVIEW,
             Signal.Kind.STARTED,
             Signal.Kind.DELEGATED,
-            Signal.Kind.CONSULTED),
+            Signal.Kind.CONSULTED,
+            Signal.Kind.RESULT),
         true,
         SupervisorCategory.EXTERNAL_SYSTEM,
         "Use it when an AI agent or a service you run decides. Set url to have each signal"

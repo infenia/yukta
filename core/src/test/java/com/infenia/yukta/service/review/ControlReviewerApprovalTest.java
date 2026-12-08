@@ -13,7 +13,6 @@ import com.infenia.yukta.plugin.control.ControlRequest;
 import com.infenia.yukta.plugin.control.Decision;
 import com.infenia.yukta.plugin.control.ExecutionControlCommand;
 import com.infenia.yukta.plugin.control.ExecutionEvent;
-import com.infenia.yukta.plugin.control.ExecutionSupervisor;
 import com.infenia.yukta.plugin.input.InputRisk;
 import com.infenia.yukta.testsupport.YuktaSettings;
 import java.time.Duration;
@@ -44,7 +43,7 @@ class ControlReviewerApprovalTest {
 
   private static final ApprovalNeed LOW_ROUTE = new ApprovalNeed(InputRisk.LOW, "ops", null);
 
-  private record Fake(String id, int order, Mono<Decision> answer) implements ExecutionSupervisor {
+  private record Fake(String id, int order, Mono<Decision> answer) implements TestSupervisor {
 
     /* default */ Fake(final String id, final int order, final Decision decision) {
       this(id, order, Mono.just(decision));
@@ -62,7 +61,7 @@ class ControlReviewerApprovalTest {
   }
 
   private static Mono<ReviewVerdict> verdict(
-      final ControlRequest request, final Set<String> satisfied, final ExecutionSupervisor... all) {
+      final ControlRequest request, final Set<String> satisfied, final TestSupervisor... all) {
     return ControlReviewerFixture.pipeline(providerOf(all), Duration.ofMillis(200))
         .verdict(request, satisfied)
         .contextWrite(context -> context.put(ControlActor.KIND_KEY, ControlActor.Kind.SUPERVISOR));

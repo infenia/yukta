@@ -138,7 +138,7 @@ Anything the assistant writes below is labelled as an example, because its wordi
     {"schemaVersion":1,"rules":[{"id":"pause-on-success","when":{"event":"NodeStatusChanged","status":"SUCCESS"},"then":{"command":"run.pause","reason":"a node succeeded"}}]}
     ```
 
-    A replay rebuilds the status events of the run and feeds them to the supervisor in dry run; nothing is sent to any run. Each decision it returns has `command`, `executionId`, `cause`, `reason` and `allowed`. The stored guard returns an empty list, because no node failed. The draft should return decisions with your `reason`, one for each node that succeeded. `allowed` says whether the supervisor's `allowedCommands` and ownership would let the command through.
+    A replay feeds the recorded events of the run to the supervisor in dry run; nothing is sent to any run. Each decision it returns has `command`, `executionId`, `cause`, `reason` and `allowed`. The stored guard returns an empty list, because no node failed. The draft should return decisions with your `reason`, one for each node that succeeded. `allowed` says whether the supervisor's `allowedCommands` and ownership would let the command through.
 
     Check it yourself, over the same data:
 
@@ -148,7 +148,7 @@ Anything the assistant writes below is labelled as an example, because its wordi
 
     The result for the stored rules matches what the assistant told you. Then check that the replay changed nothing: `yukta-cli supervisors decisions --supervisor release-guard` still lists nothing for the replay, because nothing was sent.
 
-    > **Stuck?** A replay needs the id of a finished run: take it from `yukta-cli workflow history release-checks`. Only statuses are replayed, so a rule that depends on log lines or node metadata will not fire in a replay even if it would live.
+    > **Stuck?** A replay needs the id of a finished run: take it from `yukta-cli workflow history release-checks`. Log lines are not kept, and an older run has only its statuses, so a rule that needs more may not fire in a replay even if it would live.
   </Step>
 
   <Step title="Switch dry run off">

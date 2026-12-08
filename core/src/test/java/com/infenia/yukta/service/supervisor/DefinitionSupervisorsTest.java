@@ -9,17 +9,17 @@ import static org.mockito.Mockito.when;
 import com.infenia.yukta.model.session.SessionConfigData;
 import com.infenia.yukta.model.supervisor.SupervisorRef;
 import com.infenia.yukta.model.workflow.WorkflowDefinition;
-import com.infenia.yukta.plugin.control.ExecutionSupervisor;
 import com.infenia.yukta.plugin.control.Supervisor;
 import com.infenia.yukta.plugin.control.SupervisorAttachment;
-import com.infenia.yukta.plugin.control.SupervisorFactory;
 import com.infenia.yukta.plugin.control.SupervisorScope;
 import com.infenia.yukta.plugin.control.SupervisorSource;
 import com.infenia.yukta.plugin.core.ConfigField;
 import com.infenia.yukta.service.ConflictException;
 import com.infenia.yukta.service.log.InMemoryExecutionLogStore;
+import com.infenia.yukta.service.review.TestSupervisor;
 import com.infenia.yukta.service.sessionstore.SessionConfigStore;
 import com.infenia.yukta.service.supervisor.SettingsValidationException.Issue;
+import com.infenia.yukta.service.supervisor.engine.SupervisorFactory;
 import com.infenia.yukta.service.workflow.store.InMemoryWorkflowDefinitionStore;
 import com.infenia.yukta.testing.Fixtures;
 import com.infenia.yukta.testsupport.ExpectedErrorLog;
@@ -69,8 +69,8 @@ class DefinitionSupervisorsTest {
         }
 
         @Override
-        public ExecutionSupervisor create(final Supervisor supervisor) {
-          return mock(ExecutionSupervisor.class);
+        public TestSupervisor create(final Supervisor supervisor) {
+          return mock(TestSupervisor.class);
         }
       };
 
@@ -78,7 +78,7 @@ class DefinitionSupervisorsTest {
       new SupervisorService(store, List.of(factory), host, new InMemoryExecutionLogStore());
 
   private final DefinitionSupervisors declared =
-      new DefinitionSupervisors(service, store, host, definitions, sessions);
+      new DefinitionSupervisors(service, store, definitions, sessions);
 
   @BeforeEach
   void register() {
@@ -346,7 +346,8 @@ class DefinitionSupervisorsTest {
     supervisor("guard");
     StepVerifier.create(
             service.attach(
-                new SupervisorAttachment("manual", "guard", new SupervisorScope.Global(), true)))
+                new SupervisorAttachment(
+                    "manual", "guard", new SupervisorScope.Session("s"), true)))
         .expectNextCount(1)
         .verifyComplete();
     save(session(List.of(ref("guard")), workflow("w1", ref("guard"))));
@@ -477,9 +478,8 @@ class DefinitionSupervisorsTest {
   }
 
   @Test
-  void checkReportsMissingServerOwnedMisusedAndDuplicateDeclarations() {
+  void checkReportsMissingMisusedAndDuplicateDeclarations() {
     supervisor("guard");
-    when(host.isBuiltIn("rules")).thenReturn(true);
     final SessionConfigData data =
         session(
             List.of(ref("missing"), ref("rules"), ref("guard", "x"), ref("guard"), ref("guard")),
@@ -502,9 +502,6 @@ class DefinitionSupervisorsTest {
             "workflows.w1.assignments[0].nodes",
             "workflows.w1.assignments[1].nodes",
             "workflows.w1.assignments[3].supervisor");
-    assertThat(issues.stream().filter(i -> "assignments[1].supervisor".equals(i.field())))
-        .singleElement()
-        .satisfies(i -> assertThat(i.message()).contains("server"));
   }
 
   @Test
@@ -625,7 +622,7 @@ class DefinitionSupervisorsTest {
     final SupervisorService brokenService =
         new SupervisorService(broken, List.of(factory), host, new InMemoryExecutionLogStore());
     final DefinitionSupervisors failing =
-        new DefinitionSupervisors(brokenService, broken, host, definitions, sessions);
+        new DefinitionSupervisors(brokenService, broken, definitions, sessions);
 
     StepVerifier.create(failing.reconcile(SESSION)).verifyComplete();
   }
@@ -642,7 +639,7 @@ class DefinitionSupervisorsTest {
     final SupervisorService stubbornService =
         new SupervisorService(stubborn, List.of(factory), host, new InMemoryExecutionLogStore());
     final DefinitionSupervisors stubbornDeclared =
-        new DefinitionSupervisors(stubbornService, stubborn, host, definitions, sessions);
+        new DefinitionSupervisors(stubbornService, stubborn, definitions, sessions);
     stubbornService.saveSupervisor(new Supervisor("guard", "t", Map.of(), false)).block();
     stubborn
         .saveAttachment(
@@ -686,7 +683,8 @@ class DefinitionSupervisorsTest {
     supervisor("guard");
     StepVerifier.create(
             service.attach(
-                new SupervisorAttachment("manual", "guard", new SupervisorScope.Global(), true)))
+                new SupervisorAttachment(
+                    "manual", "guard", new SupervisorScope.Session("s"), true)))
         .expectNextCount(1)
         .verifyComplete();
     when(sessions.getSessionIds()).thenReturn(Flux.empty());
@@ -710,8 +708,7 @@ class DefinitionSupervisorsTest {
     supervisor("guard");
     final WorkflowDefinitionStoreSlow slow = new WorkflowDefinitionStoreSlow();
     slow.save(SESSION, workflow("w1", ref("guard"))).block();
-    final DefinitionSupervisors slowed =
-        new DefinitionSupervisors(service, store, host, slow, sessions);
+    final DefinitionSupervisors slowed = new DefinitionSupervisors(service, store, slow, sessions);
 
     StepVerifier.create(Mono.when(slowed.reconcile(SESSION), slowed.reconcile(SESSION)))
         .verifyComplete();
@@ -808,7 +805,7 @@ class DefinitionSupervisorsTest {
   @Test
   void versionWhoseOwnDeclarationsAreWrongIsRefusedBeforeOwnershipIsLookedAt() {
     final WorkflowDefinition broken = workflow("w1", ref("ghost"));
-    final DefinitionChecks checks = new DefinitionChecks(service, host);
+    final DefinitionChecks checks = new DefinitionChecks(service);
 
     StepVerifier.create(checks.check(SESSION, List.of(), Map.of("w1", broken), broken))
         .assertNext(issues -> assertThat(issues).isNotEmpty())

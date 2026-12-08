@@ -12,7 +12,6 @@ import static org.mockito.Mockito.when;
 
 import com.infenia.yukta.plugin.control.ControlActor;
 import com.infenia.yukta.plugin.control.ExecutionControlCommand;
-import com.infenia.yukta.plugin.control.ExecutionSupervisor;
 import com.infenia.yukta.service.archive.ExecutionArchive;
 import com.infenia.yukta.service.archive.ExecutionArchiveFixture;
 import com.infenia.yukta.service.control.ControlBusService;
@@ -29,17 +28,11 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import lombok.NoArgsConstructor;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.support.StaticListableBeanFactory;
 import reactor.core.publisher.Mono;
 import reactor.core.publisher.Sinks;
 import reactor.test.StepVerifier;
 
-@SuppressWarnings({
-  "PMD.AvoidDuplicateLiterals",
-  "PMD.TooManyMethods",
-  "PMD.TooManyStaticImports",
-  "PMD.ExcessiveImports"
-})
+@SuppressWarnings({"PMD.AvoidDuplicateLiterals", "PMD.TooManyMethods", "PMD.TooManyStaticImports"})
 @NoArgsConstructor
 class DirectiveDispatcherTest {
 
@@ -82,8 +75,7 @@ class DirectiveDispatcherTest {
             controlBusService,
             archive,
             log,
-            ControlReviewerFixture.create(
-                new StaticListableBeanFactory().getBeanProvider(ExecutionSupervisor.class)),
+            ControlReviewerFixture.create(List.of()),
             new ExecutionEventFeed());
   }
 

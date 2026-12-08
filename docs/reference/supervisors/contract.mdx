@@ -78,7 +78,7 @@ Every signal has a `type`; an event has its own `type` (`NodeStatusChanged`, `Wo
 ```
 ```json
 { "v": 1, "kind": "REVIEW",
-  "signal": { "type": "Review", "id": "r-77", "timeout": "PT5S",
+  "signal": { "type": "Review", "id": "r-77", "timeout": "PT5S", "deadline": "2026-11-30T10:00:05Z",
     "request": { "command": { "op": "run.stop", "executionId": "x1", "reason": null, "mode": null },
       "actor": "key:ci-bot", "sessionId": "s1", "workflowId": "build", "nodeId": null } } }
 ```
@@ -103,6 +103,10 @@ On the process engine each directive is one line with a `type`: `command`, `verd
 ```
 ```json
 { "type": "verdict", "answers": "r-77", "verdict": "DENY", "reason": "release in progress" }
+```
+
+```json
+{ "type": "verdict", "answers": "r-78", "verdict": "REQUIRE_APPROVAL", "reason": "production", "approval": { "risk": "MEDIUM", "route": "ops", "ttlSeconds": 600 } }
 ```
 
 Every directive has an idempotency `key`; a repeat with the same key is applied once, and only the first gets a `Result`.
@@ -182,7 +186,8 @@ Run-level commands apply to the supervisor's run units, node commands to its nod
 
 - Event delivery is best effort with a visible gap (`EventsMissed`).
 - Commands for one run are applied in order.
-- A `Review` is answered within `yukta.supervisor.review-timeout` (default `5s`). On a timeout a stop is allowed and any other command is refused, unless the supervisor sets `onReviewTimeout: ALLOW`.
+- A `Review` is answered within `yukta.supervisor.review-timeout` (default `5s`). `timeout` is that limit and `deadline` the moment it ends; a later verdict is ignored. On a timeout a stop is allowed and any other command is refused, unless the supervisor sets `onReviewTimeout: ALLOW`.
+- A `REQUIRE_APPROVAL` verdict may carry `approval`: `risk` (default `HIGH`, a person only), `route`, `ttlSeconds`, `onTimeout` (`FAIL` drops the command, `ESCALATE`, or `USE_DEFAULT` with `defaultDecision`). A timeout may approve only a `LOW` risk. `approve` and `reject` are reserved decision ids and always mean that.
 - An engine that fails is resubscribed with backoff and never touches a run.
 - An engine gets a `Result` for each command it sent; internal sessions are hidden.
 

@@ -6,7 +6,6 @@ import { buildScope, parseSelectors } from '../scope';
 
 describe('the scope helpers', () => {
   it('builds a scope and refuses an incomplete one', () => {
-    expect(buildScope('global', '', '')).toBe('global');
     expect(buildScope('session', 's', '')).toBe('session:s');
     expect(buildScope('session', '', '')).toBeNull();
     expect(buildScope('workflow', '', 'w')).toBe('workflow:w');

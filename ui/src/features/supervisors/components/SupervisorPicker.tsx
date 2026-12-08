@@ -30,7 +30,7 @@ export function SupervisorPicker({
   /** Messages from the server about these refs, shown under the picker. */
   errors?: string[];
 }) {
-  const configured = (useSupervisors().data ?? []).filter((s) => !s.system);
+  const configured = useSupervisors().data ?? [];
   const [creating, setCreating] = useState(false);
   const change = (index: number, patch: Partial<SupervisorRef>) =>
     onChange(value.map((ref, i) => (i === index ? { ...ref, ...patch } : ref)));

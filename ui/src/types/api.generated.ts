@@ -6555,6 +6555,8 @@ export interface components {
             supervisorId?: string;
             /** Format: date-time */
             time?: string;
+            /** Format: int32 */
+            version?: number;
             workflowId?: string;
         };
         SupervisorInfo: {
@@ -6564,7 +6566,6 @@ export interface components {
             /** Format: int64 */
             flappingBlocked?: number;
             id?: string;
-            kind?: string;
             /** Format: int32 */
             maxCommandsPerSecond?: number;
             /** Format: int64 */
@@ -6601,7 +6602,7 @@ export interface components {
             category?: string;
             commonSchema?: components["schemas"]["ConfigField"][];
             configSchema?: components["schemas"]["ConfigField"][];
-            /** @description Commands allowed by default; null means every command */
+            /** @description Commands allowed by default; * means every command */
             defaultAllowedCommands?: string[];
             description?: string;
             displayName?: string;
@@ -6653,9 +6654,12 @@ export interface components {
             settings?: {
                 [key: string]: unknown;
             };
-            /** @description True for a bean or property supervisor, which is read-only */
-            system?: boolean;
             type?: string;
+            /**
+             * Format: int32
+             * @description The number of this saved state, counting up from 1
+             */
+            version?: number;
         };
         TaskProgress: {
             breakpoint?: components["schemas"]["Breakpoint"];
@@ -6762,6 +6766,9 @@ export interface components {
             valid?: boolean;
         };
         VerdictBody: {
+            approval?: {
+                [key: string]: unknown;
+            };
             reason?: string;
             verdict?: string;
         };

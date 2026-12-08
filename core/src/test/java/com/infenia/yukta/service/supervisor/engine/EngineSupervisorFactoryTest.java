@@ -50,7 +50,8 @@ class EngineSupervisorFactoryTest {
           public SupervisorEngine create(final EngineConfig config, final EngineContext context) {
             return signals -> Flux.empty();
           }
-        });
+        },
+        java.time.Duration.ofSeconds(5));
   }
 
   @Test
@@ -88,5 +89,16 @@ class EngineSupervisorFactoryTest {
     assertThat(factory.describe().description()).isEqualTo("decides by rules");
     assertThat(factory.describe().usagePattern()).isEqualTo("use it");
     assertThat(factory.describe().exampleSettings()).containsEntry("k", "v");
+  }
+
+  @Test
+  void engineOfLaterContractIsRefused() {
+    final SupervisorEngineFactory later = org.mockito.Mockito.mock(SupervisorEngineFactory.class);
+    org.mockito.Mockito.when(later.type()).thenReturn("new");
+    org.mockito.Mockito.when(later.contractVersion()).thenReturn(2);
+
+    org.assertj.core.api.Assertions.assertThatThrownBy(
+            () -> new EngineSupervisorFactory(later, java.time.Duration.ofSeconds(5)))
+        .hasMessageContaining("Engine new needs supervisor contract 2; this server supports 1");
   }
 }

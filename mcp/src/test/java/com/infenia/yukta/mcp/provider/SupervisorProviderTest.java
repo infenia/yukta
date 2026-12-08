@@ -68,20 +68,7 @@ class SupervisorProviderTest {
         .thenReturn(
             List.of(
                 new SupervisorInfo(
-                    "b1",
-                    "SUPERVISOR",
-                    "T",
-                    true,
-                    20,
-                    3,
-                    1,
-                    0,
-                    0,
-                    "SECTION",
-                    "A",
-                    "w",
-                    List.of("build.*"),
-                    0)));
+                    "b1", "T", true, 20, 3, 1, 0, 0, "SECTION", "A", "w", List.of("build.*"), 0)));
     when(service.attachments())
         .thenReturn(
             Flux.just(new SupervisorAttachment("b1", "p", new SupervisorScope.Session("A"), true)));
@@ -117,13 +104,13 @@ class SupervisorProviderTest {
     final List<String> nodes = new ArrayList<>(List.of("a"));
     final SupervisorListing.RunningSupervisor section =
         new SupervisorListing.RunningSupervisor(
-            "s", "SUPERVISOR", "SECTION", null, "w", nodes, false, 0, 0);
+            "s", "rules", "SECTION", null, "w", nodes, false, 0, 0);
     nodes.add("b");
 
     assertThat(section.scopeNodes()).containsExactly("a");
     assertThat(
             new SupervisorListing.RunningSupervisor(
-                    "g", "SUPERVISOR", "GLOBAL", null, null, null, false, 0, 0)
+                    "g", "rules", "SERVER", null, null, null, false, 0, 0)
                 .scopeNodes())
         .isNull();
   }
@@ -188,23 +175,6 @@ class SupervisorProviderTest {
     final ArgumentCaptor<Supervisor> sent = ArgumentCaptor.forClass(Supervisor.class);
     verify(service).saveSupervisor(sent.capture());
     assertThat(sent.getValue().settings()).containsEntry("k", 1);
-  }
-
-  @Test
-  void catalogEntryWithoutDefaultCommandRestrictionHasNone() {
-    final com.infenia.yukta.plugin.control.SupervisorDescriptor descriptor =
-        new com.infenia.yukta.plugin.control.SupervisorDescriptor(
-            "T",
-            "d",
-            "u",
-            com.infenia.yukta.plugin.control.SupervisorCategory.RULES,
-            java.util.Optional.empty(),
-            java.util.Map.of());
-    when(service.describe("t")).thenReturn(java.util.Optional.of(descriptor));
-    when(service.configSchema("t")).thenReturn(List.of());
-    when(service.defaultAllowedCommands("t")).thenReturn(null);
-
-    assertThat(provider.type("t").defaultAllowedCommands()).isNull();
   }
 
   @Test

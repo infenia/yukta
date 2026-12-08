@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0
 // SPDX-FileCopyrightText: 2026 Infenia Private Limited
-package com.infenia.yukta.plugin.control;
+package com.infenia.yukta.plugin.util;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.infenia.yukta.plugin.control.ExecutionControlCommand;
+import com.infenia.yukta.plugin.control.SupervisorContract;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -132,7 +134,7 @@ class SupervisorResultMapperTest {
         };
     assertThat(map(Set.of(), all).commands()).isEmpty();
     assertThat(map(Set.of(), all).dropped()).isEqualTo(9);
-    assertThat(map(null, all).commands()).isEmpty();
+    assertThat(map(Set.of("*"), all).commands()).isNotEmpty();
     final Set<String> granted =
         Set.of(
             "StopWorkflowCommand",

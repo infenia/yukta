@@ -206,7 +206,7 @@ Programs that watch every run and steer it: a rule engine, an AI agent or your o
 - **Ceiling.** Event delivery is best effort, so a supervisor can miss events when it is overloaded.
 - **On failure.** A supervisor sees the status change caused by its own command (a pause produces a PAUSED event) and may react to it again, so it can loop. Only the 20 per second cap limits it.
 
-**Settings:** `yukta.supervisor.max-commands-per-second (20)`, `yukta.supervisor.dry-run`, `yukta.supervisor.rules.file`
+**Settings:** `yukta.supervisor.max-commands-per-second (20)`, `yukta.supervisor.dry-run`
 
 ### Control Plane
 

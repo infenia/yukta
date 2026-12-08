@@ -83,6 +83,43 @@
           },
           "reason": {
             "type": "string"
+          },
+          "approval": {
+            "description": "What approval REQUIRE_APPROVAL asks for; every part is optional.",
+            "type": "object",
+            "properties": {
+              "risk": {
+                "description": "Who may approve; HIGH (the default) is a person only.",
+                "enum": [
+                  "LOW",
+                  "MEDIUM",
+                  "HIGH"
+                ]
+              },
+              "route": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9._-]{1,64}$"
+              },
+              "ttlSeconds": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "onTimeout": {
+                "description": "FAIL (the default) drops the command.",
+                "enum": [
+                  "FAIL",
+                  "USE_DEFAULT",
+                  "ESCALATE"
+                ]
+              },
+              "defaultDecision": {
+                "description": "What USE_DEFAULT decides; approve only with risk LOW.",
+                "enum": [
+                  "approve",
+                  "reject"
+                ]
+              }
+            }
           }
         }
       }

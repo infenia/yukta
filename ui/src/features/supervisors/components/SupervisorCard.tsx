@@ -133,7 +133,7 @@ export function SupervisorCard({
           <h3 className="text-body-md text-on-surface font-semibold break-all">
             <OwnerLink owner={owner} />
           </h3>
-          {(typeName || supervisor?.dryRun || supervisor?.system) && (
+          {(typeName || supervisor?.dryRun) && (
             <div className="mt-1 flex flex-wrap items-center gap-1.5">
               {typeName && <Chip>{typeName}</Chip>}
               {supervisor?.dryRun && (
@@ -143,7 +143,6 @@ export function SupervisorCard({
                   </span>
                 </Tip>
               )}
-              {supervisor?.system && <Chip>Built in</Chip>}
             </div>
           )}
         </div>

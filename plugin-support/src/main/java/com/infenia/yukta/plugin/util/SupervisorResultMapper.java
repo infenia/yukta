@@ -1,7 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
 // SPDX-FileCopyrightText: 2026 Infenia Private Limited
-package com.infenia.yukta.plugin.control;
+package com.infenia.yukta.plugin.util;
 
+import com.infenia.yukta.plugin.control.ExecutionControlCommand;
+import com.infenia.yukta.plugin.control.StopMode;
+import com.infenia.yukta.plugin.control.SupervisorCapabilities;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -57,14 +60,14 @@ public class SupervisorResultMapper {
    *
    * @param results the terminal payloads; the first map with a {@code commands} list is used
    * @param allowed the profile's {@code allowedCommands} (ops such as {@code run.stop}, or older
-   *     Java names), or {@code null} for no restriction
+   *     Java names), or {@link SupervisorCapabilities#ALL_COMMANDS}
    * @param executionId the run the event belongs to, used when an entry names none
    * @param max the most commands taken from one run
    * @return the commands and the number dropped
    */
   public static Mapped map(
       final List<Object> results,
-      final @Nullable Set<String> allowed,
+      final Set<String> allowed,
       final String executionId,
       final int max) {
     final List<ExecutionControlCommand> out = new ArrayList<>();
@@ -91,7 +94,7 @@ public class SupervisorResultMapper {
   }
 
   private static @Nullable ExecutionControlCommand read(
-      final Object entry, final @Nullable Set<String> allowed, final String executionId) {
+      final Object entry, final Set<String> allowed, final String executionId) {
     if (!(entry instanceof Map<?, ?> raw)) {
       return null;
     }
@@ -110,8 +113,10 @@ public class SupervisorResultMapper {
   }
 
   /** Whether a type is always allowed, or the profile grants it. */
-  private static boolean granted(final String name, final @Nullable Set<String> allowed) {
-    return ALWAYS.contains(name) || (allowed != null && opsOf(allowed).contains(name));
+  private static boolean granted(final String name, final Set<String> allowed) {
+    return ALWAYS.contains(name)
+        || allowed.contains(SupervisorCapabilities.ALL)
+        || opsOf(allowed).contains(name);
   }
 
   @SuppressWarnings({"PMD.CyclomaticComplexity", "PMD.AvoidDuplicateLiterals"})

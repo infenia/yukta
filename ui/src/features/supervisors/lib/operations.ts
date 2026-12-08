@@ -92,6 +92,10 @@ const reach = (allowed: (command: string) => boolean, commands: string[]) => {
   return count === commands.length ? 'all' : count === 0 ? 'none' : 'some';
 };
 
+/** Whether a command list names a command; `*` names them all. */
+const listed = (list: string[], command: string) =>
+  list.includes('*') || list.includes(command);
+
 const listOf = (value: unknown): string[] | null =>
   Array.isArray(value) ? value.map((v) => toOp(String(v))) : null;
 
@@ -106,26 +110,26 @@ export interface OperationRow {
 
 /**
  * What a supervisor may do, by group: `allowedCommands` (absent: the engine's default, and a
- * default of null is every command), `initiative` (a subset it may send on its own) and
+ * default of `*` is every command), `initiative` (a subset it may send on its own) and
  * `operatorAccess` (what people may still send through it).
  */
 export function operationRows(
   settings: Record<string, unknown>,
-  engineDefault: string[] | null
+  engineDefault: string[]
 ): OperationRow[] {
   const allowed =
     'allowedCommands' in settings
       ? listOf(settings.allowedCommands)
-      : (engineDefault?.map(toOp) ?? null);
+      : engineDefault.map(toOp);
   const mayCommand = (command: string) =>
-    allowed === null || allowed.includes(command);
+    allowed === null || listed(allowed, command);
   const initiative = listOf(settings.initiative) ?? [];
   const people = listOf(settings.operatorAccess) ?? [];
   return COMMAND_GROUPS.map(({ label, icon, commands }) => ({
     label,
     icon,
     send: reach(mayCommand, commands),
-    onItsOwn: reach((c) => mayCommand(c) && initiative.includes(c), commands),
-    people: reach((c) => people.includes(c), commands),
+    onItsOwn: reach((c) => mayCommand(c) && listed(initiative, c), commands),
+    people: reach((c) => listed(people, c), commands),
   }));
 }

@@ -38,18 +38,13 @@ public final class DefinitionChecks {
   /** Attaches and detaches, to read what is attached by hand. */
   private final SupervisorService service;
 
-  /** Knows which ids belong to supervisors the server configures itself. */
-  private final SupervisorHost host;
-
   /**
    * Creates the checks.
    *
    * @param service attaches and detaches, to read what is attached by hand
-   * @param host knows the server's own supervisors
    */
-  public DefinitionChecks(final SupervisorService service, final SupervisorHost host) {
+  public DefinitionChecks(final SupervisorService service) {
     this.service = service;
-    this.host = host;
   }
 
   /**
@@ -242,9 +237,7 @@ public final class DefinitionChecks {
       final SupervisorRef ref = refs.get(i);
       final String field = prefix + SUPERVISOR_FIELD.formatted(i);
       final String nodesField = prefix + "assignments[" + i + "].nodes";
-      if (host.isBuiltIn(ref.supervisor())) {
-        issues.add(new Issue(field, "is configured by the server and cannot be declared"));
-      } else if (!known.contains(ref.supervisor())) {
+      if (!known.contains(ref.supervisor())) {
         issues.add(new Issue(field, "no supervisor '" + ref.supervisor() + "'"));
       }
       if (workflow == null && ref.nodes() != null) {

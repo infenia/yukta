@@ -13,16 +13,15 @@ import com.infenia.yukta.dto.response.AssignmentView;
 import com.infenia.yukta.dto.response.SupervisorValidation;
 import com.infenia.yukta.plugin.control.ExecutionControlCommand;
 import com.infenia.yukta.plugin.control.ExecutionEvent;
-import com.infenia.yukta.plugin.control.ExecutionSupervisor;
 import com.infenia.yukta.plugin.control.Supervisor;
 import com.infenia.yukta.plugin.control.SupervisorAttachment;
-import com.infenia.yukta.plugin.control.SupervisorFactory;
 import com.infenia.yukta.plugin.control.SupervisorScope;
 import com.infenia.yukta.plugin.control.SupervisorSource;
 import com.infenia.yukta.plugin.core.ConfigField;
 import com.infenia.yukta.service.ConflictException;
 import com.infenia.yukta.service.NotFoundException;
 import com.infenia.yukta.service.log.InMemoryExecutionLogStore;
+import com.infenia.yukta.service.review.TestSupervisor;
 import com.infenia.yukta.service.supervisor.InMemorySupervisorStore;
 import com.infenia.yukta.service.supervisor.SettingsValidationException;
 import com.infenia.yukta.service.supervisor.SupervisorAssignments;
@@ -30,6 +29,7 @@ import com.infenia.yukta.service.supervisor.SupervisorDecision;
 import com.infenia.yukta.service.supervisor.SupervisorHost;
 import com.infenia.yukta.service.supervisor.SupervisorInfo;
 import com.infenia.yukta.service.supervisor.SupervisorService;
+import com.infenia.yukta.service.supervisor.engine.SupervisorFactory;
 import com.infenia.yukta.service.supervisor.ownership.OwnershipConflictException;
 import java.time.Instant;
 import java.util.List;
@@ -71,8 +71,8 @@ class SupervisorsControllerTest {
         }
 
         @Override
-        public ExecutionSupervisor create(final Supervisor supervisor) {
-          return new ExecutionSupervisor() {
+        public TestSupervisor create(final Supervisor supervisor) {
+          return new TestSupervisor() {
             @Override
             @SuppressWarnings("PMD.ShortMethodName")
             public String id() {
@@ -146,7 +146,8 @@ class SupervisorsControllerTest {
           }
 
           @Override
-          public ExecutionSupervisor create(final Supervisor supervisor) {
+          public com.infenia.yukta.service.review.ExecutionSupervisor create(
+              final Supervisor supervisor) {
             return factory.create(supervisor);
           }
         };
@@ -223,19 +224,15 @@ class SupervisorsControllerTest {
   }
 
   @Test
-  void rulesRefuseCommonSettingsSystemSupervisorsAndOtherEngines() {
+  void rulesRefuseCommonSettingsAndOtherEngines() {
     final SupervisorsController rules = withRules();
     created("plain");
-    when(host.isBuiltIn("sys")).thenReturn(true);
 
     StepVerifier.create(rules.saveRules("r", Map.of("initiative", List.of())))
         .expectErrorSatisfies(e ->
             assertThat(e)
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("initiative"))
-        .verify();
-    StepVerifier.create(rules.saveRules("sys", Map.of()))
-        .expectError(ConflictException.class)
         .verify();
     StepVerifier.create(rules.rules("plain")).expectError(ConflictException.class).verify();
     StepVerifier.create(rules.saveRules("gone", Map.of()))
@@ -265,14 +262,6 @@ class SupervisorsControllerTest {
   }
 
   @Test
-  void systemSupervisorCannotBeRolledBack() {
-    when(host.isBuiltIn("sys")).thenReturn(true);
-    StepVerifier.create(controller.rollback("sys", 1))
-        .expectError(ConflictException.class)
-        .verify();
-  }
-
-  @Test
   void createdSupervisorIsListedWithItsCountsAndSecretsHidden() {
     StepVerifier.create(controller.create(body("s1", Map.of("bearer", "abc", "url", "u"))))
         .assertNext(r -> {
@@ -281,13 +270,12 @@ class SupervisorsControllerTest {
           assertThat(r.data().description()).isEqualTo("for tests");
         })
         .verifyComplete();
-    StepVerifier.create(attach("a1", "s1", "global", false)).expectNextCount(1).verifyComplete();
+    StepVerifier.create(attach("a1", "s1", "server", false)).expectNextCount(1).verifyComplete();
 
     StepVerifier.create(controller.list())
         .assertNext(r -> {
           assertThat(r.data()).hasSize(1);
           assertThat(r.data().get(0).attachments()).isEqualTo(1);
-          assertThat(r.data().get(0).system()).isFalse();
         })
         .verifyComplete();
   }
@@ -338,49 +326,6 @@ class SupervisorsControllerTest {
         .assertNext(r -> assertThat(r.data().id()).isEqualTo("s1"))
         .verifyComplete();
     StepVerifier.create(controller.get("nope")).expectError(NotFoundException.class).verify();
-  }
-
-  @Test
-  void systemSupervisorsAreListedReadOnly() {
-    final SupervisorInfo info =
-        new SupervisorInfo(
-            "rules",
-            "SUPERVISOR",
-            "RuleSupervisor",
-            false,
-            20,
-            3,
-            1,
-            0,
-            0,
-            "GLOBAL",
-            null,
-            null,
-            null,
-            0);
-    when(host.status()).thenReturn(List.of(info));
-    when(host.isBuiltIn("rules")).thenReturn(true);
-
-    StepVerifier.create(controller.list())
-        .assertNext(r -> {
-          assertThat(r.data()).hasSize(1);
-          assertThat(r.data().get(0).system()).isTrue();
-          assertThat(r.data().get(0).applied()).isEqualTo(3);
-        })
-        .verifyComplete();
-    StepVerifier.create(controller.replace("rules", body("rules", Map.of())))
-        .expectError(ConflictException.class)
-        .verify();
-    StepVerifier.create(controller.delete("rules")).expectError(ConflictException.class).verify();
-    StepVerifier.create(controller.setAssignments("rules", false, List.of()))
-        .expectError(ConflictException.class)
-        .verify();
-    StepVerifier.create(controller.assignments(null, null, "SYSTEM"))
-        .assertNext(r -> {
-          assertThat(r.data()).hasSize(1);
-          assertThat(r.data().get(0).source()).isEqualTo("SYSTEM");
-        })
-        .verifyComplete();
   }
 
   @Test
@@ -483,7 +428,7 @@ class SupervisorsControllerTest {
     created("s1");
     for (final String[] a :
         new String[][] {
-          {"g", "global"},
+          {"g", "server"},
           {"sa", "session:A"},
           {"sb", "session:B"},
           {"wa", "workflow:A/w1"},
@@ -495,11 +440,11 @@ class SupervisorsControllerTest {
     }
 
     assertThat(ids(controller.assignments("A", "w1", null)))
-        .containsExactlyInAnyOrder("g", "sa", "wa", "wany", "sec");
+        .containsExactlyInAnyOrder("sa", "wa", "wany", "sec");
     assertThat(ids(controller.assignments("A", null, null)))
-        .containsExactlyInAnyOrder("g", "sa", "wa", "wother", "sec");
+        .containsExactlyInAnyOrder("sa", "wa", "wother", "sec");
     assertThat(ids(controller.assignments(null, "w1", null)))
-        .containsExactlyInAnyOrder("g", "wa", "wany", "sec");
+        .containsExactlyInAnyOrder("wa", "wany", "sec");
     assertThat(ids(controller.assignments(null, null, "manual"))).hasSize(7);
     assertThat(ids(controller.assignments(null, null, "DEFINITION"))).isEmpty();
     StepVerifier.create(controller.assignmentsOf("s1"))
@@ -517,7 +462,7 @@ class SupervisorsControllerTest {
   @Test
   void decisionsFilterByAttachmentOrSupervisorAndAreCapped() {
     created("s1");
-    StepVerifier.create(attach("a1", "s1", "global", false)).expectNextCount(1).verifyComplete();
+    StepVerifier.create(attach("a1", "s1", "server", false)).expectNextCount(1).verifyComplete();
     final Instant now = Instant.now();
     final SupervisorDecision older =
         new SupervisorDecision(
@@ -551,7 +496,7 @@ class SupervisorsControllerTest {
   @Test
   void deletingSupervisorThatIsStillAttachedConflicts() {
     created("s1");
-    StepVerifier.create(attach("a1", "s1", "global", false)).expectNextCount(1).verifyComplete();
+    StepVerifier.create(attach("a1", "s1", "server", false)).expectNextCount(1).verifyComplete();
 
     StepVerifier.create(controller.delete("s1")).expectError(ConflictException.class).verify();
     StepVerifier.create(controller.setAssignments("s1", false, List.of()))
@@ -578,40 +523,9 @@ class SupervisorsControllerTest {
         .verify();
   }
 
-  private static SupervisorInfo system(
+  private static SupervisorInfo running(
       final String id, final String scope, final String session, final String workflow) {
-    return new SupervisorInfo(
-        id, "SUPERVISOR", "T", false, 20, 0, 0, 0, 0, scope, session, workflow, null, 0);
-  }
-
-  @Test
-  void systemAttachmentsShowTheirScopeKeys() {
-    when(host.status())
-        .thenReturn(
-            List.of(
-                system("g", "GLOBAL", null, null),
-                system("se", "SESSION", "A", null),
-                system("wf", "WORKFLOW", "A", "w"),
-                system("wa", "WORKFLOW", null, "w"),
-                system("sc", "SECTION", "A", "w")));
-    when(host.isBuiltIn(org.mockito.ArgumentMatchers.anyString())).thenReturn(true);
-
-    StepVerifier.create(controller.assignments(null, null, "SYSTEM"))
-        .assertNext(r ->
-            assertThat(r.data())
-                .extracting(AssignmentView::scope)
-                .containsExactly(
-                    "global", "session:A", "workflow:A/w", "workflow:w", "workflow:A/w"))
-        .verifyComplete();
-  }
-
-  @Test
-  void systemSupervisorIdCannotBeTakenByNewOne() {
-    when(host.isBuiltIn("rules")).thenReturn(true);
-
-    StepVerifier.create(controller.create(body("rules", Map.of())))
-        .expectError(ConflictException.class)
-        .verify();
+    return new SupervisorInfo(id, "T", false, 20, 0, 0, 0, 0, scope, session, workflow, null, 0);
   }
 
   @Test
@@ -721,21 +635,10 @@ class SupervisorsControllerTest {
   }
 
   @Test
-  void systemSupervisorIsShownByIdAndAnUnknownOneIsNotFound() {
-    when(host.status()).thenReturn(List.of(system("rules", "GLOBAL", null, null)));
-    when(host.isBuiltIn("rules")).thenReturn(true);
-
-    StepVerifier.create(controller.get("rules"))
-        .assertNext(r -> assertThat(r.data().system()).isTrue())
-        .verifyComplete();
-    StepVerifier.create(controller.get("ghost")).expectError(NotFoundException.class).verify();
-  }
-
-  @Test
   void twoRunningSupervisorsWithOneIdAreShownOnce() {
     when(host.status())
         .thenReturn(
-            List.of(system("dup", "SESSION", "A", null), system("dup", "SESSION", "B", null)));
+            List.of(running("dup", "SESSION", "A", null), running("dup", "SESSION", "B", null)));
     created("dup");
 
     StepVerifier.create(controller.get("dup"))

@@ -49,15 +49,15 @@ A supervisor lists `parents` (zero or more). A parent is another supervisor; a s
     Create more parents the same way: a second rules supervisor, or an `http` supervisor run by an AI agent ([Write an agent supervisor](/guides/supervise/write-an-agent-supervisor)).
   </Step>
 
-  <Step title="Let the parents watch, without owning">
-    A parent that is not running is silent, and a supervisor runs only when it has an assignment. The one-owner rule means a parent cannot also own what the child owns. Give each parent a `global` assignment: it watches every run and owns nothing, so it never conflicts.
+  <Step title="Give each parent an assignment of its own">
+    A parent that is not running is silent, and a supervisor runs only when it has an assignment. A parent cannot own what the child owns, so give it something else: the server, or a session of its own. A unit has one owner, so only one parent can have `server`.
 
     ```bash
     curl -s -X PUT localhost:9858/api/supervisors/policy/assignments \
-      -H 'Content-Type: application/json' -d '[{"target":"global"}]'
+      -H 'Content-Type: application/json' -d '[{"target":"server"}]'
     ```
 
-    A `global` supervisor reviews and advises but sends no command of its own: what it sends is refused as `not-owned`.
+    The owner of `server` also decides on limits, drain and recover: people can send those only if its `operatorAccess` lists them. The parent is asked about the child's commands whatever it owns, but a command it sends for the child's runs is refused as `not-owned`.
   </Step>
 
   <Step title="Point the child at its parents">
@@ -118,7 +118,7 @@ A supervisor lists `parents` (zero or more). A parent is another supervisor; a s
     A parent is asked only if it **watches the request's node**. A tier with nobody to ask is skipped at once. A supervisor approves another's parked command or request only from above it in the hierarchy, never a `HIGH` risk request, and never one of a run it started. More on routes: [Route input requests](/guides/supervise/route-input-requests).
 
     <Note>
-      A parent attached with `global` owns nothing, and the server refuses any command a supervisor sends for a unit it does not own. Try a request in a test session and read `GET /api/supervisors/decisions`: an answer from a parent that shows `not-owned` or `out-of-scope` means that parent can advise and review, but the owner or a person must answer for those nodes.
+      A parent does not own its child's nodes, and the server refuses any command a supervisor sends for a unit it does not own. So a parent judges its child's commands and answers its questions, but the owner or a person answers an input request of those nodes.
     </Note>
   </Step>
 </Steps>

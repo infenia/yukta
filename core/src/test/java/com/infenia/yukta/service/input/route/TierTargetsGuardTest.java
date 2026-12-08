@@ -19,10 +19,10 @@ class TierTargetsGuardTest {
       InputTestSupport.request("r", InputTestSupport.spec("k"));
 
   private static final EligibleSupervisors.Candidate ALLOWED =
-      new EligibleSupervisors.Candidate("ok", new SupervisorScope.Global());
+      new EligibleSupervisors.Candidate("ok", new SupervisorScope.Session("session"));
 
   private static final EligibleSupervisors.Candidate REFUSED =
-      new EligibleSupervisors.Candidate("no", new SupervisorScope.Global());
+      new EligibleSupervisors.Candidate("no", new SupervisorScope.Session("session"));
 
   private static final EligibleSupervisors.Candidate ELSEWHERE =
       new EligibleSupervisors.Candidate("far", new SupervisorScope.Session("other"));

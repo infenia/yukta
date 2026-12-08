@@ -12,18 +12,16 @@ import static org.mockito.Mockito.when;
 
 import com.infenia.yukta.plugin.control.ExecutionControlCommand;
 import com.infenia.yukta.plugin.control.ExecutionEvent;
-import com.infenia.yukta.plugin.control.ExecutionSupervisor;
 import com.infenia.yukta.plugin.control.Supervisor;
 import com.infenia.yukta.plugin.control.SupervisorAttachment;
-import com.infenia.yukta.plugin.control.SupervisorFactory;
 import com.infenia.yukta.plugin.control.SupervisorScope;
-import com.infenia.yukta.plugin.control.engine.ConsultAware;
-import com.infenia.yukta.plugin.control.engine.Consultant;
 import com.infenia.yukta.plugin.control.engine.EngineReads;
-import com.infenia.yukta.plugin.control.engine.ReadsAware;
 import com.infenia.yukta.plugin.core.ConfigField;
 import com.infenia.yukta.service.log.InMemoryExecutionLogStore;
 import com.infenia.yukta.service.review.BoundSupervisor;
+import com.infenia.yukta.service.review.Consultant;
+import com.infenia.yukta.service.review.TestSupervisor;
+import com.infenia.yukta.service.supervisor.engine.SupervisorFactory;
 import com.infenia.yukta.service.supervisor.engine.SupervisorQueries;
 import com.infenia.yukta.service.supervisor.ownership.NodeGroupIndex;
 import com.infenia.yukta.service.workflow.store.InMemoryWorkflowDefinitionStore;
@@ -60,7 +58,7 @@ class SupervisorServiceUpkeepTest {
   private final AtomicReference<EngineReads> reading = new AtomicReference<>();
 
   /** An observer that wants reads and a way to ask its parents. */
-  private final class Observer implements ExecutionSupervisor, ReadsAware, ConsultAware {
+  private final class Observer implements TestSupervisor {
 
     @Override
     @SuppressWarnings("PMD.ShortMethodName")
@@ -97,7 +95,7 @@ class SupervisorServiceUpkeepTest {
         }
 
         @Override
-        public ExecutionSupervisor create(final Supervisor supervisor) {
+        public TestSupervisor create(final Supervisor supervisor) {
           return new Observer();
         }
       };

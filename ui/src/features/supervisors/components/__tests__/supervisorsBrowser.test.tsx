@@ -31,7 +31,6 @@ const sup = (id: string, extra: Record<string, unknown> = {}) => ({
   description: null,
   settings: {},
   dryRun: false,
-  system: false,
   attachments: 1,
   applied: 0,
   rejected: 0,
@@ -63,7 +62,7 @@ const server = setupServer(
   http.get('/api/supervisor-engines/:type', () =>
     ok({
       ...types[0],
-      defaultAllowedCommands: null,
+      defaultAllowedCommands: ['*'],
       configSchema: [],
       commonSchema: [],
     })
@@ -112,7 +111,7 @@ const nav = () => screen.getByRole('navigation', { name: 'Supervisors' });
 
 describe('a supervisor whose type the catalog does not list', () => {
   it('shows the type as text, with no link to open', async () => {
-    supervisors = [sup('rules', { type: 'RuleSupervisor', system: true })];
+    supervisors = [sup('rules', { type: 'RuleSupervisor' })];
     renderAt();
     const detail = within(await screen.findByRole('article'));
     expect(detail.getAllByText('RuleSupervisor').length).toBeGreaterThan(0);
@@ -128,7 +127,7 @@ describe('a supervisor whose type the catalog does not list', () => {
         asked.push(String(params.type));
         return ok({
           ...types[0],
-          defaultAllowedCommands: null,
+          defaultAllowedCommands: ['*'],
           configSchema: [],
           commonSchema: [],
         });
@@ -168,7 +167,7 @@ describe('the Supervisors tab', () => {
         supervisorId: 'lead',
         scope: 'workflow:s1/w3',
         enabled: true,
-        source: 'SYSTEM',
+        source: 'MANUAL',
       },
       {
         id: 'a4',
@@ -198,7 +197,7 @@ describe('the Supervisors tab', () => {
       .toBe(2);
     expect(screen.getByRole('link', { name: 's1 / w1' })).toBeInTheDocument();
     expect(screen.getByText('Run level')).toBeInTheDocument();
-    expect(screen.getByText('By hand')).toBeInTheDocument();
+    expect(screen.getAllByText('By hand')).toHaveLength(2);
     expect(screen.getByText('Nodes: deploy.*')).toBeInTheDocument();
     expect(screen.getByText('In the definition')).toBeInTheDocument();
     expect(screen.getByText('Disabled')).toBeInTheDocument();
@@ -215,14 +214,13 @@ describe('the Supervisors tab', () => {
     ).toHaveAttribute('href', '/supervisors?view=decision-makers&type=http');
   });
 
-  it('marks dry run, built-in and the nodes it owns; switches tabs and supervisors', async () => {
+  it('marks dry run and the nodes it owns; switches tabs and supervisors', async () => {
     const user = userEvent.setup();
     supervisors = [
       sup('lead', { attachments: 1 }),
       sup('guard', {
         parents: ['lead'],
         dryRun: true,
-        system: true,
         attachments: 2,
         settings: { allowedCommands: ['PauseWorkflowCommand'] },
         delegation: { APPROVAL: { mode: 'ALL' }, INPUT: { mode: 'WEIRD' } },
@@ -267,7 +265,6 @@ describe('the Supervisors tab', () => {
     expect(
       screen.getByText('Dry run: recorded, not applied')
     ).toBeInTheDocument();
-    expect(screen.getByText('Built in (read only)')).toBeInTheDocument();
     // the Owns tile counts workflows and the nodes it owns in them (a selector counts one)
     await user.click(
       await screen.findByRole('button', { name: /^\d+\+? nodes?$/ })
@@ -489,7 +486,7 @@ describe('the Supervisors tab', () => {
     supervisors = [
       sup('alpha'),
       sup('beta', { type: 'http', dryRun: true }),
-      sup('gamma', { system: true, rejected: 3 }),
+      sup('gamma', { rejected: 3 }),
     ];
     renderAt('/supervisors?supervisor=alpha');
     expect(
@@ -497,7 +494,6 @@ describe('the Supervisors tab', () => {
     ).toBeInTheDocument();
     const rows = () => within(nav()).getAllByRole('button').length;
     expect(rows()).toBe(4);
-    expect(within(nav()).getByText('Built in')).toBeInTheDocument();
     expect(screen.getByText('3')).toBeInTheDocument();
     // the type name matches the search too
     await user.type(

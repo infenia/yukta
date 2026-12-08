@@ -12,11 +12,14 @@ import static org.mockito.Mockito.when;
 
 import com.infenia.yukta.plugin.control.ExecutionControlCommand;
 import com.infenia.yukta.plugin.control.ExecutionEvent;
-import com.infenia.yukta.plugin.control.Supervisor;
+import com.infenia.yukta.plugin.control.engine.Cause;
+import com.infenia.yukta.plugin.control.engine.Directive;
+import com.infenia.yukta.plugin.control.engine.EngineConfig;
+import com.infenia.yukta.plugin.control.engine.EngineContext;
+import com.infenia.yukta.plugin.control.engine.Signal;
 import com.infenia.yukta.service.input.InputTestSupport;
 import com.infenia.yukta.service.redact.InputRedactor;
 import com.infenia.yukta.service.sessionstore.InternalSessions;
-import com.infenia.yukta.service.supervisor.ControlDecision;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
@@ -24,6 +27,7 @@ import java.util.Map;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 import reactor.test.StepVerifier;
 
@@ -34,7 +38,7 @@ import reactor.test.StepVerifier;
   "PMD.AvoidLiteralsInIfCondition",
   "PMD.AvoidInstantiatingObjectsInLoops"
 })
-class WorkflowSupervisorTest {
+class WorkflowEngineTest {
 
   private final SupervisorWorkflowRunner runner = mock(SupervisorWorkflowRunner.class);
 
@@ -50,9 +54,9 @@ class WorkflowSupervisorTest {
         InputTestSupport.request(id, InputTestSupport.spec("k" + id)), Instant.EPOCH);
   }
 
-  private WorkflowSupervisor supervisor(final Set<String> allowed) {
+  private WorkflowEngine supervisor(final Set<String> allowed) {
     when(internal.checkInternal("sys")).thenReturn(Mono.just(true));
-    return new WorkflowSupervisor("p", SETTINGS, runner, internal, redactor, allowed);
+    return new WorkflowEngine("p", SETTINGS, runner, internal, redactor, allowed);
   }
 
   private void ends(final RunResult... results) {
@@ -71,14 +75,14 @@ class WorkflowSupervisorTest {
 
   @Test
   void anEventStartsTheWorkflowAndItsCommandsAreMapped() {
-    final WorkflowSupervisor supervisor = supervisor(Set.of());
+    final WorkflowEngine supervisor = supervisor(Set.of());
     supervisor.bindTo("b1");
     ends(success(Map.of("type", "AnswerInput", "requestId", "r1", "decision", "approve")));
 
     StepVerifier.create(supervisor.decide(requested("r1")))
         .assertNext(decision -> {
-          assertThat(decision.commands()).hasSize(1);
-          assertThat(decision.commands().getFirst())
+          assertThat(decision).hasSize(1);
+          assertThat(decision.getFirst())
               .isInstanceOf(ExecutionControlCommand.AnswerInputCommand.class);
         })
         .verifyComplete();
@@ -96,15 +100,12 @@ class WorkflowSupervisorTest {
     assertThat(payload.getValue())
         .containsKeys("event", "request")
         .containsEntry("attachmentId", "b1")
-        .containsEntry("bindingId", "b1")
         .containsEntry("supervisorId", "p");
-    assertThat(supervisor.id()).isEqualTo("p");
-    assertThat(supervisor.decisionTimeout()).isEqualTo(Duration.ofSeconds(10));
   }
 
   @Test
   void otherEventsAndRedeliveredEventsStartNothing() {
-    final WorkflowSupervisor supervisor = supervisor(Set.of());
+    final WorkflowEngine supervisor = supervisor(Set.of());
     ends(success());
 
     StepVerifier.create(
@@ -120,8 +121,8 @@ class WorkflowSupervisorTest {
   @Test
   void sessionNotInternalGivesNoOpinion() {
     when(internal.checkInternal("sys")).thenReturn(Mono.just(false));
-    final WorkflowSupervisor supervisor =
-        new WorkflowSupervisor("p", SETTINGS, runner, internal, redactor, Set.of());
+    final WorkflowEngine supervisor =
+        new WorkflowEngine("p", SETTINGS, runner, internal, redactor, Set.of());
 
     StepVerifier.create(supervisor.decide(requested("r1"))).verifyComplete();
     verify(runner, times(0)).run(anyString(), anyString(), anyString(), any(), anyString(), any());
@@ -129,7 +130,7 @@ class WorkflowSupervisorTest {
 
   @Test
   void onlyMaxConcurrentRunsGoAtOnce() {
-    final WorkflowSupervisor supervisor = supervisor(Set.of());
+    final WorkflowEngine supervisor = supervisor(Set.of());
     when(runner.run(anyString(), anyString(), anyString(), any(), anyString(), any()))
         .thenReturn(Mono.never());
     final reactor.core.Disposable first = supervisor.decide(requested("r1")).subscribe();
@@ -141,11 +142,11 @@ class WorkflowSupervisorTest {
 
   @Test
   void escalateBecomesAnEscalationOfTheRequestInTheEvent() {
-    final WorkflowSupervisor supervisor = supervisor(Set.of());
+    final WorkflowEngine supervisor = supervisor(Set.of());
     ends(new RunResult("SUCCESS", "ESCALATE", "too risky", List.of()));
     StepVerifier.create(supervisor.decide(requested("r1")))
         .assertNext(d ->
-            assertThat(d.commands())
+            assertThat(d)
                 .containsExactly(
                     new ExecutionControlCommand.EscalateInputCommand(
                         "exec", "r1", "workflow-escalated", "too risky")))
@@ -153,14 +154,14 @@ class WorkflowSupervisorTest {
 
     ends(new RunResult("SUCCESS", "ESCALATE", null, List.of()));
     StepVerifier.create(supervisor.decide(requested("r2")))
-        .assertNext(d -> assertThat(d.commands()).hasSize(1))
+        .assertNext(d -> assertThat(d).hasSize(1))
         .verifyComplete();
   }
 
   @Test
   void escalateWithoutRequestIsDropped() {
-    final WorkflowSupervisor supervisor =
-        new WorkflowSupervisor(
+    final WorkflowEngine supervisor =
+        new WorkflowEngine(
             "p",
             new WorkflowSettings(
                 "sys",
@@ -185,13 +186,13 @@ class WorkflowSupervisorTest {
                     InputTestSupport.request("r9", InputTestSupport.spec("k9")),
                     "why",
                     Instant.EPOCH)))
-        .assertNext(d -> assertThat(d.commands()).hasSize(1))
+        .assertNext(d -> assertThat(d).hasSize(1))
         .verifyComplete();
   }
 
-  private WorkflowSupervisor supervisorWhen(final String condition) {
+  private WorkflowEngine supervisorWhen(final String condition) {
     when(internal.checkInternal("sys")).thenReturn(Mono.just(true));
-    return new WorkflowSupervisor(
+    return new WorkflowEngine(
         "p",
         new WorkflowSettings(
             "sys",
@@ -212,7 +213,7 @@ class WorkflowSupervisorTest {
     ends(success(Map.of("type", "PauseWorkflow")));
 
     StepVerifier.create(supervisorWhen("request.id == 'r1'").decide(requested("r1")))
-        .assertNext(d -> assertThat(d.commands()).hasSize(1))
+        .assertNext(d -> assertThat(d).hasSize(1))
         .verifyComplete();
     StepVerifier.create(supervisorWhen("request.id == 'r1'").decide(requested("r2")))
         .verifyComplete();
@@ -228,12 +229,12 @@ class WorkflowSupervisorTest {
 
   @Test
   void retryRunsOnceMoreAndOnlyOnce() {
-    final WorkflowSupervisor supervisor = supervisor(Set.of());
+    final WorkflowEngine supervisor = supervisor(Set.of());
     ends(
         new RunResult("SUCCESS", "RETRY", null, List.of()),
         success(Map.of("type", "PauseWorkflow")));
     StepVerifier.create(supervisor.decide(requested("r1")))
-        .assertNext(d -> assertThat(d.commands()).hasSize(1))
+        .assertNext(d -> assertThat(d).hasSize(1))
         .verifyComplete();
     verify(runner, times(2)).run(anyString(), anyString(), anyString(), any(), anyString(), any());
 
@@ -245,7 +246,7 @@ class WorkflowSupervisorTest {
 
   @Test
   void failuresTheOtherOutcomesAndEmptyResultsGiveNoOpinion() {
-    final WorkflowSupervisor supervisor = supervisor(Set.of());
+    final WorkflowEngine supervisor = supervisor(Set.of());
     ends(RunResult.none("FAILED"));
     StepVerifier.create(supervisor.decide(requested("r1"))).verifyComplete();
     ends(new RunResult("SUCCESS", "FAILED", "no", List.of()));
@@ -260,8 +261,8 @@ class WorkflowSupervisorTest {
 
   @Test
   void onlyTheNewestThousandEventsAreRemembered() {
-    final WorkflowSupervisor supervisor =
-        new WorkflowSupervisor(
+    final WorkflowEngine supervisor =
+        new WorkflowEngine(
             "p",
             new WorkflowSettings(
                 "sys", "wf", Set.of("WorkflowStatusChanged"), 1, Duration.ofSeconds(5)),
@@ -290,18 +291,47 @@ class WorkflowSupervisorTest {
   @Test
   void theFactoryBuildsItWithNoCommandsGrantedByDefault() {
     when(runner.reservedSlots()).thenReturn(4);
-    final WorkflowSupervisorFactory factory =
-        new WorkflowSupervisorFactory(runner, internal, redactor);
-    final Supervisor supervisor =
-        new Supervisor(
-            "p",
-            "workflow",
-            Map.of("sessionId", "sys", "workflowId", "wf", "events", List.of("InputRequested")),
-            false);
+    final WorkflowEngineFactory factory = new WorkflowEngineFactory(runner, internal, redactor);
+    final EngineConfig config =
+        new EngineConfig(
+            Map.of("sessionId", "sys", "workflowId", "wf", "events", List.of("InputRequested")));
 
+    factory.validate(config);
     assertThat(factory.type()).isEqualTo("workflow");
     assertThat(factory.defaultAllowedCommands()).isEmpty();
-    assertThat(factory.create(supervisor)).isInstanceOf(WorkflowSupervisor.class);
-    assertThat(new ControlDecision(List.of(), 1, ControlDecision.Source.RULE).commands()).isEmpty();
+    assertThat(factory.create(config, EngineContext.detached("p"))).isNotNull();
+  }
+
+  private static Signal event(final String id) {
+    return new Signal.Event(id, id, requested(id));
+  }
+
+  @Test
+  void theCommandsOfRunNameTheEventThatCausedThem() {
+    ends(success(Map.of("type", "PauseWorkflow"), Map.of("type", "PauseWorkflow")));
+
+    StepVerifier.create(
+            supervisor(Set.of()).run(Flux.just(event("r1"))).cast(Directive.Command.class))
+        .assertNext(c -> {
+          assertThat(c.key()).isEqualTo("r1:0");
+          assertThat(c.cause()).isEqualTo(Cause.event("r1"));
+        })
+        .assertNext(c -> assertThat(c.key()).isEqualTo("r1:1"))
+        .verifyComplete();
+  }
+
+  @Test
+  void runThatFailsOrTakesTooLongDoesNotHoldUpTheNextEvent() {
+    when(runner.run(anyString(), anyString(), anyString(), any(), anyString(), any()))
+        .thenReturn(
+            Mono.error(new IllegalStateException("boom")),
+            Mono.never(),
+            Mono.just(success(Map.of("type", "PauseWorkflow"))));
+
+    StepVerifier.withVirtualTime(
+            () -> supervisor(Set.of()).run(Flux.just(event("r1"), event("r2"), event("r3"))))
+        .thenAwait(Duration.ofSeconds(10))
+        .expectNextCount(1)
+        .verifyComplete();
   }
 }

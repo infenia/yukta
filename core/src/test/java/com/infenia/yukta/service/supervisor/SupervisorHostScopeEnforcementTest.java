@@ -17,13 +17,13 @@ import com.infenia.yukta.plugin.control.ExecutionControlCommand.PauseWorkflowCom
 import com.infenia.yukta.plugin.control.ExecutionControlCommand.SetLimitsCommand;
 import com.infenia.yukta.plugin.control.ExecutionControlCommand.StopWorkflowCommand;
 import com.infenia.yukta.plugin.control.ExecutionEvent;
-import com.infenia.yukta.plugin.control.ExecutionSupervisor;
 import com.infenia.yukta.plugin.control.SupervisorScope;
 import com.infenia.yukta.service.control.directive.CommandTarget;
 import com.infenia.yukta.service.control.directive.DirectiveDispatcher;
 import com.infenia.yukta.service.log.ExecutionLogEvent;
 import com.infenia.yukta.service.log.InMemoryExecutionLogStore;
 import com.infenia.yukta.service.review.ExecutionEventFeed;
+import com.infenia.yukta.service.review.TestSupervisor;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
@@ -40,8 +40,7 @@ import reactor.core.publisher.Mono;
   "PMD.TooManyStaticImports",
   "PMD.ExcessiveImports",
   "PMD.AvoidFieldNameMatchingMethodName",
-  "PMD.ShortMethodName",
-  "PMD.TooManyMethods"
+  "PMD.ShortMethodName"
 })
 @NoArgsConstructor
 class SupervisorHostScopeEnforcementTest {
@@ -55,7 +54,7 @@ class SupervisorHostScopeEnforcementTest {
   /** A run whose target cannot be read. */
   private static final String BROKEN = "broken";
 
-  private static final String OUT_OF_SCOPE = "out-of-scope";
+  private static final String NOT_OWNED = "not-owned";
 
   private final DirectiveDispatcher dispatcher = mock(DirectiveDispatcher.class);
 
@@ -66,7 +65,7 @@ class SupervisorHostScopeEnforcementTest {
   private SupervisorHost host;
 
   @RequiredArgsConstructor
-  private static final class Sender implements ExecutionSupervisor {
+  private static final class Sender implements TestSupervisor {
     private final String id;
     private final SupervisorScope scope;
     private final List<ExecutionControlCommand> commands;
@@ -111,7 +110,7 @@ class SupervisorHostScopeEnforcementTest {
   }
 
   private List<SupervisorDecision> run(
-      final ExecutionSupervisor supervisor, final boolean dryRun, final int expected) {
+      final TestSupervisor supervisor, final boolean dryRun, final int expected) {
     host =
         SupervisorHostFixture.create(
             providerOf(supervisor),
@@ -151,13 +150,13 @@ class SupervisorHostScopeEnforcementTest {
 
     assertThat(decisions)
         .extracting(SupervisorDecision::outcome)
-        .containsExactly("applied", OUT_OF_SCOPE, OUT_OF_SCOPE, OUT_OF_SCOPE, OUT_OF_SCOPE);
-    assertThat(decisions.get(1).reason()).isEqualTo("target outside scope workflow:s/w//build.*");
+        .containsExactly("applied", NOT_OWNED, NOT_OWNED, NOT_OWNED, NOT_OWNED);
+    assertThat(decisions.get(1).reason()).contains("NOT_OWNED");
     assertThat(decisions.get(0).workflowId()).isEqualTo("w");
     assertThat(decisions.get(3).workflowId()).isNull();
     verify(dispatcher).dispatchOrdered(new PauseNodeCommand(MINE, "build.compile"));
     verify(dispatcher, never()).dispatchOrdered(new PauseWorkflowCommand(MINE));
-    assertThat(counted("build", OUT_OF_SCOPE)).isEqualTo(4);
+    assertThat(counted("build", NOT_OWNED)).isEqualTo(4);
     assertThat(log.readAll().collectList().block())
         .filteredOn(entry -> entry.type() == ExecutionLogEvent.Type.CONTROL_REJECTED)
         .hasSize(4);
@@ -179,23 +178,8 @@ class SupervisorHostScopeEnforcementTest {
 
     assertThat(decisions)
         .extracting(SupervisorDecision::outcome)
-        .containsExactly(OUT_OF_SCOPE, "applied", OUT_OF_SCOPE);
+        .containsExactly(NOT_OWNED, "applied", NOT_OWNED);
     verify(dispatcher, never()).dispatchOrdered(new StopWorkflowCommand(OTHER, "no"));
-  }
-
-  @Test
-  void globalSupervisorActsAnywhereWithoutLookup() {
-    final List<SupervisorDecision> decisions =
-        run(
-            new Sender(
-                "global",
-                new SupervisorScope.Global(),
-                List.of(new StopWorkflowCommand(OTHER, "x"), new SetLimitsCommand(1, 1))),
-            false,
-            2);
-
-    assertThat(decisions).extracting(SupervisorDecision::outcome).containsOnly("applied");
-    verify(dispatcher, never()).target(any());
   }
 
   @Test
@@ -211,7 +195,7 @@ class SupervisorHostScopeEnforcementTest {
 
     assertThat(decisions)
         .extracting(SupervisorDecision::outcome)
-        .containsExactly("dry-run", OUT_OF_SCOPE);
+        .containsExactly("dry-run", NOT_OWNED);
     verify(dispatcher, never()).dispatchOrdered(any());
   }
 
@@ -226,26 +210,7 @@ class SupervisorHostScopeEnforcementTest {
             false,
             1);
 
-    assertThat(decisions).extracting(SupervisorDecision::outcome).containsExactly(OUT_OF_SCOPE);
-  }
-
-  @Test
-  void attachedGlobalSupervisorOwnsNothing() {
-    host =
-        SupervisorHostFixture.create(
-            providerOf(), new ExecutionEventFeed(), dispatcher, log, meters, false, 100, 1_000);
-    final SupervisorScope global = new SupervisorScope.Global();
-    host.attach(
-        com.infenia.yukta.testing.Fixtures.boundSupervisor(
-            new com.infenia.yukta.plugin.control.SupervisorAttachment("g", "p", global, true),
-            new Sender("g", global, List.of(new StopWorkflowCommand(MINE, "x"))),
-            false));
-
-    await().atMost(3, TimeUnit.SECONDS).until(() -> host.decisions("g", 10).size() == 1);
-    assertThat(host.decisions("g", 10))
-        .extracting(SupervisorDecision::outcome)
-        .containsExactly(OUT_OF_SCOPE);
-    verify(dispatcher, never()).dispatchOrdered(any());
+    assertThat(decisions).extracting(SupervisorDecision::outcome).containsExactly(NOT_OWNED);
   }
 
   @Test

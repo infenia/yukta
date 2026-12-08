@@ -5,12 +5,12 @@ package com.infenia.yukta.service.supervisor;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 
-import com.infenia.yukta.plugin.control.ExecutionSupervisor;
 import com.infenia.yukta.plugin.control.Supervisor;
-import com.infenia.yukta.plugin.control.SupervisorFactory;
 import com.infenia.yukta.plugin.control.engine.SupervisorEngineFactory;
 import com.infenia.yukta.plugin.core.ConfigField;
 import com.infenia.yukta.service.log.InMemoryExecutionLogStore;
+import com.infenia.yukta.service.review.TestSupervisor;
+import com.infenia.yukta.service.supervisor.engine.SupervisorFactory;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -27,8 +27,7 @@ class SupervisorServiceCatalogTest {
   /** A url value the test factory refuses. */
   private static final String BAD = "bad";
 
-  private static SupervisorFactory factory(
-      final String type, final Supplier<ExecutionSupervisor> made) {
+  private static SupervisorFactory factory(final String type, final Supplier<TestSupervisor> made) {
     return new SupervisorFactory() {
       @Override
       public String type() {
@@ -48,7 +47,7 @@ class SupervisorServiceCatalogTest {
       }
 
       @Override
-      public ExecutionSupervisor create(final Supervisor supervisor) {
+      public TestSupervisor create(final Supervisor supervisor) {
         if (BAD.equals(supervisor.settings().get("url"))) {
           throw new IllegalArgumentException("url is bad");
         }
@@ -72,7 +71,7 @@ class SupervisorServiceCatalogTest {
     assertThat(service.describe("nope")).isEmpty();
     assertThat(service.configSchema("nope")).isEmpty();
     assertThat(service.secretSettings("nope")).isEmpty();
-    assertThat(service.defaultAllowedCommands("nope")).isNull();
+    assertThat(service.defaultAllowedCommands("nope")).isEmpty();
     assertThat(service.signals("nope")).isEmpty();
     assertThat(service.canInitiate("nope")).isFalse();
   }
@@ -110,7 +109,7 @@ class SupervisorServiceCatalogTest {
 
   @Test
   void checkReportsNothingForGoodDraft() {
-    final SupervisorService service = service(factory("t", () -> mock(ExecutionSupervisor.class)));
+    final SupervisorService service = service(factory("t", () -> mock(TestSupervisor.class)));
 
     StepVerifier.create(service.check(new Supervisor("s1", "t", Map.of("url", "ok"), false)))
         .assertNext(issues -> assertThat(issues).isEmpty())
@@ -119,7 +118,7 @@ class SupervisorServiceCatalogTest {
 
   @Test
   void checkReportsSettingsByFieldAndTypeProblemsUnderSettings() {
-    final SupervisorService service = service(factory("t", () -> mock(ExecutionSupervisor.class)));
+    final SupervisorService service = service(factory("t", () -> mock(TestSupervisor.class)));
 
     StepVerifier.create(service.check(new Supervisor("s1", "t", Map.of("url", 1, "x", 2), false)))
         .assertNext(issues ->
@@ -139,7 +138,7 @@ class SupervisorServiceCatalogTest {
 
   @Test
   void checkAlsoAsksTheWorkflowChecksWhenThereAreSome() {
-    final SupervisorService service = service(factory("t", () -> mock(ExecutionSupervisor.class)));
+    final SupervisorService service = service(factory("t", () -> mock(TestSupervisor.class)));
     final com.infenia.yukta.service.supervisor.workflow.WorkflowSupervisorChecks checks =
         mock(com.infenia.yukta.service.supervisor.workflow.WorkflowSupervisorChecks.class);
     org.mockito.Mockito.when(checks.check(org.mockito.ArgumentMatchers.any()))
@@ -161,9 +160,10 @@ class SupervisorServiceCatalogTest {
     org.mockito.Mockito.when(engine.type()).thenReturn("engine");
     final SupervisorEngineFactory shadowed = mock(SupervisorEngineFactory.class);
     org.mockito.Mockito.when(shadowed.type()).thenReturn("t");
-    final SupervisorService service = service(factory("t", () -> mock(ExecutionSupervisor.class)));
+    final SupervisorService service = service(factory("t", () -> mock(TestSupervisor.class)));
 
-    service.setEngines(List.of(engine, shadowed));
+    service.setEngines(
+        List.of(engine, shadowed), com.infenia.yukta.testsupport.YuktaSettings.bind(Map.of()));
 
     assertThat(service.presets("engine")).isPresent();
     assertThat(service.defaultAllowedCommands("t")).containsExactly("PauseWorkflowCommand");
@@ -171,19 +171,19 @@ class SupervisorServiceCatalogTest {
 
   @Test
   void supervisorThatWantsItsAttachmentIdIsToldBeforeItStarts() {
-    final ExecutionSupervisor aware =
-        mock(
-            ExecutionSupervisor.class,
-            org.mockito.Mockito.withSettings().extraInterfaces(AttachmentAware.class));
+    final TestSupervisor aware = mock(TestSupervisor.class);
     final SupervisorService service = service(factory("t", () -> aware));
     service.saveSupervisor(new Supervisor("s1", "t", Map.of(), false)).block();
 
     service
         .attach(
             new com.infenia.yukta.plugin.control.SupervisorAttachment(
-                "att-1", "s1", new com.infenia.yukta.plugin.control.SupervisorScope.Global(), true))
+                "att-1",
+                "s1",
+                new com.infenia.yukta.plugin.control.SupervisorScope.Session("s"),
+                true))
         .block();
 
-    org.mockito.Mockito.verify((AttachmentAware) aware).bindTo("att-1");
+    org.mockito.Mockito.verify(aware).bindTo("att-1");
   }
 }

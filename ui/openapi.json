@@ -6377,6 +6377,10 @@
             "format" : "date-time",
             "type" : "string"
           },
+          "version" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
           "workflowId" : {
             "type" : "string"
           }
@@ -6397,9 +6401,6 @@
             "type" : "integer"
           },
           "id" : {
-            "type" : "string"
-          },
-          "kind" : {
             "type" : "string"
           },
           "maxCommandsPerSecond" : {
@@ -6499,7 +6500,7 @@
             "type" : "array"
           },
           "defaultAllowedCommands" : {
-            "description" : "Commands allowed by default; null means every command",
+            "description" : "Commands allowed by default; * means every command",
             "items" : {
               "type" : "string"
             },
@@ -6620,12 +6621,13 @@
             "additionalProperties" : { },
             "type" : "object"
           },
-          "system" : {
-            "description" : "True for a bean or property supervisor, which is read-only",
-            "type" : "boolean"
-          },
           "type" : {
             "type" : "string"
+          },
+          "version" : {
+            "description" : "The number of this saved state, counting up from 1",
+            "format" : "int32",
+            "type" : "integer"
           }
         },
         "type" : "object"
@@ -6895,6 +6897,10 @@
       },
       "VerdictBody" : {
         "properties" : {
+          "approval" : {
+            "additionalProperties" : { },
+            "type" : "object"
+          },
           "reason" : {
             "type" : "string"
           },

@@ -44,11 +44,6 @@ class ProcessEngineFactoryTest {
         public Flux<Instant> ticks(final Duration period) {
           return Flux.never();
         }
-
-        @Override
-        public Map<String, Object> state() {
-          return Map.of();
-        }
       };
 
   private static EngineConfig sh(final String script) {

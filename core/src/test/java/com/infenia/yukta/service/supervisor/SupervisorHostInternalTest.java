@@ -9,7 +9,6 @@ import static org.mockito.Mockito.when;
 
 import com.infenia.yukta.plugin.control.ExecutionControlCommand;
 import com.infenia.yukta.plugin.control.ExecutionEvent;
-import com.infenia.yukta.plugin.control.ExecutionSupervisor;
 import com.infenia.yukta.plugin.control.SupervisorAttachment;
 import com.infenia.yukta.plugin.control.SupervisorCapabilities;
 import com.infenia.yukta.plugin.control.SupervisorScope;
@@ -18,6 +17,7 @@ import com.infenia.yukta.service.control.directive.DirectiveDispatcher;
 import com.infenia.yukta.service.log.InMemoryExecutionLogStore;
 import com.infenia.yukta.service.review.BoundSupervisor;
 import com.infenia.yukta.service.review.ExecutionEventFeed;
+import com.infenia.yukta.service.review.TestSupervisor;
 import com.infenia.yukta.service.sessionstore.InternalSessions;
 import com.infenia.yukta.service.sessionstore.SessionConfigStore;
 import com.infenia.yukta.testsupport.ExpectedErrorLog;
@@ -45,8 +45,8 @@ class SupervisorHostInternalTest {
 
   private SupervisorHost supervisorHost;
 
-  private static ExecutionSupervisor watcher(final List<String> seen) {
-    return new ExecutionSupervisor() {
+  private static TestSupervisor watcher(final List<String> seen) {
+    return new TestSupervisor() {
       @Override
       public String id() {
         return "w";
@@ -95,7 +95,7 @@ class SupervisorHostInternalTest {
             new SupervisorAttachment("b", "p", scope, true),
             watcher(seen),
             false,
-            new SupervisorCapabilities(null, false, InputRisk.LOW),
+            new SupervisorCapabilities(SupervisorCapabilities.ALL_COMMANDS, false, InputRisk.LOW),
             observe));
   }
 
@@ -114,7 +114,7 @@ class SupervisorHostInternalTest {
   @Test
   void supervisorDoesNotSeeInternalSessionsByDefault() {
     final List<String> seen = new CopyOnWriteArrayList<>();
-    attach(host(), seen, new SupervisorScope.Global(), false);
+    attach(host(), seen, new SupervisorScope.Workflow("wf", null), false);
 
     Awaitility.await()
         .atMost(3, TimeUnit.SECONDS)
@@ -128,7 +128,7 @@ class SupervisorHostInternalTest {
   @Test
   void eventsWithoutSessionAreNotHiddenAsInternal() {
     final List<String> seen = new CopyOnWriteArrayList<>();
-    attach(host(), seen, new SupervisorScope.Global(), false);
+    attach(host(), seen, new SupervisorScope.Server(), false);
 
     Awaitility.await()
         .atMost(3, TimeUnit.SECONDS)
@@ -147,13 +147,13 @@ class SupervisorHostInternalTest {
     final List<String> global = new CopyOnWriteArrayList<>();
     final List<String> named = new CopyOnWriteArrayList<>();
     final SupervisorHost created = host();
-    attach(created, global, new SupervisorScope.Global(), true);
+    attach(created, global, new SupervisorScope.Workflow("wf", null), true);
     created.attach(
         new BoundSupervisor(
             new SupervisorAttachment("b2", "p", new SupervisorScope.Session("sys"), true),
             watcher(named),
             false,
-            new SupervisorCapabilities(null, false, InputRisk.LOW),
+            new SupervisorCapabilities(SupervisorCapabilities.ALL_COMMANDS, false, InputRisk.LOW),
             true));
 
     Awaitility.await()
@@ -172,8 +172,8 @@ class SupervisorHostInternalTest {
     final SupervisorHost created = host();
     created.attach(
         new BoundSupervisor(
-            new SupervisorAttachment("t", "p", new SupervisorScope.Global(), true),
-            new ExecutionSupervisor() {
+            new SupervisorAttachment("t", "p", new SupervisorScope.Session("main"), true),
+            new TestSupervisor() {
               @Override
               public String id() {
                 return "t";
@@ -187,7 +187,7 @@ class SupervisorHostInternalTest {
               }
             },
             false,
-            new SupervisorCapabilities(null, false, InputRisk.LOW),
+            new SupervisorCapabilities(SupervisorCapabilities.ALL_COMMANDS, false, InputRisk.LOW),
             false));
 
     Awaitility.await()

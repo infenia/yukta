@@ -10,11 +10,7 @@ import com.infenia.yukta.plugin.control.Decision;
 import com.infenia.yukta.plugin.control.ExecutionControlCommand;
 import com.infenia.yukta.plugin.control.ExecutionEvent;
 import com.infenia.yukta.plugin.control.StopMode;
-import com.infenia.yukta.plugin.control.SupervisorIds;
 import com.infenia.yukta.plugin.core.LogLevel;
-import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -23,12 +19,11 @@ import java.util.List;
 import java.util.Map;
 import lombok.NoArgsConstructor;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.io.TempDir;
 import reactor.core.publisher.Flux;
 
 @NoArgsConstructor
 @SuppressWarnings({"PMD.AvoidDuplicateLiterals", "PMD.TooManyMethods"})
-class RuleSupervisorTest {
+class RuleEngineTest {
 
   private static final String RETRY_RULES =
       """
@@ -62,8 +57,8 @@ class RuleSupervisorTest {
     }
   }
 
-  private static RuleSupervisor supervisor(final String rulesJson) {
-    return new RuleSupervisor(RuleSupervisor.read(rulesJson), Clock.systemUTC());
+  private static RuleHarness supervisor(final String rulesJson) {
+    return new RuleHarness(RuleEngine.read(rulesJson), Clock.systemUTC());
   }
 
   private static ExecutionEvent.NodeStatusChanged node(
@@ -73,12 +68,12 @@ class RuleSupervisorTest {
   }
 
   private static List<ExecutionControlCommand> run(
-      final RuleSupervisor supervisor, final ExecutionEvent... events) {
+      final RuleHarness supervisor, final ExecutionEvent... events) {
     return supervisor.supervise(Flux.just(events)).collectList().block();
   }
 
   private static Decision review(
-      final RuleSupervisor supervisor, final ExecutionControlCommand command) {
+      final RuleHarness supervisor, final ExecutionControlCommand command) {
     return supervisor.review(new ControlRequest(command, null, null, null)).block();
   }
 
@@ -181,11 +176,6 @@ class RuleSupervisorTest {
   }
 
   @Test
-  void id_isRules() {
-    assertThat(supervisor("{}").id()).isEqualTo("rules");
-  }
-
-  @Test
   void supervise_matchingEvent_sendsCommandToItsExecution() {
     final var rules =
         supervisor(
@@ -243,8 +233,8 @@ class RuleSupervisorTest {
   void supervise_countWithinWindow_triggersOncePerBurst() {
     final ManualClock clock = new ManualClock();
     final var rules =
-        new RuleSupervisor(
-            RuleSupervisor.read(
+        new RuleHarness(
+            RuleEngine.read(
                 """
                 {"rules":[{"id":"r","when":{"status":"FAILURE","count":3,"withinSeconds":10},
                   "then":{"command":"StopWorkflow","mode":"KILL","reason":"too many"}}]}
@@ -266,8 +256,8 @@ class RuleSupervisorTest {
   void supervise_countWithoutWindow_defaultsToOneMinute() {
     final ManualClock clock = new ManualClock();
     final var rules =
-        new RuleSupervisor(
-            RuleSupervisor.read(
+        new RuleHarness(
+            RuleEngine.read(
                 """
                 {"rules":[{"id":"r","when":{"count":2},"then":{"command":"PauseWorkflow"}}]}
                 """),
@@ -525,24 +515,12 @@ class RuleSupervisorTest {
 
   @Test
   void read_invalidOrUnknownJson_isRejected() {
-    assertThatThrownBy(() -> RuleSupervisor.read("not json"))
+    assertThatThrownBy(() -> RuleEngine.read("not json"))
         .isInstanceOf(IllegalArgumentException.class)
         .hasMessageContaining("Invalid rules file");
-    assertThatThrownBy(() -> RuleSupervisor.read("{\"rulez\":[]}"))
+    assertThatThrownBy(() -> RuleEngine.read("{\"rulez\":[]}"))
         .isInstanceOf(IllegalArgumentException.class);
-    assertThat(RuleSupervisor.read("{}").rules()).isEmpty();
-  }
-
-  @Test
-  void constructor_fromFile_loadsTheRules(@TempDir final Path dir) throws IOException {
-    final Path file = dir.resolve("rules.json");
-    Files.writeString(
-        file,
-        """
-        {"rules":[{"id":"r","when":{"status":"FAILURE"},"then":{"command":"PauseWorkflow"}}]}
-        """);
-
-    assertThat(run(new RuleSupervisor(file), node("e1", "FAILURE", null))).hasSize(1);
+    assertThat(RuleEngine.read("{}").rules()).isEmpty();
   }
 
   @Test
@@ -563,15 +541,5 @@ class RuleSupervisorTest {
     final var failure = node("e1", "FAILURE", null);
 
     assertThat(run(rules, failure, failure, failure)).isEmpty();
-  }
-
-  @Test
-  void shippedIdFollowsTheSupervisorIdRule() {
-    assertThat(SupervisorIds.isValid(RuleSupervisor.SUPERVISOR_ID)).isTrue();
-  }
-
-  @Test
-  void reportsTheEngineTypeNotItsClassName() {
-    assertThat(supervisor(RETRY_RULES).engineType()).isEqualTo("rules");
   }
 }

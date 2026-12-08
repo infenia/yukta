@@ -3,9 +3,11 @@
 package com.infenia.yukta.plugin.control;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.CALLS_REAL_METHODS;
+import static org.mockito.Mockito.mock;
 
+import com.infenia.yukta.plugin.control.engine.SupervisorEngineFactory;
 import com.infenia.yukta.plugin.core.ConfigField;
-import java.util.List;
 import java.util.Map;
 import lombok.NoArgsConstructor;
 import org.junit.jupiter.api.Test;
@@ -41,30 +43,12 @@ class SupervisorCommonSettingsTest {
   }
 
   @Test
-  void factoryWithoutOverridesDescribesItselfByItsType() {
-    final SupervisorFactory factory =
-        new SupervisorFactory() {
-          @Override
-          public List<ConfigField> getConfigSchema() {
-            return List.of();
-          }
+  void engineFactoryWithoutOverridesAllowsEveryCommandAndHasNoPresets() {
+    final SupervisorEngineFactory factory = mock(SupervisorEngineFactory.class, CALLS_REAL_METHODS);
 
-          @Override
-          public String type() {
-            return "plain";
-          }
-
-          @Override
-          public ExecutionSupervisor create(final Supervisor profile) {
-            throw new UnsupportedOperationException();
-          }
-        };
-
-    assertThat(factory.defaultAllowedCommands(new Supervisor("s", "plain", Map.of(), false)))
-        .isNull();
-    assertThat(factory.describe().displayName()).isEqualTo("plain");
-    assertThat(factory.describe().category()).isEqualTo(SupervisorCategory.ON_THIS_SERVER);
-    assertThat(factory.getConfigSchema()).isEqualTo(List.of());
+    assertThat(factory.defaultAllowedCommands()).containsExactly("*");
+    assertThat(factory.presets()).isEmpty();
+    assertThat(factory.contractVersion()).isEqualTo(SupervisorContract.VERSION);
   }
 
   @Test

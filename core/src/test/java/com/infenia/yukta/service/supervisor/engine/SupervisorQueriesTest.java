@@ -102,17 +102,6 @@ class SupervisorQueriesTest {
   }
 
   @Test
-  void globalScopeOwnsNothingSoItReadsNothing() {
-    history();
-    final InputRequest open = request("s", "w", "n1");
-    when(inputs.list(any(), any(), any(), any())).thenReturn(Flux.just(open));
-    final EngineReads reads = queries.readsFor(new SupervisorScope.Global());
-
-    assertThat(reads.executions(null, 10).collectList().block()).isEmpty();
-    assertThat(reads.openInputs(10).collectList().block()).isEmpty();
-  }
-
-  @Test
   void statusIsReadInAnyCaseAndAnUnknownOneNamesTheChoices() {
     history();
     final EngineReads reads = queries.readsFor(new SupervisorScope.Workflow("w", "s"));
@@ -198,7 +187,7 @@ class SupervisorQueriesTest {
                 .execution("zzz")
                 .blockOptional())
         .isEmpty();
-    assertThat(queries.readsFor(new SupervisorScope.Global()).execution("new").blockOptional())
+    assertThat(queries.readsFor(new SupervisorScope.Server()).execution("new").blockOptional())
         .isEmpty();
     assertThat(EngineReads.NONE.execution("new").blockOptional()).isEmpty();
   }

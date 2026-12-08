@@ -114,21 +114,19 @@ public class DefinitionSupervisors implements DefinitionUsage {
    *
    * @param service attaches and detaches
    * @param store keeps what sessions declare
-   * @param host knows the server's own supervisors
    * @param definitions the workflow definitions
    * @param sessions the sessions
    */
   public DefinitionSupervisors(
       final SupervisorService service,
       final SupervisorStore store,
-      final SupervisorHost host,
       final WorkflowDefinitionStore definitions,
       final SessionConfigStore sessions) {
     this.service = service;
     this.store = store;
     this.definitions = definitions;
     this.sessions = sessions;
-    this.checks = new DefinitionChecks(service, host);
+    this.checks = new DefinitionChecks(service);
   }
 
   /** Lets the service ask who declares a supervisor before it is deleted. */

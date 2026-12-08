@@ -51,7 +51,10 @@ class WorkflowSupervisorAcceptanceTest {
 
   private static final Path EXAMPLE = Path.of("../examples/1-standalone/09-supervisor-workflow");
 
-  private static final JsonMapper JSON = JsonMapper.builder().build();
+  private static final JsonMapper JSON =
+      JsonMapper.builder()
+          .disable(tools.jackson.databind.DeserializationFeature.FAIL_ON_NULL_FOR_PRIMITIVES)
+          .build();
 
   @Autowired private ControlBusGateway gateway;
   @Autowired private WorkflowDefinitionStore definitions;

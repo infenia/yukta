@@ -15,20 +15,10 @@ import org.junit.jupiter.api.Test;
 class SupervisorScopeTest {
 
   @Test
-  void globalMatchesEverythingAndCommandsWithoutRun() {
-    assertThat(new SupervisorScope.Global().matches(null, null)).isTrue();
-    assertThat(new SupervisorScope.Global().matches("s", "w")).isTrue();
-  }
-
-  @Test
   void describesItselfByKindSessionAndWorkflow() {
-    final SupervisorScope global = new SupervisorScope.Global();
     final SupervisorScope session = new SupervisorScope.Session("A");
     final SupervisorScope workflow = new SupervisorScope.Workflow("w", "A");
 
-    assertThat(global.kind()).isEqualTo(SupervisorScope.Kind.GLOBAL);
-    assertThat(global.sessionId()).isNull();
-    assertThat(global.workflowId()).isNull();
     assertThat(session.sessionId()).isEqualTo("A");
     assertThat(session.workflowId()).isNull();
     assertThat(workflow.kind()).isEqualTo(SupervisorScope.Kind.WORKFLOW);
@@ -73,7 +63,6 @@ class SupervisorScopeTest {
             new SupervisorScope.Server()
                 .owns(new ExecutionControlCommand.RecoverCommand("e"), "s", "w", null))
         .isTrue();
-    assertThat(new SupervisorScope.Global().owns(pause, "s", "w", null)).isFalse();
   }
 
   @Test
@@ -94,7 +83,7 @@ class SupervisorScopeTest {
     final SupervisorScope server = new SupervisorScope.Server();
 
     assertThat(server.covers(new SupervisorScope.Server())).isTrue();
-    assertThat(server.covers(new SupervisorScope.Global())).isFalse();
+    assertThat(server.covers(new SupervisorScope.Session("s"))).isFalse();
     assertThat(server.covers(new SupervisorScope.Session("A"))).isFalse();
   }
 

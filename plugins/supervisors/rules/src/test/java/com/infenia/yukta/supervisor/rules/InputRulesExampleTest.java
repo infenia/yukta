@@ -7,8 +7,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.infenia.yukta.plugin.control.ExecutionControlCommand;
 import com.infenia.yukta.plugin.control.ExecutionControlCommand.AnswerInputCommand;
 import com.infenia.yukta.plugin.control.ExecutionControlCommand.EscalateInputCommand;
-import com.infenia.yukta.plugin.control.ExecutionSupervisor;
 import com.infenia.yukta.plugin.control.Supervisor;
+import com.infenia.yukta.plugin.control.engine.Directive;
+import com.infenia.yukta.plugin.control.engine.EngineConfig;
+import com.infenia.yukta.plugin.control.engine.EngineContext;
 import com.infenia.yukta.plugin.input.InputRisk;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -35,26 +37,32 @@ class InputRulesExampleTest {
                 // PIT runs the tests in its own JVM without the Gradle property; its working
                 // directory is the module's (#2134).
                 "../../../examples/1-standalone/08-supervisor-profiles/input-requests.json"));
-    return JsonMapper.builder().build().readValue(Files.readString(file), Supervisor.class);
+    return JsonMapper.builder()
+        .disable(tools.jackson.databind.DeserializationFeature.FAIL_ON_NULL_FOR_PRIMITIVES)
+        .build()
+        .readValue(Files.readString(file), Supervisor.class);
   }
 
   @Test
   void exampleProfileApprovesLowRiskStagingAndEscalatesTheRest() throws IOException {
     final Supervisor profile = example();
-    final ExecutionSupervisor supervisor = new RuleSupervisorFactory().create(profile);
+    final RuleEngine engine =
+        new RuleEngineFactory()
+            .create(new EngineConfig(profile.settings()), EngineContext.detached("p"));
 
     final List<ExecutionControlCommand> commands =
-        supervisor
-            .supervise(
+        RuleHarness.directives(
+                engine,
                 Flux.just(
                     InputEvents.requested(InputRisk.LOW, Map.of("environment", "staging")),
                     InputEvents.requested(InputRisk.LOW, Map.of("environment", "production")),
                     InputEvents.requested(InputRisk.HIGH, Map.of("environment", "staging"))))
+            .map(Directive.Command::command)
             .collectList()
             .block();
 
-    assertThat(profile.type()).isEqualTo(RuleSupervisorFactory.PROFILE_TYPE);
-    assertThat(((RuleSupervisor) supervisor).warning()).isEmpty();
+    assertThat(profile.type()).isEqualTo(RuleEngineFactory.TYPE);
+    assertThat(engine.warning()).isEmpty();
     assertThat(commands).hasSize(3);
     assertThat(commands.getFirst())
         .isInstanceOfSatisfying(

@@ -19,7 +19,7 @@ import { Diagram } from "/snippets/diagram.jsx";
 
 **Prerequisites:** a saved supervisor, for example `ci-guard` from [Write a rules supervisor](/guides/supervise/write-a-rules-supervisor), and the id of a finished run (`GET /api/workflow/{sessionId}/history`). Add `-H "X-API-Key: $YUKTA_API_KEY"` if your server has keys.
 
-A replay rebuilds the **status events** of the past run from its execution log and feeds them to the supervisor in **dry run**: nothing is sent to any run. You get what it would have sent, and whether the supervisor's shell (`allowedCommands`, ownership) would have let it through.
+A replay feeds the recorded **events** of the past run to the supervisor in **dry run**: nothing is sent to any run. You get what it would have sent, and whether the supervisor's shell (`allowedCommands`, ownership) would have let it through.
 
 <Diagram name="guide-replay-a-supervisor" alt="A replay feeds the stored status events of a finished run to the supervisor in dry run and lists the commands it would have sent, each marked allowed or not. Nothing is sent to any run." caption="The replay produces a list of decisions only: the live run is not touched." />
 
@@ -82,9 +82,9 @@ The decisions list matches what you expect: the failing node produced a `run.pau
 
 ## Variations
 
-- **What a replay cannot see.** Only statuses are rebuilt: node outputs and log lines were not kept, and a replayed node event has an empty `module` and no `metadata`. A rule that depends on `module`, `metadata['code']` or a `LogLine` will not fire in a replay even if it would live.
+- **What a replay cannot see.** Log lines are never kept, so a `LogLine` rule does not fire in a replay. The server keeps the other events, as supervisors got them, for the 100 runs that were active last (up to 1000 events each) and until it restarts. For any other run only statuses are rebuilt from the execution log: node events have an empty `module` and no `metadata`, and there are no input events.
 - **Timers.** A timed rule (`every`) is given about two seconds of replay time. At most 100 decisions come back.
-- **Input requests and commands.** Input events are not in the replay; test those rules with a live request in a test session ([Route input requests](/guides/supervise/route-input-requests)).
+- **Input requests and commands.** A run rebuilt from the log has no input events; test those rules on a recent run or with a live request in a test session ([Route input requests](/guides/supervise/route-input-requests)).
 - **Dry run on a live supervisor.** `"dryRun": true` on a supervisor records its commands as `dry-run` in the decision list without applying them; `yukta.supervisor.dry-run=true` does it for every supervisor. Use it to watch a new supervisor on real traffic.
 
 ## Related

@@ -417,9 +417,9 @@ public class AppMcpTools {
       name = "replay_supervisor",
       title = "Replay Supervisor",
       description =
-          "Show what a supervisor would have done on the recorded events of a past run, in dry "
-              + "run: nothing is sent. Only statuses were recorded. Give settings to try a draft "
-              + "instead of the stored ones. Needs an admin key.",
+          "Show what a supervisor would have done on the recorded events of a past run, in dry run:"
+              + " nothing is sent. An older run has only its statuses. Give settings to try a draft"
+              + " instead of the stored ones. Needs an admin key.",
       generateOutputSchema = true,
       annotations = @McpTool.McpAnnotations(readOnlyHint = true, openWorldHint = false))
   public Mono<SupervisorReplay> replaySupervisor(

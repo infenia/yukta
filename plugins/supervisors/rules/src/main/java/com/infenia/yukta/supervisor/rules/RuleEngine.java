@@ -3,26 +3,22 @@
 package com.infenia.yukta.supervisor.rules;
 
 import com.infenia.yukta.plugin.control.ControlRequest;
-import com.infenia.yukta.plugin.control.Decision;
 import com.infenia.yukta.plugin.control.ExecutionControlCommand;
 import com.infenia.yukta.plugin.control.ExecutionEvent;
 import com.infenia.yukta.plugin.control.SupervisorCapabilities;
 import com.infenia.yukta.plugin.control.SupervisorCommonSettings;
 import com.infenia.yukta.plugin.control.engine.Cause;
 import com.infenia.yukta.plugin.control.engine.Directive;
-import com.infenia.yukta.plugin.control.engine.DirectiveSupervisor;
+import com.infenia.yukta.plugin.control.engine.EngineContext;
 import com.infenia.yukta.plugin.control.engine.EngineReads;
-import com.infenia.yukta.plugin.control.engine.ReadsAware;
+import com.infenia.yukta.plugin.control.engine.Signal;
+import com.infenia.yukta.plugin.control.engine.SupervisorEngine;
 import com.infenia.yukta.plugin.core.ConfigField;
-import com.infenia.yukta.plugin.input.InputRisk;
 import com.infenia.yukta.supervisor.rules.RuleSet.Deny;
 import com.infenia.yukta.supervisor.rules.RuleSet.RequireApproval;
 import com.infenia.yukta.supervisor.rules.RuleSet.Rule;
 import com.infenia.yukta.supervisor.rules.RuleSet.Then;
 import com.infenia.yukta.supervisor.rules.RuleSet.When;
-import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.ArrayDeque;
@@ -36,35 +32,27 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
-import java.util.concurrent.atomic.AtomicLong;
-import java.util.concurrent.atomic.AtomicReference;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.stereotype.Component;
 import reactor.core.publisher.Flux;
-import reactor.core.publisher.Mono;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.DeserializationFeature;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * An {@link ExecutionSupervisor} driven by declarative rules from a JSON file; see {@link RuleSet}.
- * Enabled by setting {@code yukta.supervisor.rules.file}.
+ * The {@code rules} engine: declarative rules written in JSON, see {@link RuleSet}. An event rule
+ * reacts to an event, a timed rule to a tick, and the deny and approval rules answer reviews.
  *
  * <p>A condition that cannot be evaluated does not match an event rule and denies the command of a
  * deny rule, so a faulty rule never lets a forbidden command through.
  *
  * <p>A rule can also answer or escalate an input request ({@code then.answer}, {@code
- * then.escalate}). The server decides whether an answer counts: only a supervisor made from a
- * profile with {@code canAnswer} and a high enough {@code maxRisk} may answer, never one configured
- * by file, and never a request of risk {@code HIGH}. Rules that answer without that permission are
- * reported with a warning when the rules are loaded.
+ * then.escalate}). The server decides whether an answer counts: only a supervisor with {@code
+ * canAnswer} and a high enough {@code maxRisk} may answer, and never a request of risk {@code
+ * HIGH}. Rules that answer without that permission are reported with a warning when the rules are
+ * loaded.
  */
 @Slf4j
-@Component
 @SuppressWarnings({
   "PMD.AvoidDuplicateLiterals",
   "PMD.AvoidInstantiatingObjectsInLoops",
@@ -76,11 +64,7 @@ import tools.jackson.databind.json.JsonMapper;
   "PMD.TooManyMethods",
   "PMD.UseConcurrentHashMap"
 })
-@ConditionalOnProperty("yukta.supervisor.rules.file")
-public final class RuleSupervisor implements DirectiveSupervisor, ReadsAware {
-
-  /** Identifies this supervisor in the audit log. */
-  public static final String SUPERVISOR_ID = "rules";
+public final class RuleEngine implements SupervisorEngine {
 
   /** The fact of a timed rule: seconds since the run last did something. */
   public static final String IDLE_SECONDS = "idleSeconds";
@@ -96,13 +80,6 @@ public final class RuleSupervisor implements DirectiveSupervisor, ReadsAware {
 
   /** How many restarted runs are remembered for {@code attempt}. */
   private static final int MAX_TRACKED_RUNS = 1000;
-
-  /**
-   * What a supervisor configured by file may do: every command, but never answer an input request
-   * (only a supervisor made from a profile can be granted that).
-   */
-  public static final SupervisorCapabilities FILE_CAPABILITIES =
-      new SupervisorCapabilities(null, false, InputRisk.LOW);
 
   /** The setting a rule supervisor reads besides the common ones. */
   public static final List<ConfigField> SCHEMA =
@@ -151,8 +128,8 @@ public final class RuleSupervisor implements DirectiveSupervisor, ReadsAware {
   /** Rules with an {@code every}, run on a timer. */
   private final List<EventRule> timedRules = new ArrayList<>();
 
-  /** What the rules may read; nothing until the supervisor is attached. */
-  private final AtomicReference<EngineReads> reads = new AtomicReference<>(EngineReads.NONE);
+  /** The timer and the reads the server gives the engine. */
+  private final EngineContext context;
 
   /** When each run last did something, the newest {@value #MAX_RUNS_SEEN} runs. */
   private final Map<String, Instant> lastSeen =
@@ -184,42 +161,20 @@ public final class RuleSupervisor implements DirectiveSupervisor, ReadsAware {
   private final @Nullable String loadWarning;
 
   /**
-   * Loads the rules from a file.
-   *
-   * @param file the JSON rules file
-   * @throws IOException if the file cannot be read
-   * @throws IllegalArgumentException if a rule is invalid
-   */
-  @Autowired
-  public RuleSupervisor(@Value("${yukta.supervisor.rules.file}") final Path file)
-      throws IOException {
-    this(read(Files.readString(file)), Clock.systemUTC());
-  }
-
-  /**
-   * Creates the supervisor from parsed rules.
+   * Creates the engine from parsed rules, knowing what its supervisor may do, so that rules the
+   * server would refuse are reported when they are loaded.
    *
    * @param ruleSet the rules
-   * @param clock the time source
+   * @param capabilities what the supervisor may do
+   * @param context the timer, the clock and the reads
    * @throws IllegalArgumentException if a rule is invalid
    */
-  public RuleSupervisor(final RuleSet ruleSet, final Clock clock) {
-    this(ruleSet, clock, FILE_CAPABILITIES);
-  }
-
-  /**
-   * Creates the supervisor from parsed rules, knowing what its profile allows, so that rules the
-   * server would deny are reported when they are loaded.
-   *
-   * @param ruleSet the rules
-   * @param clock the time source
-   * @param capabilities what the supervisor's profile allows; {@link #FILE_CAPABILITIES} for one
-   *     configured by file
-   * @throws IllegalArgumentException if a rule is invalid
-   */
-  public RuleSupervisor(
-      final RuleSet ruleSet, final Clock clock, final SupervisorCapabilities capabilities) {
-    this.clock = clock;
+  public RuleEngine(
+      final RuleSet ruleSet,
+      final SupervisorCapabilities capabilities,
+      final EngineContext context) {
+    this.context = context;
+    this.clock = context.clock();
     ruleSet.rules().forEach(this::register);
     this.loadWarning = answerWarning(eventRules, capabilities).orElse(null);
     if (loadWarning != null) {
@@ -243,9 +198,9 @@ public final class RuleSupervisor implements DirectiveSupervisor, ReadsAware {
         : Optional.of(
             "Rules "
                 + answering
-                + " answer input requests, but this supervisor may not answer (canAnswer is off,"
-                + " or it is configured by file): the server will deny their answers. Attach the"
-                + " rules as a profile with canAnswer: true and a maxRisk, or use escalate");
+                + " answer input requests, but this supervisor may not answer (canAnswer is off):"
+                + " the server will deny their answers. Set canAnswer: true and a maxRisk, or use"
+                + " escalate");
   }
 
   /**
@@ -319,41 +274,30 @@ public final class RuleSupervisor implements DirectiveSupervisor, ReadsAware {
   }
 
   @Override
-  public String engineType() {
-    return RuleSupervisorFactory.PROFILE_TYPE;
+  public Flux<Directive> run(final Flux<Signal> signals) {
+    final Flux<Directive> answers =
+        signals.concatMapIterable(signal ->
+            switch (signal) {
+              case Signal.Event event -> reactions(event);
+              case Signal.Review review -> List.of(verdict(review));
+              default -> List.<Directive>of();
+            });
+    return Flux.merge(answers, Flux.merge(timedRules.stream().map(this::ticking).toList()));
   }
 
-  @Override
-  @SuppressWarnings("PMD.ShortMethodName")
-  public String id() {
-    return SUPERVISOR_ID;
-  }
-
-  @Override
-  public Flux<Directive.Command> directives(final Flux<ExecutionEvent> events) {
-    final AtomicLong seq = new AtomicLong();
-    final Flux<Directive.Command> reactions =
-        events.concatMapIterable(event -> {
-          seen(event);
-          final long n = seq.incrementAndGet();
-          final List<Directive.Command> out = new ArrayList<>();
-          for (final Fired fired : react(event)) {
-            out.add(
-                new Directive.Command(
-                    fired.rule().ruleId() + ":" + n + ":" + out.size(),
-                    fired.command(),
-                    Cause.event("e" + n),
-                    fired.rule().reason(),
-                    null));
-          }
-          return out;
-        });
-    return Flux.merge(reactions, Flux.merge(timedRules.stream().map(this::ticking).toList()));
-  }
-
-  @Override
-  public void readsFrom(final EngineReads engineReads) {
-    reads.set(engineReads);
+  private List<Directive> reactions(final Signal.Event signal) {
+    seen(signal.event());
+    final List<Directive> out = new ArrayList<>();
+    for (final Fired fired : react(signal.event())) {
+      out.add(
+          new Directive.Command(
+              fired.rule().ruleId() + ":" + signal.id() + ":" + out.size(),
+              fired.command(),
+              Cause.event(signal.id()),
+              fired.rule().reason(),
+              null));
+    }
+    return out;
   }
 
   private static EventRule timed(final String ruleId, final When when, final Then then) {
@@ -392,14 +336,16 @@ public final class RuleSupervisor implements DirectiveSupervisor, ReadsAware {
   }
 
   /** The commands of a timed rule, one tick at a time, over the runs the supervisor owns. */
-  private Flux<Directive.Command> ticking(final EventRule rule) {
-    return Flux.interval(period(rule.ruleId(), rule.every()))
+  private Flux<Directive> ticking(final EventRule rule) {
+    return context
+        .ticks(period(rule.ruleId(), rule.every()))
+        .index()
         .concatMap(tick ->
-            reads
-                .get()
+            context
+                .reads()
                 .executions(null, ReadCounts.MAX_RUNS)
                 .collectList()
-                .flatMapIterable(runs -> fireOnTick(rule, tick, runs)));
+                .flatMapIterable(runs -> fireOnTick(rule, tick.getT1(), runs)));
   }
 
   /** Records when a run last did something, for {@code idleSeconds} in timed rules. */
@@ -428,10 +374,10 @@ public final class RuleSupervisor implements DirectiveSupervisor, ReadsAware {
     return Math.max(0, java.time.Duration.between(since, clock.instant()).toSeconds());
   }
 
-  private List<Directive.Command> fireOnTick(
+  private List<Directive> fireOnTick(
       final EventRule rule, final long tick, final List<EngineReads.RunView> runs) {
     final ReadCounts counts = new ReadCounts(runs);
-    final List<Directive.Command> out = new ArrayList<>();
+    final List<Directive> out = new ArrayList<>();
     for (final EngineReads.RunView run : runs) {
       final Map<String, Object> facts = Map.of("read", counts, IDLE_SECONDS, idleSeconds(run));
       final ExecutionEvent probe =
@@ -450,22 +396,27 @@ public final class RuleSupervisor implements DirectiveSupervisor, ReadsAware {
     return out;
   }
 
-  @Override
-  public Mono<Decision> review(final ControlRequest request) {
+  /** A refusal wins; otherwise the first approval rule that matches. */
+  private Directive verdict(final Signal.Review review) {
+    final ControlRequest request = review.request();
     final Map<String, Object> fields = Fields.commandFields(request);
     final String name = request.command().opName();
     for (final DenyRule rule : denyRules) {
       if (rule.matchesName(name) && rule.applies(fields)) {
-        return Mono.just(Decision.deny(rule.reason()));
+        return new Directive.ReviewVerdict(review.id(), Directive.Verdict.DENY, rule.reason());
       }
     }
-    // a denial wins; otherwise the first approval rule that matches
-    return Mono.just(
-        approvalRules.stream()
-            .filter(rule -> rule.applies(name, fields))
-            .findFirst()
-            .map(ApprovalRule::decision)
-            .orElse(Decision.ALLOW));
+    return approvalRules.stream()
+        .filter(rule -> rule.applies(name, fields))
+        .findFirst()
+        .map(ApprovalRule::decision)
+        .map(decision ->
+            new Directive.ReviewVerdict(
+                review.id(),
+                Directive.Verdict.REQUIRE_APPROVAL,
+                decision.reason(),
+                decision.approval()))
+        .orElseGet(() -> new Directive.ReviewVerdict(review.id(), Directive.Verdict.ALLOW, null));
   }
 
   /** A map that forgets its oldest entries beyond {@link #MAX_TRACKED_RUNS}. */

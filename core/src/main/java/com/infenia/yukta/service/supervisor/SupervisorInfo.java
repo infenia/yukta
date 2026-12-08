@@ -10,15 +10,14 @@ import org.jspecify.annotations.Nullable;
  * What the control bus knows about one running supervisor.
  *
  * @param id the id in the audit log
- * @param kind {@code CONTROL_PLANE} for a control-plane plugin, otherwise {@code SUPERVISOR}
- * @param type the implementing class
+ * @param type the engine type, such as {@code rules}
  * @param dryRun whether its commands are only recorded
  * @param maxCommandsPerSecond how many commands it may issue per second
  * @param applied commands applied since startup
  * @param rejected commands that were refused
  * @param recorded commands only recorded because of dry-run
  * @param rateLimited commands dropped by the rate limit
- * @param scope the runs it watches: {@code GLOBAL}, {@code SESSION}, {@code WORKFLOW} or {@code
+ * @param scope the runs it watches: {@code SERVER}, {@code SESSION}, {@code WORKFLOW} or {@code
  *     SECTION}
  * @param scopeSessionId the session it is limited to, or {@code null}
  * @param scopeWorkflowId the workflow it is limited to, or {@code null}
@@ -31,7 +30,6 @@ import org.jspecify.annotations.Nullable;
     justification = "the compact constructor stores an unmodifiable copy")
 public record SupervisorInfo(
     String id,
-    String kind,
     String type,
     boolean dryRun,
     int maxCommandsPerSecond,
@@ -49,8 +47,7 @@ public record SupervisorInfo(
    * Keeps an immutable copy of the selectors.
    *
    * @param id the id in the audit log
-   * @param kind the kind
-   * @param type the implementing class
+   * @param type the engine type
    * @param dryRun whether its commands are only recorded
    * @param maxCommandsPerSecond how many commands it may issue per second
    * @param applied commands applied

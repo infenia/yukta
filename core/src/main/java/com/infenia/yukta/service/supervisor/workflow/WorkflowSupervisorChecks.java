@@ -28,7 +28,7 @@ public class WorkflowSupervisorChecks {
    * @return completes if fine; errors with {@link IllegalArgumentException} otherwise
    */
   public Mono<Void> check(final Supervisor supervisor) {
-    if (!WorkflowSupervisorFactory.TYPE_NAME.equals(supervisor.type())) {
+    if (!WorkflowEngineFactory.TYPE_NAME.equals(supervisor.type())) {
       return Mono.empty();
     }
     final String session = String.valueOf(supervisor.settings().get("sessionId"));

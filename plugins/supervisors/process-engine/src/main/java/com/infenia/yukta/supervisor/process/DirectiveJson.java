@@ -2,11 +2,12 @@
 // SPDX-FileCopyrightText: 2026 Infenia Private Limited
 package com.infenia.yukta.supervisor.process;
 
+import com.infenia.yukta.plugin.control.ApprovalNeed;
 import com.infenia.yukta.plugin.control.ExecutionControlCommand;
 import com.infenia.yukta.plugin.control.SupervisorCapabilities;
-import com.infenia.yukta.plugin.control.SupervisorResultMapper;
 import com.infenia.yukta.plugin.control.engine.Cause;
 import com.infenia.yukta.plugin.control.engine.Directive;
+import com.infenia.yukta.plugin.util.SupervisorResultMapper;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -62,7 +63,10 @@ public class DirectiveJson {
     final String verdict = upper(text(line, "verdict"));
     return verdict != null && VERDICTS.contains(verdict)
         ? new Directive.ReviewVerdict(
-            required(line, ANSWERS), Directive.Verdict.valueOf(verdict), text(line, "reason"))
+            required(line, ANSWERS),
+            Directive.Verdict.valueOf(verdict),
+            text(line, "reason"),
+            ApprovalNeed.fromWire((Map<?, ?>) line.get("approval")))
         : null;
   }
 

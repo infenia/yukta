@@ -15,7 +15,6 @@ import com.infenia.yukta.plugin.control.ControlRequest;
 import com.infenia.yukta.plugin.control.Decision;
 import com.infenia.yukta.plugin.control.ExecutionControlCommand;
 import com.infenia.yukta.plugin.control.ExecutionEvent;
-import com.infenia.yukta.plugin.control.ExecutionSupervisor;
 import com.infenia.yukta.plugin.control.SupervisorAttachment;
 import com.infenia.yukta.plugin.control.SupervisorScope;
 import com.infenia.yukta.service.control.directive.CommandTarget;
@@ -27,6 +26,7 @@ import com.infenia.yukta.service.review.ControlRejectedException;
 import com.infenia.yukta.service.review.ControlReviewer;
 import com.infenia.yukta.service.review.ControlReviewerFixture;
 import com.infenia.yukta.service.review.ExecutionEventFeed;
+import com.infenia.yukta.service.review.TestSupervisor;
 import com.infenia.yukta.testing.Fixtures;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.time.Instant;
@@ -73,8 +73,8 @@ class AttachedSupervisorTest {
   private final List<String> seen = new CopyOnWriteArrayList<>();
 
   /** Records the runs it sees and pauses every run it sees; denies every review. */
-  private final ExecutionSupervisor observer =
-      new ExecutionSupervisor() {
+  private final TestSupervisor observer =
+      new TestSupervisor() {
         @Override
         public String id() {
           return "made";
@@ -155,7 +155,7 @@ class AttachedSupervisorTest {
         .singleElement()
         .satisfies(info -> {
           assertThat(info.id()).isEqualTo("b1");
-          assertThat(info.kind()).isEqualTo("SUPERVISOR");
+          assertThat(info.type()).isEqualTo("test");
           assertThat(info.scope()).isEqualTo("WORKFLOW");
           assertThat(info.scopeSessionId()).isEqualTo("A");
           assertThat(info.dryRun()).isTrue();
@@ -280,8 +280,8 @@ class AttachedSupervisorTest {
 
   @Test
   void onlyTheNewestFiveHundredDecisionsAreKept() {
-    final ExecutionSupervisor chatty =
-        new ExecutionSupervisor() {
+    final TestSupervisor chatty =
+        new TestSupervisor() {
           @Override
           public String id() {
             return "chatty";

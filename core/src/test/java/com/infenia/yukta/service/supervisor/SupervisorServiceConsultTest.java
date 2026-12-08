@@ -11,20 +11,19 @@ import static org.mockito.Mockito.when;
 import com.infenia.yukta.plugin.control.DelegationKind;
 import com.infenia.yukta.plugin.control.ExecutionControlCommand;
 import com.infenia.yukta.plugin.control.ExecutionEvent;
-import com.infenia.yukta.plugin.control.ExecutionSupervisor;
 import com.infenia.yukta.plugin.control.Supervisor;
 import com.infenia.yukta.plugin.control.SupervisorAttachment;
 import com.infenia.yukta.plugin.control.SupervisorCapabilities;
-import com.infenia.yukta.plugin.control.SupervisorFactory;
 import com.infenia.yukta.plugin.control.SupervisorScope;
-import com.infenia.yukta.plugin.control.engine.ConsultAware;
-import com.infenia.yukta.plugin.control.engine.Consultant;
 import com.infenia.yukta.plugin.control.engine.Directive;
 import com.infenia.yukta.plugin.control.engine.Signal;
 import com.infenia.yukta.plugin.core.ConfigField;
 import com.infenia.yukta.service.log.InMemoryExecutionLogStore;
 import com.infenia.yukta.service.review.BoundSupervisor;
+import com.infenia.yukta.service.review.Consultant;
+import com.infenia.yukta.service.review.TestSupervisor;
 import com.infenia.yukta.service.supervisor.engine.EngineBackedSupervisor;
+import com.infenia.yukta.service.supervisor.engine.SupervisorFactory;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
@@ -37,7 +36,6 @@ import reactor.test.StepVerifier;
 /** A supervisor's engine asks its parents a question; the service finds the parents' engines. */
 @SuppressWarnings({
   "PMD.AvoidDuplicateLiterals",
-  "PMD.ExcessiveImports",
   "PMD.ShortMethodName",
   "PMD.TooManyStaticImports",
 })
@@ -62,7 +60,7 @@ class SupervisorServiceConsultTest {
         }
 
         @Override
-        public ExecutionSupervisor create(final Supervisor supervisor) {
+        public TestSupervisor create(final Supervisor supervisor) {
           return new Asking(asking);
         }
       };
@@ -72,8 +70,7 @@ class SupervisorServiceConsultTest {
           new InMemorySupervisorStore(), List.of(factory), host, new InMemoryExecutionLogStore());
 
   /** An observer that is told how to ask its parents. */
-  private record Asking(AtomicReference<Consultant> asking)
-      implements ExecutionSupervisor, ConsultAware {
+  private record Asking(AtomicReference<Consultant> asking) implements TestSupervisor {
 
     @Override
     public String id() {
@@ -111,7 +108,8 @@ class SupervisorServiceConsultTest {
     return new Supervisor(id, TYPE, Map.of(), false, null, List.of(parents), Map.of());
   }
 
-  private static BoundSupervisor running(final String parent, final ExecutionSupervisor made) {
+  private static BoundSupervisor running(
+      final String parent, final com.infenia.yukta.service.review.ExecutionSupervisor made) {
     return new BoundSupervisor(
         new SupervisorAttachment("p-" + parent, parent, new SupervisorScope.Session("A"), true),
         made,
@@ -125,12 +123,12 @@ class SupervisorServiceConsultTest {
     final var boss =
         new EngineBackedSupervisor(
             "boss",
-            new SupervisorScope.Session("A"),
+            TYPE,
             signals ->
                 signals
                     .ofType(Signal.Delegated.class)
                     .map(d -> new Directive.DelegationAnswer(d.id(), Map.of("go", true))),
-            true);
+            java.util.Set.of(Signal.Kind.DELEGATED));
     final var running = boss.directives(Flux.never()).subscribe();
     when(host.attachedOf("boss")).thenReturn(List.of(running("boss", boss)));
     final Consultant consultant = started(shell("kid", "boss"));

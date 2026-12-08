@@ -18,12 +18,10 @@ import static org.mockito.Mockito.when;
 import com.infenia.yukta.plugin.control.ControlActor;
 import com.infenia.yukta.plugin.control.ExecutionControlCommand;
 import com.infenia.yukta.plugin.control.ExecutionEvent;
-import com.infenia.yukta.plugin.control.ExecutionSupervisor;
 import com.infenia.yukta.plugin.control.Supervisor;
 import com.infenia.yukta.plugin.control.SupervisorAttachment;
 import com.infenia.yukta.plugin.control.SupervisorCategory;
 import com.infenia.yukta.plugin.control.SupervisorDescriptor;
-import com.infenia.yukta.plugin.control.SupervisorFactory;
 import com.infenia.yukta.plugin.control.SupervisorScope;
 import com.infenia.yukta.plugin.core.ConfigField;
 import com.infenia.yukta.service.ConflictException;
@@ -32,6 +30,8 @@ import com.infenia.yukta.service.leader.LeaderElection;
 import com.infenia.yukta.service.leader.NotLeaderException;
 import com.infenia.yukta.service.log.InMemoryExecutionLogStore;
 import com.infenia.yukta.service.review.BoundSupervisor;
+import com.infenia.yukta.service.review.TestSupervisor;
+import com.infenia.yukta.service.supervisor.engine.SupervisorFactory;
 import com.infenia.yukta.service.supervisor.ownership.NodeGroupIndex;
 import com.infenia.yukta.testing.Fixtures;
 import com.infenia.yukta.testsupport.ExpectedErrorLog;
@@ -85,11 +85,11 @@ class SupervisorServiceTest {
         }
 
         @Override
-        public ExecutionSupervisor create(final Supervisor supervisor) {
+        public TestSupervisor create(final Supervisor supervisor) {
           if (supervisor.settings().containsKey("bad")) {
             throw new IllegalArgumentException("bad settings");
           }
-          return new ExecutionSupervisor() {
+          return new TestSupervisor() {
             @Override
             public String id() {
               return "made";
@@ -125,7 +125,7 @@ class SupervisorServiceTest {
   void manualAttachmentCannotUseReservedPrefix() {
     StepVerifier.create(
             service.attach(
-                attachment("def-0123456789abcdef", "p", new SupervisorScope.Global(), true)))
+                attachment("def-0123456789abcdef", "p", new SupervisorScope.Session("s"), true)))
         .expectErrorSatisfies(error ->
             assertThat(error)
                 .isInstanceOf(IllegalArgumentException.class)
@@ -153,7 +153,8 @@ class SupervisorServiceTest {
     StepVerifier.create(service.saveSupervisor(supervisor("p")))
         .expectError(NotLeaderException.class)
         .verify();
-    StepVerifier.create(service.attach(attachment("b", "p", new SupervisorScope.Global(), true)))
+    StepVerifier.create(
+            service.attach(attachment("b", "p", new SupervisorScope.Session("s"), true)))
         .expectError(NotLeaderException.class)
         .verify();
     StepVerifier.create(service.detach("b")).expectError(NotLeaderException.class).verify();
@@ -171,7 +172,8 @@ class SupervisorServiceTest {
     StepVerifier.create(service.saveSupervisor(supervisor("p")))
         .expectNextCount(1)
         .verifyComplete();
-    StepVerifier.create(service.attach(attachment("b", "p", new SupervisorScope.Global(), true)))
+    StepVerifier.create(
+            service.attach(attachment("b", "p", new SupervisorScope.Session("s"), true)))
         .expectNextCount(1)
         .verifyComplete();
     StepVerifier.create(service.detach("b")).verifyComplete();
@@ -185,11 +187,12 @@ class SupervisorServiceTest {
     StepVerifier.create(service.saveSupervisor(supervisor("q")))
         .expectNextCount(1)
         .verifyComplete();
-    StepVerifier.create(service.attach(attachment("off", "p", new SupervisorScope.Global(), false)))
+    StepVerifier.create(
+            service.attach(attachment("off", "p", new SupervisorScope.Session("s"), false)))
         .expectNextCount(1)
         .verifyComplete();
     StepVerifier.create(
-            service.attach(attachment("other", "q", new SupervisorScope.Global(), true)))
+            service.attach(attachment("other", "q", new SupervisorScope.Session("s"), true)))
         .expectNextCount(1)
         .verifyComplete();
 
@@ -206,7 +209,7 @@ class SupervisorServiceTest {
         mock(com.infenia.yukta.security.AuditSink.class);
     service.setAuditSink(sink);
 
-    attached("b1", new SupervisorScope.Global());
+    attached("b1", new SupervisorScope.Session("s"));
 
     final ArgumentCaptor<com.infenia.yukta.security.AuditRecord> records =
         ArgumentCaptor.forClass(com.infenia.yukta.security.AuditRecord.class);
@@ -232,10 +235,12 @@ class SupervisorServiceTest {
         .expectError(IllegalArgumentException.class)
         .verify();
     StepVerifier.create(service.saveSupervisor(supervisor("p")))
-        .expectNext(supervisor("p"))
+        .expectNext(supervisor("p").withVersion(1))
         .verifyComplete();
 
-    StepVerifier.create(service.supervisors()).expectNext(supervisor("p")).verifyComplete();
+    StepVerifier.create(service.supervisors())
+        .expectNext(supervisor("p").withVersion(1))
+        .verifyComplete();
   }
 
   @Test
@@ -257,7 +262,7 @@ class SupervisorServiceTest {
         .expectNextCount(1)
         .verifyComplete();
     final SupervisorAttachment attachment =
-        attachment("b1", "p", new SupervisorScope.Global(), false);
+        attachment("b1", "p", new SupervisorScope.Session("s"), false);
 
     StepVerifier.create(service.attach(attachment)).expectNext(attachment).verifyComplete();
 
@@ -269,21 +274,8 @@ class SupervisorServiceTest {
   @Test
   void attachNeedsKnownProfile() {
     StepVerifier.create(
-            service.attach(attachment("b1", "ghost", new SupervisorScope.Global(), true)))
+            service.attach(attachment("b1", "ghost", new SupervisorScope.Session("s"), true)))
         .expectError(NotFoundException.class)
-        .verify();
-  }
-
-  @Test
-  void attachRefusesTheIdOfConfiguredSupervisor() {
-    when(host.isBuiltIn("rules")).thenReturn(true);
-    StepVerifier.create(service.saveSupervisor(supervisor("p")))
-        .expectNextCount(1)
-        .verifyComplete();
-
-    StepVerifier.create(
-            service.attach(attachment("rules", "p", new SupervisorScope.Global(), true)))
-        .expectError(ConflictException.class)
         .verify();
   }
 
@@ -538,17 +530,18 @@ class SupervisorServiceTest {
         .verifyComplete();
     for (int i = 0; i < SupervisorService.DEFAULT_MAX_ATTACHMENTS; i++) {
       StepVerifier.create(
-              service.attach(attachment("b" + i, "p", new SupervisorScope.Global(), false)))
+              service.attach(attachment("b" + i, "p", new SupervisorScope.Session("s"), false)))
           .expectNextCount(1)
           .verifyComplete();
     }
 
     StepVerifier.create(
-            service.attach(attachment("one-more", "p", new SupervisorScope.Global(), true)))
+            service.attach(attachment("one-more", "p", new SupervisorScope.Session("s"), true)))
         .expectError(ConflictException.class)
         .verify();
     // replacing an existing attachment is not a new one
-    StepVerifier.create(service.attach(attachment("b0", "p", new SupervisorScope.Global(), false)))
+    StepVerifier.create(
+            service.attach(attachment("b0", "p", new SupervisorScope.Session("s"), false)))
         .expectNextCount(1)
         .verifyComplete();
   }
@@ -562,12 +555,14 @@ class SupervisorServiceTest {
         .expectNextCount(1)
         .verifyComplete();
     for (final String id : List.of("b0", "b1")) {
-      StepVerifier.create(limited.attach(attachment(id, "p", new SupervisorScope.Global(), false)))
+      StepVerifier.create(
+              limited.attach(attachment(id, "p", new SupervisorScope.Session("s"), false)))
           .expectNextCount(1)
           .verifyComplete();
     }
 
-    StepVerifier.create(limited.attach(attachment("b2", "p", new SupervisorScope.Global(), false)))
+    StepVerifier.create(
+            limited.attach(attachment("b2", "p", new SupervisorScope.Session("s"), false)))
         .expectErrorSatisfies(error ->
             assertThat(error)
                 .isInstanceOf(ConflictException.class)
@@ -577,7 +572,7 @@ class SupervisorServiceTest {
 
   @Test
   void detachStopsAndForgetsTheBinding() {
-    attached("b1", new SupervisorScope.Global());
+    attached("b1", new SupervisorScope.Session("s"));
 
     StepVerifier.create(
             service.detach("b1").contextWrite(Context.of(ControlActor.CONTEXT_KEY, "key:ops")))
@@ -591,7 +586,7 @@ class SupervisorServiceTest {
 
   @Test
   void profileInUseCannotBeDeleted() {
-    attached("b1", new SupervisorScope.Global());
+    attached("b1", new SupervisorScope.Session("s"));
 
     StepVerifier.create(service.deleteSupervisor("p"))
         .expectError(ConflictException.class)
@@ -605,7 +600,7 @@ class SupervisorServiceTest {
 
   @Test
   void changingProfileRestartsItsEnabledBindings() {
-    attached("b1", new SupervisorScope.Global());
+    attached("b1", new SupervisorScope.Session("s"));
 
     StepVerifier.create(service.saveSupervisor(new Supervisor("p", TYPE, Map.of("level", 2), true)))
         .expectNextCount(1)
@@ -628,7 +623,7 @@ class SupervisorServiceTest {
         .expectNextCount(1)
         .verifyComplete();
     StepVerifier.create(
-            service.attach(attachment("global", "p", new SupervisorScope.Global(), true)))
+            service.attach(attachment("global", "p", new SupervisorScope.Session("s"), true)))
         .expectNextCount(1)
         .verifyComplete();
     StepVerifier.create(
@@ -651,10 +646,14 @@ class SupervisorServiceTest {
   void restoreStartsKeptEnabledBindingsAndSkipsBrokenOnes() {
     store.saveSupervisor(supervisor("p")).block();
     store.saveSupervisor(new Supervisor("broken", TYPE, Map.of("bad", 1), false)).block();
-    store.saveAttachment(attachment("on", "p", new SupervisorScope.Global(), true)).block();
-    store.saveAttachment(attachment("off", "p", new SupervisorScope.Global(), false)).block();
-    store.saveAttachment(attachment("orphan", "ghost", new SupervisorScope.Global(), true)).block();
-    store.saveAttachment(attachment("bad", "broken", new SupervisorScope.Global(), true)).block();
+    store.saveAttachment(attachment("on", "p", new SupervisorScope.Session("s"), true)).block();
+    store.saveAttachment(attachment("off", "p", new SupervisorScope.Session("s"), false)).block();
+    store
+        .saveAttachment(attachment("orphan", "ghost", new SupervisorScope.Session("s"), true))
+        .block();
+    store
+        .saveAttachment(attachment("bad", "broken", new SupervisorScope.Session("s"), true))
+        .block();
 
     service.restore();
 
@@ -672,8 +671,10 @@ class SupervisorServiceTest {
     service.setLeaderElection(election);
     store.saveSupervisor(supervisor("p")).block();
     store.saveSupervisor(new Supervisor("broken", TYPE, Map.of("bad", 1), false)).block();
-    store.saveAttachment(attachment("on", "p", new SupervisorScope.Global(), true)).block();
-    store.saveAttachment(attachment("bad", "broken", new SupervisorScope.Global(), true)).block();
+    store.saveAttachment(attachment("on", "p", new SupervisorScope.Session("s"), true)).block();
+    store
+        .saveAttachment(attachment("bad", "broken", new SupervisorScope.Session("s"), true))
+        .block();
 
     service.restore();
     verify(host, never()).attach(any(BoundSupervisor.class));
@@ -719,7 +720,8 @@ class SupervisorServiceTest {
         .expectNextCount(1)
         .verifyComplete();
     StepVerifier.create(
-            failingService.attach(attachment("b", "p", new SupervisorScope.Global(), firstEnabled)))
+            failingService.attach(
+                attachment("b", "p", new SupervisorScope.Session("s"), firstEnabled)))
         .expectNextCount(1)
         .verifyComplete();
     doReturn(Mono.error(new IllegalStateException("db"))).when(failing).saveAttachment(any());
@@ -730,7 +732,8 @@ class SupervisorServiceTest {
   void failedSaveRestartsTheBindingThatWasStored() {
     final SupervisorService failing = failingSave(true);
 
-    StepVerifier.create(failing.attach(attachment("b", "p", new SupervisorScope.Global(), true)))
+    StepVerifier.create(
+            failing.attach(attachment("b", "p", new SupervisorScope.Session("s"), true)))
         .expectError(IllegalStateException.class)
         .verify();
 
@@ -741,7 +744,8 @@ class SupervisorServiceTest {
   void failedSaveStopsTheSupervisorWhenTheStoredBindingIsOff() {
     final SupervisorService failing = failingSave(false);
 
-    StepVerifier.create(failing.attach(attachment("b", "p", new SupervisorScope.Global(), true)))
+    StepVerifier.create(
+            failing.attach(attachment("b", "p", new SupervisorScope.Session("s"), true)))
         .expectError(IllegalStateException.class)
         .verify();
 
@@ -760,7 +764,7 @@ class SupervisorServiceTest {
     doReturn(Mono.error(new IllegalStateException("db"))).when(failing).saveAttachment(any());
 
     StepVerifier.create(
-            failingService.attach(attachment("n", "p", new SupervisorScope.Global(), true)))
+            failingService.attach(attachment("n", "p", new SupervisorScope.Session("s"), true)))
         .expectError(IllegalStateException.class)
         .verify();
 
@@ -784,7 +788,7 @@ class SupervisorServiceTest {
         .attachments();
 
     StepVerifier.create(
-            failingService.attach(attachment("n", "p", new SupervisorScope.Global(), true)))
+            failingService.attach(attachment("n", "p", new SupervisorScope.Session("s"), true)))
         .expectErrorMessage("db")
         .verify();
   }
@@ -808,7 +812,8 @@ class SupervisorServiceTest {
         .expectNextCount(1)
         .verifyComplete();
 
-    StepVerifier.create(service.attach(attachment("a b", "p", new SupervisorScope.Global(), true)))
+    StepVerifier.create(
+            service.attach(attachment("a b", "p", new SupervisorScope.Session("s"), true)))
         .expectErrorSatisfies(e ->
             assertThat(e)
                 .isInstanceOf(IllegalArgumentException.class)
@@ -829,7 +834,7 @@ class SupervisorServiceTest {
           }
 
           @Override
-          public ExecutionSupervisor create(final Supervisor supervisor) {
+          public TestSupervisor create(final Supervisor supervisor) {
             throw new UnsupportedOperationException("not used by this test");
           }
 
@@ -878,10 +883,11 @@ class SupervisorServiceTest {
   void restoreFailsTheBindingWhoseIdBreaksRule() {
     StepVerifier.create(store.saveSupervisor(supervisor("p"))).verifyComplete();
     StepVerifier.create(
-            store.saveAttachment(attachment("key:admin", "p", new SupervisorScope.Global(), true)))
+            store.saveAttachment(
+                attachment("key:admin", "p", new SupervisorScope.Session("s"), true)))
         .verifyComplete();
     StepVerifier.create(
-            store.saveAttachment(attachment("good", "p", new SupervisorScope.Global(), true)))
+            store.saveAttachment(attachment("good", "p", new SupervisorScope.Session("s"), true)))
         .verifyComplete();
 
     service.restore();
@@ -903,11 +909,11 @@ class SupervisorServiceTest {
           assertThat(versions)
               .extracting(SupervisorVersions.Version::version)
               .containsExactly(2, 1);
-          assertThat(versions.get(0).supervisor()).isEqualTo(second);
+          assertThat(versions.get(0).supervisor()).isEqualTo(second.withVersion(2));
         })
         .verifyComplete();
 
-    StepVerifier.create(service.rollback("v", 1)).expectNext(first).verifyComplete();
+    StepVerifier.create(service.rollback("v", 1)).expectNext(first.withVersion(3)).verifyComplete();
     StepVerifier.create(service.versions("v"))
         .assertNext(versions ->
             assertThat(versions)
@@ -930,7 +936,7 @@ class SupervisorServiceTest {
     final InMemorySupervisorStore noVersions =
         new InMemorySupervisorStore() {
           @Override
-          public Mono<Void> saveVersion(
+          public Mono<Integer> saveVersion(
               final Supervisor saved, final Instant savedAt, final int keep) {
             return Mono.error(new IllegalStateException("database down"));
           }
@@ -992,9 +998,9 @@ class SupervisorServiceTest {
           }
 
           @Override
-          public ExecutionSupervisor create(final Supervisor supervisor) {
+          public TestSupervisor create(final Supervisor supervisor) {
             if (plain) {
-              return new ExecutionSupervisor() {
+              return new TestSupervisor() {
                 @Override
                 public String id() {
                   return "made";
@@ -1008,7 +1014,7 @@ class SupervisorServiceTest {
                 }
               };
             }
-            return new com.infenia.yukta.plugin.control.engine.DirectiveSupervisor() {
+            return new TestSupervisor() {
               @Override
               public String id() {
                 return "made";
@@ -1068,6 +1074,38 @@ class SupervisorServiceTest {
           assertThat(decisions).hasSize(2);
           assertThat(decisions).allSatisfy(d -> assertThat(d.allowed()).isTrue());
         })
+        .verifyComplete();
+  }
+
+  @Test
+  void replayPrefersTheEventsAsTheyWereSent() {
+    final SupervisorService made = replaying(true);
+    final EventJournal journal =
+        new EventJournal(new com.infenia.yukta.service.review.ExecutionEventFeed());
+    made.setJournal(journal);
+    StepVerifier.create(made.replay("r", null, "run1").map(List::size))
+        .expectNext(2)
+        .verifyComplete();
+    journal.accept(
+        new ExecutionEvent.WorkflowStatusChanged("run1", "s", "w", "RUNNING", Instant.EPOCH));
+    StepVerifier.create(made.replay("r", null, "run1").map(List::size))
+        .expectNext(1)
+        .verifyComplete();
+  }
+
+  @Test
+  void savedSupervisorCarriesTheNumberOfItsVersion() {
+    StepVerifier.create(service.saveSupervisor(supervisor("v")).map(Supervisor::version))
+        .expectNext(1)
+        .verifyComplete();
+    StepVerifier.create(service.saveSupervisor(supervisor("v")).map(Supervisor::version))
+        .expectNext(1)
+        .verifyComplete();
+    StepVerifier.create(
+            service
+                .saveSupervisor(new Supervisor("v", supervisor("v").type(), Map.of(), true))
+                .map(Supervisor::version))
+        .expectNext(2)
         .verifyComplete();
   }
 
@@ -1155,7 +1193,7 @@ class SupervisorServiceTest {
         .block();
     service.setDefinitions(definitions);
     saveSupervisors("a", "b", "c");
-    StepVerifier.create(service.attach(attachment("g", "c", new SupervisorScope.Global(), true)))
+    StepVerifier.create(service.attach(attachment("g", "c", new SupervisorScope.Server(), true)))
         .expectNextCount(1)
         .verifyComplete();
     StepVerifier.create(
@@ -1197,7 +1235,7 @@ class SupervisorServiceTest {
           }
 
           @Override
-          public ExecutionSupervisor create(final Supervisor supervisor) {
+          public TestSupervisor create(final Supervisor supervisor) {
             return new Reader(given);
           }
         };
@@ -1235,7 +1273,7 @@ class SupervisorServiceTest {
 
   /** A supervisor that keeps the reads it is given. */
   private record Reader(List<com.infenia.yukta.plugin.control.engine.EngineReads> given)
-      implements ExecutionSupervisor, com.infenia.yukta.plugin.control.engine.ReadsAware {
+      implements TestSupervisor {
 
     @Override
     public String id() {
@@ -1251,5 +1289,53 @@ class SupervisorServiceTest {
     public void readsFrom(final com.infenia.yukta.plugin.control.engine.EngineReads reads) {
       given.add(reads);
     }
+  }
+
+  @Test
+  void replayRunsTheEngineOfTheTypeAndClosesIt() {
+    final java.util.concurrent.atomic.AtomicBoolean closed =
+        new java.util.concurrent.atomic.AtomicBoolean();
+    final var engines =
+        mock(
+            com.infenia.yukta.plugin.control.engine.SupervisorEngineFactory.class,
+            org.mockito.Mockito.CALLS_REAL_METHODS);
+    doReturn("e").when(engines).type();
+    doReturn(List.of()).when(engines).getConfigSchema();
+    org.mockito.Mockito.doNothing().when(engines).validate(any());
+    doReturn(
+            new com.infenia.yukta.plugin.control.engine.EngineDescriptor("E", "d", Set.of(), false))
+        .when(engines)
+        .describe();
+    final com.infenia.yukta.plugin.control.engine.SupervisorEngine engine =
+        new com.infenia.yukta.plugin.control.engine.SupervisorEngine() {
+          @Override
+          public Flux<com.infenia.yukta.plugin.control.engine.Directive> run(
+              final Flux<com.infenia.yukta.plugin.control.engine.Signal> signals) {
+            return signals.map(s ->
+                new com.infenia.yukta.plugin.control.engine.Directive.Command(
+                    "k",
+                    new ExecutionControlCommand.PauseWorkflowCommand("run9"),
+                    com.infenia.yukta.plugin.control.engine.Cause.event("e"),
+                    null,
+                    null));
+          }
+
+          @Override
+          public void close() {
+            closed.set(true);
+          }
+        };
+    doReturn(engine).when(engines).create(any(), any());
+    final SupervisorService made = new SupervisorService(new InMemorySupervisorStore(), host, log);
+    made.setEngines(List.of(engines), YuktaSettings.bind(Map.of()));
+    StepVerifier.create(made.saveSupervisor(new Supervisor("r", "e", Map.of(), false)))
+        .expectNextCount(1)
+        .verifyComplete();
+    log.append(com.infenia.yukta.service.log.ExecutionLogEvent.started("run9", "s", "w", "v1"));
+
+    StepVerifier.create(made.replay("r", null, "run9").map(List::size))
+        .expectNext(1)
+        .verifyComplete();
+    assertThat(closed).isTrue();
   }
 }

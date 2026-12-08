@@ -4,11 +4,11 @@ package com.infenia.yukta.plugin.terminal;
 
 import com.infenia.yukta.message.Message;
 import com.infenia.yukta.plugin.control.SupervisorCapabilities;
-import com.infenia.yukta.plugin.control.SupervisorResultMapper;
 import com.infenia.yukta.plugin.core.ConfigField;
 import com.infenia.yukta.plugin.core.NodeConfig;
 import com.infenia.yukta.plugin.core.PluginDescriptor;
 import com.infenia.yukta.plugin.type.TerminalPlugin;
+import com.infenia.yukta.plugin.util.SupervisorResultMapper;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;

@@ -69,8 +69,8 @@ const server = setupServer(
   ),
   http.get('/api/supervisors', () =>
     ok([
-      { id: 'guard', type: 't', system: false },
-      { id: 'watch', type: 't', system: false },
+      { id: 'guard', type: 't' },
+      { id: 'watch', type: 't' },
     ])
   ),
   http.post('/api/sessions/validate', () => ok(validation)),

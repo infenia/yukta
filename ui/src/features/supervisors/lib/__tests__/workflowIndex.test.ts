@@ -72,7 +72,7 @@ describe('workflowIndex', () => {
       [
         att('1', 'lead', 'workflow:w'),
         att('2', 'lead', 'session:release'),
-        att('3', 'audit', 'global'),
+        att('3', 'audit', 'server'),
       ],
       none,
       []
@@ -81,7 +81,7 @@ describe('workflowIndex', () => {
     expect(rows[0].key).toBe('/w');
     expect(across).toEqual([
       { id: '2', supervisorId: 'lead', label: 'Session release' },
-      { id: '3', supervisorId: 'audit', label: 'Everything (observes only)' },
+      { id: '3', supervisorId: 'audit', label: 'The server' },
     ]);
   });
 

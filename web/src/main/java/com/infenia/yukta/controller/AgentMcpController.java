@@ -105,7 +105,9 @@ public class AgentMcpController {
                   "verdict",
                   Map.of(TYPE, STRING_TYPE),
                   REASON,
-                  Map.of(TYPE, STRING_TYPE))),
+                  Map.of(TYPE, STRING_TYPE),
+                  "approval",
+                  Map.of(TYPE, "object"))),
           tool(
               "answer_delegation",
               "Answer a delegation from a child supervisor.",
@@ -210,7 +212,8 @@ public class AgentMcpController {
           api.review(
                   exchange,
                   string(a, "id"),
-                  new AgentApiController.VerdictBody(string(a, "verdict"), string(a, REASON)))
+                  new AgentApiController.VerdictBody(
+                      string(a, "verdict"), string(a, REASON), map(a.get("approval"))))
               .thenReturn("accepted");
       case "answer_delegation" ->
           api.delegation(

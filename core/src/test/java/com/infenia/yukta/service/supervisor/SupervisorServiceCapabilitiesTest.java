@@ -8,16 +8,16 @@ import static org.mockito.Mockito.verify;
 
 import com.infenia.yukta.plugin.control.ExecutionControlCommand;
 import com.infenia.yukta.plugin.control.ExecutionEvent;
-import com.infenia.yukta.plugin.control.ExecutionSupervisor;
 import com.infenia.yukta.plugin.control.Supervisor;
 import com.infenia.yukta.plugin.control.SupervisorAttachment;
-import com.infenia.yukta.plugin.control.SupervisorFactory;
 import com.infenia.yukta.plugin.control.SupervisorScope;
 import com.infenia.yukta.plugin.core.ConfigField;
 import com.infenia.yukta.plugin.input.InputRisk;
 import com.infenia.yukta.service.log.InMemoryExecutionLogStore;
 import com.infenia.yukta.service.review.AttachedSupervisors;
 import com.infenia.yukta.service.review.BoundSupervisor;
+import com.infenia.yukta.service.review.TestSupervisor;
+import com.infenia.yukta.service.supervisor.engine.SupervisorFactory;
 import com.infenia.yukta.testing.Fixtures;
 import java.util.List;
 import java.util.Map;
@@ -62,8 +62,8 @@ class SupervisorServiceCapabilitiesTest {
         }
 
         @Override
-        public ExecutionSupervisor create(final Supervisor supervisor) {
-          return new ExecutionSupervisor() {
+        public TestSupervisor create(final Supervisor supervisor) {
+          return new TestSupervisor() {
             @Override
             @SuppressWarnings("PMD.ShortMethodName")
             public String id() {
@@ -87,7 +87,7 @@ class SupervisorServiceCapabilitiesTest {
         .verifyComplete();
     StepVerifier.create(
             service.attach(
-                new SupervisorAttachment("guard", "p", new SupervisorScope.Global(), true)))
+                new SupervisorAttachment("guard", "p", new SupervisorScope.Session("s"), true)))
         .expectNextCount(1)
         .verifyComplete();
     final ArgumentCaptor<BoundSupervisor> captor = ArgumentCaptor.forClass(BoundSupervisor.class);
@@ -135,8 +135,8 @@ class SupervisorServiceCapabilitiesTest {
     final AttachedSupervisors attached = new AttachedSupervisors();
     final BoundSupervisor bound =
         Fixtures.boundSupervisor(
-            new SupervisorAttachment("guard", "p", new SupervisorScope.Global(), true),
-            mock(ExecutionSupervisor.class),
+            new SupervisorAttachment("guard", "p", new SupervisorScope.Session("s"), true),
+            mock(TestSupervisor.class),
             false);
     attached.put(bound);
 
@@ -158,7 +158,8 @@ class SupervisorServiceCapabilitiesTest {
       }
 
       @Override
-      public ExecutionSupervisor create(final Supervisor supervisor) {
+      public com.infenia.yukta.service.review.ExecutionSupervisor create(
+          final Supervisor supervisor) {
         return factory.create(supervisor);
       }
     };
@@ -189,7 +190,8 @@ class SupervisorServiceCapabilitiesTest {
                 .saveSupervisor(bad)
                 .then(
                     store.saveAttachment(
-                        new SupervisorAttachment("b1", "bad", new SupervisorScope.Global(), true))))
+                        new SupervisorAttachment(
+                            "b1", "bad", new SupervisorScope.Session("s"), true))))
         .verifyComplete();
 
     declared.restore();

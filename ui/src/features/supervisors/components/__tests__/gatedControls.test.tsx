@@ -207,7 +207,6 @@ describe('WorkflowSupervision', () => {
         type: 'RULES',
         description: 'Keeps the release gates.',
         dryRun: true,
-        system: true,
         parents: ['boss', 'chief'],
       },
     ];
@@ -220,7 +219,6 @@ describe('WorkflowSupervision', () => {
     expect(within(dialog).getByText('build.b')).toBeInTheDocument();
     expect(await within(dialog).findByText('Rules')).toBeInTheDocument();
     expect(within(dialog).getByText('Dry run')).toBeInTheDocument();
-    expect(within(dialog).getByText('Built in')).toBeInTheDocument();
     expect(
       within(dialog).getByText('Keeps the release gates.')
     ).toBeInTheDocument();

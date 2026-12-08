@@ -43,7 +43,8 @@ class SupervisorDecisionTest {
             "event",
             "k#1",
             "because",
-            "w1");
+            "w1",
+            3);
 
     assertThat(decision.reason()).isNull();
     assertThat(decision.nodeId()).isEqualTo("n1");
@@ -51,5 +52,6 @@ class SupervisorDecisionTest {
     assertThat(decision.key()).isEqualTo("k#1");
     assertThat(decision.because()).isEqualTo("because");
     assertThat(decision.workflowId()).isEqualTo("w1");
+    assertThat(decision.version()).isEqualTo(3);
   }
 }

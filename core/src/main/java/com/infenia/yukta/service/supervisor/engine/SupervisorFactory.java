@@ -1,18 +1,24 @@
 // SPDX-License-Identifier: Apache-2.0
 // SPDX-FileCopyrightText: 2026 Infenia Private Limited
-package com.infenia.yukta.plugin.control;
+package com.infenia.yukta.service.supervisor.engine;
 
+import com.infenia.yukta.plugin.control.Supervisor;
+import com.infenia.yukta.plugin.control.SupervisorCapabilities;
+import com.infenia.yukta.plugin.control.SupervisorCategory;
+import com.infenia.yukta.plugin.control.SupervisorCommonSettings;
+import com.infenia.yukta.plugin.control.SupervisorDescriptor;
+import com.infenia.yukta.plugin.control.SupervisorPreset;
 import com.infenia.yukta.plugin.control.engine.Signal;
 import com.infenia.yukta.plugin.core.ConfigField;
+import com.infenia.yukta.service.review.ExecutionSupervisor;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
-import org.jspecify.annotations.Nullable;
 
 /**
- * Makes supervisors of one kind from profiles, so they can be attached at run time. Register an
- * implementation as a Spring bean next to the supervisor it makes.
+ * Makes supervisors of one kind from profiles. The server makes one from each engine ({@link
+ * EngineSupervisorFactory}); it is not an extension point.
  */
 public interface SupervisorFactory {
 
@@ -24,8 +30,7 @@ public interface SupervisorFactory {
   String type();
 
   /**
-   * Makes a supervisor from a profile. The supervisor's own {@link ExecutionSupervisor#id()} and
-   * {@link ExecutionSupervisor#scope()} are replaced by the binding's.
+   * Makes a supervisor from a profile.
    *
    * @param profile the profile
    * @return the supervisor
@@ -47,32 +52,12 @@ public interface SupervisorFactory {
   }
 
   /**
-   * The command types a supervisor made by this factory may send when its profile does not say.
-   * {@code null} means every command, which is what supervisors have always been allowed; a factory
-   * of a kind that should be granted commands one by one returns an empty set.
+   * The commands a supervisor of this type may send when its settings do not say.
    *
-   * <p>Profile settings read by {@link SupervisorCapabilities}: {@code allowedCommands} (a list of
-   * command names such as {@code PauseWorkflowCommand}), {@code canAnswer} (whether the supervisor
-   * may answer input requests, default false) and {@code maxRisk} (the highest risk it may answer,
-   * {@code LOW}, {@code MEDIUM} or {@code HIGH}; default {@code LOW}).
-   *
-   * @return the command names, or {@code null} for no restriction
+   * @return the op names; {@link SupervisorCapabilities#ALL_COMMANDS} by default
    */
-  @SuppressWarnings("PMD.ReturnEmptyCollectionRatherThanNull") // null means no restriction
-  default @Nullable Set<String> defaultAllowedCommands() {
-    return null;
-  }
-
-  /**
-   * The command types one supervisor may send when its settings do not say. The default is the
-   * type's {@link #defaultAllowedCommands()}; override it for a type whose settings decide, such as
-   * an action.
-   *
-   * @param supervisor the supervisor
-   * @return the command names, or {@code null} for no restriction
-   */
-  default @Nullable Set<String> defaultAllowedCommands(final Supervisor supervisor) {
-    return defaultAllowedCommands();
+  default Set<String> defaultAllowedCommands() {
+    return SupervisorCapabilities.ALL_COMMANDS;
   }
 
   /**

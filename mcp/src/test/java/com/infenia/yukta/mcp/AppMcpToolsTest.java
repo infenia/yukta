@@ -516,7 +516,7 @@ class AppMcpToolsTest {
             "RULES",
             List.of(),
             List.of(),
-            null,
+            List.of("*"),
             java.util.Map.of(),
             List.of(),
             false);

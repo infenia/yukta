@@ -42,7 +42,6 @@ const server = setupServer(
         type: 'RULES',
         description: 'Keeps the release gates.',
         dryRun: false,
-        system: false,
         parents: [],
       },
     ])
@@ -103,7 +102,6 @@ describe('NodeSupervisorTab', () => {
             type: 'RULES',
             description: 'Keeps the release gates.',
             dryRun: true,
-            system: true,
             parents: ['boss', 'chief'],
           },
         ])
@@ -116,7 +114,6 @@ describe('NodeSupervisorTab', () => {
     };
     show();
     expect(await screen.findByText('Dry run')).toBeInTheDocument();
-    expect(screen.getByText('Built in')).toBeInTheDocument();
     expect(screen.getByText('Keeps the release gates.')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'boss' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'chief' })).toBeInTheDocument();

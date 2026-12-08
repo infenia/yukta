@@ -37,14 +37,13 @@ const guard = {
   description: 'Stops runs',
   settings: { failures: 3, token: '***' },
   dryRun: false,
-  system: false,
   attachments: 2,
   applied: 4,
   rejected: 1,
   recorded: 0,
   rateLimited: 0,
 };
-const system = { ...guard, id: 'rules', type: 'RuleSupervisor', system: true };
+const system = { ...guard, id: 'rules', type: 'RuleSupervisor' };
 
 let supervisors: unknown[] = [guard, system];
 let attachments: unknown[] = [];
@@ -71,7 +70,7 @@ const server = setupServer(
       category: 'RULES',
       configSchema: [field('failures', 'NUMBER', true)],
       commonSchema: [field('maxRisk')],
-      defaultAllowedCommands: null,
+      defaultAllowedCommands: ['*'],
       exampleSettings: {},
     })
   ),

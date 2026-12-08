@@ -16,7 +16,6 @@ import com.infenia.yukta.plugin.control.ExecutionControlCommand;
 import com.infenia.yukta.plugin.control.ExecutionControlCommand.PauseWorkflowCommand;
 import com.infenia.yukta.plugin.control.ExecutionControlCommand.StopWorkflowCommand;
 import com.infenia.yukta.plugin.control.ExecutionEvent;
-import com.infenia.yukta.plugin.control.ExecutionSupervisor;
 import com.infenia.yukta.plugin.control.SupervisorAttachment;
 import com.infenia.yukta.plugin.control.SupervisorCapabilities;
 import com.infenia.yukta.plugin.control.SupervisorScope;
@@ -26,6 +25,7 @@ import com.infenia.yukta.service.control.directive.DirectiveDispatcher;
 import com.infenia.yukta.service.log.InMemoryExecutionLogStore;
 import com.infenia.yukta.service.review.BoundSupervisor;
 import com.infenia.yukta.service.review.ExecutionEventFeed;
+import com.infenia.yukta.service.review.TestSupervisor;
 import com.infenia.yukta.testing.Fixtures;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.util.List;
@@ -69,8 +69,8 @@ class SupervisorHostCapabilitiesTest {
     host.stop();
   }
 
-  private static ExecutionSupervisor emitting(final ExecutionControlCommand... commands) {
-    return new ExecutionSupervisor() {
+  private static TestSupervisor emitting(final ExecutionControlCommand... commands) {
+    return new TestSupervisor() {
       @Override
       @SuppressWarnings("PMD.ShortMethodName")
       public String id() {
@@ -110,13 +110,13 @@ class SupervisorHostCapabilitiesTest {
 
     await().atMost(3, TimeUnit.SECONDS).until(() -> count("applied") == 1);
 
-    assertThat(count("forbidden")).isEqualTo(1);
+    assertThat(count("not-allowed")).isEqualTo(1);
     verify(dispatcher, never()).dispatchOrdered(new StopWorkflowCommand("e1", "no", null));
     verify(dispatcher).dispatchOrdered(new PauseWorkflowCommand("e2"));
     final List<SupervisorDecision> decisions = host.decisions("guard", 10);
     assertThat(decisions)
         .anySatisfy(decision -> {
-          assertThat(decision.outcome()).isEqualTo("forbidden");
+          assertThat(decision.outcome()).isEqualTo("not-allowed");
           assertThat(decision.command()).isEqualTo("run.stop");
           assertThat(decision.reason()).contains("not in allowedCommands");
         });
@@ -126,13 +126,13 @@ class SupervisorHostCapabilitiesTest {
   void supervisorWithoutLimitSendsEveryCommand() {
     when(dispatcher.dispatchOrdered(any())).thenReturn(Mono.empty());
     attach(
-        new SupervisorCapabilities(null, false, InputRisk.LOW),
+        new SupervisorCapabilities(SupervisorCapabilities.ALL_COMMANDS, false, InputRisk.LOW),
         new StopWorkflowCommand("e1", "no", null),
         new PauseWorkflowCommand("e2"));
 
     await().atMost(3, TimeUnit.SECONDS).until(() -> count("applied") == 2);
 
-    assertThat(count("forbidden")).isZero();
+    assertThat(count("not-allowed")).isZero();
   }
 
   @Test
@@ -144,7 +144,9 @@ class SupervisorHostCapabilitiesTest {
               seen.set(context);
               return Mono.empty();
             }));
-    attach(new SupervisorCapabilities(null, false, InputRisk.LOW), new PauseWorkflowCommand("e1"));
+    attach(
+        new SupervisorCapabilities(SupervisorCapabilities.ALL_COMMANDS, false, InputRisk.LOW),
+        new PauseWorkflowCommand("e1"));
 
     await().atMost(3, TimeUnit.SECONDS).until(() -> seen.get() != null);
 
@@ -161,7 +163,7 @@ class SupervisorHostCapabilitiesTest {
             emitting(),
             false);
 
-    assertThat(bound.capabilities().allowedCommands()).isNull();
+    assertThat(bound.capabilities().allowedCommands()).containsExactly("*");
     assertThat(bound.capabilities().canAnswer()).isFalse();
   }
 }

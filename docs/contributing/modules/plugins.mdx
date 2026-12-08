@@ -288,17 +288,16 @@ The rules every plugin follows and the shared helpers they use: type registratio
 
 *rules, process*
 
-The engines of a supervisor that live in the plugins module: `rules` (RuleSupervisorFactory) and `process` (ProcessEngineFactory). The `http` and `workflow` engines are in core. A supervisor has one engine; the shell in core checks every directive it returns.
+The engines of a supervisor that live in the plugins module: `rules` (RuleEngineFactory) and `process` (ProcessEngineFactory). The `http` and `workflow` engines are in core. A supervisor has one engine; the shell in core checks every directive it returns.
 
 - A `rules` engine reads events and returns commands from a JSON rule document that is part of the supervisor's settings. A rule is `when`/`then` (react to an event or a timer, optionally counting matches within a window), `deny` (refuse a command) or `requireApproval`. The format is in the [Rule files reference](/reference/supervisors/rule-files) and the engine's settings are in the [Engines reference](/reference/supervisors/engines).
 - Failure bias is deliberate. A `deny` rule whose condition cannot be evaluated refuses the command (fail closed). A `when` rule whose condition cannot be evaluated does not match.
 - A `process` engine runs a program on the server that reads signals and prints directives; the module parses them (DirectiveJson).
-- `yukta.supervisor.rules.file` still starts one rule supervisor from a JSON file that owns nothing until it is assigned; it is not re-checked after startup.
 
 - **Guarantees.** The engine only proposes; the shell checks ownership, the allow-list, the reason and the rate limit before anything runs. A broken deny condition blocks rather than allows.
 - **State.** Count windows are kept in memory per rule and run, and are gone after a restart.
 
-**Settings:** the supervisor's own settings (see the Engines reference); `yukta.supervisor.rules.file`, and in core `yukta.supervisor.max-commands-per-second` (20) and `yukta.supervisor.dry-run`
+**Settings:** the supervisor's own settings (see the Engines reference), and in core `yukta.supervisor.max-commands-per-second` (20) and `yukta.supervisor.dry-run`
 
 ### Selection & gates
 
@@ -415,7 +414,7 @@ How a written rule watches a run, pauses it, and how a deny rule refuses a comma
 
 <Steps>
 <Step title="The rules are loaded">
-At startup RuleSupervisor reads the file named by yukta.supervisor.rules.file. A rule with an unknown command, a missing id, or both 'when/then' and 'deny' stops the server from starting. The rules are not reloaded while it runs.
+The rules are in the settings of a `rules` supervisor. Saving one with an unknown command, a missing id, or both 'when/then' and 'deny' is refused.
 </Step>
 <Step title="Events stream in">
 Core feeds the supervisor every execution event: node status changes, workflow status changes, log lines and command outcomes. Each is turned into a few fields (status, module, nodeId, metadata...) that rules match on.
@@ -599,7 +598,7 @@ Decision plugins share these settings: backend SYSTEMONE|LLM (SYSTEMONE), provid
 | CONSOLE_TERMINAL | Terminal | Logs each payload at DEBUG, a count at INFO | none | Full payloads in logs at DEBUG (consoleLogs) |
 | NOTIFY_TERMINAL | Terminal | POSTs \{text\} to a webhook | url (https, http only for localhost), text, timeoutMs (10000), failureMode (ERROR) | Redirects count as failures; url is not variable-resolved |
 | OUTCOME_TERMINAL | Terminal | Names the exit a run took for a supervisor | outcome (required: SUCCESS, RETRY, ESCALATE, FAILED), restartFrom, reason | A workflow with several exits ends each one in its own |
-| `rules` engine | Supervisor engine | Applies a JSON rule document to events, timers and reviews | settings of the supervisor; `yukta.supervisor.rules.file` starts one from a file | Count windows in memory |
+| `rules` engine | Supervisor engine | Applies a JSON rule document to events, timers and reviews | settings of the supervisor | Count windows in memory |
 | `process` engine | Supervisor engine | Runs a program that reads signals and prints directives | settings of the supervisor | See the Engines reference |
 
 ### The $\{...\} variable syntax

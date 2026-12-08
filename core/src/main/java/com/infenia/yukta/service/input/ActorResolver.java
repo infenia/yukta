@@ -35,9 +35,9 @@ public class ActorResolver {
   /** Prefix of the actor of a one-time token caller. */
   private static final String TOKEN_PREFIX = "token:";
 
-  /** What a supervisor without a profile may do: it can never answer. */
+  /** What a supervisor that is no longer attached may do: nothing. */
   private static final SupervisorCapabilities NO_ANSWERING =
-      new SupervisorCapabilities(null, false, InputRisk.LOW);
+      new SupervisorCapabilities(Set.of(), false, InputRisk.LOW);
 
   /** The supervisors attached at run time. */
   private final AttachedSupervisors attached;
@@ -108,7 +108,7 @@ public class ActorResolver {
     return attached
         .find(id)
         .map(bound -> ActorInfo.supervisor(id, bound.capabilities(), bound.scope()))
-        .orElseGet(() -> ActorInfo.supervisor(id, NO_ANSWERING, new SupervisorScope.Global()));
+        .orElseGet(() -> ActorInfo.supervisor(id, NO_ANSWERING, new SupervisorScope.Server()));
   }
 
   private boolean isOpen() {

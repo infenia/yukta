@@ -50,7 +50,8 @@ class DirectiveGateTest {
   private final DirectiveGate gate = new DirectiveGate(clock);
 
   private static SupervisorCapabilities caps(final Set<String> initiative, final int perMinute) {
-    return new SupervisorCapabilities(null, false, InputRisk.LOW, Set.of(), initiative, perMinute);
+    return new SupervisorCapabilities(
+        SupervisorCapabilities.ALL_COMMANDS, false, InputRisk.LOW, Set.of(), initiative, perMinute);
   }
 
   private static Directive.Command pause(final Cause cause, final String reason) {

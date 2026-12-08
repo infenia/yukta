@@ -6,7 +6,6 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import com.infenia.yukta.plugin.control.ControlActor;
-import com.infenia.yukta.plugin.control.ExecutionSupervisor;
 import com.infenia.yukta.plugin.control.SupervisorAttachment;
 import com.infenia.yukta.plugin.control.SupervisorCapabilities;
 import com.infenia.yukta.plugin.control.SupervisorScope;
@@ -24,6 +23,7 @@ import com.infenia.yukta.service.log.InMemoryExecutionLogStore;
 import com.infenia.yukta.service.redact.InputRedactor;
 import com.infenia.yukta.service.review.AttachedSupervisors;
 import com.infenia.yukta.service.review.ExecutionEventFeed;
+import com.infenia.yukta.service.review.TestSupervisor;
 import com.infenia.yukta.service.runtime.store.ExecutionControlStore;
 import com.infenia.yukta.testing.Fixtures;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
@@ -150,10 +150,11 @@ public final class InputFlow {
         .thenReturn(
             Optional.of(
                 Fixtures.boundSupervisor(
-                    new SupervisorAttachment(id, "p", new SupervisorScope.Global(), true),
-                    mock(ExecutionSupervisor.class),
+                    new SupervisorAttachment(id, "p", new SupervisorScope.Session("session"), true),
+                    mock(TestSupervisor.class),
                     false,
-                    new SupervisorCapabilities(null, canAnswer, max))));
+                    new SupervisorCapabilities(
+                        SupervisorCapabilities.ALL_COMMANDS, canAnswer, max))));
   }
 
   /**

@@ -162,12 +162,12 @@ See [Write a rules supervisor](/guides/supervise/write-a-rules-supervisor) and [
 ```text
 I want release-guard to report to a second supervisor "policy", so a held
 restart is judged by policy before a person is asked. Create "policy" as a
-rules supervisor with a rule that denies Restart on workflow gate, let it
-watch with a global assignment, and show me the command to make it
+rules supervisor with a rule that denies Restart on workflow gate, assign
+it to the server, and show me the command to make it
 release-guard's parent.
 ```
 
-**Tools, in order:** `get_supervisor_engine`, `save_supervisor` for `policy`, `check_assignment` and `set_assignments` (target `global`), `get_supervisor` for `release-guard` to read its parents.
+**Tools, in order:** `get_supervisor_engine`, `save_supervisor` for `policy`, `check_assignment` and `set_assignments` (target `server`), `get_supervisor` for `release-guard` to read its parents.
 
 **The catch:** the MCP `save_supervisor` tool has no `parents` or `delegation` argument, and it creates the supervisor without parents. The assistant cannot set a parent over MCP. It runs the CLI command for you, or hands it to you:
 
@@ -209,7 +209,7 @@ compare. Do not save the draft.
 
 **Tools, in order:** `get_workflow_history` (to pick a run), `replay_supervisor` (`supervisorId`, `executionId`), then `replay_supervisor` again with `settings` set to the draft. For a `rules` supervisor, `get_rules` and `replay_rules` with a `rules` draft do the same on the rules document alone.
 
-**Check:** each decision has `command`, `executionId`, `cause`, `reason` and `allowed`. An empty list means the supervisor would have done nothing. A replay rebuilds only the status events of the run, so a rule that depends on log lines or node metadata will not fire in a replay even if it would live. Nothing is sent to any run. See [Replay a supervisor](/guides/supervise/replay-a-supervisor).
+**Check:** each decision has `command`, `executionId`, `cause`, `reason` and `allowed`. An empty list means the supervisor would have done nothing. Log lines are not kept, and an older run has only its statuses, so a rule that needs more may not fire in a replay even if it would live. Nothing is sent to any run. See [Replay a supervisor](/guides/supervise/replay-a-supervisor).
 
 **Role:** `ADMIN`.
 

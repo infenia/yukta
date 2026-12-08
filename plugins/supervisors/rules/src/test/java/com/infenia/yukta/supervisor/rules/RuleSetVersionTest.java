@@ -11,18 +11,18 @@ class RuleSetVersionTest {
 
   @Test
   void documentWithoutVersionIsVersionOne() {
-    assertThat(RuleSupervisor.read("{\"rules\": []}").schemaVersion()).isNull();
+    assertThat(RuleEngine.read("{\"rules\": []}").schemaVersion()).isNull();
   }
 
   @Test
   void versionOneIsRead() {
-    assertThat(RuleSupervisor.read("{\"schemaVersion\": 1, \"rules\": []}").schemaVersion())
+    assertThat(RuleEngine.read("{\"schemaVersion\": 1, \"rules\": []}").schemaVersion())
         .isEqualTo(1);
   }
 
   @Test
   void anotherVersionIsRefused() {
-    assertThatThrownBy(() -> RuleSupervisor.read("{\"schemaVersion\": 2, \"rules\": []}"))
+    assertThatThrownBy(() -> RuleEngine.read("{\"schemaVersion\": 2, \"rules\": []}"))
         .isInstanceOf(IllegalArgumentException.class)
         .hasMessageContaining("schemaVersion 2");
   }

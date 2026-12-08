@@ -209,7 +209,7 @@ test.describe('Control page', () => {
       route.fulfill(
         envelope('/supervisors/status', [
           { id: 'guard', kind: 'SUPERVISOR' },
-          { id: 'bus', kind: 'CONTROL_PLANE' },
+          { id: 'bus', type: 'rules' },
         ])
       )
     );

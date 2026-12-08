@@ -4,40 +4,43 @@ package com.infenia.yukta.service.supervisor.workflow;
 
 import com.infenia.yukta.plugin.control.ExecutionControlCommand;
 import com.infenia.yukta.plugin.control.ExecutionEvent;
-import com.infenia.yukta.plugin.control.SupervisorResultMapper;
+import com.infenia.yukta.plugin.control.engine.Cause;
+import com.infenia.yukta.plugin.control.engine.Directive;
+import com.infenia.yukta.plugin.control.engine.Signal;
+import com.infenia.yukta.plugin.util.SupervisorResultMapper;
 import com.infenia.yukta.service.redact.InputRedactor;
 import com.infenia.yukta.service.sessionstore.InternalSessions;
-import com.infenia.yukta.service.supervisor.ControlDecision;
-import com.infenia.yukta.service.supervisor.ControlPlanePlugin;
+import com.infenia.yukta.service.supervisor.engine.AttachedEngine;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.Semaphore;
 import lombok.extern.slf4j.Slf4j;
-import org.jspecify.annotations.Nullable;
 import org.springframework.expression.Expression;
 import org.springframework.expression.spel.support.MapAccessor;
 import org.springframework.expression.spel.support.SimpleEvaluationContext;
+import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * A supervisor that is a workflow of an internal session. For each event of a listed type it starts
+ * An engine that is a workflow of an internal session. For each event of a listed type it starts
  * the workflow with the (redacted) event and maps what the workflow ends with to commands: {@code
  * SUCCESS} with {@code {"commands": [...]}}, {@code ESCALATE} as an escalation of the request in
  * the event, {@code RETRY} once more, anything else as no opinion.
- *
- * <p>It is a {@link ControlPlanePlugin}, so it also works as a child of a {@code CHAIN} composite.
  */
 @Slf4j
 @SuppressWarnings({
+  "PMD.CouplingBetweenObjects",
   "PMD.UseConcurrentHashMap",
   "PMD.AvoidUsingVolatile",
   "PMD.AvoidLiteralsInIfCondition",
   "PMD.AvoidSynchronizedStatement"
 })
-public final class WorkflowSupervisor implements ControlPlanePlugin {
+public final class WorkflowEngine implements AttachedEngine {
 
   /** How many event keys are remembered to drop a redelivered event. */
   private static final int SEEN_MAX = 1000;
@@ -57,8 +60,8 @@ public final class WorkflowSupervisor implements ControlPlanePlugin {
 
   private final InputRedactor redactor;
 
-  /** Commands the supervisor names; {@code null} for no restriction. */
-  private final @Nullable Set<String> allowed;
+  /** Commands the supervisor names. */
+  private final Set<String> allowed;
 
   /** Limits the runs of this supervisor at once. */
   private final Semaphore concurrent;
@@ -85,13 +88,13 @@ public final class WorkflowSupervisor implements ControlPlanePlugin {
    * @param redactor masks secrets in the event
    * @param allowed the commands the supervisor names
    */
-  public WorkflowSupervisor(
+  public WorkflowEngine(
       final String supervisorId,
       final WorkflowSettings settings,
       final SupervisorWorkflowRunner runner,
       final InternalSessions internal,
       final InputRedactor redactor,
-      final @Nullable Set<String> allowed) {
+      final Set<String> allowed) {
     this.supervisorId = supervisorId;
     this.attachmentId = supervisorId;
     this.settings = settings;
@@ -107,23 +110,40 @@ public final class WorkflowSupervisor implements ControlPlanePlugin {
    *
    * @param id the attachment id
    */
+  @Override
   public void bindTo(final String id) {
     this.attachmentId = id;
   }
 
+  /**
+   * One event at a time. A run that takes longer than its limit counts as no opinion, so it does
+   * not hold up the later events, and so does one that fails.
+   */
   @Override
-  @SuppressWarnings("PMD.ShortMethodName")
-  public String id() {
-    return supervisorId;
+  public Flux<Directive> run(final Flux<Signal> signals) {
+    final Duration limit = settings.timeout().plusSeconds(5);
+    return signals
+        .ofType(Signal.Event.class)
+        .concatMap(signal ->
+            decide(signal.event())
+                .timeout(limit, Mono.empty())
+                .onErrorResume(_ -> Mono.empty())
+                .flatMapIterable(commands -> directives(signal, commands)));
   }
 
-  @Override
-  public Duration decisionTimeout() {
-    return settings.timeout().plusSeconds(5);
+  private static List<Directive> directives(
+      final Signal.Event signal, final List<ExecutionControlCommand> commands) {
+    final List<Directive> out = new ArrayList<>();
+    for (final ExecutionControlCommand command : commands) {
+      out.add(
+          new Directive.Command(
+              signal.id() + ":" + out.size(), command, Cause.event(signal.id()), null, null));
+    }
+    return out;
   }
 
-  @Override
-  public Mono<ControlDecision> decide(final ExecutionEvent event) {
+  /** The commands for one event; empty for no opinion. */
+  /* default */ Mono<List<ExecutionControlCommand>> decide(final ExecutionEvent event) {
     if (!settings.events().contains(event.getClass().getSimpleName())
         || !matches(event)
         || !fresh(event)) {
@@ -139,10 +159,12 @@ public final class WorkflowSupervisor implements ControlPlanePlugin {
                     .log("Session of the supervisor workflow is not internal; no opinion")))
         .filter(Boolean::booleanValue)
         .filter(_ -> concurrent.tryAcquire())
-        .flatMap(_ -> attempt(event, 0).doFinally(_ -> concurrent.release()));
+        .flatMap(_ -> attempt(event, 0).doFinally(_ -> concurrent.release()))
+        .filter(commands -> !commands.isEmpty());
   }
 
-  private Mono<ControlDecision> attempt(final ExecutionEvent event, final int attempt) {
+  private Mono<List<ExecutionControlCommand>> attempt(
+      final ExecutionEvent event, final int attempt) {
     return runner
         .run(
             attachmentId,
@@ -154,35 +176,32 @@ public final class WorkflowSupervisor implements ControlPlanePlugin {
         .flatMap(result ->
             "RETRY".equals(result.outcome()) && attempt == 0
                 ? attempt(event, 1)
-                : Mono.justOrEmpty(decision(event, result)));
+                : Mono.just(commands(event, result)));
   }
 
-  private @Nullable ControlDecision decision(final ExecutionEvent event, final RunResult result) {
+  private List<ExecutionControlCommand> commands(
+      final ExecutionEvent event, final RunResult result) {
     if (!"SUCCESS".equals(result.status())) {
-      return null;
+      return List.of();
     }
-    final java.util.List<ExecutionControlCommand> commands;
     if ("ESCALATE".equals(result.outcome())) {
-      commands = escalation(event, result);
-    } else if (result.outcome() == null || "SUCCESS".equals(result.outcome())) {
-      final SupervisorResultMapper.Mapped mapped =
-          SupervisorResultMapper.map(result.results(), allowed, event.executionId(), MAX_COMMANDS);
-      if (mapped.dropped() > 0) {
-        log.atWarn()
-            .addKeyValue("supervisor", attachmentId)
-            .addKeyValue("dropped", mapped.dropped())
-            .log("Dropped commands the supervisor workflow may not send");
-      }
-      commands = mapped.commands();
-    } else {
-      commands = java.util.List.of();
+      return escalation(event, result);
     }
-    return commands.isEmpty()
-        ? null
-        : new ControlDecision(commands, 1, ControlDecision.Source.RULE);
+    if (result.outcome() != null && !"SUCCESS".equals(result.outcome())) {
+      return List.of();
+    }
+    final SupervisorResultMapper.Mapped mapped =
+        SupervisorResultMapper.map(result.results(), allowed, event.executionId(), MAX_COMMANDS);
+    if (mapped.dropped() > 0) {
+      log.atWarn()
+          .addKeyValue("supervisor", attachmentId)
+          .addKeyValue("dropped", mapped.dropped())
+          .log("Dropped commands the supervisor workflow may not send");
+    }
+    return mapped.commands();
   }
 
-  private static java.util.List<ExecutionControlCommand> escalation(
+  private static List<ExecutionControlCommand> escalation(
       final ExecutionEvent event, final RunResult result) {
     final String requestId =
         switch (event) {
@@ -192,8 +211,8 @@ public final class WorkflowSupervisor implements ControlPlanePlugin {
         };
     final String reason = result.reason() == null ? "escalated by a workflow" : result.reason();
     return requestId == null
-        ? java.util.List.of()
-        : java.util.List.of(
+        ? List.of()
+        : List.of(
             new ExecutionControlCommand.EscalateInputCommand(
                 event.executionId(), requestId, "workflow-escalated", reason));
   }
@@ -207,8 +226,6 @@ public final class WorkflowSupervisor implements ControlPlanePlugin {
     out.put("request", redacted.get("request"));
     out.put("supervisorId", supervisorId);
     out.put("attachmentId", attachmentId);
-    // deprecated alias of attachmentId, kept for one release
-    out.put("bindingId", attachmentId);
     return out;
   }
 

@@ -16,7 +16,6 @@ import com.infenia.yukta.plugin.control.Delegation;
 import com.infenia.yukta.plugin.control.DelegationKind;
 import com.infenia.yukta.plugin.control.DelegationMode;
 import com.infenia.yukta.plugin.control.ExecutionControlCommand;
-import com.infenia.yukta.plugin.control.ExecutionSupervisor;
 import com.infenia.yukta.plugin.control.Supervisor;
 import com.infenia.yukta.plugin.control.SupervisorAttachment;
 import com.infenia.yukta.plugin.control.SupervisorCapabilities;
@@ -26,6 +25,7 @@ import com.infenia.yukta.service.review.AttachedSupervisors;
 import com.infenia.yukta.service.review.BoundSupervisor;
 import com.infenia.yukta.service.review.ControlReviewer;
 import com.infenia.yukta.service.review.ReviewVerdict;
+import com.infenia.yukta.service.review.TestSupervisor;
 import com.infenia.yukta.service.supervisor.hierarchy.SupervisorResolver;
 import java.time.Duration;
 import java.util.List;
@@ -64,8 +64,8 @@ class ControlReviewerParentsTest {
     reviewer.setHierarchy(resolver);
   }
 
-  private ExecutionSupervisor needing(final InputRisk risk) {
-    final ExecutionSupervisor owner = mock(ExecutionSupervisor.class);
+  private TestSupervisor needing(final InputRisk risk) {
+    final TestSupervisor owner = mock(TestSupervisor.class);
     when(owner.review(org.mockito.ArgumentMatchers.any()))
         .thenReturn(
             Mono.just(
@@ -73,30 +73,31 @@ class ControlReviewerParentsTest {
     return owner;
   }
 
-  private ExecutionSupervisor answering(final Decision decision) {
-    final ExecutionSupervisor parent = mock(ExecutionSupervisor.class);
+  private TestSupervisor answering(final Decision decision) {
+    final TestSupervisor parent = mock(TestSupervisor.class);
     when(parent.review(org.mockito.ArgumentMatchers.any())).thenReturn(Mono.just(decision));
     return parent;
   }
 
-  private void owner(final ExecutionSupervisor delegate, final Supervisor shell) {
+  private void owner(final TestSupervisor delegate, final Supervisor shell) {
     attached.put(
         new BoundSupervisor(
             new SupervisorAttachment(
                 "own", shell.id(), new SupervisorScope.Workflow("w", "s"), true),
             delegate,
             false,
-            new SupervisorCapabilities(null, false, InputRisk.LOW, Set.of(PAUSE)),
+            new SupervisorCapabilities(
+                SupervisorCapabilities.ALL_COMMANDS, false, InputRisk.LOW, Set.of(PAUSE)),
             false));
   }
 
-  private void parent(final String id, final ExecutionSupervisor delegate) {
+  private void parent(final String id, final TestSupervisor delegate) {
     attached.put(
         new BoundSupervisor(
-            new SupervisorAttachment("att-" + id, id, new SupervisorScope.Global(), true),
+            new SupervisorAttachment("att-" + id, id, new SupervisorScope.Session(id), true),
             delegate,
             false,
-            new SupervisorCapabilities(null, false, InputRisk.LOW),
+            new SupervisorCapabilities(SupervisorCapabilities.ALL_COMMANDS, false, InputRisk.LOW),
             false));
   }
 
@@ -161,7 +162,7 @@ class ControlReviewerParentsTest {
     final Supervisor child = shell("child", Map.of(), "boss");
     known(child, shell("boss", Map.of()));
     owner(needing(InputRisk.HIGH), child);
-    final ExecutionSupervisor boss = answering(Decision.ALLOW);
+    final TestSupervisor boss = answering(Decision.ALLOW);
     parent("boss", boss);
 
     StepVerifier.create(verdict())
@@ -208,7 +209,7 @@ class ControlReviewerParentsTest {
     final Supervisor child = shell("child", Map.of(), "boss");
     known(child, shell("boss", Map.of()), shell("sibling", Map.of()));
     owner(needing(InputRisk.LOW), child);
-    final ExecutionSupervisor sibling = answering(Decision.ALLOW);
+    final TestSupervisor sibling = answering(Decision.ALLOW);
     parent("sibling", sibling);
 
     StepVerifier.create(verdict())
@@ -236,7 +237,7 @@ class ControlReviewerParentsTest {
   @Test
   void ownerTheResolverDoesNotKnowKeepsItsNeedForPerson() {
     owner(needing(InputRisk.LOW), shell("unknown", Map.of(), "boss"));
-    final ExecutionSupervisor boss = answering(Decision.ALLOW);
+    final TestSupervisor boss = answering(Decision.ALLOW);
     parent("boss", boss);
 
     StepVerifier.create(verdict())

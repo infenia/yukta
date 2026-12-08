@@ -32,11 +32,6 @@ class EngineContextTest {
           public Flux<Instant> ticks(final Duration period) {
             return Flux.empty();
           }
-
-          @Override
-          public Map<String, Object> state() {
-            return Map.of();
-          }
         };
     assertThat(bare.reads()).isSameAs(EngineReads.NONE);
     assertThat(new EngineReads.RunView("s", "e", "w", "RUNNING", null).executionId())

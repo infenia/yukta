@@ -115,11 +115,6 @@ class AgentApiControllerTest {
                   }
 
                   @Override
-                  public Map<String, Object> state() {
-                    return Map.of();
-                  }
-
-                  @Override
                   public EngineReads reads() {
                     return reads;
                   }
@@ -213,9 +208,11 @@ class AgentApiControllerTest {
   @Test
   void reviewsAndDelegationsAreAnswered() {
     running(EngineReads.NONE);
-    controller.review(as("a1"), "r1", new AgentApiController.VerdictBody("deny", "no")).block();
     controller
-        .review(as("a1"), "r2", new AgentApiController.VerdictBody("NO_OPINION", null))
+        .review(as("a1"), "r1", new AgentApiController.VerdictBody("deny", "no", null))
+        .block();
+    controller
+        .review(as("a1"), "r2", new AgentApiController.VerdictBody("NO_OPINION", null, null))
         .block();
     controller
         .delegation(as("a1"), "d1", new AgentApiController.AnswerBody(Map.of("ok", true)))
@@ -229,10 +226,11 @@ class AgentApiControllerTest {
             new Directive.DelegationAnswer("d1", Map.of("ok", true)),
             new Directive.DelegationAnswer("d2", Map.of()));
     assertThatThrownBy(() ->
-            controller.review(as("a1"), "r3", new AgentApiController.VerdictBody("maybe", null)))
+            controller.review(
+                as("a1"), "r3", new AgentApiController.VerdictBody("maybe", null, null)))
         .hasMessageContaining("verdict must be");
-    assertThatThrownBy(
-            () -> controller.review(as("a1"), "r3", new AgentApiController.VerdictBody(null, null)))
+    assertThatThrownBy(() ->
+            controller.review(as("a1"), "r3", new AgentApiController.VerdictBody(null, null, null)))
         .isInstanceOf(IllegalArgumentException.class);
   }
 
@@ -552,7 +550,7 @@ class AgentApiControllerTest {
   @Test
   void answerIsTakenOnceAndOnlyForRequestThatWasSent() {
     running(EngineReads.NONE);
-    final var allow = new AgentApiController.VerdictBody("ALLOW", null);
+    final var allow = new AgentApiController.VerdictBody("ALLOW", null, null);
     controller.review(as("a1"), "r1", allow).block();
     assertThatThrownBy(() -> controller.review(as("a1"), "r1", allow))
         .isInstanceOf(com.infenia.yukta.service.ConflictException.class);
@@ -670,5 +668,13 @@ class AgentApiControllerTest {
     StepVerifier.create(controller.scheduler(as("a1")))
         .expectError(NotFoundException.class)
         .verify();
+  }
+
+  @Test
+  void verdictKeepsCopyOfTheApprovalItAsksFor() {
+    final Map<String, Object> approval = new java.util.HashMap<>(Map.of("risk", "LOW"));
+    final var body = new AgentApiController.VerdictBody("REQUIRE_APPROVAL", null, approval);
+    approval.clear();
+    assertThat(body.approval()).containsEntry("risk", "LOW");
   }
 }

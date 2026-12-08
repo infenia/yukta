@@ -39,7 +39,6 @@ const base: SupervisorView = {
   description: null,
   settings: { url: 'https://agent.example.com', secretHeaders: '***' },
   dryRun: false,
-  system: false,
   attachments: 0,
   applied: 0,
   rejected: 0,

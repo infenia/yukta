@@ -26,7 +26,6 @@ const sup = (id: string) => ({
   description: null,
   settings: {},
   dryRun: false,
-  system: false,
   attachments: 1,
   applied: 0,
   rejected: 0,
@@ -229,7 +228,7 @@ describe('the By workflow view', () => {
   it('lists under a chosen workflow only the assignments that name it', async () => {
     assignments = [
       att('1', 'lead', 'workflow:s/alpha'),
-      att('2', 'audit', 'global'),
+      att('2', 'audit', 'server'),
       att('3', 'ops', 'session:s'),
     ];
     renderAt('/supervisors?view=workflows&session=s&workflow=alpha');
@@ -278,7 +277,7 @@ describe('the By workflow view', () => {
   it('shows the assignments across sessions, each linking to its supervisor', async () => {
     assignments = [
       att('1', 'lead', 'session:release'),
-      att('2', 'guard', 'global'),
+      att('2', 'guard', 'server'),
     ];
     renderAt();
     const list = await nav();

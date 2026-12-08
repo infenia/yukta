@@ -24,7 +24,6 @@ const supervisor = (id: string, extra: Record<string, unknown> = {}) => ({
   description: 'Pauses the release when deploys keep failing.',
   settings: {},
   dryRun: false,
-  system: false,
   attachments: 0,
   applied: 0,
   rejected: 0,

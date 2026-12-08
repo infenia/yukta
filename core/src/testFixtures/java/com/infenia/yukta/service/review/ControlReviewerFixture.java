@@ -2,9 +2,8 @@
 // SPDX-FileCopyrightText: 2026 Infenia Private Limited
 package com.infenia.yukta.service.review;
 
-import com.infenia.yukta.plugin.control.ExecutionSupervisor;
 import java.time.Duration;
-import org.springframework.beans.factory.ObjectProvider;
+import java.util.List;
 
 /**
  * Short forms of {@link ControlReviewer} for tests: the shapes its extra constructors used to
@@ -15,7 +14,7 @@ public final class ControlReviewerFixture {
   private ControlReviewerFixture() {}
 
   /** A ControlReviewer with the default for what the parameters leave out. */
-  public static ControlReviewer create(final ObjectProvider<ExecutionSupervisor> supervisors) {
+  public static ControlReviewer create(final List<TestSupervisor> supervisors) {
     return pipeline(supervisors, Duration.ofSeconds(5));
   }
 
@@ -28,7 +27,7 @@ public final class ControlReviewerFixture {
    * @return the reviewer
    */
   public static ControlReviewer pipeline(
-      final ObjectProvider<ExecutionSupervisor> supervisors, final Duration timeout) {
+      final List<TestSupervisor> supervisors, final Duration timeout) {
     return new PipelineReviewer(supervisors, timeout);
   }
 
@@ -40,7 +39,7 @@ public final class ControlReviewerFixture {
    * @return the reviewer
    */
   public static ControlReviewer pipeline(
-      final ObjectProvider<ExecutionSupervisor> supervisors,
+      final List<TestSupervisor> supervisors,
       final com.infenia.yukta.config.YuktaProperties properties) {
     return pipeline(supervisors, properties.supervisor().reviewTimeout());
   }

@@ -15,13 +15,15 @@ import org.jspecify.annotations.Nullable;
  * only recorded. A {@link SupervisorAttachment} attaches it to a scope.
  *
  * @param id the supervisor id, unique
- * @param type the supervisor kind, matching a {@link SupervisorFactory#type()}
+ * @param type the supervisor kind, matching a {@link
+ *     com.infenia.yukta.plugin.control.engine.SupervisorEngineFactory#type()}
  * @param settings the settings the factory reads; may hold secrets, which APIs must not echo
  * @param dryRun whether the commands of the supervisor are only recorded
  * @param description what it is for, or {@code null}
  * @param parents the supervisors it reports to, in the order they are asked; empty for none
  * @param delegation how each kind of delegation is asked of the parents; a missing kind is asked in
  *     order with the default timeout
+ * @param version the number of this saved state, counting up from 1; 0 when it was not saved
  */
 @SuppressFBWarnings(
     value = "EI_EXPOSE_REP",
@@ -33,7 +35,30 @@ public record Supervisor(
     boolean dryRun,
     @Nullable String description,
     List<String> parents,
-    Map<DelegationKind, Delegation> delegation) {
+    Map<DelegationKind, Delegation> delegation,
+    int version) {
+
+  /**
+   * A supervisor that is not saved yet.
+   *
+   * @param id the supervisor id
+   * @param type the supervisor kind
+   * @param settings the settings
+   * @param dryRun whether commands are only recorded
+   * @param description what it is for, or {@code null}
+   * @param parents the supervisors it reports to
+   * @param delegation how each kind of delegation is asked
+   */
+  public Supervisor(
+      final String id,
+      final String type,
+      final Map<String, Object> settings,
+      final boolean dryRun,
+      @Nullable final String description,
+      final List<String> parents,
+      final Map<DelegationKind, Delegation> delegation) {
+    this(id, type, settings, dryRun, description, parents, delegation, 0);
+  }
 
   /**
    * A supervisor without a description.
@@ -100,5 +125,15 @@ public record Supervisor(
    */
   public Supervisor withEngine(final String newType, final Map<String, Object> newSettings) {
     return new Supervisor(id, newType, newSettings, dryRun, description, parents, delegation);
+  }
+
+  /**
+   * The same supervisor as a saved state.
+   *
+   * @param number the number of the saved state
+   * @return the supervisor
+   */
+  public Supervisor withVersion(final int number) {
+    return new Supervisor(id, type, settings, dryRun, description, parents, delegation, number);
   }
 }

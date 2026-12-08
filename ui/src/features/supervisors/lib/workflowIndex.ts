@@ -42,7 +42,7 @@ export interface AcrossRow {
  *
  * ponytail: a decision carries no session, so its count is shared by same-named workflows of
  * different sessions (add `sessionId` to the decision to fix it); workflows owned only through a
- * session or global assignment get no row of their own (a `/api/supervision/workflows` endpoint
+ * session assignment get no row of their own (a `/api/supervision/workflows` endpoint
  * would list them); and the list stops at the 100 unowned workflows the server returns.
  */
 export function workflowIndex(

@@ -7,18 +7,18 @@ import static org.mockito.Mockito.mock;
 
 import com.infenia.yukta.plugin.control.ExecutionControlCommand;
 import com.infenia.yukta.plugin.control.ExecutionEvent;
-import com.infenia.yukta.plugin.control.ExecutionSupervisor;
 import com.infenia.yukta.plugin.control.Supervisor;
 import com.infenia.yukta.plugin.control.SupervisorCategory;
 import com.infenia.yukta.plugin.control.SupervisorDescriptor;
-import com.infenia.yukta.plugin.control.SupervisorFactory;
 import com.infenia.yukta.plugin.core.ConfigField;
 import com.infenia.yukta.plugin.core.UiDesign;
 import com.infenia.yukta.service.NotFoundException;
 import com.infenia.yukta.service.log.InMemoryExecutionLogStore;
+import com.infenia.yukta.service.review.TestSupervisor;
 import com.infenia.yukta.service.supervisor.InMemorySupervisorStore;
 import com.infenia.yukta.service.supervisor.SupervisorHost;
 import com.infenia.yukta.service.supervisor.SupervisorService;
+import com.infenia.yukta.service.supervisor.engine.SupervisorFactory;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -62,7 +62,7 @@ class SupervisorTypesControllerTest {
         }
 
         @Override
-        public ExecutionSupervisor create(final Supervisor supervisor) {
+        public TestSupervisor create(final Supervisor supervisor) {
           throw new IllegalArgumentException("needs a model");
         }
       };
@@ -134,7 +134,7 @@ class SupervisorTypesControllerTest {
   }
 
   @Test
-  void factoryWithoutAnyCommandRestrictionReportsNull() {
+  void factoryWithoutAnyCommandRestrictionReportsStar() {
     final SupervisorFactory plain =
         new SupervisorFactory() {
           @Override
@@ -148,8 +148,8 @@ class SupervisorTypesControllerTest {
           }
 
           @Override
-          public ExecutionSupervisor create(final Supervisor supervisor) {
-            return new ExecutionSupervisor() {
+          public TestSupervisor create(final Supervisor supervisor) {
+            return new TestSupervisor() {
               @Override
               @SuppressWarnings("PMD.ShortMethodName")
               public String id() {
@@ -172,7 +172,7 @@ class SupervisorTypesControllerTest {
                 new InMemoryExecutionLogStore()));
 
     StepVerifier.create(other.get("plain"))
-        .assertNext(r -> assertThat(r.data().defaultAllowedCommands()).isNull())
+        .assertNext(r -> assertThat(r.data().defaultAllowedCommands()).containsExactly("*"))
         .verifyComplete();
   }
 }

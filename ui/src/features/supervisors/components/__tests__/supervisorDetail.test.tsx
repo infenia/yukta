@@ -44,7 +44,6 @@ const sup = (id: string, extra: Record<string, unknown> = {}) => ({
   description: null,
   settings: {},
   dryRun: false,
-  system: false,
   attachments: 1,
   applied: 0,
   rejected: 0,
@@ -83,7 +82,7 @@ const server = setupServer(
       displayName: 'Rules',
       category: 'RULES',
       icon: 'rule',
-      defaultAllowedCommands: null,
+      defaultAllowedCommands: ['*'],
       configSchema: [],
       commonSchema: [],
     })

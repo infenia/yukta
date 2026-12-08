@@ -8,7 +8,11 @@ import static org.awaitility.Awaitility.await;
 import com.infenia.yukta.model.workflow.WorkflowDefinition;
 import com.infenia.yukta.model.workflow.WorkflowDefinition.Edge;
 import com.infenia.yukta.model.workflow.WorkflowDefinition.Node;
+import com.infenia.yukta.plugin.control.Supervisor;
+import com.infenia.yukta.plugin.control.SupervisorAttachment;
+import com.infenia.yukta.plugin.control.SupervisorScope;
 import com.infenia.yukta.service.control.gateway.ControlBusGateway;
+import com.infenia.yukta.service.supervisor.SupervisorService;
 import com.infenia.yukta.service.workflow.store.WorkflowDefinitionStore;
 import com.infenia.yukta.testing.Fixtures;
 import java.io.IOException;
@@ -23,8 +27,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.test.context.DynamicPropertyRegistry;
-import org.springframework.test.context.DynamicPropertySource;
+import tools.jackson.databind.json.JsonMapper;
 
 /**
  * A stage with several exits: a check that fails, a repair that fixes it, and an {@code
@@ -56,11 +59,22 @@ class RestartRuleAcceptanceTest {
   @Autowired private ControlBusGateway gateway;
   @Autowired private WorkflowDefinitionStore definitions;
 
-  @DynamicPropertySource
-  /* default */ static void rules(final DynamicPropertyRegistry registry) throws IOException {
-    final Path file = Files.createTempFile("rules", ".json");
-    Files.writeString(file, RULES_JSON);
-    registry.add("yukta.supervisor.rules.file", file::toString);
+  @Autowired private SupervisorService supervisors;
+
+  /** Gives the session a supervisor with the rules. */
+  private void supervise(final String session) {
+    supervisors
+        .saveSupervisor(
+            new Supervisor(
+                session,
+                "rules",
+                JsonMapper.builder().build().readValue(RULES_JSON, Map.class),
+                false))
+        .then(
+            supervisors.attach(
+                new SupervisorAttachment(
+                    session, session, new SupervisorScope.Session(session), true)))
+        .block(WAIT);
   }
 
   private static Node shell(final String id, final String script) {
@@ -89,6 +103,7 @@ class RestartRuleAcceptanceTest {
   /** Starts the stage; {@code applyScript} is what the repair does. */
   private String start(final Path dir, final String applyScript) {
     final String session = "restart-" + UUID.randomUUID();
+    supervise(session);
     final String workflowId = "wf-" + UUID.randomUUID();
     final Path fixed = dir.resolve("fixed");
     final Path runs = dir.resolve("runs");

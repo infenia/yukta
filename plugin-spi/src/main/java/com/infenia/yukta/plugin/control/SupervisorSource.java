@@ -7,7 +7,5 @@ public enum SupervisorSource {
   /** Made over the API or the UI; changed by hand. */
   MANUAL,
   /** Declared in a session or workflow definition; owned by the reconciler. */
-  DEFINITION,
-  /** Made by a bean or a property; read-only. */
-  SYSTEM
+  DEFINITION
 }

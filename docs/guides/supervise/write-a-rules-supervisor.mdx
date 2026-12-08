@@ -67,7 +67,7 @@ import { ReaderState } from "/snippets/reader-state.jsx";
 
     - **`when.event`** is `NodeStatusChanged`, `WorkflowStatusChanged`, `ControlOutcome`, `LogLine`, `EventsMissed`, `AgentConversationChanged` or an input event (`InputRequested`, `InputEscalated`, `InputAnswered`, `InputExpired`, `InputCancelled`). `count` and `withinSeconds` (default 1 and 60) are counted per run.
     - **`if`** is a condition over the event's fields (`status`, `module`, `nodeId`, `metadata['code']`, `risk`, `context['environment']`...). One that cannot be evaluated counts as not matching, so a faulty reaction never fires; a `deny` condition that cannot be evaluated **refuses**, so a faulty veto never lets a command through.
-    - **`then.command`** is `run.pause`, `run.resume`, `run.stop` (with `mode`), `node.pause`, `node.resume`, `node.stop`, `run.restart`, `run.restartFromNode`, or, for an `AgentConversationChanged` event, `agent.message`, `agent.interrupt` or `agent.end` (see the [Rule files reference](/reference/supervisors/rule-files)). The supervisor must also list that command's name (`run.pause`) in `allowedCommands`, or the command is dropped and counted as `forbidden`.
+    - **`then.command`** is `run.pause`, `run.resume`, `run.stop` (with `mode`), `node.pause`, `node.resume`, `node.stop`, `run.restart`, `run.restartFromNode`, or, for an `AgentConversationChanged` event, `agent.message`, `agent.interrupt` or `agent.end` (see the [Rule files reference](/reference/supervisors/rule-files)). The supervisor must also list that command's name (`run.pause`) in `allowedCommands`, or the command is dropped and counted as `not-allowed`.
     - **`deny`** and **`requireApproval`** read the command's fields: `executionId`, `actor`, `nodeId`, `mode`, `reason`, `immediate`, and for holds `workflowId`. A deny beats a hold.
     - **`operatorAccess`** names what a person may send through this owner. A vetoed or held command must be listed here, or a person's command is refused earlier with `409 CONTROLLED_BY_SUPERVISOR`.
   </Step>
@@ -151,14 +151,13 @@ The run keeps going. A `DRAIN` stop passes the veto and ends it. For a held comm
 curl -s "localhost:9858/api/supervisors/decisions?supervisor=ci-guard"
 ```
 
-Each entry has an outcome: `applied`, `rejected`, `dry-run`, `forbidden`, `not-owned`, `rate-limited`, `awaiting-approval` and so on. `GET /api/control/audit` shows the same commands with their senders.
+Each entry has an outcome: `applied`, `rejected`, `dry-run`, `not-allowed`, `not-owned`, `rate-limited`, `awaiting-approval` and so on. `GET /api/control/audit` shows the same commands with their senders.
 
 ## Variations
 
 - **Timed rules.** `"when": {"every": "30s", "status": "RUNNING", "if": "read.RUNNING > 10"}` runs on a timer over the runs the supervisor owns (`read.<STATUS>` counts them). A timed rule acts on its own, so it needs a `reason` and its command in the supervisor's `initiative` list (and `maxInitiativePerMinute`, default 10). The `too-many-running` and `stall-watchdog` presets are timed.
 - **Bound a retry loop.** `run.restart` and `run.restartFromNode` start a new run; its events carry `attempt` (0 for a run nobody restarted). `"if": "attempt < 2"` stops the chain. The count lives in memory and starts again after a restart.
 - **Do not lose events.** Event delivery is best effort, but a gap is never silent: a rule on `EventsMissed` (`missed` holds the count) can pause or fail safe.
-- **A rules file for the whole server.** `yukta.supervisor.rules.file` starts a rule supervisor from a file, but it owns nothing, so it reviews nothing and can never answer. Use a saved supervisor with assignments instead.
 
 ## Steer an agent
 

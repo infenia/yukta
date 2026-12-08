@@ -4,16 +4,17 @@ package com.infenia.yukta.controller;
 
 import com.infenia.yukta.filter.AgentCredentialFilter;
 import com.infenia.yukta.model.api.ApiResponse;
+import com.infenia.yukta.plugin.control.ApprovalNeed;
 import com.infenia.yukta.plugin.control.ExecutionControlCommand;
 import com.infenia.yukta.plugin.control.SupervisorCapabilities;
 import com.infenia.yukta.plugin.control.SupervisorContract;
-import com.infenia.yukta.plugin.control.SupervisorResultMapper;
 import com.infenia.yukta.plugin.control.engine.Cause;
 import com.infenia.yukta.plugin.control.engine.Directive;
 import com.infenia.yukta.plugin.control.engine.EngineReads;
 import com.infenia.yukta.plugin.control.engine.Signal;
 import com.infenia.yukta.plugin.control.engine.SignalJson;
 import com.infenia.yukta.plugin.input.InputRequest;
+import com.infenia.yukta.plugin.util.SupervisorResultMapper;
 import com.infenia.yukta.service.ConflictException;
 import com.infenia.yukta.service.NotFoundException;
 import com.infenia.yukta.service.supervisor.SupervisorHost;
@@ -152,8 +153,20 @@ public class AgentApiController {
    *
    * @param verdict {@code ALLOW}, {@code DENY}, {@code REQUIRE_APPROVAL} or {@code NO_OPINION}
    * @param reason why
+   * @param approval what approval {@code REQUIRE_APPROVAL} asks for: {@code risk}, {@code route},
+   *     {@code ttlSeconds}, {@code onTimeout}, {@code defaultDecision}; or {@code null}
    */
-  public record VerdictBody(String verdict, @Nullable String reason) {}
+  @SuppressFBWarnings(value = EXPOSE_REP, justification = COPIED)
+  public record VerdictBody(
+      String verdict, @Nullable String reason, @Nullable Map<String, Object> approval) {
+
+    /** Keeps an unmodifiable copy. */
+    public VerdictBody {
+      if (approval != null) {
+        approval = Collections.unmodifiableMap(new LinkedHashMap<>(approval));
+      }
+    }
+  }
 
   /**
    * The answer to a delegation.
@@ -544,7 +557,11 @@ public class AgentApiController {
       directive = new Directive.NoOpinion(id);
     } else if (VERDICTS.contains(verdict)) {
       directive =
-          new Directive.ReviewVerdict(id, Directive.Verdict.valueOf(verdict), body.reason());
+          new Directive.ReviewVerdict(
+              id,
+              Directive.Verdict.valueOf(verdict),
+              body.reason(),
+              ApprovalNeed.fromWire(body.approval()));
     } else {
       throw new IllegalArgumentException(
           "verdict must be ALLOW, DENY, REQUIRE_APPROVAL or NO_OPINION");

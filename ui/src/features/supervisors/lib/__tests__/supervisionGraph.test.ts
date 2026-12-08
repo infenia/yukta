@@ -61,18 +61,18 @@ describe('supervisionGraph', () => {
     expect(g.nodes.filter((x) => x.kind === 'nodes')).toHaveLength(1);
   });
 
-  it('draws six workflows, then "+N more", and keeps the server and global as boxes', () => {
+  it('draws six workflows, then "+N more", and keeps the server as a box', () => {
     const targets = Array.from({ length: 8 }, (_, i) => t(`workflow:s/w${i}`));
     const g = supervisionGraph({
       ...base,
-      targets: [...targets, t('global'), t('server')],
+      targets: [...targets, t('server')],
     });
     expect(g.nodes.filter((x) => x.kind === 'workflow')).toHaveLength(6);
     expect(byId(g)['more'].label).toBe('+2 more');
     expect(g.hidden).toBe(2);
     expect(
       g.nodes.filter((x) => x.kind === 'target').map((x) => x.label)
-    ).toEqual(['Everything (observes only)', 'The server']);
+    ).toEqual(['The server']);
   });
 });
 

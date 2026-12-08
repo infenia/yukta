@@ -87,6 +87,13 @@ class EngineTypesTest {
                 .kind())
         .isEqualTo(Signal.Kind.EVENT);
     final var verdict = new Directive.ReviewVerdict("r1", Directive.Verdict.DENY, "closed");
+    assertThatThrownBy(() ->
+            new Directive.ReviewVerdict(
+                "r1",
+                Directive.Verdict.DENY,
+                null,
+                com.infenia.yukta.plugin.control.ApprovalNeed.DEFAULT))
+        .isInstanceOf(IllegalArgumentException.class);
     assertThat(verdict.verdict()).isEqualTo(Directive.Verdict.DENY);
     assertThat(verdict.reason()).isEqualTo("closed");
     assertThat(new Signal.Result("k", Outcome.RATE_LIMITED, "rate-limited", "x1").kind())

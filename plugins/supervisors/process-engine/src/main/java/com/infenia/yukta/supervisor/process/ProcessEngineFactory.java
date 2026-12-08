@@ -83,7 +83,11 @@ public final class ProcessEngineFactory implements SupervisorEngineFactory {
             + " input and writes directives as JSON lines on standard output. It runs with an empty"
             + " environment, and only if its executable is in yukta.process.allowed-commands.",
         Set.of(
-            Signal.Kind.EVENT, Signal.Kind.STARTED, Signal.Kind.DELEGATED, Signal.Kind.CONSULTED),
+            Signal.Kind.EVENT,
+            Signal.Kind.STARTED,
+            Signal.Kind.DELEGATED,
+            Signal.Kind.CONSULTED,
+            Signal.Kind.RESULT),
         true,
         SupervisorCategory.ON_THIS_SERVER,
         "Use it for a decision program you install next to Yukta, in any language. Allow its"

@@ -19,7 +19,6 @@ import { decisionMaker } from '../lib/decisionMakers';
 import type { SupervisorView } from '../types';
 import { StaleNotice } from './StaleNotice';
 import { ListToggle, useListDisclosure } from './ListDisclosure';
-import { Chip } from './SupervisorCard';
 import {
   DirectControlDetail,
   DETAIL_SECTIONS,
@@ -30,13 +29,9 @@ import {
 const STATES = [
   { value: 'live', label: 'Live' },
   { value: 'dry-run', label: 'Dry run' },
-  { value: 'built-in', label: 'Built in' },
 ];
 
-const stateOf = (s: SupervisorView) => [
-  s.dryRun ? 'dry-run' : 'live',
-  ...(s.system ? ['built-in'] : []),
-];
+const stateOf = (s: SupervisorView) => [s.dryRun ? 'dry-run' : 'live'];
 
 /** One row of the list: an icon tile with its state dot, the name, its type, and small counts. */
 function SupervisorListItem({
@@ -46,7 +41,6 @@ function SupervisorListItem({
   selected,
   onSelect,
   live,
-  system,
   owns,
   refused,
   ownsTip,
@@ -59,7 +53,6 @@ function SupervisorListItem({
   onSelect: (id: string) => void;
   /** The Live or Dry-run dot; none for Direct control. */
   live?: boolean;
-  system?: boolean;
   owns?: number;
   refused?: number;
   ownsTip?: string;
@@ -108,7 +101,6 @@ function SupervisorListItem({
         <span className="text-body-md block truncate font-medium">{label}</span>
         <span className="text-label-sm block truncate">{sub}</span>
       </span>
-      {system && <Chip>Built in</Chip>}
       {refused !== undefined && refused > 0 && (
         <Tip label={`${refused} refused`}>
           <span className="bg-attention/10 text-label-sm text-attention rounded-full px-2 tabular-nums">
@@ -264,7 +256,6 @@ export function SupervisorsBrowser() {
                       )
                     }
                     live={!s.dryRun}
-                    system={s.system}
                     owns={s.attachments}
                     refused={s.rejected}
                     selected={!showDefault && s.id === selected?.id}

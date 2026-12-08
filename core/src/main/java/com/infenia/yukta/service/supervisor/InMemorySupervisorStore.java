@@ -34,6 +34,7 @@ public class InMemorySupervisorStore implements SupervisorStore {
   @Override
   public Flux<Supervisor> supervisors() {
     return Flux.defer(() -> Flux.fromIterable(profileById.values()))
+        .map(supervisor -> supervisor.withVersion(history.newest(supervisor.id())))
         .sort(Comparator.comparing(Supervisor::id));
   }
 
@@ -80,9 +81,9 @@ public class InMemorySupervisorStore implements SupervisorStore {
   }
 
   @Override
-  public Mono<Void> saveVersion(
+  public Mono<Integer> saveVersion(
       final Supervisor supervisor, final Instant savedAt, final int keep) {
-    return Mono.fromRunnable(() -> history.record(supervisor, savedAt, keep));
+    return Mono.fromSupplier(() -> history.record(supervisor, savedAt, keep));
   }
 
   @Override

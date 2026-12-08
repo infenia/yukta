@@ -130,15 +130,6 @@ The engine supplies these through the Reactor context; both are absent outside a
 | `RunAbortedException` | `plugin.exception` | Ends the whole run; found anywhere in a cause chain up to depth 8 |
 | `VariableResolver`, `ConfigValidation`, `EgressPolicy` | `plugin.util` | Option resolution, config checks, outbound host rules |
 
-## Control-plane variant
-
-`ControlPlanePlugin` extends `ExecutionSupervisor`, not `Plugin`.
-
-| Operation | Purpose | Default |
-|---|---|---|
-| `decide(event)` | Returns `Mono<ControlDecision>` for one `ExecutionEvent`; an error counts as no opinion | required |
-| `decisionTimeout()` | Longest the host waits for `decide` on one event | 10 seconds |
-
 ## Related
 
 - [Built-in plugins](/reference/plugins/overview)

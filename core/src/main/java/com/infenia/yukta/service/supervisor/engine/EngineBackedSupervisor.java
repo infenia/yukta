@@ -7,22 +7,21 @@ import com.infenia.yukta.plugin.control.ControlRequest;
 import com.infenia.yukta.plugin.control.Decision;
 import com.infenia.yukta.plugin.control.DelegationKind;
 import com.infenia.yukta.plugin.control.ExecutionEvent;
-import com.infenia.yukta.plugin.control.SupervisorScope;
-import com.infenia.yukta.plugin.control.engine.ConsultAware;
-import com.infenia.yukta.plugin.control.engine.Consultant;
 import com.infenia.yukta.plugin.control.engine.Directive;
-import com.infenia.yukta.plugin.control.engine.DirectiveSupervisor;
 import com.infenia.yukta.plugin.control.engine.EngineReads;
-import com.infenia.yukta.plugin.control.engine.OutcomeAware;
-import com.infenia.yukta.plugin.control.engine.ReadsAware;
 import com.infenia.yukta.plugin.control.engine.Signal;
 import com.infenia.yukta.plugin.control.engine.SupervisorEngine;
+import com.infenia.yukta.service.review.Consultant;
+import com.infenia.yukta.service.review.ExecutionSupervisor;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.concurrent.locks.LockSupport;
 import java.util.function.Consumer;
+import lombok.extern.slf4j.Slf4j;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 import reactor.core.publisher.Sinks;
@@ -33,11 +32,16 @@ import reactor.core.publisher.Sinks;
  * a {@link Directive.Command} is emitted as the supervisor's command. The host then applies the
  * usual scope, capability, rate and dry-run checks to it.
  */
+@Slf4j
 @SuppressWarnings({"PMD.TooManyMethods", "PMD.CouplingBetweenObjects"})
-public final class EngineBackedSupervisor
-    implements DirectiveSupervisor, ReadsAware, ConsultAware, OutcomeAware, AutoCloseable {
+public final class EngineBackedSupervisor implements ExecutionSupervisor {
 
-  private static final Duration REVIEW_TIMEOUT = Duration.ofSeconds(10);
+  private static final Duration REVIEW_TIMEOUT = Duration.ofSeconds(5);
+
+  /** How long a signal may wait for another thread that is handing one over. */
+  private static final Duration HANDOVER = Duration.ofSeconds(1);
+
+  private static final long RETRY_NANOS = 10_000;
 
   /** Most reviews waiting for the engine at once; more are treated as unanswered. */
   public static final int MAX_OPEN_REVIEWS = 100;
@@ -46,9 +50,9 @@ public final class EngineBackedSupervisor
   public static final int SNAPSHOT_ROWS = 200;
 
   private final String supervisorId;
-  private final SupervisorScope owned;
+  private final String type;
   private final SupervisorEngine engine;
-  private final boolean reviews;
+  private final Set<Signal.Kind> drivers;
   private final Duration reviewTimeout;
   private final Map<String, Sinks.One<Decision>> pending = new ConcurrentHashMap<>();
   private final Sinks.Many<Signal> asked =
@@ -60,6 +64,7 @@ public final class EngineBackedSupervisor
   // their review, delegation and event ids must not repeat (a verdict for one would answer another)
   private static final AtomicLong SEQ = new AtomicLong();
   private final Consumer<EngineReads> readsSink;
+  private final EngineClock clock;
   private final java.util.concurrent.atomic.AtomicReference<EngineReads> reads =
       new java.util.concurrent.atomic.AtomicReference<>(EngineReads.NONE);
   private final java.util.concurrent.atomic.AtomicBoolean startedOnce =
@@ -69,32 +74,35 @@ public final class EngineBackedSupervisor
    * Creates the supervisor.
    *
    * @param id the supervisor id
-   * @param scope what it supervises
+   * @param type the engine type
    * @param engine its decision maker
-   * @param reviews whether the engine answers {@link Signal.Review}s; if not, every command is
-   *     allowed without asking
+   * @param drivers the signals the engine takes: without {@code REVIEW} every command is allowed
+   *     without asking, without {@code DELEGATED} it has no opinion, and without {@code STARTED} it
+   *     gets no snapshot
    */
   public EngineBackedSupervisor(
       final String id,
-      final SupervisorScope scope,
+      final String type,
       final SupervisorEngine engine,
-      final boolean reviews) {
-    this(id, scope, engine, reviews, REVIEW_TIMEOUT, reads -> {});
+      final Set<Signal.Kind> drivers) {
+    this(id, type, engine, drivers, REVIEW_TIMEOUT, reads -> {}, new EngineClock());
   }
 
   /* default */ EngineBackedSupervisor(
       final String id,
-      final SupervisorScope scope,
+      final String type,
       final SupervisorEngine engine,
-      final boolean reviews,
+      final Set<Signal.Kind> drivers,
       final Duration reviewTimeout,
-      final Consumer<EngineReads> readsSink) {
+      final Consumer<EngineReads> readsSink,
+      final EngineClock clock) {
     this.supervisorId = id;
-    this.owned = scope;
+    this.type = type;
     this.engine = engine;
-    this.reviews = reviews;
+    this.drivers = Set.copyOf(drivers);
     this.reviewTimeout = reviewTimeout;
     this.readsSink = readsSink;
+    this.clock = clock;
   }
 
   @Override
@@ -104,15 +112,17 @@ public final class EngineBackedSupervisor
   }
 
   @Override
-  public SupervisorScope scope() {
-    return owned;
+  public String engineType() {
+    return type;
   }
 
   @Override
   public Flux<Directive.Command> directives(final Flux<ExecutionEvent> events) {
     final Flux<Signal> signals =
-        // the snapshot comes first; what happens while it is read is in it or comes after it
-        Flux.concat(started(), Flux.merge(events.map(this::event), asked.asFlux()));
+        drivers.contains(Signal.Kind.STARTED)
+            // the snapshot comes first; what happens while it is read is in it or comes after it
+            ? Flux.concat(started(), live(events))
+            : live(events);
     return engine
         .run(signals)
         .flatMap(directive ->
@@ -123,6 +133,23 @@ public final class EngineBackedSupervisor
               case Directive.DelegationAnswer reply -> answer(reply);
               case Directive.Delegate question -> pass(question);
             });
+  }
+
+  private Flux<Signal> live(final Flux<ExecutionEvent> events) {
+    return Flux.merge(events.map(this::event), asked.asFlux());
+  }
+
+  /**
+   * What the engine would do about past events. Nothing is asked or told, so it ends with them
+   * unless the engine runs a timer. The engine's clock shows the time of each event.
+   *
+   * @param events the events
+   * @return the commands
+   */
+  public Flux<Directive.Command> replay(final Flux<ExecutionEvent> events) {
+    return engine
+        .run(events.doOnNext(event -> clock.replay(event.timestamp())).map(this::event))
+        .ofType(Directive.Command.class);
   }
 
   /**
@@ -149,6 +176,28 @@ public final class EngineBackedSupervisor
     });
   }
 
+  /**
+   * Hands a signal to the engine. Reviews, delegations and outcomes come from many threads at once,
+   * and the sink refuses a concurrent emission, so one waits for the other instead of being lost.
+   */
+  private void ask(final Signal signal) {
+    // not emitNext: on an overflow that ends the sink, and with it every later review
+    final long giveUp = System.nanoTime() + HANDOVER.toNanos();
+    Sinks.EmitResult result = asked.tryEmitNext(signal);
+    while (result == Sinks.EmitResult.FAIL_NON_SERIALIZED && System.nanoTime() < giveUp) {
+      LockSupport.parkNanos(RETRY_NANOS);
+      result = asked.tryEmitNext(signal);
+    }
+    if (result.isFailure()) {
+      // closed, or the engine is too far behind: a request then counts as unanswered
+      log.atWarn()
+          .addKeyValue("supervisor", supervisorId)
+          .addKeyValue("signal", signal.kind())
+          .addKeyValue("result", result)
+          .log("A signal did not reach the engine");
+    }
+  }
+
   private Signal event(final ExecutionEvent event) {
     final String n = "e" + SEQ.incrementAndGet();
     return new Signal.Event(n, n, event);
@@ -162,7 +211,9 @@ public final class EngineBackedSupervisor
             case ALLOW -> Decision.ALLOW;
             case DENY -> Decision.deny(reason(verdict.reason()));
             case REQUIRE_APPROVAL ->
-                Decision.requireApproval(reason(verdict.reason()), ApprovalNeed.DEFAULT);
+                Decision.requireApproval(
+                    reason(verdict.reason()),
+                    verdict.approval() == null ? ApprovalNeed.DEFAULT : verdict.approval());
           });
     }
     return Mono.empty();
@@ -197,7 +248,7 @@ public final class EngineBackedSupervisor
     final String id = question.key() == null ? "c" + SEQ.incrementAndGet() : question.key();
     return ask.consult(question.kind(), question.payload())
         .onErrorReturn(Map.of())
-        .doOnNext(answers -> asked.tryEmitNext(new Signal.Consulted(id, question.kind(), answers)))
+        .doOnNext(answers -> ask(new Signal.Consulted(id, question.kind(), answers)))
         .then(Mono.empty());
   }
 
@@ -217,13 +268,13 @@ public final class EngineBackedSupervisor
       final DelegationKind kind,
       final Map<String, Object> payload,
       final Duration timeout) {
-    if (delegations.size() >= MAX_OPEN_REVIEWS) {
+    if (!drivers.contains(Signal.Kind.DELEGATED) || delegations.size() >= MAX_OPEN_REVIEWS) {
       return Mono.empty();
     }
     final String id = "d" + SEQ.incrementAndGet();
     final Sinks.One<Map<String, Object>> sink = Sinks.one();
     delegations.put(id, sink);
-    asked.tryEmitNext(new Signal.Delegated(id, kind, from, payload));
+    ask(new Signal.Delegated(id, kind, from, payload));
     return sink.asMono()
         .filter(answer -> !answer.isEmpty())
         .timeout(timeout, Mono.empty())
@@ -231,8 +282,18 @@ public final class EngineBackedSupervisor
   }
 
   @Override
+  @SuppressWarnings("PMD.CloseResource") // the engine itself, closed by close()
+  public void bindTo(final String attachmentId) {
+    if (engine instanceof AttachedEngine attached) {
+      attached.bindTo(attachmentId);
+    }
+  }
+
+  @Override
   public void outcome(final Signal.Result result) {
-    asked.tryEmitNext(result);
+    if (drivers.contains(Signal.Kind.RESULT)) {
+      ask(result);
+    }
   }
 
   @Override
@@ -246,7 +307,7 @@ public final class EngineBackedSupervisor
 
   @Override
   public Mono<Decision> review(final ControlRequest request) {
-    if (!reviews) {
+    if (!drivers.contains(Signal.Kind.REVIEW)) {
       return Mono.just(Decision.ALLOW);
     }
     if (pending.size() >= MAX_OPEN_REVIEWS) {
@@ -256,7 +317,7 @@ public final class EngineBackedSupervisor
     final String reviewId = "r" + SEQ.incrementAndGet();
     final Sinks.One<Decision> sink = Sinks.one();
     pending.put(reviewId, sink);
-    asked.tryEmitNext(new Signal.Review(reviewId, request, reviewTimeout));
+    ask(new Signal.Review(reviewId, request, reviewTimeout));
     return sink.asMono().timeout(reviewTimeout).doFinally(done -> pending.remove(reviewId));
   }
 

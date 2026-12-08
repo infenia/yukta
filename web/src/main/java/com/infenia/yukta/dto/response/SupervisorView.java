@@ -14,7 +14,6 @@ import java.util.Map;
  * @param description what it is for, or {@code null}
  * @param settings the settings, secrets hidden
  * @param dryRun whether its commands are only recorded
- * @param system true for a supervisor configured as a bean or property; it is read-only
  * @param attachments how many attachments run it
  * @param applied commands applied since startup, over its attachments
  * @param rejected commands refused since startup
@@ -28,8 +27,6 @@ public record SupervisorView(
     String description,
     Map<String, Object> settings,
     boolean dryRun,
-    @Schema(description = "True for a bean or property supervisor, which is read-only")
-        boolean system,
     int attachments,
     long applied,
     long rejected,
@@ -40,7 +37,8 @@ public record SupervisorView(
     @Schema(
             description =
                 "How each kind of delegation (APPROVAL, INPUT, CONSULT) is asked of the parents")
-        Map<String, DelegationView> delegation) {
+        Map<String, DelegationView> delegation,
+    @Schema(description = "The number of this saved state, counting up from 1") int version) {
 
   /**
    * How one kind of delegation is asked.

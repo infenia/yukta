@@ -70,7 +70,7 @@ export const workflowKey = (t: Pick<Target, 'sessionId' | 'workflowId'>) =>
 
 /**
  * The workflows a supervisor owns, one entry each however many assignments name it, with the nodes
- * and selectors it owns in them; the other targets (server, session, global) apart.
+ * and selectors it owns in them; the other targets (server, session) apart.
  */
 export function groupWorkflows(
   targets: Target[],

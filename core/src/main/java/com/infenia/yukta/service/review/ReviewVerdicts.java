@@ -45,6 +45,8 @@ final class ReviewVerdicts {
     InputRisk risk = InputRisk.LOW;
     String route = null;
     Duration ttl = null;
+    final ApprovalNeed first = Objects.requireNonNull(votes.getFirst().decision().approval());
+    boolean sameTimeout = true;
     final List<String> reasons = new ArrayList<>();
     final List<String> askedBy = new ArrayList<>();
     for (final Vote vote : votes) {
@@ -54,6 +56,9 @@ final class ReviewVerdicts {
       if (ttl == null || need.ttl() != null && need.ttl().compareTo(ttl) < 0) {
         ttl = need.ttl();
       }
+      sameTimeout &=
+          need.onTimeout() == first.onTimeout()
+              && Objects.equals(need.defaultDecision(), first.defaultDecision());
       reasons.add(
           vote.supervisorId()
               + ": "
@@ -61,7 +66,13 @@ final class ReviewVerdicts {
       askedBy.add(vote.supervisorId());
     }
     return new ReviewVerdict.NeedsApproval(
-        new ApprovalNeed(risk, route, ttl), String.join("; ", reasons), askedBy);
+        // supervisors that disagree on the timeout get the strict one, and so does an approving
+        // default once another vote raised the risk
+        sameTimeout && risk == first.risk()
+            ? new ApprovalNeed(risk, route, ttl, first.onTimeout(), first.defaultDecision())
+            : new ApprovalNeed(risk, route, ttl),
+        String.join("; ", reasons),
+        askedBy);
   }
 
   /** Whether the command is a stop, which a dry run or a timeout never holds back. */

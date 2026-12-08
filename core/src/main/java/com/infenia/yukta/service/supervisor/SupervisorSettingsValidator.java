@@ -3,6 +3,7 @@
 package com.infenia.yukta.service.supervisor;
 
 import com.infenia.yukta.plugin.control.ExecutionControlCommand;
+import com.infenia.yukta.plugin.control.SupervisorCapabilities;
 import com.infenia.yukta.plugin.control.SupervisorCommonSettings;
 import com.infenia.yukta.plugin.core.ConfigField;
 import com.infenia.yukta.service.supervisor.SettingsValidationException.Issue;
@@ -132,6 +133,8 @@ public class SupervisorSettingsValidator {
    */
   private static boolean named(final List<String> options, final String text) {
     return options.contains(text)
+        || SupervisorCapabilities.ALL.equals(text)
+            && options.equals(SupervisorCapabilities.commandNames())
         || options.contains(Objects.requireNonNullElse(ExecutionControlCommand.opOf(text), text));
   }
 }

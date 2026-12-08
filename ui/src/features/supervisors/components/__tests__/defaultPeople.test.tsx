@@ -27,7 +27,6 @@ const sup = (id: string, parents: string[] = []) => ({
   parents,
   settings: {},
   attachments: 0,
-  system: false,
   description: '',
 });
 

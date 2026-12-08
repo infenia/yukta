@@ -73,7 +73,7 @@ public class SupervisorTypesController {
               d.uiDesign().orElse(null),
               service.configSchema(type),
               SupervisorCommonSettings.SCHEMA,
-              defaults == null ? null : defaults.stream().sorted().toList(),
+              defaults.stream().sorted().toList(),
               d.exampleSettings(),
               service.signals(type),
               service.canInitiate(type)));

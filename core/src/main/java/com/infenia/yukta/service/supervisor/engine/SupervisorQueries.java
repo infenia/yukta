@@ -172,9 +172,6 @@ public class SupervisorQueries {
    */
   public static boolean sees(
       final SupervisorScope scope, final String sessionId, final String workflowId) {
-    if (scope instanceof SupervisorScope.Global) {
-      return false; // Global owns nothing, so it reads nothing
-    }
     return scope.matches(sessionId, workflowId)
         || (scope instanceof SupervisorScope.Section section
             && workflowId.equals(section.workflowId())
@@ -238,9 +235,8 @@ public class SupervisorQueries {
   public Flux<InputRequest> openInputs(final SupervisorScope scope, final int limit) {
     return inputs
         .list(null, null, null, InputRequestQueries.WAITING)
-        .filter(request ->
-            !(scope instanceof SupervisorScope.Global)
-                && scope.matches(request.sessionId(), request.workflowId(), request.nodeId()))
+        .filter(
+            request -> scope.matches(request.sessionId(), request.workflowId(), request.nodeId()))
         .take(Math.clamp(limit, 1, MAX_ROWS));
   }
 

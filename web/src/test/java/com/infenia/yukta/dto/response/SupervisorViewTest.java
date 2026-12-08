@@ -13,7 +13,7 @@ class SupervisorViewTest {
   @Test
   void missingParentsAndDelegationBecomeEmptyAndGivenOnesAreCopied() {
     final SupervisorView none =
-        new SupervisorView("s", "t", "d", Map.of(), false, false, 0, 0, 0, 0, 0, null, null);
+        new SupervisorView("s", "t", "d", Map.of(), false, 0, 0, 0, 0, 0, null, null, 0);
     assertThat(none.parents()).isEmpty();
     assertThat(none.delegation()).isEmpty();
 
@@ -24,14 +24,14 @@ class SupervisorViewTest {
             "d",
             Map.of("k", "v"),
             false,
-            false,
             0,
             0,
             0,
             0,
             0,
             List.of("boss"),
-            Map.of("APPROVAL", new SupervisorView.DelegationView("ALL", 5)));
+            Map.of("APPROVAL", new SupervisorView.DelegationView("ALL", 5)),
+            2);
     assertThat(some.parents()).containsExactly("boss");
     assertThat(some.delegation()).containsOnlyKeys("APPROVAL");
     assertThat(some.settings()).containsEntry("k", "v");

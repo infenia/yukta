@@ -17,7 +17,7 @@ import com.infenia.yukta.service.input.InputBroker;
 import com.infenia.yukta.service.orchestrator.tracker.TaskTrackerService;
 import com.infenia.yukta.service.supervisor.SupervisorService;
 import com.infenia.yukta.service.workflow.store.WorkflowDefinitionStore;
-import com.infenia.yukta.supervisor.rules.RuleSupervisorFactory;
+import com.infenia.yukta.supervisor.rules.RuleEngineFactory;
 import com.infenia.yukta.testing.Fixtures;
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.MeterRegistry;
@@ -97,7 +97,7 @@ class InputSupervisorAcceptanceTest {
         .saveSupervisor(
             new Supervisor(
                 profileId,
-                RuleSupervisorFactory.PROFILE_TYPE,
+                RuleEngineFactory.TYPE,
                 Map.of(
                     "canAnswer",
                     true,

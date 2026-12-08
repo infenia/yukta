@@ -9,11 +9,11 @@ import java.util.Set;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Which runs a supervisor watches, may veto and may act on: all of them, those of one session,
- * those of one workflow, or a section (some nodes) of one workflow.
+ * Which runs a supervisor watches, may veto and may act on: those of one session, those of one
+ * workflow, or a section (some nodes) of one workflow.
  *
  * <p>A command that belongs to no run (such as {@code SetLimitsCommand}) has no session or
- * workflow, so only a {@link Global} supervisor reviews or sends it. An item that belongs to a
+ * workflow, so only a {@link Server} supervisor reviews or sends it. An item that belongs to a
  * whole run (a workflow event, a workflow command) names no node, so a {@link Section} supervisor
  * does not see, review or send it.
  */
@@ -29,7 +29,7 @@ public sealed interface SupervisorScope {
 
   /** Message for a scope text that cannot be read. */
   String BAD_SCOPE =
-      "Scope must be global, server, session:<id>, workflow:<id>,"
+      "Scope must be server, session:<id>, workflow:<id>,"
           + " workflow:<sessionId>/<workflowId>, run:<id> or run:<sessionId>/<workflowId>, or a"
           + " section workflow:[<sessionId>/]<workflowId>//<selector>,<selector> where a selector"
           + " is a node id or <prefix>.* (1 to 50 selectors, each at most 256 characters, no"
@@ -37,8 +37,6 @@ public sealed interface SupervisorScope {
 
   /** What kind of scope this is. */
   enum Kind {
-    /** Every run. */
-    GLOBAL,
     /** The runs of one session. */
     SESSION,
     /** The runs of one workflow. */
@@ -99,8 +97,8 @@ public sealed interface SupervisorScope {
   /**
    * Whether this scope owns what a command acts on, the way the server enforces ownership: a
    * server-level command belongs only to a {@link Server} scope, a {@link Server} scope owns
-   * nothing else, a {@link Global} scope owns nothing, and a command whose run could not be looked
-   * up (no session and no workflow) is owned by nobody.
+   * nothing else, and a command whose run could not be looked up (no session and no workflow) is
+   * owned by nobody.
    *
    * @param command the command
    * @param runSessionId the session of its run, or {@code null} when unknown
@@ -116,7 +114,7 @@ public sealed interface SupervisorScope {
     if (command.serverLevel()) {
       return this instanceof Server;
     }
-    if (this instanceof Server || this instanceof Global) {
+    if (this instanceof Server) {
       return false;
     }
     if (runSessionId == null && runWorkflowId == null) {
@@ -147,7 +145,7 @@ public sealed interface SupervisorScope {
   }
 
   /**
-   * The text form of the scope, as {@link #parse} reads it: {@code global}, {@code session:<id>},
+   * The text form of the scope, as {@link #parse} reads it: {@code server}, {@code session:<id>},
    * {@code workflow:<id>}, {@code workflow:<sessionId>/<workflowId>} or, for a section, one of the
    * workflow forms followed by {@code //} and the selectors separated by commas.
    *
@@ -155,7 +153,6 @@ public sealed interface SupervisorScope {
    */
   default String key() {
     return switch (this) {
-      case Global _ -> "global";
       case Server _ -> "server";
       case Run run -> "run:" + ids(run.sessionId(), run.workflowId());
       case Session session -> "session:" + session.sessionId();
@@ -178,7 +175,7 @@ public sealed interface SupervisorScope {
   /**
    * Reads the text form written by {@link #key()}.
    *
-   * @param text {@code global}, {@code session:<id>}, {@code workflow:<id>}, {@code
+   * @param text {@code server}, {@code session:<id>}, {@code workflow:<id>}, {@code
    *     workflow:<sessionId>/<workflowId>}, or one of the workflow forms followed by {@code
    *     //<selector>,<selector>}
    * @return the scope
@@ -189,7 +186,6 @@ public sealed interface SupervisorScope {
     final String[] parts = (text == null ? "" : text.strip()).split(":", 2);
     final String id = parts.length == 2 ? parts[1] : "";
     return switch (parts[0]) {
-      case "global" -> new Global();
       case "server" -> new Server();
       case "run" -> {
         final Workflow workflow = workflowScope(requireId(id));
@@ -309,36 +305,6 @@ public sealed interface SupervisorScope {
     @Override
     public boolean covers(final SupervisorScope other) {
       return other instanceof Server;
-    }
-  }
-
-  /** Every run, and the commands that belong to no run. */
-  record Global() implements SupervisorScope {
-
-    @Override
-    public Kind kind() {
-      return Kind.GLOBAL;
-    }
-
-    @Override
-    public @Nullable String sessionId() {
-      return null;
-    }
-
-    @Override
-    public @Nullable String workflowId() {
-      return null;
-    }
-
-    @Override
-    public boolean matches(
-        final @Nullable String runSessionId, final @Nullable String runWorkflowId) {
-      return true;
-    }
-
-    @Override
-    public boolean covers(final SupervisorScope other) {
-      return true;
     }
   }
 

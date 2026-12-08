@@ -13,6 +13,12 @@ import org.jspecify.annotations.Nullable;
  */
 public record InputOption(String id, String label) {
 
+  /** Reserved decision id: go ahead. It never means anything else, whoever asks. */
+  public static final String APPROVE = "approve";
+
+  /** Reserved decision id: do not go ahead. It never means anything else, whoever asks. */
+  public static final String REJECT = "reject";
+
   /**
    * Checks the id and fills in the label.
    *

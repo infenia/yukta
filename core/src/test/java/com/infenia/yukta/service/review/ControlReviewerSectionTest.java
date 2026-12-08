@@ -9,7 +9,6 @@ import com.infenia.yukta.plugin.control.ControlRequest;
 import com.infenia.yukta.plugin.control.Decision;
 import com.infenia.yukta.plugin.control.ExecutionControlCommand;
 import com.infenia.yukta.plugin.control.ExecutionEvent;
-import com.infenia.yukta.plugin.control.ExecutionSupervisor;
 import com.infenia.yukta.plugin.control.SupervisorScope;
 import java.util.ArrayList;
 import java.util.List;
@@ -36,7 +35,7 @@ class ControlReviewerSectionTest {
   private static final SupervisorScope WORKFLOW = SupervisorScope.parse("workflow:s/w");
 
   @RequiredArgsConstructor
-  private static final class Recorder implements ExecutionSupervisor {
+  private static final class Recorder implements TestSupervisor {
     private final String id;
 
     // Documents the position the test gives the supervisor; the provider list order decides.

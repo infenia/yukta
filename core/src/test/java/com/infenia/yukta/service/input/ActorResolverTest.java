@@ -7,7 +7,6 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import com.infenia.yukta.plugin.control.ControlActor;
-import com.infenia.yukta.plugin.control.ExecutionSupervisor;
 import com.infenia.yukta.plugin.control.SupervisorAttachment;
 import com.infenia.yukta.plugin.control.SupervisorCapabilities;
 import com.infenia.yukta.plugin.control.SupervisorScope;
@@ -17,6 +16,7 @@ import com.infenia.yukta.security.ApiKeys;
 import com.infenia.yukta.security.ApiRole;
 import com.infenia.yukta.security.CallerIdentity;
 import com.infenia.yukta.service.review.AttachedSupervisors;
+import com.infenia.yukta.service.review.TestSupervisor;
 import com.infenia.yukta.testing.Fixtures;
 import java.util.Optional;
 import java.util.Set;
@@ -43,9 +43,10 @@ class ActorResolverTest {
             Optional.of(
                 Fixtures.boundSupervisor(
                     new SupervisorAttachment(id, "p", new SupervisorScope.Session("s1"), true),
-                    mock(ExecutionSupervisor.class),
+                    mock(TestSupervisor.class),
                     false,
-                    new SupervisorCapabilities(null, canAnswer, InputRisk.MEDIUM))));
+                    new SupervisorCapabilities(
+                        SupervisorCapabilities.ALL_COMMANDS, canAnswer, InputRisk.MEDIUM))));
   }
 
   private static ContextView key(final String name, final ApiRole role, final String... sessions) {
@@ -114,7 +115,7 @@ class ActorResolverTest {
 
     assertThat(actor.type()).isEqualTo(ActorInfo.Type.SUPERVISOR);
     assertThat(actor.capabilities().canAnswer()).isFalse();
-    assertThat(actor.scope()).isEqualTo(new SupervisorScope.Global());
+    assertThat(actor.scope()).isEqualTo(new SupervisorScope.Server());
   }
 
   @Test

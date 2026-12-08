@@ -155,17 +155,14 @@ class OwnershipValidatorTest {
   }
 
   @Test
-  void globalOwnsNothingAndShapesReadTheDeclaredGroup() {
-    assertThat(check(new SupervisorScope.Global(), nodes("lone"))).isEmpty();
+  void shapesReadTheDeclaredGroup() {
     assertThat(releaseShape().take("group:ci")).containsExactly("build.test");
     assertThat(releaseShape().take("group:build")).containsExactly("build.compile");
     assertThat(releaseShape().take("lone")).containsExactly("lone");
   }
 
   @Test
-  void theOtherSideCanBeTheGlobalOrTheServer() {
-    // Global owns nothing: it only observes
-    assertThat(check(nodes("lone"), new SupervisorScope.Global())).isEmpty();
+  void theOtherSideCanBeTheServer() {
     assertThat(check(new SupervisorScope.Workflow(RELEASE, "s"), new SupervisorScope.Server()))
         .isEmpty();
     assertThat(check(nodes("lone"), new SupervisorScope.Run(RELEASE, "s"))).isEmpty();

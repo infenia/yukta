@@ -39,14 +39,14 @@ class RuleInputActionsTest {
       """;
 
   private static final SupervisorCapabilities ANSWERS_LOW =
-      new SupervisorCapabilities(null, true, InputRisk.LOW);
+      new SupervisorCapabilities(SupervisorCapabilities.ALL_COMMANDS, true, InputRisk.LOW);
 
-  private static RuleSupervisor supervisor(final String json) {
-    return new RuleSupervisor(RuleSupervisor.read(json), Clock.systemUTC(), ANSWERS_LOW);
+  private static RuleHarness supervisor(final String json) {
+    return new RuleHarness(RuleEngine.read(json), Clock.systemUTC(), ANSWERS_LOW);
   }
 
   private static List<ExecutionControlCommand> run(
-      final RuleSupervisor supervisor, final ExecutionEvent... events) {
+      final RuleHarness supervisor, final ExecutionEvent... events) {
     return supervisor.supervise(Flux.just(events)).collectList().block();
   }
 
@@ -94,7 +94,7 @@ class RuleInputActionsTest {
 
   @Test
   void answerWithoutRationaleOrConfidenceIsSureAndNamesTheRule() {
-    final RuleSupervisor rules =
+    final RuleHarness rules =
         supervisor(
             rule("{\"event\":\"InputEscalated\"}", "{\"answer\":{\"decision\":\"reject\"}}"));
 
@@ -105,8 +105,8 @@ class RuleInputActionsTest {
 
   @Test
   void escalateWithoutReasonNamesTheRule() {
-    final RuleSupervisor rules = supervisor(rule("{}", "{\"escalate\":{\"reason\":\" \"}}"));
-    final RuleSupervisor noReason = supervisor(rule("{}", "{\"escalate\":{}}"));
+    final RuleHarness rules = supervisor(rule("{}", "{\"escalate\":{\"reason\":\" \"}}"));
+    final RuleHarness noReason = supervisor(rule("{}", "{\"escalate\":{}}"));
 
     assertThat(run(rules, InputEvents.escalated(InputRisk.HIGH)))
         .containsExactly(new EscalateInputCommand("e1", "r1", "escalated by rule r", null));
@@ -116,7 +116,7 @@ class RuleInputActionsTest {
 
   @Test
   void inputRuleWithoutEventKindIgnoresEventsWithoutRequest() {
-    final RuleSupervisor rules = supervisor(rule("{}", "{\"answer\":{\"decision\":\"approve\"}}"));
+    final RuleHarness rules = supervisor(rule("{}", "{\"answer\":{\"decision\":\"approve\"}}"));
     final ExecutionEvent node =
         new ExecutionEvent.NodeStatusChanged(
             "e1", "s", "wf", "n1", "HTTP_REQUEST", "FAILURE", Map.of(), InputEvents.NOW);
@@ -153,7 +153,7 @@ class RuleInputActionsTest {
 
   @Test
   void conditionThatCannotBeEvaluatedDoesNotAnswer() {
-    final RuleSupervisor rules =
+    final RuleHarness rules =
         supervisor(
             rule(
                 "{\"event\":\"InputRequested\",\"if\":\"context.missing.deeper == 'x'\"}",
@@ -188,35 +188,36 @@ class RuleInputActionsTest {
 
   @Test
   void misspelledAnswerFieldFailsWhenTheRulesAreRead() {
-    assertThatThrownBy(() -> RuleSupervisor.read(rule("{}", "{\"answer\":{\"decison\":\"x\"}}")))
+    assertThatThrownBy(() -> RuleEngine.read(rule("{}", "{\"answer\":{\"decison\":\"x\"}}")))
         .isInstanceOf(IllegalArgumentException.class)
         .hasMessageContaining("decison");
   }
 
   @Test
   void answerRulesWithoutCanAnswerAreReportedWhenLoaded() {
-    final RuleSet rules = RuleSupervisor.read(STAGING_RULES);
+    final RuleSet rules = RuleEngine.read(STAGING_RULES);
 
-    assertThat(new RuleSupervisor(rules, Clock.systemUTC()).warning())
+    assertThat(new RuleHarness(rules, Clock.systemUTC()).warning())
         .hasValueSatisfying(warning ->
             assertThat(warning).contains("[approve-staging]").contains("canAnswer is off"));
     assertThat(
-            new RuleSupervisor(
+            new RuleHarness(
                     rules,
                     Clock.systemUTC(),
-                    new SupervisorCapabilities(null, false, InputRisk.MEDIUM))
+                    new SupervisorCapabilities(
+                        SupervisorCapabilities.ALL_COMMANDS, false, InputRisk.MEDIUM))
                 .warning())
         .isPresent();
-    assertThat(new RuleSupervisor(rules, Clock.systemUTC(), ANSWERS_LOW).warning()).isEmpty();
+    assertThat(new RuleHarness(rules, Clock.systemUTC(), ANSWERS_LOW).warning()).isEmpty();
   }
 
   @Test
   void escalateOnlyAndCommandRulesNeedNoPermissionToAnswer() {
-    final RuleSet escalating = RuleSupervisor.read(rule("{}", "{\"escalate\":{}}"));
-    final RuleSet pausing = RuleSupervisor.read(rule("{}", "{\"command\":\"PauseWorkflow\"}"));
+    final RuleSet escalating = RuleEngine.read(rule("{}", "{\"escalate\":{}}"));
+    final RuleSet pausing = RuleEngine.read(rule("{}", "{\"command\":\"PauseWorkflow\"}"));
 
-    assertThat(new RuleSupervisor(escalating, Clock.systemUTC()).warning()).isEmpty();
-    assertThat(new RuleSupervisor(pausing, Clock.systemUTC()).warning()).isEmpty();
+    assertThat(new RuleHarness(escalating, Clock.systemUTC()).warning()).isEmpty();
+    assertThat(new RuleHarness(pausing, Clock.systemUTC()).warning()).isEmpty();
   }
 
   @Test
@@ -232,8 +233,8 @@ class RuleInputActionsTest {
             "rules",
             List.of());
 
-    assertThat(RuleSupervisor.read(settings).rules()).isEmpty();
-    assertThatThrownBy(() -> RuleSupervisor.read(Map.of("rulez", List.of())))
+    assertThat(RuleEngine.read(settings).rules()).isEmpty();
+    assertThatThrownBy(() -> RuleEngine.read(Map.of("rulez", List.of())))
         .isInstanceOf(IllegalArgumentException.class);
   }
 }

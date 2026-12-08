@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Infenia Private Limited
 package com.infenia.yukta.plugin.control.engine;
 
+import com.infenia.yukta.plugin.control.ApprovalNeed;
 import com.infenia.yukta.plugin.control.DelegationKind;
 import com.infenia.yukta.plugin.control.ExecutionControlCommand;
 import java.util.Map;
@@ -56,9 +57,32 @@ public sealed interface Directive {
    * @param answers the review it answers
    * @param verdict the verdict
    * @param reason why, for a refusal
+   * @param approval what approval {@link Verdict#REQUIRE_APPROVAL} asks for, or {@code null} for
+   *     {@link ApprovalNeed#DEFAULT}
    */
-  record ReviewVerdict(String answers, Verdict verdict, @Nullable String reason)
-      implements Directive {}
+  record ReviewVerdict(
+      String answers, Verdict verdict, @Nullable String reason, @Nullable ApprovalNeed approval)
+      implements Directive {
+
+    /** Refuses an approval on any other verdict. */
+    public ReviewVerdict {
+      if (approval != null && verdict != Verdict.REQUIRE_APPROVAL) {
+        throw new IllegalArgumentException("Only REQUIRE_APPROVAL takes an approval");
+      }
+    }
+
+    /**
+     * A verdict with the default approval settings.
+     *
+     * @param answers the review it answers
+     * @param verdict the verdict
+     * @param reason why, for a refusal
+     */
+    public ReviewVerdict(
+        final String answers, final Verdict verdict, final @Nullable String reason) {
+      this(answers, verdict, reason, null);
+    }
+  }
 
   /**
    * The answer to a delegation from a child.

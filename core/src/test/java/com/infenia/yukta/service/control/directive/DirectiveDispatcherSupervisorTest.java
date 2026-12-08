@@ -14,7 +14,6 @@ import com.infenia.yukta.plugin.control.ControlActor;
 import com.infenia.yukta.plugin.control.Decision;
 import com.infenia.yukta.plugin.control.ExecutionControlCommand;
 import com.infenia.yukta.plugin.control.ExecutionEvent;
-import com.infenia.yukta.plugin.control.ExecutionSupervisor;
 import com.infenia.yukta.service.archive.ExecutionArchiveFixture;
 import com.infenia.yukta.service.control.ControlBusService;
 import com.infenia.yukta.service.log.ExecutionLogEvent;
@@ -22,6 +21,7 @@ import com.infenia.yukta.service.log.InMemoryExecutionLogStore;
 import com.infenia.yukta.service.review.ControlRejectedException;
 import com.infenia.yukta.service.review.ControlReviewerFixture;
 import com.infenia.yukta.service.review.ExecutionEventFeed;
+import com.infenia.yukta.service.review.TestSupervisor;
 import com.infenia.yukta.service.runtime.ExecutionControl;
 import com.infenia.yukta.service.runtime.store.ExecutionControlStore;
 import com.infenia.yukta.service.runtime.store.InMemoryExecutionControlStore;
@@ -46,7 +46,7 @@ class DirectiveDispatcherSupervisorTest {
   private final ExecutionEventFeed feed = new ExecutionEventFeed();
   private final List<ExecutionEvent> events = new java.util.concurrent.CopyOnWriteArrayList<>();
   private CommandHandler processor;
-  private ExecutionSupervisor supervisor;
+  private TestSupervisor supervisor;
   private DirectiveDispatcher dispatcher;
   private ExecutionControlStore registry;
 
@@ -69,9 +69,8 @@ class DirectiveDispatcherSupervisorTest {
             new AtomicBoolean()));
     processor = mock(CommandHandler.class);
     when(processor.handle(any())).thenReturn(Mono.empty());
-    supervisor = mock(ExecutionSupervisor.class);
-    when(supervisor.scope())
-        .thenReturn(new com.infenia.yukta.plugin.control.SupervisorScope.Global());
+    supervisor = mock(TestSupervisor.class);
+    when(supervisor.scope()).thenReturn(TestSupervisor.UNSCOPED);
     when(supervisor.id()).thenReturn("guard");
     when(supervisor.review(any())).thenReturn(Mono.just(Decision.ALLOW));
     dispatcher =

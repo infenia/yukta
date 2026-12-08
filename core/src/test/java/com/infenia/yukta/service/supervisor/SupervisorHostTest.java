@@ -4,7 +4,6 @@ package com.infenia.yukta.service.supervisor;
 
 import static com.infenia.yukta.service.supervisor.SupervisorTestSupport.providerOf;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.awaitility.Awaitility.await;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
@@ -15,15 +14,16 @@ import static org.mockito.Mockito.when;
 import com.infenia.yukta.plugin.control.ControlActor;
 import com.infenia.yukta.plugin.control.ExecutionControlCommand;
 import com.infenia.yukta.plugin.control.ExecutionEvent;
-import com.infenia.yukta.plugin.control.ExecutionSupervisor;
 import com.infenia.yukta.plugin.control.SupervisorScope;
 import com.infenia.yukta.service.control.SupervisedControl;
+import com.infenia.yukta.service.control.directive.CommandTarget;
 import com.infenia.yukta.service.control.directive.DirectiveDispatcher;
 import com.infenia.yukta.service.log.ExecutionLogEvent;
 import com.infenia.yukta.service.log.InMemoryExecutionLogStore;
 import com.infenia.yukta.service.review.ControlAwaitingApprovalException;
 import com.infenia.yukta.service.review.ControlRejectedException;
 import com.infenia.yukta.service.review.ExecutionEventFeed;
+import com.infenia.yukta.service.review.TestSupervisor;
 import com.infenia.yukta.testsupport.YuktaSettings;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.time.Duration;
@@ -37,6 +37,7 @@ import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Function;
 import lombok.NoArgsConstructor;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
@@ -58,6 +59,11 @@ class SupervisorHostTest {
   private final SimpleMeterRegistry meters = new SimpleMeterRegistry();
   private SupervisorHost host;
 
+  @BeforeEach
+  void everyCommandLandsInTheSessionOfTheSupervisors() {
+    when(dispatcher.target(any())).thenReturn(Mono.just(new CommandTarget("s", "wf", null)));
+  }
+
   @AfterEach
   void tearDown() {
     if (host != null) {
@@ -65,9 +71,9 @@ class SupervisorHostTest {
     }
   }
 
-  private static ExecutionSupervisor supervisor(
+  private static TestSupervisor supervisor(
       final String id, final Function<Flux<ExecutionEvent>, Flux<ExecutionControlCommand>> logic) {
-    return new ExecutionSupervisor() {
+    return new TestSupervisor() {
       @Override
       public String id() {
         return id;
@@ -80,13 +86,12 @@ class SupervisorHostTest {
     };
   }
 
-  private void start(
-      final ExecutionSupervisor supervisor, final boolean dryRun, final int perSecond) {
+  private void start(final TestSupervisor supervisor, final boolean dryRun, final int perSecond) {
     start(supervisor, dryRun, perSecond, 10_000);
   }
 
   private void start(
-      final ExecutionSupervisor supervisor,
+      final TestSupervisor supervisor,
       final boolean dryRun,
       final int perSecond,
       final int bufferSize) {
@@ -97,10 +102,9 @@ class SupervisorHostTest {
   }
 
   @Test
-  void settingsBuildTheHost_andItKnowsItsBuiltInSupervisors() {
+  void settingsBuildTheHost() {
     host =
         new SupervisorHost(
-            providerOf(supervisor("rules", SupervisorHostTest::pauseOnFailure)),
             feed,
             dispatcher,
             new SupervisedControl(null, dispatcher, null, null),
@@ -109,16 +113,7 @@ class SupervisorHostTest {
             YuktaSettings.bind(Map.of("yukta.supervisor.buffer-size", "50")));
     host.start();
 
-    assertThat(host.isBuiltIn("rules")).isTrue();
-    assertThat(host.isBuiltIn("unknown")).isFalse();
-  }
-
-  @Test
-  void isBuiltIn_isTrueOnlyForSupervisorsConfiguredAsBeans() {
-    start(supervisor("rules", SupervisorHostTest::pauseOnFailure), false, 20);
-
-    assertThat(host.isBuiltIn("rules")).isTrue();
-    assertThat(host.isBuiltIn("attached-one")).isFalse();
+    assertThat(host.status()).isEmpty();
   }
 
   @Test
@@ -151,8 +146,8 @@ class SupervisorHostTest {
   @Test
   void start_scopedSupervisor_seesOnlyEventsOfItsScope() {
     final List<String> seen = new CopyOnWriteArrayList<>();
-    final ExecutionSupervisor scoped =
-        new ExecutionSupervisor() {
+    final TestSupervisor scoped =
+        new TestSupervisor() {
           @Override
           public String id() {
             return "scoped";
@@ -331,10 +326,10 @@ class SupervisorHostTest {
         10);
     final var own =
         new ExecutionEvent.ControlOutcome(
-            "e1", null, null, "PauseWorkflowCommand", "rules", true, null, Instant.now());
+            "e1", "s", "wf", "PauseWorkflowCommand", "rules", true, null, Instant.now());
     final var other =
         new ExecutionEvent.ControlOutcome(
-            "e1", null, null, "PauseWorkflowCommand", "human", true, null, Instant.now());
+            "e1", "s", "wf", "PauseWorkflowCommand", "human", true, null, Instant.now());
 
     await()
         .atMost(3, TimeUnit.SECONDS)
@@ -498,8 +493,8 @@ class SupervisorHostTest {
 
   @Test
   void status_describesEachSupervisorWithItsCommandCounts() {
-    final var plane = new NamedPlane();
-    final ExecutionSupervisor plain = supervisor("rules", SupervisorHostTest::pauseOnFailure);
+    final TestSupervisor plane = supervisor("plane", events -> Flux.never());
+    final TestSupervisor plain = supervisor("rules", SupervisorHostTest::pauseOnFailure);
     host =
         SupervisorHostFixture.create(
             providerOf(plane, plain), feed, dispatcher, log, meters, true, 7, 10_000);
@@ -512,88 +507,11 @@ class SupervisorHostTest {
 
     final List<SupervisorInfo> status = host.status();
 
-    assertThat(status)
-        .extracting(SupervisorInfo::id, SupervisorInfo::kind)
-        .containsExactly(
-            org.assertj.core.groups.Tuple.tuple("plane", "CONTROL_PLANE"),
-            org.assertj.core.groups.Tuple.tuple("rules", "SUPERVISOR"));
+    assertThat(status).extracting(SupervisorInfo::id).containsExactly("plane", "rules");
     assertThat(status.get(1))
         .isEqualTo(
             new SupervisorInfo(
-                "rules",
-                "SUPERVISOR",
-                status.get(1).type(),
-                true,
-                7,
-                3,
-                1,
-                2,
-                4,
-                "GLOBAL",
-                null,
-                null,
-                null,
-                0));
+                "rules", "test", true, 7, 3, 1, 2, 4, "SESSION", "s", null, null, 0));
     assertThat(status.getFirst().applied()).isZero();
-    assertThat(status.get(1).type()).contains("SupervisorHostTest");
-    assertThat(status.getFirst().type()).isEqualTo("NamedPlane");
-  }
-
-  @Test
-  void statusReportsTheEngineTypeWhenTheSupervisorNamesOne() {
-    final ExecutionSupervisor named =
-        new ExecutionSupervisor() {
-          @Override
-          public String id() {
-            return "rules";
-          }
-
-          @Override
-          public String engineType() {
-            return "rules";
-          }
-
-          @Override
-          public Flux<ExecutionControlCommand> supervise(final Flux<ExecutionEvent> events) {
-            return Flux.empty();
-          }
-        };
-    host =
-        SupervisorHostFixture.create(
-            providerOf(named), feed, dispatcher, log, meters, false, 7, 10_000);
-
-    assertThat(host.status()).extracting(SupervisorInfo::type).containsExactly("rules");
-  }
-
-  @Test
-  void startFailsForBeanSupervisorWhoseIdBreaksRule() {
-    host =
-        SupervisorHostFixture.create(
-            providerOf(supervisor("key:admin", SupervisorHostTest::pauseOnFailure)),
-            feed,
-            dispatcher,
-            log,
-            meters,
-            false,
-            20,
-            100);
-
-    assertThatThrownBy(host::start)
-        .isInstanceOf(IllegalStateException.class)
-        .hasMessageContaining("key:admin")
-        .hasMessageContaining("SupervisorHostTest");
-  }
-
-  /** A control plane with a class name, as real ones have. */
-  private static final class NamedPlane implements ControlPlanePlugin {
-    @Override
-    public String id() {
-      return "plane";
-    }
-
-    @Override
-    public Mono<ControlDecision> decide(final ExecutionEvent event) {
-      return Mono.just(ControlDecision.none(ControlDecision.Source.MODEL));
-    }
   }
 }

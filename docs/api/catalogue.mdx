@@ -144,8 +144,7 @@ Lists the supervisors running on the control bus. The counts start at zero when 
 | Field | Type | Meaning |
 |---|---|---|
 | `id` | string | The id that appears as `actor` in the audit log |
-| `kind` | string | `CONTROL_PLANE` for a control-plane plugin, otherwise `SUPERVISOR` |
-| `type` | string | The name of the implementation, such as `RuleSupervisor` |
+| `type` | string | The engine type, such as `rules` |
 | `order` | integer | Review order, lowest first |
 | `dryRun` | boolean | `true` if its commands are only recorded, not applied |
 | `maxCommandsPerSecond` | integer | How many commands it may issue per second (`yukta.supervisor.max-commands-per-second`, default `20`) |
@@ -161,9 +160,8 @@ Lists the supervisors running on the control bus. The counts start at zero when 
   "message": "Supervisors retrieved",
   "data": [
     {
-      "id": "rules",
-      "kind": "SUPERVISOR",
-      "type": "RuleSupervisor",
+      "id": "release-guard",
+      "type": "rules",
       "order": 0,
       "dryRun": false,
       "maxCommandsPerSecond": 20,
