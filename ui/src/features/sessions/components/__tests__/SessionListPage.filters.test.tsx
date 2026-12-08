@@ -19,7 +19,7 @@ const sessions = [
     lastRun: {
       executionId: 'e',
       workflowId: 'wf',
-      status: 'FAILURE',
+      status: 'FAILED',
       startTime: '2026-10-30T08:00:00',
       endTime: null,
     },

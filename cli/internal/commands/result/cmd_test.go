@@ -29,7 +29,7 @@ func TestResultCmd_streamsEventsAndPassesTheNodeFilter(t *testing.T) {
 	var path, query string
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if strings.Count(r.URL.Path, "/") == 4 {
-			_, _ = io.WriteString(w, `{"data":{"status":"SUCCESS"}}`) // the execution has ended
+			_, _ = io.WriteString(w, `{"data":{"status":"SUCCEEDED"}}`) // the execution has ended
 			return
 		}
 		path, query = r.URL.Path, r.URL.RawQuery

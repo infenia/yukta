@@ -9,7 +9,7 @@ import static org.mockito.Mockito.when;
 
 import com.infenia.yukta.event.TaskStatusEvent;
 import com.infenia.yukta.model.execution.TaskProgress;
-import com.infenia.yukta.plugin.control.TaskStatus;
+import com.infenia.yukta.plugin.control.RunStatus;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import io.micrometer.observation.Observation;
 import io.micrometer.observation.ObservationHandler;
@@ -32,7 +32,7 @@ class RunTelemetryTest {
   private final RunTelemetry telemetry = new RunTelemetry(meters, ObservationRegistry.create());
 
   private static TaskStatusEvent event(
-      final String exec, final String node, final TaskStatus status) {
+      final String exec, final String node, final RunStatus status) {
     return TaskStatusEvent.create(exec, node, "MOD", status, Map.of());
   }
 
@@ -40,26 +40,26 @@ class RunTelemetryTest {
   void finishingOneRunLeavesTheNodeSpansOfOtherRunsAlone() {
     telemetry.runStarted("e1", "s", "w");
     telemetry.runStarted("e2", "s", "w");
-    telemetry.traceNode(event("e1", "n", TaskStatus.RUNNING), false);
-    telemetry.traceNode(event("e2", "n", TaskStatus.RUNNING), false);
+    telemetry.traceNode(event("e1", "n", RunStatus.RUNNING), false);
+    telemetry.traceNode(event("e2", "n", RunStatus.RUNNING), false);
 
     final Instant now = Instant.now();
-    telemetry.runStatus("e1", TaskStatus.FAILURE, true, now.minusSeconds(1), now);
+    telemetry.runStatus("e1", RunStatus.FAILED, true, now.minusSeconds(1), now);
 
     // e2's node can still be ended normally, and e1's run is timed once
-    telemetry.traceNode(event("e2", "n", TaskStatus.SUCCESS), true);
-    telemetry.runStatus("e2", TaskStatus.SUCCESS, true, now.minusSeconds(1), now);
-    assertThat(meters.get("yukta.execution.duration").tag("status", "FAILURE").timer().count())
+    telemetry.traceNode(event("e2", "n", RunStatus.SUCCEEDED), true);
+    telemetry.runStatus("e2", RunStatus.SUCCEEDED, true, now.minusSeconds(1), now);
+    assertThat(meters.get("yukta.execution.duration").tag("status", "FAILED").timer().count())
         .isEqualTo(1);
   }
 
   @Test
   void queueWaitIsTimedOnlyForRunsThatWaited() {
-    telemetry.runStatus("e1", TaskStatus.RUNNING, false, null, null);
+    telemetry.runStatus("e1", RunStatus.RUNNING, false, null, null);
     assertThat(meters.find("yukta.execution.queue.wait").timer()).isNull();
 
-    telemetry.runStatus("e1", TaskStatus.QUEUED, false, null, null);
-    telemetry.runStatus("e1", TaskStatus.RUNNING, false, null, null);
+    telemetry.runStatus("e1", RunStatus.QUEUED, false, null, null);
+    telemetry.runStatus("e1", RunStatus.RUNNING, false, null, null);
     assertThat(meters.get("yukta.execution.queue.wait").timer().count()).isEqualTo(1);
   }
 
@@ -77,9 +77,9 @@ class RunTelemetryTest {
   @Test
   void waitForSlotIsNotPartOfTheStart() {
     telemetry.runStarted("e1", "s", "w");
-    telemetry.runStatus("e1", TaskStatus.QUEUED, false, null, null);
+    telemetry.runStatus("e1", RunStatus.QUEUED, false, null, null);
     await().pollDelay(java.time.Duration.ofMillis(80)).until(() -> true);
-    telemetry.runStatus("e1", TaskStatus.RUNNING, false, null, null);
+    telemetry.runStatus("e1", RunStatus.RUNNING, false, null, null);
 
     assertThat(telemetry.pluginStarted("e1")).isLessThan(java.time.Duration.ofMillis(40));
     assertThat(meters.get("yukta.execution.queue.wait").timer().totalTime(TimeUnit.MILLISECONDS))
@@ -90,7 +90,7 @@ class RunTelemetryTest {
   void runStillQueuedWhenFirstPluginIsCalledDoesNotCountTheWait() {
     // the slot is given before the RUNNING event is applied
     telemetry.runStarted("e1", "s", "w");
-    telemetry.runStatus("e1", TaskStatus.QUEUED, false, null, null);
+    telemetry.runStatus("e1", RunStatus.QUEUED, false, null, null);
     await().pollDelay(java.time.Duration.ofMillis(80)).until(() -> true);
 
     assertThat(telemetry.pluginStarted("e1")).isLessThan(java.time.Duration.ofMillis(40));
@@ -100,7 +100,7 @@ class RunTelemetryTest {
   void runThatEndsBeforeAnyPluginRanLeavesNothingBehind() {
     final Instant now = Instant.now();
     telemetry.runStarted("e1", "s", "w");
-    telemetry.runStatus("e1", TaskStatus.SUCCESS, true, now.minusSeconds(1), now);
+    telemetry.runStatus("e1", RunStatus.SUCCEEDED, true, now.minusSeconds(1), now);
 
     assertThat(telemetry.pluginStarted("e1")).isNull();
   }
@@ -168,12 +168,12 @@ class RunTelemetryTest {
     void nodeDurationIsOnlyRecordedWhenTheNodeActuallyRan() {
       telemetry.nodeEnded(null);
       final Instant now = Instant.now();
-      telemetry.nodeEnded(new TaskProgress("a", "MOD", TaskStatus.SUCCESS, null, now, Map.of()));
-      telemetry.nodeEnded(new TaskProgress("b", "MOD", TaskStatus.SUCCESS, now, null, Map.of()));
+      telemetry.nodeEnded(new TaskProgress("a", "MOD", RunStatus.SUCCEEDED, null, now, Map.of()));
+      telemetry.nodeEnded(new TaskProgress("b", "MOD", RunStatus.SUCCEEDED, now, null, Map.of()));
       assertThat(meters.find("yukta.node.duration").timer()).isNull();
 
       telemetry.nodeEnded(
-          new TaskProgress("c", "MOD", TaskStatus.SUCCESS, now.minusSeconds(1), now, Map.of()));
+          new TaskProgress("c", "MOD", RunStatus.SUCCEEDED, now.minusSeconds(1), now, Map.of()));
       telemetry.retried("MOD");
       assertThat(meters.get("yukta.node.duration").timer().count()).isEqualTo(1);
       assertThat(meters.get("yukta.node.executions").counter().count()).isEqualTo(3);
@@ -182,8 +182,8 @@ class RunTelemetryTest {
 
     @Test
     void terminalEventForUnknownNodeIsIgnored() {
-      telemetry.traceNode(event("e1", "ghost", TaskStatus.SUCCESS), true);
-      telemetry.traceNode(event("e1", "ghost", TaskStatus.PENDING), false);
+      telemetry.traceNode(event("e1", "ghost", RunStatus.SUCCEEDED), true);
+      telemetry.traceNode(event("e1", "ghost", RunStatus.PENDING), false);
 
       assertThat(meters.getMeters()).isEmpty();
     }
@@ -192,9 +192,9 @@ class RunTelemetryTest {
     void runWithoutSpan_isStillTimedWhenItEnds() {
       final Instant now = Instant.now();
 
-      telemetry.runStatus("ghost", TaskStatus.SUCCESS, true, now.minusSeconds(1), now);
+      telemetry.runStatus("ghost", RunStatus.SUCCEEDED, true, now.minusSeconds(1), now);
 
-      assertThat(meters.get("yukta.execution.duration").tag("status", "SUCCESS").timer().count())
+      assertThat(meters.get("yukta.execution.duration").tag("status", "SUCCEEDED").timer().count())
           .isEqualTo(1);
     }
   }

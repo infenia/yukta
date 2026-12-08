@@ -52,7 +52,7 @@ func TestSearchLogs_noQueryAndBadInput(t *testing.T) {
 
 func TestGetDigest(t *testing.T) {
 	var method, path, query string
-	server := callServer(t, `{"executionId":"e1","status":"FAILURE","complete":true,"failedNodes":[{"nodeId":"b","status":"FAILURE"}],"findings":[{"kind":"TEST","name":"T > m()","location":"T.java:3","message":"boom","line":7}],"next":[{"kind":"NODE_OUTPUT","nodeId":"b","offset":1,"why":"look"}]}`,
+	server := callServer(t, `{"executionId":"e1","status":"FAILED","complete":true,"failedNodes":[{"nodeId":"b","status":"FAILED"}],"findings":[{"kind":"TEST","name":"T > m()","location":"T.java:3","message":"boom","line":7}],"next":[{"kind":"NODE_OUTPUT","nodeId":"b","offset":1,"why":"look"}]}`,
 		&method, &path, &query)
 	defer server.Close()
 
@@ -60,7 +60,7 @@ func TestGetDigest(t *testing.T) {
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
-	if path != "/api/v1/executions/e1/digest" || out.Status != "FAILURE" || out.Findings[0].Line != 7 || *out.Next[0].Offset != 1 {
+	if path != "/api/v1/executions/e1/digest" || out.Status != "FAILED" || out.Findings[0].Line != 7 || *out.Next[0].Offset != 1 {
 		t.Errorf("path=%s output=%+v", path, out)
 	}
 	if _, err := NewClient(server.URL).GetDigest(""); err == nil {

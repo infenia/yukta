@@ -10,7 +10,7 @@ import com.infenia.yukta.mcp.dto.SystemHealthMetrics;
 import com.infenia.yukta.mcp.dto.WhoamiResult;
 import com.infenia.yukta.mcp.util.UptimeFormatter;
 import com.infenia.yukta.model.execution.WorkflowExecutionSummary;
-import com.infenia.yukta.plugin.control.TaskStatus;
+import com.infenia.yukta.plugin.control.RunStatus;
 import com.infenia.yukta.security.CallerIdentity;
 import com.infenia.yukta.service.control.gateway.ControlBusGateway;
 import com.infenia.yukta.service.plugin.PluginRegistry;
@@ -235,7 +235,7 @@ public class SystemHealthProvider {
     return (int) history.stream().filter(s -> !isTerminal(s.status())).count();
   }
 
-  private static boolean isTerminal(final TaskStatus status) {
+  private static boolean isTerminal(final RunStatus status) {
     return status != null && status.isTerminal();
   }
 
@@ -247,8 +247,7 @@ public class SystemHealthProvider {
             : summary.startTime() == null
                 ? "unknown"
                 : Duration.between(summary.startTime(), summary.endTime()).toMillis() + "ms";
-    return new ExecutionRecord(
-        sessionId, summary.executionId(), String.valueOf(summary.status()), duration);
+    return new ExecutionRecord(sessionId, summary.executionId(), summary.status(), duration);
   }
 
   private List<PluginRegistryEntry> buildPluginRegistryInfo() {

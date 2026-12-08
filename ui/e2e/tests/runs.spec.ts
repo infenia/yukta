@@ -26,7 +26,7 @@ test.describe('Runs page', () => {
       const limit = Number(url.searchParams.get('limit'));
       const offset = Number(url.searchParams.get('cursor') ?? 0);
       const all = Array.from({ length: 150 }, (_, i) =>
-        run(i, i % 2 ? 'FAILURE' : 'SUCCESS')
+        run(i, i % 2 ? 'FAILED' : 'SUCCEEDED')
       );
       const found = all.filter((r) => !status || r.status === status);
       return route.fulfill(
@@ -49,8 +49,8 @@ test.describe('Runs page', () => {
     await runs.goto();
     await expect(runs.run('0000abcd')).toBeVisible();
 
-    await toggleOptions(runs.status, ['FAILURE']);
-    await expect(page).toHaveURL(/status=FAILURE/);
+    await toggleOptions(runs.status, ['FAILED']);
+    await expect(page).toHaveURL(/status=FAILED/);
     await expect(runs.run('0001abcd')).toBeVisible();
     await expect(runs.run('0000abcd')).toHaveCount(0);
 
@@ -69,7 +69,7 @@ test.describe('Runs page', () => {
     page,
   }) => {
     const runs = new RunsPage(page);
-    await runs.gotoHistory('SUCCESS');
-    await expect(page).toHaveURL(/\/runs\?status=SUCCESS/);
+    await runs.gotoHistory('SUCCEEDED');
+    await expect(page).toHaveURL(/\/runs\?status=SUCCEEDED/);
   });
 });

@@ -21,7 +21,7 @@ func callServer(t *testing.T, data string, method, path, query *string) *httptes
 
 func TestGetExecution(t *testing.T) {
 	var method, path, query string
-	server := callServer(t, `{"executionId":"e1","workflowId":"w","status":"SUCCESS","tasks":[{"nodeId":"n","status":"SUCCESS"}]}`,
+	server := callServer(t, `{"executionId":"e1","workflowId":"w","status":"SUCCEEDED","tasks":[{"nodeId":"n","status":"SUCCEEDED"}]}`,
 		&method, &path, &query)
 	defer server.Close()
 
@@ -32,7 +32,7 @@ func TestGetExecution(t *testing.T) {
 	if method != "GET" || path != "/api/v1/executions/e1" {
 		t.Errorf("request = %s %s", method, path)
 	}
-	if p.Status != "SUCCESS" || len(p.Tasks) != 1 || p.Tasks[0].NodeID != "n" {
+	if p.Status != "SUCCEEDED" || len(p.Tasks) != 1 || p.Tasks[0].NodeID != "n" {
 		t.Errorf("progress = %+v", p)
 	}
 }

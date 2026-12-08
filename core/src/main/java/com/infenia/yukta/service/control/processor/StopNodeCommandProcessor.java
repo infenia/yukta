@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Infenia Private Limited
 package com.infenia.yukta.service.control.processor;
 
-import com.infenia.yukta.model.execution.ControlState;
+import com.infenia.yukta.model.execution.NodeControlState;
 import com.infenia.yukta.plugin.control.ExecutionControlCommand.StopNodeCommand;
 import com.infenia.yukta.service.NotFoundException;
 import com.infenia.yukta.service.orchestrator.tracker.TaskTrackerService;
@@ -52,7 +52,7 @@ public class StopNodeCommandProcessor {
       // Already-stopped sinks are terminated; stopping twice is a no-op.
       sink.tryEmitEmpty();
 
-      taskTracker.emitControlStateEvent(stop.executionId(), ControlState.NODE_STOPPED);
+      taskTracker.emitNodeControlStateEvent(stop.executionId(), nodeId, NodeControlState.STOPPED);
 
       log.atDebug()
           .addKeyValue("executionId", stop.executionId())

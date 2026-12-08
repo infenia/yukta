@@ -10,7 +10,7 @@ import com.infenia.yukta.model.execution.WorkflowProgress;
 import com.infenia.yukta.model.workflow.WorkflowDefinition.Edge;
 import com.infenia.yukta.model.workflow.WorkflowDefinition.Node;
 import com.infenia.yukta.plugin.control.ExecutionEvent;
-import com.infenia.yukta.plugin.control.TaskStatus;
+import com.infenia.yukta.plugin.control.RunStatus;
 import com.infenia.yukta.service.control.gateway.ControlBusGateway;
 import com.infenia.yukta.service.orchestrator.tracker.TaskTrackerService;
 import com.infenia.yukta.service.review.ExecutionEventFeed;
@@ -82,7 +82,7 @@ class EngineLimitsAcceptanceTest {
     subscription.dispose();
 
     assertThat(tracker.getProgressByExecutionId(executionId).status())
-        .isEqualTo(TaskStatus.SUCCESS);
+        .isEqualTo(RunStatus.SUCCEEDED);
     assertThat(warnings)
         .singleElement()
         .satisfies(warning -> {
@@ -106,19 +106,19 @@ class EngineLimitsAcceptanceTest {
     do {
       progress = tracker.getProgressByExecutionId(executionId);
       if (progress != null) {
-        final List<TaskStatus> states =
+        final List<RunStatus> states =
             progress.tasks().stream()
                 .filter(task -> List.of("a", "b", "c").contains(task.nodeId()))
                 .map(TaskProgress::status)
                 .toList();
         mostRunning =
-            Math.max(mostRunning, (int) states.stream().filter(TaskStatus.RUNNING::equals).count());
-        sawQueued |= states.contains(TaskStatus.QUEUED);
+            Math.max(mostRunning, (int) states.stream().filter(RunStatus.RUNNING::equals).count());
+        sawQueued |= states.contains(RunStatus.QUEUED);
       }
       await().pollDelay(Duration.ofMillis(20)).until(() -> true);
     } while (unfinished(progress) && System.nanoTime() < deadline);
 
-    assertThat(java.util.Objects.requireNonNull(progress).status()).isEqualTo(TaskStatus.SUCCESS);
+    assertThat(java.util.Objects.requireNonNull(progress).status()).isEqualTo(RunStatus.SUCCEEDED);
     assertThat(mostRunning).isEqualTo(2);
     assertThat(sawQueued).isTrue();
   }

@@ -189,7 +189,7 @@ Or from a second terminal, where the script saves the same workflow, runs it thr
 
 ```bash
 ~/.local/share/yukta/examples/1-standalone/01-hello-world/run.sh
-# expected: three runs with status SUCCESS, e.g. "Hello, Yukta! Digit 5 is odd."
+# expected: three runs with status SUCCEEDED, e.g. "Hello, Yukta! Digit 5 is odd."
 ```
 
 `~/.local/share/yukta/examples/run-all.sh` runs them all and prints a summary; [`examples/`](examples/README.md) says what each one needs.

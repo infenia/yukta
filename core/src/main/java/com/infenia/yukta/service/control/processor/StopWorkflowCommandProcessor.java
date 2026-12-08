@@ -3,7 +3,7 @@
 package com.infenia.yukta.service.control.processor;
 
 import com.infenia.yukta.config.YuktaProperties;
-import com.infenia.yukta.model.execution.ControlState;
+import com.infenia.yukta.model.execution.RunControlState;
 import com.infenia.yukta.model.workflow.PreparedWorkflow;
 import com.infenia.yukta.plugin.control.ExecutionControlCommand.StopWorkflowCommand;
 import com.infenia.yukta.plugin.control.StopMode;
@@ -97,7 +97,7 @@ public class StopWorkflowCommandProcessor {
         return Mono.empty();
       }
       if (stop.mode() == StopMode.DRAIN && drain(control)) {
-        taskTracker.emitControlStateEvent(stop.executionId(), ControlState.STOPPING);
+        taskTracker.emitControlStateEvent(stop.executionId(), RunControlState.STOPPING);
         return Mono.empty();
       }
       // Already-stopped sinks are terminated; stopping twice is a no-op.

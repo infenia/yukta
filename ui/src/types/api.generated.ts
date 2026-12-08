@@ -514,7 +514,7 @@ export interface paths {
         };
         /**
          * Count runs that need attention
-         * @description Across all sessions: runs RUNNING and QUEUED now, and runs with status FAILURE that started in the last `hours` (default 24). The history of each session is bounded by yukta.execution-log.retained-runs.
+         * @description Across all sessions: runs RUNNING and QUEUED now, and runs with status FAILED that started in the last `hours` (default 24). The history of each session is bounded by yukta.execution-log.retained-runs.
          */
         get: operations["counts"];
         put?: never;
@@ -4831,7 +4831,8 @@ export interface components {
         };
         /** @description The state of a run and its nodes */
         ExecutionResponse: {
-            controlState?: string | null;
+            /** @enum {string|null} */
+            controlState?: "PAUSED" | "RESUMED" | "STOPPING" | null;
             definitionVersion?: string | null;
             /** Format: date-time */
             endTime?: string | null;
@@ -4843,7 +4844,7 @@ export interface components {
             /** Format: date-time */
             startTime?: string;
             /** @enum {string} */
-            status?: "PENDING" | "QUEUED" | "RUNNING" | "SUCCESS" | "FAILURE" | "STOPPED" | "CANCELLED" | "TIMED_OUT" | "SKIPPED" | "UPSTREAM_FAILED" | "ABORTED";
+            status?: "PENDING" | "QUEUED" | "RUNNING" | "SUCCEEDED" | "FAILED" | "CANCELLED" | "TIMED_OUT" | "SKIPPED" | "UPSTREAM_FAILED" | "ABORTED";
             tasks?: components["schemas"]["TaskProgress"][];
             traceId?: string | null;
             workflowId?: string;
@@ -4854,7 +4855,8 @@ export interface components {
             executionId?: string;
             /** Format: int64 */
             nextCursor?: number;
-            status?: string;
+            /** @enum {string} */
+            status?: "PENDING" | "QUEUED" | "RUNNING" | "SUCCEEDED" | "FAILED" | "CANCELLED" | "TIMED_OUT" | "SKIPPED" | "UPSTREAM_FAILED" | "ABORTED";
             truncated?: boolean;
         };
         /** @description One run in a list */
@@ -4881,7 +4883,7 @@ export interface components {
              */
             startTime?: string;
             /** @enum {string} */
-            status?: "PENDING" | "QUEUED" | "RUNNING" | "SUCCESS" | "FAILURE" | "STOPPED" | "CANCELLED" | "TIMED_OUT" | "SKIPPED" | "UPSTREAM_FAILED" | "ABORTED";
+            status?: "PENDING" | "QUEUED" | "RUNNING" | "SUCCEEDED" | "FAILED" | "CANCELLED" | "TIMED_OUT" | "SKIPPED" | "UPSTREAM_FAILED" | "ABORTED";
             workflowId?: string;
         };
         Expect: {
@@ -4892,7 +4894,8 @@ export interface components {
             };
             notReached?: string[];
             reached?: string[];
-            status?: string;
+            /** @enum {string} */
+            status?: "PENDING" | "QUEUED" | "RUNNING" | "SUCCEEDED" | "FAILED" | "CANCELLED" | "TIMED_OUT" | "SKIPPED" | "UPSTREAM_FAILED" | "ABORTED";
         };
         FailedNode: {
             error?: string | null;
@@ -4903,7 +4906,8 @@ export interface components {
             lines?: number;
             module?: string;
             nodeId?: string;
-            status?: string;
+            /** @enum {string} */
+            status?: "PENDING" | "QUEUED" | "RUNNING" | "SUCCEEDED" | "FAILED" | "CANCELLED" | "TIMED_OUT" | "SKIPPED" | "UPSTREAM_FAILED" | "ABORTED";
         };
         FailureDigest: {
             complete?: boolean;
@@ -4915,7 +4919,8 @@ export interface components {
             next?: components["schemas"]["NextRead"][];
             /** Format: int32 */
             runsSearched?: number;
-            status?: string;
+            /** @enum {string} */
+            status?: "PENDING" | "QUEUED" | "RUNNING" | "SUCCEEDED" | "FAILED" | "CANCELLED" | "TIMED_OUT" | "SKIPPED" | "UPSTREAM_FAILED" | "ABORTED";
             workflowId?: string;
         };
         FieldIssue: {
@@ -4961,7 +4966,7 @@ export interface components {
             /** Format: date-time */
             startTime?: string;
             /** @enum {string} */
-            status?: "PENDING" | "QUEUED" | "RUNNING" | "SUCCESS" | "FAILURE" | "STOPPED" | "CANCELLED" | "TIMED_OUT" | "SKIPPED" | "UPSTREAM_FAILED" | "ABORTED";
+            status?: "PENDING" | "QUEUED" | "RUNNING" | "SUCCEEDED" | "FAILED" | "CANCELLED" | "TIMED_OUT" | "SKIPPED" | "UPSTREAM_FAILED" | "ABORTED";
             workflowId?: string;
         };
         Info: {
@@ -5538,7 +5543,7 @@ export interface components {
             /** Format: int64 */
             sequence?: number;
             /** @enum {string} */
-            status?: "PENDING" | "QUEUED" | "RUNNING" | "SUCCESS" | "FAILURE" | "STOPPED" | "CANCELLED" | "TIMED_OUT" | "SKIPPED" | "UPSTREAM_FAILED" | "ABORTED";
+            status?: "PENDING" | "QUEUED" | "RUNNING" | "SUCCEEDED" | "FAILED" | "CANCELLED" | "TIMED_OUT" | "SKIPPED" | "UPSTREAM_FAILED" | "ABORTED";
             /** Format: date-time */
             timestamp?: string;
             truncated?: boolean;
@@ -5552,7 +5557,7 @@ export interface components {
         };
         RunDetail: {
             nodes?: {
-                [key: string]: "PENDING" | "QUEUED" | "RUNNING" | "SUCCESS" | "FAILURE" | "STOPPED" | "CANCELLED" | "TIMED_OUT" | "SKIPPED" | "UPSTREAM_FAILED" | "ABORTED";
+                [key: string]: "PENDING" | "QUEUED" | "RUNNING" | "SUCCEEDED" | "FAILED" | "CANCELLED" | "TIMED_OUT" | "SKIPPED" | "UPSTREAM_FAILED" | "ABORTED";
             };
             run?: components["schemas"]["RunView"];
         };
@@ -5580,7 +5585,7 @@ export interface components {
             /** Format: date-time */
             startTime?: string;
             /** @enum {string} */
-            status?: "PENDING" | "QUEUED" | "RUNNING" | "SUCCESS" | "FAILURE" | "STOPPED" | "CANCELLED" | "TIMED_OUT" | "SKIPPED" | "UPSTREAM_FAILED" | "ABORTED";
+            status?: "PENDING" | "QUEUED" | "RUNNING" | "SUCCEEDED" | "FAILED" | "CANCELLED" | "TIMED_OUT" | "SKIPPED" | "UPSTREAM_FAILED" | "ABORTED";
             workflowId?: string;
         };
         SchedulerLimits: {
@@ -5897,6 +5902,8 @@ export interface components {
         /** @description The state of one node of a run */
         TaskProgress: {
             breakpoint?: components["schemas"]["Breakpoint"];
+            /** @enum {string} */
+            controlState?: "PAUSED" | "RESUMED" | "STEP_MODE_ENABLED" | "STEPPED" | "STEP_MODE_DISABLED" | "STOPPED";
             /** Format: date-time */
             endTime?: string | null;
             metadata?: {
@@ -5907,7 +5914,7 @@ export interface components {
             /** Format: date-time */
             startTime?: string | null;
             /** @enum {string} */
-            status?: "PENDING" | "QUEUED" | "RUNNING" | "SUCCESS" | "FAILURE" | "STOPPED" | "CANCELLED" | "TIMED_OUT" | "SKIPPED" | "UPSTREAM_FAILED" | "ABORTED";
+            status?: "PENDING" | "QUEUED" | "RUNNING" | "SUCCEEDED" | "FAILED" | "CANCELLED" | "TIMED_OUT" | "SKIPPED" | "UPSTREAM_FAILED" | "ABORTED";
         };
         TemplateDetail: {
             id?: string;
@@ -5929,7 +5936,8 @@ export interface components {
         TestReport: {
             assertions?: components["schemas"]["Check"][];
             passed?: boolean;
-            status?: string;
+            /** @enum {string} */
+            status?: "PENDING" | "QUEUED" | "RUNNING" | "SUCCEEDED" | "FAILED" | "CANCELLED" | "TIMED_OUT" | "SKIPPED" | "UPSTREAM_FAILED" | "ABORTED";
         };
         /** @description A test run of a draft workflow that is not saved */
         TestRunRequest: {
@@ -6216,7 +6224,7 @@ export interface components {
              * @description Latest execution status, or null if the workflow has never been executed
              * @enum {string|null}
              */
-            status?: "PENDING" | "QUEUED" | "RUNNING" | "SUCCESS" | "FAILURE" | "STOPPED" | "CANCELLED" | "TIMED_OUT" | "SKIPPED" | "UPSTREAM_FAILED" | "ABORTED" | null;
+            status?: "PENDING" | "QUEUED" | "RUNNING" | "SUCCEEDED" | "FAILED" | "CANCELLED" | "TIMED_OUT" | "SKIPPED" | "UPSTREAM_FAILED" | "ABORTED" | null;
             /**
              * @description The workflow identifier
              * @example wf-ingest-main

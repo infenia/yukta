@@ -4,13 +4,14 @@ package com.infenia.yukta.service.orchestrator.tracker;
 
 import com.infenia.yukta.event.BreakpointEvent;
 import com.infenia.yukta.event.ControlStateEvent;
+import com.infenia.yukta.event.NodeControlStateEvent;
 import com.infenia.yukta.event.TaskStatusEvent;
 import com.infenia.yukta.event.TrackerEvent;
 import com.infenia.yukta.event.WorkflowLogEvent;
 import com.infenia.yukta.event.WorkflowStatusEvent;
 import com.infenia.yukta.model.execution.TaskProgress;
 import com.infenia.yukta.plugin.control.ExecutionEvent;
-import com.infenia.yukta.plugin.control.TaskStatus;
+import com.infenia.yukta.plugin.control.RunStatus;
 import com.infenia.yukta.service.log.ExecutionLogEvent;
 import com.infenia.yukta.service.log.ExecutionLogStore;
 import com.infenia.yukta.service.review.ExecutionEventFeed;
@@ -30,7 +31,11 @@ import lombok.extern.slf4j.Slf4j;
 
 /** Applies tracker events to the state of the executions, in the order they were emitted. */
 @Slf4j
-@SuppressWarnings({"PMD.AvoidDuplicateLiterals", "PMD.CouplingBetweenObjects"})
+@SuppressWarnings({
+  "PMD.AvoidDuplicateLiterals",
+  "PMD.CouplingBetweenObjects",
+  "PMD.TooManyMethods"
+})
 final class TrackerEventApplier {
 
   /** Counts execution-log writes that failed, by what was being recorded. */
@@ -109,6 +114,7 @@ final class TrackerEventApplier {
         case WorkflowStatusEvent workflow -> applyWorkflow(workflow, touched);
         case WorkflowLogEvent logEvent -> applyLog(logEvent);
         case ControlStateEvent control -> applyControl(control, touched);
+        case NodeControlStateEvent node -> applyNodeControl(node, touched);
         case BreakpointEvent breakpoint -> applyBreakpoint(breakpoint, touched);
       }
     } catch (
@@ -127,8 +133,17 @@ final class TrackerEventApplier {
           .log("Received control state for unknown execution");
       return;
     }
-    state.setControlState(event.state().name());
+    state.setControlState(event.state());
     touched.add(state);
+  }
+
+  private void applyNodeControl(
+      final NodeControlStateEvent event, final Set<WorkflowState> touched) {
+    final WorkflowState state = states.apply(event.executionId());
+    if (state != null) {
+      state.setNodeControlState(event.nodeId(), event.state());
+      touched.add(state);
+    }
   }
 
   private void applyBreakpoint(final BreakpointEvent event, final Set<WorkflowState> touched) {
@@ -173,7 +188,7 @@ final class TrackerEventApplier {
     if (ended) {
       telemetry.nodeEnded(task);
     }
-    if (ended && event.status() == TaskStatus.SUCCESS) {
+    if (ended && event.status() == RunStatus.SUCCEEDED) {
       appendToLog(
           ExecutionLogEvent.nodeFinished(
               state.executionId, state.sessionId, state.workflowId, event.nodeId()),

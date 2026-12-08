@@ -81,7 +81,7 @@ class ExecutionControlE2eTest {
     assertThat(admin.call("POST", EXECUTIONS + execution + "/stop?mode=CANCEL", null).status())
         .isEqualTo(200);
     assertThat(scenarios.awaitTerminal(execution, WAIT).path("status").asString())
-        .isIn("STOPPED", "CANCELLED");
+        .isEqualTo("CANCELLED");
   }
 
   @Test
@@ -127,7 +127,7 @@ class ExecutionControlE2eTest {
     final String failing = Scenarios.unique("control");
     final String failedExecution = start(scenarios, Workflows.failing(failing), failing);
     assertThat(scenarios.awaitTerminal(failedExecution, WAIT).path("status").asString())
-        .isIn("FAILURE", "ERROR");
+        .isIn("FAILED", "ERROR");
     final Reply retry = admin.call("POST", EXECUTIONS + failedExecution + "/nodes/f/retry", null);
     assertThat(retry.status()).as(retry.body()).isEqualTo(200);
     assertThat(retry.body()).contains("executionId");
@@ -146,7 +146,7 @@ class ExecutionControlE2eTest {
     stop(session);
 
     assertThat(scenarios.awaitTerminal(execution, WAIT).path("status").asString())
-        .isIn("STOPPED", "CANCELLED");
+        .isEqualTo("CANCELLED");
   }
 
   @Test

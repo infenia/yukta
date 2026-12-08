@@ -129,7 +129,7 @@ curl -s localhost:9858/api/v1/executions/$EXEC
 curl -s -H 'Accept: application/json' localhost:9858/api/v1/executions/$EXEC/results?sessionId=issue-agent
 ```
 
-When the model asked for a tool, `tools`, `plan`, `route`, `pick`, `act` and `finish` are `SUCCESS` and the result comes from `final-answer`. When it answered directly, `pick`, `act` and `finish` never ran and the result comes from `direct-answer`. `GET /api/v1/executions/$EXEC/nodes/act/output` shows what the tool returned.
+When the model asked for a tool, `tools`, `plan`, `route`, `pick`, `act` and `finish` are `SUCCEEDED` and the result comes from `final-answer`. When it answered directly, `pick`, `act` and `finish` never ran and the result comes from `direct-answer`. `GET /api/v1/executions/$EXEC/nodes/act/output` shows what the tool returned.
 
 ## Variations
 

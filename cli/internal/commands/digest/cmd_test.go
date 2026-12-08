@@ -42,8 +42,8 @@ func run(t *testing.T, body string, status int, format string) (string, error) {
 	return buf.String(), err
 }
 
-const failed = `{"data":{"executionId":"e1","workflowId":"wf","status":"FAILURE","complete":true,"runsSearched":2,
-"failedNodes":[{"executionId":"e1","nodeId":"build","module":"PROCESS_EXECUTOR","status":"FAILURE","error":"exit 1","lines":9,"errorLines":3},
+const failed = `{"data":{"executionId":"e1","workflowId":"wf","status":"FAILED","complete":true,"runsSearched":2,
+"failedNodes":[{"executionId":"e1","nodeId":"build","module":"PROCESS_EXECUTOR","status":"FAILED","error":"exit 1","lines":9,"errorLines":3},
 {"executionId":"e2","nodeId":"call","module":"HTTP","status":"TIMED_OUT","lines":1,"errorLines":0}],
 "findings":[{"kind":"TEST","nodeId":"build","name":"T > m()","location":"T.java:3","message":"boom","line":7},
 {"kind":"ERROR","nodeId":"call","message":"refused","line":1}],"findingsOmitted":4,
@@ -58,8 +58,8 @@ func TestDigestPrintsFailuresAndNextCommands(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, want := range []string{
-		"run e1 (wf): FAILURE, ended, 2 run(s) searched",
-		"failed: build [PROCESS_EXECUTOR] FAILURE: exit 1 (9 lines, 3 errors, run e1)",
+		"run e1 (wf): FAILED, ended, 2 run(s) searched",
+		"failed: build [PROCESS_EXECUTOR] FAILED: exit 1 (9 lines, 3 errors, run e1)",
 		"failed: call [HTTP] TIMED_OUT (1 lines",
 		"T > m()", "T.java:3", "build:7", "(4 more findings left out)",
 		"yukta-cli logs <session-id> e1 --node build --offset 1 --limit 40",

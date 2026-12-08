@@ -138,7 +138,7 @@ function Runs() {
   const chips: [keyof RunCounts, string, Partial<RunFilters>][] = [
     ['running', 'running', { status: 'RUNNING', range: '' }],
     ['queued', 'queued', { status: 'QUEUED', range: '' }],
-    ['failed', 'failed in 24 h', { status: 'FAILURE', range: '24h' }],
+    ['failed', 'failed in 24 h', { status: 'FAILED', range: '24h' }],
   ];
 
   const set = (change: Partial<RunFilters>) => {
@@ -227,11 +227,7 @@ function Runs() {
           placeholder="Any status"
           options={RUN_STATUSES.map((status) => ({
             value: status,
-            // FAILURE and ERROR both read "Failed"; the filter still tells them apart
-            label:
-              status === 'ERROR'
-                ? 'Failed (error)'
-                : toStatusDisplay(status).label,
+            label: toStatusDisplay(status).label,
           }))}
           className="w-48"
         />

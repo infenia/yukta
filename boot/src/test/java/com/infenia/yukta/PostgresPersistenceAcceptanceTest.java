@@ -6,7 +6,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 
 import com.infenia.yukta.model.workflow.WorkflowDefinition.Edge;
-import com.infenia.yukta.plugin.control.TaskStatus;
+import com.infenia.yukta.plugin.control.RunStatus;
 import com.infenia.yukta.service.control.gateway.ControlBusGateway;
 import com.infenia.yukta.service.log.ExecutionLogStore;
 import com.infenia.yukta.service.orchestrator.tracker.TaskTrackerService;
@@ -108,7 +108,7 @@ class PostgresPersistenceAcceptanceTest {
         .atMost(Duration.ofSeconds(30))
         .until(() -> {
           final var progress = tracker.getProgressByExecutionId(executionId);
-          return progress != null && TaskStatus.SUCCESS == progress.status();
+          return progress != null && RunStatus.SUCCEEDED == progress.status();
         });
 
     assertThat(definitions.find(session, "wf").block()).isNotNull();

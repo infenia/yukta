@@ -48,4 +48,4 @@ done
 status=$(mcp_call list_executions "$(jq -n --arg s "$sid" '{sessionId: $s}')" \
   | jq -r --arg e "$eid" '.executions[] | select(.executionId == $e) | .status')
 echo "    status=$status"
-[[ "$status" == "SUCCESS" ]] && echo "PASS mcp-agent: status=SUCCESS" || { echo "FAIL mcp-agent: status=$status"; exit 1; }
+[[ "$status" == "SUCCEEDED" ]] && echo "PASS mcp-agent: status=SUCCEEDED" || { echo "FAIL mcp-agent: status=$status"; exit 1; }

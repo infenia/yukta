@@ -11,7 +11,7 @@ import com.infenia.yukta.exception.GlobalExceptionHandler;
 import com.infenia.yukta.model.control.OnLimit;
 import com.infenia.yukta.model.control.SchedulerLimits;
 import com.infenia.yukta.model.execution.WorkflowProgress;
-import com.infenia.yukta.plugin.control.TaskStatus;
+import com.infenia.yukta.plugin.control.RunStatus;
 import com.infenia.yukta.service.NotFoundException;
 import com.infenia.yukta.service.control.SupervisedControl;
 import com.infenia.yukta.service.control.TreeControl;
@@ -67,7 +67,7 @@ class ExecutionControlControllerTest {
         .thenAnswer(call -> ((java.util.function.Supplier<Mono<?>>) call.getArgument(2)).get());
     final WorkflowProgress running =
         Fixtures.workflowProgress(
-            "e1", "s1", "wf", TaskStatus.RUNNING, List.of(), Instant.now(), null, null);
+            "e1", "s1", "wf", RunStatus.RUNNING, List.of(), Instant.now(), null, null);
     when(controlBus.getCurrentProgress("e1")).thenReturn(running);
     when(controlBus.getProgress("s1", "e1")).thenReturn(running);
     client =
@@ -88,11 +88,11 @@ class ExecutionControlControllerTest {
         .thenReturn(
             List.of(
                 Fixtures.summary(
-                    "e1", "wf", TaskStatus.RUNNING, Instant.now(), null, null, "e1", null),
+                    "e1", "wf", RunStatus.RUNNING, Instant.now(), null, null, "e1", null),
                 Fixtures.summary(
-                    "c1", "child", TaskStatus.RUNNING, Instant.now(), null, "e1", "e1", null),
+                    "c1", "child", RunStatus.RUNNING, Instant.now(), null, "e1", "e1", null),
                 Fixtures.summary(
-                    "c2", "child", TaskStatus.SUCCESS, Instant.now(), null, "e1", "e1", null)));
+                    "c2", "child", RunStatus.SUCCEEDED, Instant.now(), null, "e1", "e1", null)));
     when(controlBus.pauseWorkflow(any())).thenReturn(Mono.empty());
     when(controlBus.resumeWorkflow("e1")).thenReturn(Mono.empty());
     when(controlBus.resumeWorkflow("c1")).thenReturn(Mono.error(new IllegalStateException("gone")));

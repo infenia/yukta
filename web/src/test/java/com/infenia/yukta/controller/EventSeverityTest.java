@@ -8,7 +8,7 @@ import com.infenia.yukta.plugin.agent.AgentConversation;
 import com.infenia.yukta.plugin.agent.AgentProtocol;
 import com.infenia.yukta.plugin.agent.AgentState;
 import com.infenia.yukta.plugin.control.ExecutionEvent;
-import com.infenia.yukta.plugin.control.TaskStatus;
+import com.infenia.yukta.plugin.control.RunStatus;
 import com.infenia.yukta.plugin.core.LogLevel;
 import com.infenia.yukta.plugin.input.Audience;
 import java.time.Instant;
@@ -29,26 +29,26 @@ class EventSeverityTest {
   @ParameterizedTest
   @CsvSource({
     "RUNNING,INFO",
-    "SUCCESS,INFO",
+    "SUCCEEDED,INFO",
     "UPSTREAM_FAILED,INFO",
     "CANCELLED,WARN",
-    "STOPPED,WARN",
-    "FAILURE,ERROR",
+    "CANCELLED,WARN",
+    "FAILED,ERROR",
     "TIMED_OUT,ERROR"
   })
   void nodeStatus(final String status, final EventSeverity expected) {
     final var event =
         new ExecutionEvent.NodeStatusChanged(
-            "e", "s", "w", "n", "m", TaskStatus.valueOf(status), Map.of(), NOW);
+            "e", "s", "w", "n", "m", RunStatus.valueOf(status), Map.of(), NOW);
 
     assertThat(EventSeverity.of(event)).isEqualTo(expected);
   }
 
   @ParameterizedTest
-  @CsvSource({"RUNNING,INFO", "SUCCESS,INFO", "CANCELLED,WARN", "FAILURE,ERROR", "ABORTED,ERROR"})
+  @CsvSource({"RUNNING,INFO", "SUCCEEDED,INFO", "CANCELLED,WARN", "FAILED,ERROR", "ABORTED,ERROR"})
   void workflowStatus(final String status, final EventSeverity expected) {
     final var event =
-        new ExecutionEvent.WorkflowStatusChanged("e", "s", "w", TaskStatus.valueOf(status), NOW);
+        new ExecutionEvent.WorkflowStatusChanged("e", "s", "w", RunStatus.valueOf(status), NOW);
 
     assertThat(EventSeverity.of(event)).isEqualTo(expected);
   }

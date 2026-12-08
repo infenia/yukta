@@ -9,7 +9,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import com.infenia.yukta.model.execution.ControlState;
+import com.infenia.yukta.model.execution.RunControlState;
 import com.infenia.yukta.model.workflow.PreparedWorkflow;
 import com.infenia.yukta.model.workflow.WorkflowNode;
 import com.infenia.yukta.plugin.control.ExecutionControlCommand.StopWorkflowCommand;
@@ -108,7 +108,7 @@ class StopWorkflowCommandProcessorTest {
     assertThat(completed(processorSafeStop)).isFalse();
     assertThat(completed(safeStop)).isFalse();
     assertThat(control.stopRequested()).isTrue();
-    verify(tracker).emitControlStateEvent(EXEC, ControlState.STOPPING);
+    verify(tracker).emitControlStateEvent(EXEC, RunControlState.STOPPING);
   }
 
   @Test
@@ -175,7 +175,7 @@ class StopWorkflowCommandProcessorTest {
     StepVerifier.create(processor.process(new StopWorkflowCommand("bare", "r"))).verifyComplete();
 
     assertThat(completed(safeStop)).isTrue();
-    verify(tracker, never()).emitControlStateEvent("bare", ControlState.STOPPING);
+    verify(tracker, never()).emitControlStateEvent("bare", RunControlState.STOPPING);
   }
 
   @Test

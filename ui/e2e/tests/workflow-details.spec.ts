@@ -153,7 +153,7 @@ test.describe('Workflow Details Page', () => {
       ...defaultProgress,
       tasks: defaultProgress.tasks.map((task) =>
         task.nodeId === 'Vectorize_Batch'
-          ? { ...task, status: 'SUCCESS', endTime: '2026-07-26T14:23:20' }
+          ? { ...task, status: 'SUCCEEDED', endTime: '2026-07-26T14:23:20' }
           : task
       ),
     };
@@ -486,7 +486,7 @@ test.describe('Workflow Details Page', () => {
   }) => {
     // rollback is blocked while the run on screen is going, so use a finished one
     await mockWorkflowApi(page, {
-      progress: { ...defaultProgress, status: 'COMPLETED' },
+      progress: { ...defaultProgress, status: 'SUCCEEDED' },
     });
     await page.route(/\/workflows\/[^/]+\/versions$/, (route) =>
       route.fulfill(
@@ -652,7 +652,7 @@ test.describe('Workflow Details Page', () => {
     mockWorkflowApi,
   }) => {
     await mockWorkflowApi(page, {
-      progress: { ...defaultProgress, status: 'SUCCESS' },
+      progress: { ...defaultProgress, status: 'SUCCEEDED' },
     });
     await page.route('**/api/v1/executions/*/results*', (route) =>
       route.fulfill({
@@ -661,7 +661,7 @@ test.describe('Workflow Details Page', () => {
         body: JSON.stringify({
           executionId: 'exec-091-qp-55',
           complete: true,
-          status: 'SUCCESS',
+          status: 'SUCCEEDED',
           truncated: false,
           nextCursor: 2,
           events: [0, 1].map((sequence) => ({

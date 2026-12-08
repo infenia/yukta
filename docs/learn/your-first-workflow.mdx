@@ -128,7 +128,7 @@ It is small on purpose. A CI pipeline and a team of AI agents use the same loop,
     curl http://localhost:9858/api/v1/executions/$EXEC
     ```
 
-    You should see the run `SUCCESS` and one entry per node, each with its own status (shortened here):
+    You should see the run `SUCCEEDED` and one entry per node, each with its own status (shortened here):
 
     ```json
     {
@@ -137,11 +137,11 @@ It is small on purpose. A CI pipeline and a team of AI agents use the same loop,
         "executionId": "f6409682-9b20-42c0-b1e5-514ab97ab0de",
         "sessionId": "demo",
         "workflowId": "greet",
-        "status": "SUCCESS",
+        "status": "SUCCEEDED",
         "tasks": [
-          { "nodeId": "trigger", "module": "API_TRIGGER", "status": "SUCCESS" },
-          { "nodeId": "map", "module": "MAPPER", "status": "SUCCESS" },
-          { "nodeId": "end", "module": "CONSOLE_TERMINAL", "status": "SUCCESS" }
+          { "nodeId": "trigger", "module": "API_TRIGGER", "status": "SUCCEEDED" },
+          { "nodeId": "map", "module": "MAPPER", "status": "SUCCEEDED" },
+          { "nodeId": "end", "module": "CONSOLE_TERMINAL", "status": "SUCCEEDED" }
         ]
       }
     }
@@ -163,11 +163,11 @@ It is small on purpose. A CI pipeline and a team of AI agents use the same loop,
     ```json
     {
       "complete": true,
-      "status": "SUCCESS",
+      "status": "SUCCEEDED",
       "events": [
         { "kind": "RESULT", "nodeId": "end", "payload": { "greeting": "Hello, Ada" } },
-        { "kind": "NODE_END", "nodeId": "end", "status": "SUCCESS" },
-        { "kind": "EXECUTION_END", "status": "SUCCESS" }
+        { "kind": "NODE_END", "nodeId": "end", "status": "SUCCEEDED" },
+        { "kind": "EXECUTION_END", "status": "SUCCEEDED" }
       ]
     }
     ```
@@ -209,12 +209,12 @@ It is small on purpose. A CI pipeline and a team of AI agents use the same loop,
     Execution Status
       ID:       287dac6b-2e0f-429f-a790-1591d3c48dc3
       Workflow: greet
-      Status:   SUCCESS
+      Status:   SUCCEEDED
       Tasks:    3
     Node     Module            Status   BP
-    trigger  API_TRIGGER       SUCCESS
-    map      MAPPER            SUCCESS
-    end      CONSOLE_TERMINAL  SUCCESS
+    trigger  API_TRIGGER       SUCCEEDED
+    map      MAPPER            SUCCEEDED
+    end      CONSOLE_TERMINAL  SUCCEEDED
     ```
 
     > **Stuck?** `yukta-cli` talks to `http://localhost:9858` unless you set `YUKTA_SERVER_URL`. With an API key, set `YUKTA_TOKEN` as well.

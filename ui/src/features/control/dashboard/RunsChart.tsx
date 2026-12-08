@@ -10,12 +10,10 @@ import {
 import type { MetricPoint } from '@/features/metrics/api';
 
 const COLOR: Record<string, string> = {
-  SUCCESS: 'var(--success)',
-  FAILURE: 'var(--destructive)',
-  ERROR: 'var(--destructive)',
+  SUCCEEDED: 'var(--success)',
+  FAILED: 'var(--destructive)',
   TIMED_OUT: 'var(--warning)',
   CANCELLED: 'var(--chart-3)',
-  STOPPED: 'var(--chart-3)',
 };
 
 const time = (t: number) =>

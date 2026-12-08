@@ -9,7 +9,7 @@ import com.infenia.yukta.message.Message;
 import com.infenia.yukta.model.workflow.PreparedWorkflow;
 import com.infenia.yukta.model.workflow.WorkflowDefinition;
 import com.infenia.yukta.model.workflow.WorkflowNode;
-import com.infenia.yukta.plugin.control.TaskStatus;
+import com.infenia.yukta.plugin.control.RunStatus;
 import com.infenia.yukta.plugin.gateway.SubWorkflowGateway;
 import com.infenia.yukta.plugin.store.NodeCheckpointStore;
 import com.infenia.yukta.service.archive.ArchivedExecution;
@@ -65,7 +65,7 @@ import reactor.util.context.Context;
 public class WorkflowOrchestrator {
 
   /**
-   * Reactor context key of an {@code AtomicReference<TaskStatus>} that the run sets to its final
+   * Reactor context key of an {@code AtomicReference<RunStatus>} that the run sets to its final
    * status when it ends, for a caller that waits for it.
    */
   public static final String END_STATUS_KEY = "endStatus";
@@ -439,10 +439,10 @@ public class WorkflowOrchestrator {
       final Mono<ExecutionScheduler.Permit> permit = admission.permit();
       // A refused admission is always immediate, so its permit errors without a wait.
       if (!admission.immediate()) {
-        tracker.emitWorkflowStatusEvent(executionId, TaskStatus.QUEUED);
+        tracker.emitWorkflowStatusEvent(executionId, RunStatus.QUEUED);
       }
       // RUNNING for every run, not only a queued one: the live-runs view keys on it.
-      return permit.doOnNext(_ -> tracker.emitWorkflowStatusEvent(executionId, TaskStatus.RUNNING));
+      return permit.doOnNext(_ -> tracker.emitWorkflowStatusEvent(executionId, RunStatus.RUNNING));
     });
   }
 
@@ -641,19 +641,19 @@ public class WorkflowOrchestrator {
         };
 
     return Mono.firstWithSignal(
-            // A run that ended because it was stopped (for example after a drain) is STOPPED.
+            // A run that ended because it was stopped (for example after a drain) is CANCELLED.
             execution.then(
-                Mono.fromSupplier(
-                    () -> control.stopRequested().get() ? TaskStatus.STOPPED : TaskStatus.SUCCESS)),
-            control.safeStopSink().asMono().thenReturn(TaskStatus.STOPPED))
+                Mono.fromSupplier(() ->
+                    control.stopRequested().get() ? RunStatus.CANCELLED : RunStatus.SUCCEEDED)),
+            control.safeStopSink().asMono().thenReturn(RunStatus.CANCELLED))
         .flatMap(status ->
             Mono.deferContextual(ctx -> {
               // a caller that waits for the run (a sub-workflow) reads how it ended here
-              ctx.<AtomicReference<TaskStatus>>getOrEmpty(END_STATUS_KEY)
+              ctx.<AtomicReference<RunStatus>>getOrEmpty(END_STATUS_KEY)
                   .ifPresent(ended -> ended.set(status));
               return tracker
                   .finishWorkflow(executionId, status)
-                  .doFinally(_ -> resultService.complete(executionId, status.name()));
+                  .doFinally(_ -> resultService.complete(executionId, status));
             }))
         .doOnSuccess(_ ->
             log.atInfo()
@@ -664,7 +664,7 @@ public class WorkflowOrchestrator {
         .onErrorResume(e ->
             tracker
                 .finishWorkflow(executionId, failureStatus(e))
-                .doFinally(_ -> resultService.complete(executionId, failureStatus(e).name()))
+                .doFinally(_ -> resultService.complete(executionId, failureStatus(e)))
                 .doOnSuccess(_ ->
                     log.atError()
                         .setCause(e)
@@ -677,8 +677,8 @@ public class WorkflowOrchestrator {
             // A caller that goes away ends the run too; if a stop already did, the tracker
             // ignores this second end.
             tracker
-                .finishWorkflow(executionId, TaskStatus.CANCELLED)
-                .doFinally(_ -> resultService.complete(executionId, TaskStatus.CANCELLED.name()))
+                .finishWorkflow(executionId, RunStatus.CANCELLED)
+                .doFinally(_ -> resultService.complete(executionId, RunStatus.CANCELLED))
                 .onErrorComplete()
                 .subscribe())
         .doOnCancel(cleanup)
@@ -698,9 +698,9 @@ public class WorkflowOrchestrator {
    */
   private record Origin(String label, @Nullable String restartOf) {}
 
-  private static TaskStatus failureStatus(final Throwable error) {
+  private static RunStatus failureStatus(final Throwable error) {
     return error instanceof QueueTimeoutException || error instanceof ExecutionTimeoutException
-        ? TaskStatus.TIMED_OUT
-        : TaskStatus.FAILURE;
+        ? RunStatus.TIMED_OUT
+        : RunStatus.FAILED;
   }
 }

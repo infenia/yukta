@@ -111,7 +111,7 @@ run does not collide with another server on 9858 or with a second `run.sh` (both
 
 `chaos-fail` (30% of the runs fail in a strict SPLITTER), `chaos-retry` (the same failure, retried 3 times, then
 dropped) and `chaos-cancel` (half of the runs are cancelled 100 ms after they start, while a DELAY holds them) are in
-the default set. Their runs may end `FAILURE` or `STOPPED`; `workflow_success` counts any final status for them, so
+the default set. Their runs may end `FAILED` or `CANCELLED`; `workflow_success` counts any final status for them, so
 `stuck_runs` and `tracker_events_lost` cover the error paths.
 
 ## Scheduled runs and regression checks

@@ -44,7 +44,7 @@ Teams automate multi-step jobs: receive an event, ask an LLM, call an API, wait 
 | Node | One step. Three kinds: a **trigger** starts the flow (no input), a **processor** transforms messages, a **terminal** ends a branch (saves, sends, notifies). | Example: an LLM call is a processor. |
 | Edge and port | A connection from one node's output to another's input. A node can also have an **error port** that carries failed messages. | Edge from classify with sourcePort error goes to a dead-letter terminal. |
 | Message | The unit of data flowing along edges: a payload, headers and a stable id. A trigger may emit many messages in one run. | One ticket = one message. |
-| Run (execution) | One live execution of a workflow, with its own execution id, status (QUEUED, RUNNING, SUCCESS...) and per-node status. | Started by a REST call; ends when every terminal completes or the run fails or is stopped. |
+| Run (execution) | One live execution of a workflow, with its own execution id, status (QUEUED, RUNNING, SUCCEEDED...) and per-node status. | Started by a REST call; ends when every terminal completes or the run fails or is stopped. |
 | Session | A tenant-like scope that groups workflows, runs and configuration. Limits and fairness apply per session. | One team or one user's workspace. |
 | Plugin | Code that gives a node its behaviour. The engine never needs to know what a plugin does, only the contract. | LLM_CALL, HTTP_REQUEST, PROCESS_EXECUTOR. |
 | Engine policy | An optional block inside any node's config that the engine reads and plugins never see: retry, onError, timeouts, failure budget. | See the example workflow below. |
@@ -168,7 +168,7 @@ Runs every node as a pipeline: merge parents, gate input, call the plugin, apply
 - **Guarantees.** Data flows with back-pressure end to end. A node's status only moves forward (PENDING, QUEUED, RUNNING, then an end state), so a late or out-of-order event can never reopen a finished node.
 - **State.** Each run's state, gates, failure counters and clocks are held in memory.
 - **Ceiling.** A fan-out (one node feeding several) moves at the speed of its slowest branch. If one branch stops reading because its terminal failed, its siblings stall until the idle timeout. With retry or error routing, one message's output is buffered until its attempt ends.
-- **On failure.** When a node fails, the nodes behind it are marked UPSTREAM_FAILED rather than FAILURE, so only the node that actually failed shows FAILURE.
+- **On failure.** When a node fails, the nodes behind it are marked UPSTREAM_FAILED rather than FAILED, so only the node that actually failed shows FAILED.
 
 **Settings:** `engine.retry / onError / trigger / elementTimeoutMs / deadlineMs / failureBudget (per node)`, `timeoutSeconds (per node)`
 
@@ -342,7 +342,7 @@ Triggers produce, processors transform per message with the Reactor context (exe
 Ordered state events feed progress, SSE and meters. Each node's output is checkpointed and, when the node completes, a durable end marker is written before completion moves on.
 </Step>
 <Step title="Finish">
-Terminals complete, the run ends SUCCESS, the slot is released, the end is logged and the archive keeps the run restartable.
+Terminals complete, the run ends SUCCEEDED, the slot is released, the end is logged and the archive keeps the run restartable.
 </Step>
 </Steps>
 
@@ -405,13 +405,13 @@ The command enters the run's FIFO; the valve stops pulling input, in-flight elem
 Step n lets exactly n elements through then pauses. A breakpoint holds a node at the first element whose payload or metadata matches.
 </Step>
 <Step title="Skip or retry a node">
-A processor can be skipped at run time (messages bypass the plugin); a node that ended FAILURE or TIMED_OUT can be re-run with its recorded input plus everything behind it.
+A processor can be skipped at run time (messages bypass the plugin); a node that ended FAILED or TIMED_OUT can be re-run with its recorded input plus everything behind it.
 </Step>
 <Step title="Review and audit">
 Reviewers may refuse any command (403). Every command on a known run is logged as applied or rejected, with the actor.
 </Step>
 <Step title="Stop">
-DRAIN lets work finish with a deadline, CANCEL cancels, KILL is immediate. The run ends STOPPED and its slot is released.
+DRAIN lets work finish with a deadline, CANCEL cancels, KILL is immediate. The run ends CANCELLED and its slot is released.
 </Step>
 </Steps>
 

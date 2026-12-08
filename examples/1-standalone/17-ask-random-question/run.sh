@@ -35,7 +35,7 @@ EID=$(start)
 answer "$EID" want-question '{"decision":"yes"}'
 answer "$EID" ask-question '{"decision":"answer","text":"Ramen, twice."}'
 finish "$EID"
-grep -qF "Answer: Ramen, twice." <<<"$LOGS" && grep -qF "Question: " <<<"$LOGS" && [[ $STATUS == SUCCESS ]] \
+grep -qF "Answer: Ramen, twice." <<<"$LOGS" && grep -qF "Question: " <<<"$LOGS" && [[ $STATUS == SUCCEEDED ]] \
   || { echo "    FAIL yes: status=$STATUS"; echo "$LOGS"; exit 1; }
 grep -F "Question: " <<<"$LOGS" | sed 's/^/      /'
 
@@ -43,5 +43,5 @@ echo "--> no: the run ends without a question"
 EID=$(start)
 answer "$EID" want-question '{"decision":"no"}'
 finish "$EID"
-[[ $STATUS == SUCCESS ]] && ! grep -qF "Question: " <<<"$LOGS" || { echo "    FAIL no: status=$STATUS"; exit 1; }
+[[ $STATUS == SUCCEEDED ]] && ! grep -qF "Question: " <<<"$LOGS" || { echo "    FAIL no: status=$STATUS"; exit 1; }
 echo "    PASS: yes asked and printed, no stopped"

@@ -8,7 +8,7 @@ import static org.mockito.Mockito.when;
 
 import com.infenia.yukta.exception.GlobalExceptionHandler;
 import com.infenia.yukta.model.execution.WorkflowProgress;
-import com.infenia.yukta.plugin.control.TaskStatus;
+import com.infenia.yukta.plugin.control.RunStatus;
 import com.infenia.yukta.service.control.gateway.ControlBusGateway;
 import com.infenia.yukta.service.result.ExecutionResultService;
 import com.infenia.yukta.service.result.ExecutionResults;
@@ -23,7 +23,7 @@ import org.springframework.test.web.reactive.server.WebTestClient;
 
 /** Tests for the behaviour described by {@link ExecutionResultController}. */
 @NoArgsConstructor
-@SuppressWarnings({"PMD.AvoidDuplicateLiterals", "PMD.UnitTestShouldIncludeAssert"})
+@SuppressWarnings("PMD.UnitTestShouldIncludeAssert")
 class ExecutionResultControllerTest {
 
   private static final String URI = "/api/v1/executions/e1/results?sessionId=s1";
@@ -32,7 +32,7 @@ class ExecutionResultControllerTest {
   private ExecutionResultService results;
   private WebTestClient client;
 
-  private static WorkflowProgress progress(final TaskStatus status) {
+  private static WorkflowProgress progress(final RunStatus status) {
     return Fixtures.workflowProgress(
         "e1", "s1", "wf", status, List.of(), Instant.now(), null, null);
   }
@@ -67,10 +67,10 @@ class ExecutionResultControllerTest {
 
   @Test
   void finishedExecutionReplaysResultsThenEnds() {
-    when(controlBus.getProgress("s1", "e1")).thenReturn(progress(TaskStatus.SUCCESS));
+    when(controlBus.getProgress("s1", "e1")).thenReturn(progress(RunStatus.SUCCEEDED));
     results.publish("e1", "t1", "the-answer");
-    results.nodeEnd("e1", "t1", "SUCCESS");
-    results.complete("e1", "SUCCESS");
+    results.nodeEnd("e1", "t1", RunStatus.SUCCEEDED);
+    results.complete("e1", RunStatus.SUCCEEDED);
 
     final String body = stream(URI, null);
 
@@ -79,10 +79,10 @@ class ExecutionResultControllerTest {
 
   @Test
   void nodeFilterKeepsOnlyThatTerminalAndTheExecutionEnd() {
-    when(controlBus.getProgress("s1", "e1")).thenReturn(progress(TaskStatus.SUCCESS));
+    when(controlBus.getProgress("s1", "e1")).thenReturn(progress(RunStatus.SUCCEEDED));
     results.publish("e1", "t1", "from-one");
     results.publish("e1", "t2", "from-two");
-    results.complete("e1", "SUCCESS");
+    results.complete("e1", RunStatus.SUCCEEDED);
 
     final String body = stream(URI + "&nodeId=t2", null);
 
@@ -91,10 +91,10 @@ class ExecutionResultControllerTest {
 
   @Test
   void lastEventIdSkipsWhatTheClientAlreadyHas() {
-    when(controlBus.getProgress("s1", "e1")).thenReturn(progress(TaskStatus.SUCCESS));
+    when(controlBus.getProgress("s1", "e1")).thenReturn(progress(RunStatus.SUCCEEDED));
     results.publish("e1", "t1", "first");
     results.publish("e1", "t1", "second");
-    results.complete("e1", "SUCCESS");
+    results.complete("e1", RunStatus.SUCCEEDED);
 
     final String body = stream(URI, "0");
 
@@ -103,23 +103,23 @@ class ExecutionResultControllerTest {
 
   @Test
   void evictedFinishedExecutionStreamsNothingInsteadOfHanging() {
-    when(controlBus.getProgress("s1", "e1")).thenReturn(progress(TaskStatus.SUCCESS));
+    when(controlBus.getProgress("s1", "e1")).thenReturn(progress(RunStatus.SUCCEEDED));
 
     assertThat(stream(URI, null)).doesNotContain("result");
   }
 
   @Test
   void runningExecutionStreamsWhatIsRecordedAndEndsWithTheExecution() {
-    when(controlBus.getProgress("s1", "e1")).thenReturn(progress(TaskStatus.RUNNING));
+    when(controlBus.getProgress("s1", "e1")).thenReturn(progress(RunStatus.RUNNING));
     results.publish("e1", "t1", "live-answer");
-    results.complete("e1", "SUCCESS");
+    results.complete("e1", RunStatus.SUCCEEDED);
 
     assertThat(stream(URI, null)).contains("live-answer").contains("EXECUTION_END");
   }
 
   @Test
   void jsonReadReturnsWhatIsRecordedAndCursor() {
-    when(controlBus.getProgress("s1", "e1")).thenReturn(progress(TaskStatus.RUNNING));
+    when(controlBus.getProgress("s1", "e1")).thenReturn(progress(RunStatus.RUNNING));
     results.publish("e1", "t1", "partial");
 
     final ExecutionResults body =

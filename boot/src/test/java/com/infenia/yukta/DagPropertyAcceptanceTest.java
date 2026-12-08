@@ -10,8 +10,8 @@ import com.infenia.yukta.model.execution.TaskProgress;
 import com.infenia.yukta.model.execution.WorkflowProgress;
 import com.infenia.yukta.model.workflow.WorkflowDefinition.Edge;
 import com.infenia.yukta.model.workflow.WorkflowDefinition.Node;
+import com.infenia.yukta.plugin.control.RunStatus;
 import com.infenia.yukta.plugin.control.StopMode;
-import com.infenia.yukta.plugin.control.TaskStatus;
 import com.infenia.yukta.service.control.gateway.ControlBusGateway;
 import com.infenia.yukta.service.orchestrator.tracker.TaskTrackerService;
 import com.infenia.yukta.service.workflow.store.WorkflowDefinitionStore;
@@ -69,8 +69,8 @@ import org.springframework.boot.test.context.SpringBootTest;
 class DagPropertyAcceptanceTest {
 
   private static final Duration WAIT = Duration.ofSeconds(30);
-  private static final Set<TaskStatus> RUNNING =
-      EnumSet.of(TaskStatus.PENDING, TaskStatus.QUEUED, TaskStatus.RUNNING);
+  private static final Set<RunStatus> RUNNING =
+      EnumSet.of(RunStatus.PENDING, RunStatus.QUEUED, RunStatus.RUNNING);
 
   @Autowired private ControlBusGateway gateway;
   @Autowired private WorkflowDefinitionStore definitions;
@@ -155,12 +155,13 @@ class DagPropertyAcceptanceTest {
    * The statuses each node may end with, from what the engine guarantees.
    *
    * <ul>
-   *   <li>A processor whose parents all deliver is SUCCESS, or FAILURE when its own command fails;
-   *       it delivers only on SUCCESS.
+   *   <li>A processor whose parents all deliver is SUCCEEDED, or FAILED when its own command fails;
+   *       it delivers only on SUCCEEDED.
    *   <li>A processor with no delivering parent is UPSTREAM_FAILED.
    *   <li>A processor with both kinds of parent depends on timing (it may run on the live input
    *       first), so either outcome is allowed.
-   *   <li>A terminal is SUCCESS only when every parent delivers, UPSTREAM_FAILED when one does not.
+   *   <li>A terminal is SUCCEEDED only when every parent delivers, UPSTREAM_FAILED when one does
+   *       not.
    *   <li>The first terminal that fails ends the run and cancels the other branches, so any node
    *       may be CANCELLED, or UPSTREAM_FAILED behind a cancelled one, but only in a run that has a
    *       failure.
@@ -184,25 +185,25 @@ class DagPropertyAcceptanceTest {
       final boolean failing = dag.failing().contains(id);
       final Set<String> statuses = new HashSet<>();
       if ("CONSTANT_SOURCE".equals(node.type())) {
-        statuses.add("SUCCESS");
+        statuses.add("SUCCEEDED");
         delivers.put(id, Delivers.YES);
       } else if ("CONSOLE_TERMINAL".equals(node.type())) {
         if (allYes) {
-          statuses.add("SUCCESS");
+          statuses.add("SUCCEEDED");
         } else if (anyNo) {
           statuses.add("UPSTREAM_FAILED");
         } else {
-          statuses.addAll(Set.of("SUCCESS", "UPSTREAM_FAILED"));
+          statuses.addAll(Set.of("SUCCEEDED", "UPSTREAM_FAILED"));
         }
         delivers.put(id, Delivers.NO);
       } else if (allYes) {
-        statuses.add(failing ? "FAILURE" : "SUCCESS");
+        statuses.add(failing ? "FAILED" : "SUCCEEDED");
         delivers.put(id, failing ? Delivers.NO : Delivers.YES);
       } else if (allNo) {
         statuses.add("UPSTREAM_FAILED");
         delivers.put(id, Delivers.NO);
       } else {
-        statuses.addAll(Set.of(failing ? "FAILURE" : "SUCCESS", "UPSTREAM_FAILED"));
+        statuses.addAll(Set.of(failing ? "FAILED" : "SUCCEEDED", "UPSTREAM_FAILED"));
         delivers.put(id, failing ? Delivers.NO : Delivers.MAYBE);
       }
       if (!dag.failing().isEmpty()) {
@@ -259,7 +260,7 @@ class DagPropertyAcceptanceTest {
 
       assertThat(progress.status())
           .as("run status of %s", dag)
-          .isEqualTo(dag.failing().isEmpty() ? TaskStatus.SUCCESS : TaskStatus.FAILURE);
+          .isEqualTo(dag.failing().isEmpty() ? RunStatus.SUCCEEDED : RunStatus.FAILED);
       final Map<String, Set<String>> expected = allowedStatuses(dag);
       final Map<String, TaskProgress> tasks = new HashMap<>();
       progress.tasks().forEach(task -> tasks.put(task.nodeId(), task));
@@ -298,12 +299,12 @@ class DagPropertyAcceptanceTest {
           .until(() ->
               tracker.getProgressByExecutionId(executionId).tasks().stream()
                   .anyMatch(task ->
-                      slowNode.equals(task.nodeId()) && TaskStatus.RUNNING == task.status()));
+                      slowNode.equals(task.nodeId()) && RunStatus.RUNNING == task.status()));
 
       gateway.stopWorkflow(session, workflowId, "property", StopMode.CANCEL).block();
 
       final WorkflowProgress progress = awaitTerminal(executionId);
-      assertThat(progress.status()).as("run status of %s", dag).isEqualTo(TaskStatus.STOPPED);
+      assertThat(progress.status()).as("run status of %s", dag).isEqualTo(RunStatus.CANCELLED);
       assertThat(progress.tasks())
           .as("nodes still running after the stop of %s", dag)
           .noneMatch(task -> RUNNING.contains(task.status()));

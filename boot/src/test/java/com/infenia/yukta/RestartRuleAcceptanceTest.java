@@ -50,7 +50,7 @@ class RestartRuleAcceptanceTest {
       """
       {"rules":[
         {"id":"restart-on-retry",
-         "when":{"event":"NodeStatusChanged","status":"SUCCESS","module":"OUTCOME_TERMINAL",
+         "when":{"event":"NodeStatusChanged","status":"SUCCEEDED","module":"OUTCOME_TERMINAL",
                  "if":"metadata['reached'] == true and metadata['outcome'] == 'RETRY' and attempt < 2"},
          "then":{"command":"RestartFromNode","from":"metadata.restartFrom"}}
       ]}

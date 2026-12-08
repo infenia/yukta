@@ -136,7 +136,7 @@ beforeEach(() => {
       sessionId: 's',
       executionId: 'e2',
       workflowId: 'other',
-      status: 'SUCCESS',
+      status: 'SUCCEEDED',
       startTime: null,
       endTime: null,
     },
@@ -200,7 +200,7 @@ describe('the Settings tab of a rules supervisor', () => {
     await waitFor(() => expect(run).toBeEnabled());
     await user.click(run);
     expect(
-      await screen.findByRole('option', { name: 'other · SUCCESS' })
+      await screen.findByRole('option', { name: 'other · SUCCEEDED' })
     ).toBeInTheDocument();
     await user.keyboard('{Escape}');
     await choose(user, run, 'e2');

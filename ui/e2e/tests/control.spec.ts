@@ -85,7 +85,7 @@ test.describe('Control page', () => {
             executionId: 'exec-2222-bbbb',
             timestamp: '2026-07-26T14:22:02',
             nodeId: 'load',
-            status: 'FAILURE',
+            status: 'FAILED',
           }),
       })
     );
@@ -95,7 +95,7 @@ test.describe('Control page', () => {
     const row = (text: string) =>
       page.getByRole('row').filter({ hasText: text });
     await expect(row('ingest')).toContainText('RUNNING');
-    await expect(row('load')).toContainText('FAILURE');
+    await expect(row('load')).toContainText('FAILED');
     await page.getByRole('button', { name: 'ERROR' }).click();
     await expect(row('ingest')).toHaveCount(0);
     await expect(row('load')).toBeVisible();
@@ -328,7 +328,7 @@ test.describe('Control page', () => {
               lastRun: {
                 executionId: 'e1',
                 workflowId: 'wf-nightly',
-                status: 'SUCCESS',
+                status: 'SUCCEEDED',
                 startTime: null,
                 endTime: null,
               },

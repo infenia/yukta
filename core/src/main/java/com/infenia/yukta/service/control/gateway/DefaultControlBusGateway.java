@@ -16,8 +16,8 @@ import com.infenia.yukta.plugin.control.ExecutionControlCommand.EscalateInputCom
 import com.infenia.yukta.plugin.control.ExecutionControlCommand.PauseWorkflowCommand;
 import com.infenia.yukta.plugin.control.ExecutionControlCommand.ResumeWorkflowCommand;
 import com.infenia.yukta.plugin.control.ExecutionControlCommand.StopWorkflowCommand;
+import com.infenia.yukta.plugin.control.RunStatus;
 import com.infenia.yukta.plugin.control.StopMode;
-import com.infenia.yukta.plugin.control.TaskStatus;
 import com.infenia.yukta.security.AuditRecord;
 import com.infenia.yukta.security.AuditSink;
 import com.infenia.yukta.service.ConflictException;
@@ -492,13 +492,13 @@ public class DefaultControlBusGateway implements ControlBusGateway, RestartCompl
       if (progress == null) {
         return Mono.error(new NotFoundException("Execution not found: " + executionId));
       }
-      final TaskStatus status =
+      final RunStatus status =
           progress.tasks().stream()
               .filter(task -> task.nodeId().equals(nodeId))
               .map(TaskProgress::status)
               .findFirst()
               .orElseThrow(() -> new NotFoundException("Node not found: " + nodeId));
-      if (status != TaskStatus.FAILURE && status != TaskStatus.TIMED_OUT) {
+      if (status != RunStatus.FAILED && status != RunStatus.TIMED_OUT) {
         return Mono.error(
             new IllegalArgumentException(
                 "Node " + nodeId + " did not fail in " + executionId + " (status " + status + ")"));

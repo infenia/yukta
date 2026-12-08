@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Infenia Private Limited
 package com.infenia.yukta.service.control.processor;
 
-import com.infenia.yukta.model.execution.ControlState;
+import com.infenia.yukta.model.execution.RunControlState;
 import com.infenia.yukta.plugin.control.ExecutionControlCommand.PauseWorkflowCommand;
 import com.infenia.yukta.service.NotFoundException;
 import com.infenia.yukta.service.orchestrator.tracker.TaskTrackerService;
@@ -45,7 +45,7 @@ public class PauseWorkflowCommandProcessor {
 
       control.globalPauseValve().pause();
 
-      taskTracker.emitControlStateEvent(pause.executionId(), ControlState.PAUSED);
+      taskTracker.emitControlStateEvent(pause.executionId(), RunControlState.PAUSED);
 
       log.atDebug()
           .addKeyValue("executionId", pause.executionId())

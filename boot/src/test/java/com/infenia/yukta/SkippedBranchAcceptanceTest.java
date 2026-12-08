@@ -9,7 +9,7 @@ import com.infenia.yukta.model.execution.TaskProgress;
 import com.infenia.yukta.model.execution.WorkflowProgress;
 import com.infenia.yukta.model.workflow.WorkflowDefinition.Edge;
 import com.infenia.yukta.model.workflow.WorkflowDefinition.Node;
-import com.infenia.yukta.plugin.control.TaskStatus;
+import com.infenia.yukta.plugin.control.RunStatus;
 import com.infenia.yukta.service.control.gateway.ControlBusGateway;
 import com.infenia.yukta.service.orchestrator.tracker.TaskTrackerService;
 import com.infenia.yukta.service.workflow.store.WorkflowDefinitionStore;
@@ -85,17 +85,17 @@ class SkippedBranchAcceptanceTest {
           return progress != null && progress.status().isTerminal();
         });
     final WorkflowProgress progress = tracker.getProgressByExecutionId(executionId);
-    final Map<String, TaskStatus> statuses =
+    final Map<String, RunStatus> statuses =
         progress.tasks().stream()
             .collect(Collectors.toMap(TaskProgress::nodeId, TaskProgress::status));
 
-    assertThat(progress.status()).isEqualTo(TaskStatus.SUCCESS);
+    assertThat(progress.status()).isEqualTo(RunStatus.SUCCEEDED);
     // the trigger and the taken branch ran; the branch behind the untaken port never did
     assertThat(statuses)
-        .containsEntry("t", TaskStatus.SUCCESS)
-        .containsEntry("check", TaskStatus.SUCCESS)
-        .containsEntry("ok", TaskStatus.SUCCESS)
-        .containsEntry("repair", TaskStatus.SKIPPED)
-        .containsEntry("fixed", TaskStatus.SKIPPED);
+        .containsEntry("t", RunStatus.SUCCEEDED)
+        .containsEntry("check", RunStatus.SUCCEEDED)
+        .containsEntry("ok", RunStatus.SUCCEEDED)
+        .containsEntry("repair", RunStatus.SKIPPED)
+        .containsEntry("fixed", RunStatus.SKIPPED);
   }
 }

@@ -45,7 +45,7 @@ yk tool -C ui npx --no-install playwright test --grep "pattern"
 
 Drives the UI of a running server, no mocks. `e2e/real/api.ts` (`RealApi`) seeds and cleans up through REST (apply a session, start a workflow, create a supervisor, assign, delete); setup never goes through clicks. `e2e/real/fixtures.ts` gives every test an `api` fixture that deletes what it made, and puts the API key in the tab's sessionStorage.
 
-Specs: `sessions` (create from a template, edit, delete), `run` (logs live over SSE, then SUCCESS), `inbox` (answer an input), `supervisors` (create, edit, assign), `control` (pause and resume), `runs` (history shows the run), `roles` (a VIEWER key is refused writes), `examples` (every bundled template, examples run from the UI).
+Specs: `sessions` (create from a template, edit, delete), `run` (logs live over SSE, then SUCCEEDED), `inbox` (answer an input), `supervisors` (create, edit, assign), `control` (pause and resume), `runs` (history shows the run), `roles` (a VIEWER key is refused writes), `examples` (every bundled template, examples run from the UI).
 
 Run it locally:
 

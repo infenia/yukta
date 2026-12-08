@@ -41,19 +41,17 @@ const BARE_ICON: Record<string, string> = {
  */
 export function StatusPill({
   status,
-  scope = 'run',
   testId = 'status-chip',
   iconOnly = false,
   className,
 }: {
   status: string | null | undefined;
-  scope?: 'run' | 'node';
   testId?: string;
   /** Show just the colored icon; the label stays in the title and aria-label. */
   iconOnly?: boolean;
   className?: string;
 }) {
-  const { label, tone, icon, dashed } = toStatusDisplay(status, scope);
+  const { label, tone, icon, dashed } = toStatusDisplay(status);
   const raw = status ?? 'NOT_RUN';
   return (
     <Tip label={iconOnly ? label : raw}>

@@ -81,7 +81,7 @@ By default, marks the node as skipped. Use --skip=false to unskip the node.`,
 	cmd.AddCommand(commands.Action(commands.ActionSpec[client.WorkflowStartResponse]{
 		Use:   "retry <execution-id> <node-id>",
 		Short: "Retry a failed node",
-		Long: `Restart an execution from a node that ended FAILURE or TIMED_OUT.
+		Long: `Restart an execution from a node that ended FAILED or TIMED_OUT.
 
 The nodes before it replay their recorded output; the node and everything behind it run again.
 Prints the id of the new execution. Takes no session id.`,

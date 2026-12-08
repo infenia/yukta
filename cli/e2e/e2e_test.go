@@ -216,8 +216,8 @@ func TestARunIsFollowedToTheEndAndRead(t *testing.T) {
 	apply(t, echoSession(id, "said-by-the-cli"))
 	execution := start(t, id)
 
-	if events := follow(t, id, execution); !strings.Contains(events, "SUCCESS") {
-		t.Errorf("the status stream did not end with SUCCESS:\n%s", events)
+	if events := follow(t, id, execution); !strings.Contains(events, "SUCCEEDED") {
+		t.Errorf("the status stream did not end with SUCCEEDED:\n%s", events)
 	}
 
 	var status struct {
@@ -225,7 +225,7 @@ func TestARunIsFollowedToTheEndAndRead(t *testing.T) {
 		Tasks  []map[string]any `json:"tasks"`
 	}
 	decode(t, ok(t, "-o", "json", "workflow", "status", id, execution), &status)
-	if status.Status != "SUCCESS" || len(status.Tasks) != 3 {
+	if status.Status != "SUCCEEDED" || len(status.Tasks) != 3 {
 		t.Errorf("status: %+v", status)
 	}
 	if tree := ok(t, "workflow", "tree", execution); !strings.Contains(tree, execution) {
@@ -273,7 +273,7 @@ func TestAnInputRequestIsListedAndAnswered(t *testing.T) {
 		t.Error("an answer that is not an option was accepted")
 	}
 	ok(t, "inputs", "answer", execution, request, "--decision", "approve")
-	if events := follow(t, id, execution); !strings.Contains(events, "SUCCESS") {
+	if events := follow(t, id, execution); !strings.Contains(events, "SUCCEEDED") {
 		t.Errorf("the run did not finish after the answer:\n%s", events)
 	}
 }

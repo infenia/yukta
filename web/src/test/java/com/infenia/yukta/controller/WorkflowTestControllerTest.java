@@ -7,6 +7,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import com.infenia.yukta.plugin.control.RunStatus;
 import com.infenia.yukta.service.NotFoundException;
 import com.infenia.yukta.service.testing.TestReport;
 import com.infenia.yukta.service.testing.WorkflowTestRunner;
@@ -30,7 +31,7 @@ class WorkflowTestControllerTest {
     final var def =
         Fixtures.workflow(
             "wf", "d", List.of(Fixtures.node("a", "T", java.util.Map.of())), List.of());
-    final var report = new TestReport(true, "SUCCESS", List.of());
+    final var report = new TestReport(true, RunStatus.SUCCEEDED, List.of());
     when(definitions.find("s", "wf")).thenReturn(Mono.just(def));
     when(runner.run("s", def, spec)).thenReturn(Mono.just(report));
 

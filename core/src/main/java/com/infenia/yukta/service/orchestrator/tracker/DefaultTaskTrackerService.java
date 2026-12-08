@@ -4,17 +4,19 @@ package com.infenia.yukta.service.orchestrator.tracker;
 
 import com.infenia.yukta.event.BreakpointEvent;
 import com.infenia.yukta.event.ControlStateEvent;
+import com.infenia.yukta.event.NodeControlStateEvent;
 import com.infenia.yukta.event.TaskStatusEvent;
 import com.infenia.yukta.event.TrackerEvent;
 import com.infenia.yukta.event.WorkflowLogEvent;
 import com.infenia.yukta.event.WorkflowStatusEvent;
 import com.infenia.yukta.logging.api.PluginLogEntry;
-import com.infenia.yukta.model.execution.ControlState;
+import com.infenia.yukta.model.execution.NodeControlState;
+import com.infenia.yukta.model.execution.RunControlState;
 import com.infenia.yukta.model.execution.TaskProgress;
 import com.infenia.yukta.model.execution.WorkflowExecutionSummary;
 import com.infenia.yukta.model.execution.WorkflowProgress;
 import com.infenia.yukta.model.workflow.WorkflowKey;
-import com.infenia.yukta.plugin.control.TaskStatus;
+import com.infenia.yukta.plugin.control.RunStatus;
 import com.infenia.yukta.plugin.core.LogLevel;
 import com.infenia.yukta.service.log.ExecutionLogStore;
 import com.infenia.yukta.service.redact.SecretScrubber;
@@ -65,6 +67,7 @@ import reactor.core.scheduler.Schedulers;
 @EnableConfigurationProperties(TrackerProperties.class)
 @SuppressWarnings({
   "PMD.GodClass",
+  "PMD.CyclomaticComplexity",
   "PMD.ExcessiveImports",
   "PMD.TooManyMethods",
   "PMD.CouplingBetweenObjects",
@@ -312,7 +315,7 @@ public class DefaultTaskTrackerService implements TaskTrackerService {
     return Mono.fromRunnable(() -> {
       final WorkflowState state =
           new WorkflowState(
-              executionId, sessionId, workflowId, TaskStatus.RUNNING, nodeIds, Instant.now());
+              executionId, sessionId, workflowId, RunStatus.RUNNING, nodeIds, Instant.now());
 
       // one atomic step, so that evicting the session cannot remove the map between lookup and
       // put
@@ -357,7 +360,7 @@ public class DefaultTaskTrackerService implements TaskTrackerService {
       @NotBlank final String executionId,
       @NodeId final String nodeId,
       @NotBlank @Size(max = 256) final String module,
-      @NotNull final TaskStatus status) {
+      @NotNull final RunStatus status) {
     return updateTaskStatus(executionId, nodeId, module, status, Map.of());
   }
 
@@ -376,7 +379,7 @@ public class DefaultTaskTrackerService implements TaskTrackerService {
       @NotBlank final String executionId,
       @NodeId final String nodeId,
       @NotBlank @Size(max = 256) final String module,
-      @NotNull final TaskStatus status,
+      @NotNull final RunStatus status,
       @NotNull final Map<String, Object> metadata) {
     return Mono.fromRunnable(
         () -> emitTaskStatusEvent(executionId, nodeId, module, status, metadata));
@@ -396,7 +399,7 @@ public class DefaultTaskTrackerService implements TaskTrackerService {
       @NotBlank final String executionId,
       @NotBlank final String nodeId,
       @NotBlank @Size(max = 256) final String module,
-      @NotNull final TaskStatus status,
+      @NotNull final RunStatus status,
       @NotNull final Map<String, Object> metadata) {
     log.atDebug()
         .addKeyValue("executionId", executionId)
@@ -490,9 +493,17 @@ public class DefaultTaskTrackerService implements TaskTrackerService {
    */
   @Override
   public void emitControlStateEvent(
-      @NotBlank final String executionId, @NotNull final ControlState state) {
+      @NotBlank final String executionId, @NotNull final RunControlState state) {
     // queued like every other change, so the applier is the only writer of the state and snapshots
     publish(new ControlStateEvent(executionId, state));
+  }
+
+  @Override
+  public void emitNodeControlStateEvent(
+      @NotBlank final String executionId,
+      @NotBlank final String nodeId,
+      @NotNull final NodeControlState state) {
+    publish(new NodeControlStateEvent(executionId, nodeId, state));
   }
 
   @Override
@@ -552,7 +563,7 @@ public class DefaultTaskTrackerService implements TaskTrackerService {
    */
   @Override
   public void emitWorkflowStatusEvent(
-      @NotBlank final String executionId, @NotNull final TaskStatus status) {
+      @NotBlank final String executionId, @NotNull final RunStatus status) {
     log.atDebug()
         .addKeyValue("executionId", executionId)
         .addKeyValue("status", status)
@@ -657,7 +668,7 @@ public class DefaultTaskTrackerService implements TaskTrackerService {
    */
   @Override
   public Mono<Void> finishWorkflow(
-      @NotBlank final String executionId, @NotNull final TaskStatus status) {
+      @NotBlank final String executionId, @NotNull final RunStatus status) {
     return Mono.fromRunnable(() -> {
       log.atInfo()
           .addKeyValue("executionId", executionId)
@@ -787,8 +798,8 @@ public class DefaultTaskTrackerService implements TaskTrackerService {
       final String executionId,
       final String sessionId,
       final String workflowId,
-      final TaskStatus status,
-      final Map<String, TaskStatus> nodeStatuses,
+      final RunStatus status,
+      final Map<String, RunStatus> nodeStatuses,
       final Instant started,
       final Instant ended,
       final String definitionVersion,

@@ -17,7 +17,7 @@ A rule has an `id` and exactly one of: `when` with `then` (a reaction), `deny` (
   "schemaVersion": 1,
   "rules": [
     { "id": "pause-on-repeated-http-failure",
-      "when": { "event": "NodeStatusChanged", "status": "FAILURE", "module": "HTTP_REQUEST",
+      "when": { "event": "NodeStatusChanged", "status": "FAILED", "module": "HTTP_REQUEST",
                 "count": 3, "withinSeconds": 60 },
       "then": [{ "command": "run.pause" }] },
     { "id": "no-kill",
@@ -60,7 +60,7 @@ Every field that is set must match; an omitted field matches any value.
 - **Type:** string
 - **Default:** none
 - **Required:** no
-- **Description:** Status of a status event, for example `FAILURE`.
+- **Description:** Status of a status event, for example `FAILED`.
 
 ### `module`
 - **Type:** string

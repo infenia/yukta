@@ -8,7 +8,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.infenia.yukta.model.execution.WorkflowExecutionSummary;
-import com.infenia.yukta.plugin.control.TaskStatus;
+import com.infenia.yukta.plugin.control.RunStatus;
 import com.infenia.yukta.service.control.gateway.ControlBusGateway;
 import com.infenia.yukta.service.session.SessionService;
 import com.infenia.yukta.testing.Fixtures;
@@ -40,16 +40,16 @@ class ExecutionSearchControllerTest {
         .thenReturn(
             Mono.just(
                 List.of(
-                    Fixtures.summary("a1", "wf", TaskStatus.SUCCESS, NOON, null),
+                    Fixtures.summary("a1", "wf", RunStatus.SUCCEEDED, NOON, null),
                     Fixtures.summary(
-                        "a2", "wf", TaskStatus.FAILURE, NOON.minus(Duration.ofDays(1)), null))));
+                        "a2", "wf", RunStatus.FAILED, NOON.minus(Duration.ofDays(1)), null))));
     when(controlBus.getHistory("s2"))
         .thenReturn(
             Mono.just(
                 List.of(
                     Fixtures.summary(
-                        "b1", "other", TaskStatus.SUCCESS, NOON.plus(Duration.ofHours(1)), null),
-                    Fixtures.summary("b2", "wf", TaskStatus.QUEUED, null, null))));
+                        "b1", "other", RunStatus.SUCCEEDED, NOON.plus(Duration.ofHours(1)), null),
+                    Fixtures.summary("b2", "wf", RunStatus.QUEUED, null, null))));
   }
 
   @Test
@@ -87,7 +87,7 @@ class ExecutionSearchControllerTest {
 
     client
         .get()
-        .uri("/api/v1/executions?sessionId=s1&status=failure")
+        .uri("/api/v1/executions?sessionId=s1&status=failed")
         .exchange()
         .expectBody()
         .jsonPath("$.data.items.length()")
@@ -159,7 +159,7 @@ class ExecutionSearchControllerTest {
         .isEqualTo(2);
     client
         .get()
-        .uri("/api/v1/executions?status=failure,queued")
+        .uri("/api/v1/executions?status=failed,queued")
         .exchange()
         .expectBody()
         .jsonPath("$.data.items.length()")
@@ -171,7 +171,7 @@ class ExecutionSearchControllerTest {
     when(sessions.getSessionIds(anyBoolean())).thenReturn(Flux.just("s1"));
     when(controlBus.getHistory("s1", "wf"))
         .thenReturn(
-            Mono.just(List.of(Fixtures.summary("a1", "wf", TaskStatus.SUCCESS, NOON, null))));
+            Mono.just(List.of(Fixtures.summary("a1", "wf", RunStatus.SUCCEEDED, NOON, null))));
 
     client
         .get()
@@ -194,7 +194,7 @@ class ExecutionSearchControllerTest {
                     new WorkflowExecutionSummary(
                         "a1",
                         "wf",
-                        TaskStatus.SUCCESS,
+                        RunStatus.SUCCEEDED,
                         NOON,
                         null,
                         null,
@@ -205,7 +205,7 @@ class ExecutionSearchControllerTest {
                     Fixtures.summary(
                         "a2",
                         "wf",
-                        TaskStatus.SUCCESS,
+                        RunStatus.SUCCEEDED,
                         NOON.minus(Duration.ofMinutes(1)),
                         null,
                         null,
@@ -234,7 +234,7 @@ class ExecutionSearchControllerTest {
                     Fixtures.summary(
                         "a1",
                         "wf",
-                        TaskStatus.FAILURE,
+                        RunStatus.FAILED,
                         NOON,
                         null,
                         null,
@@ -263,19 +263,19 @@ class ExecutionSearchControllerTest {
         .thenReturn(
             Mono.just(
                 List.of(
-                    Fixtures.summary("r1", "wf", TaskStatus.RUNNING, now, null),
+                    Fixtures.summary("r1", "wf", RunStatus.RUNNING, now, null),
                     Fixtures.summary(
-                        "f1", "wf", TaskStatus.FAILURE, now.minus(Duration.ofHours(1)), null),
+                        "f1", "wf", RunStatus.FAILED, now.minus(Duration.ofHours(1)), null),
                     Fixtures.summary(
-                        "f2", "wf", TaskStatus.FAILURE, now.minus(Duration.ofHours(30)), null),
-                    Fixtures.summary("f3", "wf", TaskStatus.FAILURE, null, null))));
+                        "f2", "wf", RunStatus.FAILED, now.minus(Duration.ofHours(30)), null),
+                    Fixtures.summary("f3", "wf", RunStatus.FAILED, null, null))));
     when(controlBus.getHistory("s2"))
         .thenReturn(
             Mono.just(
                 List.of(
-                    Fixtures.summary("q1", "wf", TaskStatus.QUEUED, null, null),
+                    Fixtures.summary("q1", "wf", RunStatus.QUEUED, null, null),
                     Fixtures.summary("n1", "wf", null, now, null),
-                    Fixtures.summary("e1", "wf", TaskStatus.SUCCESS, now, null))));
+                    Fixtures.summary("e1", "wf", RunStatus.SUCCEEDED, now, null))));
 
     client
         .get()

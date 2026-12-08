@@ -9,7 +9,7 @@ import com.infenia.yukta.message.channel.NodeMessageChannelProvider;
 import com.infenia.yukta.model.workflow.NodePolicy;
 import com.infenia.yukta.model.workflow.ParentEdgeInfo;
 import com.infenia.yukta.model.workflow.WorkflowNode;
-import com.infenia.yukta.plugin.control.TaskStatus;
+import com.infenia.yukta.plugin.control.RunStatus;
 import com.infenia.yukta.plugin.core.NodeConfig;
 import com.infenia.yukta.plugin.core.Plugin;
 import com.infenia.yukta.plugin.type.ProcessorPlugin;
@@ -96,7 +96,7 @@ public class ProcessorNodeAssemblerStrategy implements NodeAssemblerStrategy {
     final Runnable queued =
         () ->
             tracker.emitTaskStatusEvent(
-                executionId, node.nodeId(), node.type(), TaskStatus.QUEUED, Map.of());
+                executionId, node.nodeId(), node.type(), RunStatus.QUEUED, Map.of());
     return place == null
         ? input
         : input.switchOnFirst(

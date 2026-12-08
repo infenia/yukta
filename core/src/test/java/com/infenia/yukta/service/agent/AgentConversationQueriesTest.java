@@ -19,7 +19,7 @@ import com.infenia.yukta.plugin.agent.AgentEvent;
 import com.infenia.yukta.plugin.agent.AgentEventKind;
 import com.infenia.yukta.plugin.agent.AgentProtocol;
 import com.infenia.yukta.plugin.agent.AgentState;
-import com.infenia.yukta.plugin.control.TaskStatus;
+import com.infenia.yukta.plugin.control.RunStatus;
 import com.infenia.yukta.plugin.input.Audience;
 import com.infenia.yukta.plugin.input.InputIdentity;
 import com.infenia.yukta.service.ConflictException;
@@ -129,7 +129,7 @@ class AgentConversationQueriesTest {
 
   private void endRun() {
     final WorkflowProgress done = mock(WorkflowProgress.class);
-    when(done.status()).thenReturn(TaskStatus.SUCCESS);
+    when(done.status()).thenReturn(RunStatus.SUCCEEDED);
     when(done.endTime()).thenReturn(Instant.now());
     runEvents.tryEmitNext(done);
   }
@@ -767,9 +767,9 @@ class AgentConversationQueriesTest {
   void theStreamIgnoresRunProgressThatIsNotTheEnd() {
     final AgentConversationHandle handle = open("root", "s1");
     final WorkflowProgress running = mock(WorkflowProgress.class);
-    when(running.status()).thenReturn(TaskStatus.RUNNING);
+    when(running.status()).thenReturn(RunStatus.RUNNING);
     final WorkflowProgress endedWithoutTime = mock(WorkflowProgress.class);
-    when(endedWithoutTime.status()).thenReturn(TaskStatus.SUCCESS);
+    when(endedWithoutTime.status()).thenReturn(RunStatus.SUCCEEDED);
     when(endedWithoutTime.endTime()).thenReturn(null);
 
     final List<AgentChange> seen = new ArrayList<>();

@@ -60,7 +60,7 @@ class MetricsSamplerTest {
     final AtomicInteger running = new AtomicInteger(3);
     Gauge.builder("yukta.executions.running", running, AtomicInteger::get).register(registry);
     final Counter counter = registry.counter("yukta.thing", "reason", "full");
-    final Timer timer = registry.timer("yukta.execution.duration", "status", "SUCCESS");
+    final Timer timer = registry.timer("yukta.execution.duration", "status", "SUCCEEDED");
     registry.counter("other.ignored").increment();
     final MetricsSampler sampler = sampler(100);
 
@@ -74,9 +74,9 @@ class MetricsSamplerTest {
     assertThat(values)
         .containsEntry("yukta.executions.running", 3.0)
         .containsEntry("yukta.thing{reason=full}|rate", 2.0)
-        .containsEntry("yukta.execution.duration{status=SUCCESS}|rate", 0.4)
-        .containsEntry("yukta.execution.duration{status=SUCCESS}|mean", 300.0)
-        .containsEntry("yukta.execution.duration{status=SUCCESS}|max", 400.0)
+        .containsEntry("yukta.execution.duration{status=SUCCEEDED}|rate", 0.4)
+        .containsEntry("yukta.execution.duration{status=SUCCEEDED}|mean", 300.0)
+        .containsEntry("yukta.execution.duration{status=SUCCEEDED}|max", 400.0)
         .doesNotContainKey("other.ignored|rate");
   }
 
@@ -168,7 +168,7 @@ class MetricsSamplerTest {
     final SimpleMeterRegistry withFilter = new SimpleMeterRegistry();
     withFilter.config().meterFilter(new MetricsConfiguration().yuktaPercentiles());
     withFilter
-        .timer("yukta.execution.duration", "status", "SUCCESS")
+        .timer("yukta.execution.duration", "status", "SUCCEEDED")
         .record(Duration.ofMillis(100));
     final MetricsSampler sampler =
         new MetricsSampler(
@@ -184,9 +184,9 @@ class MetricsSamplerTest {
 
     assertThat(values(sampler))
         .containsKeys(
-            "yukta.execution.duration{status=SUCCESS}|p50",
-            "yukta.execution.duration{status=SUCCESS}|p95",
-            "yukta.execution.duration{status=SUCCESS}|p99");
+            "yukta.execution.duration{status=SUCCEEDED}|p50",
+            "yukta.execution.duration{status=SUCCEEDED}|p95",
+            "yukta.execution.duration{status=SUCCEEDED}|p99");
   }
 
   @Test

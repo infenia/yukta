@@ -31,7 +31,11 @@ class DirectiveJsonTest {
                     "command", Map.of("type", "PauseWorkflow", "executionId", "run1"))))
         .contains(
             new Directive.Command(
-                "k", new PauseWorkflowCommand("run1"), Cause.event("e1"), "why", "RUNNING"));
+                "k",
+                new PauseWorkflowCommand("run1"),
+                Cause.event("e1"),
+                "why",
+                com.infenia.yukta.plugin.control.RunStatus.RUNNING));
   }
 
   @Test

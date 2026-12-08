@@ -18,7 +18,7 @@ function createRouterWrapper(initialEntry: string) {
 
 const executions = [
   createMockExecution(),
-  createMockExecution({ executionId: 'exec-old-1', status: 'SUCCESS' }),
+  createMockExecution({ executionId: 'exec-old-1', status: 'SUCCEEDED' }),
 ];
 
 describe('useExecutionSelection', () => {

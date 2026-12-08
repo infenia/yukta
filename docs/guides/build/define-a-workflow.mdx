@@ -95,7 +95,7 @@ import { ReaderState } from "/snippets/reader-state.jsx";
 curl -s -H 'Accept: application/json' localhost:9858/api/v1/executions/$EXEC/results?sessionId=demo
 ```
 
-`$EXEC` is the `executionId` from the start call. The answer has `"status": "SUCCESS"` and a `RESULT` event from node `end` whose `payload` is `{"greeting": "Hello, Ada"}`. If the apply call answers `400`, its message names the node and the option at fault.
+`$EXEC` is the `executionId` from the start call. The answer has `"status": "SUCCEEDED"` and a `RESULT` event from node `end` whose `payload` is `{"greeting": "Hello, Ada"}`. If the apply call answers `400`, its message names the node and the option at fault.
 
 ## Variations
 

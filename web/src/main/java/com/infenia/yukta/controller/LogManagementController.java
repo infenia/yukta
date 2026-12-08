@@ -6,7 +6,7 @@ import com.infenia.yukta.dto.response.LogEntryResponse;
 import com.infenia.yukta.logging.api.PluginLogEntry;
 import com.infenia.yukta.logging.api.PluginLogStore;
 import com.infenia.yukta.mapper.WorkflowMapper;
-import com.infenia.yukta.plugin.control.TaskStatus;
+import com.infenia.yukta.plugin.control.RunStatus;
 import com.infenia.yukta.service.control.gateway.ControlBusGateway;
 import com.infenia.yukta.service.orchestrator.tracker.TaskTrackerService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -119,7 +119,7 @@ public class LogManagementController {
                 access.over(executionId)));
   }
 
-  private Flux<PluginLogEntry> entries(final String executionId, final TaskStatus status) {
+  private Flux<PluginLogEntry> entries(final String executionId, final RunStatus status) {
     return status.isTerminal() ? logStore.readExecution(executionId) : historyThenLive(executionId);
   }
 

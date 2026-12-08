@@ -4,7 +4,7 @@ package com.infenia.yukta.plugin.core.flow;
 
 import com.infenia.yukta.message.DefaultMessage;
 import com.infenia.yukta.message.Message;
-import com.infenia.yukta.plugin.control.TaskStatus;
+import com.infenia.yukta.plugin.control.RunStatus;
 import com.infenia.yukta.plugin.gateway.SubWorkflowGateway;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -89,7 +89,7 @@ class SubWorkflowResults {
 
   private static String port(final SubWorkflowGateway.Result result) {
     final String port;
-    if (result.status() != TaskStatus.SUCCESS || OUTCOME_FAILED.equals(result.outcome())) {
+    if (result.status() != RunStatus.SUCCEEDED || OUTCOME_FAILED.equals(result.outcome())) {
       port = PORT_FAILURE;
     } else if (OUTCOME_RETRY.equals(result.outcome())) {
       port = PORT_RETRY;

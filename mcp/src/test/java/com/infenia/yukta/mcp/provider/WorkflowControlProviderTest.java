@@ -15,8 +15,8 @@ import com.infenia.yukta.mcp.dto.WorkflowControlAction;
 import com.infenia.yukta.model.control.SchedulerLimits;
 import com.infenia.yukta.model.execution.WorkflowExecutionSummary;
 import com.infenia.yukta.model.execution.WorkflowProgress;
+import com.infenia.yukta.plugin.control.RunStatus;
 import com.infenia.yukta.plugin.control.StopMode;
-import com.infenia.yukta.plugin.control.TaskStatus;
 import com.infenia.yukta.service.control.SupervisedControl;
 import com.infenia.yukta.service.control.TreeControl;
 import com.infenia.yukta.service.control.gateway.ControlBusGateway;
@@ -59,7 +59,7 @@ class WorkflowControlProviderTest {
 
   private WorkflowProgress progressOwnedBy(final String sessionId) {
     return Fixtures.workflowProgress(
-        EXECUTION, sessionId, "wf-1", TaskStatus.RUNNING, List.of(), Instant.now(), null);
+        EXECUTION, sessionId, "wf-1", RunStatus.RUNNING, List.of(), Instant.now(), null);
   }
 
   @Test
@@ -565,7 +565,7 @@ class WorkflowControlProviderTest {
     StepVerifier.create(result).expectError(IllegalStateException.class).verify();
   }
 
-  private static WorkflowExecutionSummary run(final String id, final TaskStatus status) {
+  private static WorkflowExecutionSummary run(final String id, final RunStatus status) {
     return Fixtures.summary(
         id, "wf", status, java.time.Instant.now(), null, EXECUTION, EXECUTION, null);
   }
@@ -573,7 +573,7 @@ class WorkflowControlProviderTest {
   @Test
   void controlWorkflow_withTree_pausesResumesAndStopsTheRunsBelowToo() {
     when(tracker.getTree(EXECUTION))
-        .thenReturn(List.of(run(EXECUTION, TaskStatus.RUNNING), run("child", TaskStatus.RUNNING)));
+        .thenReturn(List.of(run(EXECUTION, RunStatus.RUNNING), run("child", RunStatus.RUNNING)));
     when(controlBus.pauseWorkflow(org.mockito.ArgumentMatchers.anyString()))
         .thenReturn(Mono.empty());
     when(controlBus.resumeWorkflow(org.mockito.ArgumentMatchers.anyString()))
@@ -606,7 +606,7 @@ class WorkflowControlProviderTest {
 
   @Test
   void getExecutionTree_listsTheRunsOfAnOwnedExecution() {
-    when(tracker.getTree(EXECUTION)).thenReturn(List.of(run(EXECUTION, TaskStatus.RUNNING)));
+    when(tracker.getTree(EXECUTION)).thenReturn(List.of(run(EXECUTION, RunStatus.RUNNING)));
 
     StepVerifier.create(provider.getExecutionTree(SESSION, EXECUTION))
         .assertNext(tree ->

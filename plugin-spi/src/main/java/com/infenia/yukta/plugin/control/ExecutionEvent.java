@@ -103,7 +103,7 @@ public sealed interface ExecutionEvent {
       String workflowId,
       String nodeId,
       String module,
-      TaskStatus status,
+      RunStatus status,
       Map<String, Object> metadata,
       Instant timestamp)
       implements ExecutionEvent {
@@ -126,7 +126,7 @@ public sealed interface ExecutionEvent {
    * @param timestamp when it happened
    */
   record WorkflowStatusChanged(
-      String executionId, String sessionId, String workflowId, TaskStatus status, Instant timestamp)
+      String executionId, String sessionId, String workflowId, RunStatus status, Instant timestamp)
       implements ExecutionEvent {}
 
   /**

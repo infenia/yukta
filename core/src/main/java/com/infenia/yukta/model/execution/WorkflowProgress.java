@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Infenia Private Limited
 package com.infenia.yukta.model.execution;
 
-import com.infenia.yukta.plugin.control.TaskStatus;
+import com.infenia.yukta.plugin.control.RunStatus;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.time.Instant;
 import java.util.List;
@@ -14,11 +14,11 @@ public record WorkflowProgress(
     String executionId,
     String sessionId,
     String workflowId,
-    TaskStatus status,
+    RunStatus status,
     @With List<TaskProgress> tasks,
     Instant startTime,
     @Schema(nullable = true) @Nullable Instant endTime,
-    @Schema(nullable = true) @Nullable String controlState,
+    @Schema(nullable = true) @Nullable RunControlState controlState,
     @Schema(nullable = true) @Nullable String definitionVersion,
     @Schema(nullable = true) @Nullable String parentExecutionId,
     @Schema(nullable = true) @Nullable String rootExecutionId,
@@ -35,7 +35,7 @@ public record WorkflowProgress(
    * @param tasks list of task progress
    * @param startTime start time
    * @param endTime end time
-   * @param controlState latest operator control state (see {@link ControlState}), or null
+   * @param controlState latest operator control state (see {@link RunControlState}), or null
    * @param definitionVersion content hash of the workflow graph this run uses, or null if unknown
    * @param parentExecutionId the run that started this one as a sub-workflow, or null
    * @param rootExecutionId the top of this run's tree of runs (itself without a parent), or null

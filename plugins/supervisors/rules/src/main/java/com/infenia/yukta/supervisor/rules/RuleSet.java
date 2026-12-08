@@ -4,6 +4,7 @@ package com.infenia.yukta.supervisor.rules;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonProperty;
+import com.infenia.yukta.plugin.control.RunStatus;
 import java.util.List;
 import org.jspecify.annotations.Nullable;
 
@@ -13,7 +14,7 @@ import org.jspecify.annotations.Nullable;
  * <pre>{@code
  * {"rules": [
  *   {"id": "pause-on-repeated-failure",
- *    "when": {"event": "NodeStatusChanged", "status": "FAILURE", "module": "HTTP_REQUEST",
+ *    "when": {"event": "NodeStatusChanged", "status": "FAILED", "module": "HTTP_REQUEST",
  *             "count": 3, "withinSeconds": 60},
  *    "then": [{"command": "PauseWorkflow"}]},
  *   {"id": "auto-approve-staging",
@@ -110,6 +111,11 @@ public record RuleSet(@Nullable Integer schemaVersion, List<Rule> rules) {
       @Nullable Integer count,
       @Nullable Integer withinSeconds,
       @Nullable String every) {
+
+    /** Reads a status saved under its name from before 1.0.0-beta as the present one. */
+    public When {
+      status = RunStatus.renamed(status);
+    }
 
     /**
      * An event rule, without a period.

@@ -161,7 +161,7 @@ A step like `ask` raises an **input request**: a typed question with a prompt, t
 
     ```text
     "RUNNING"
-    [{"nodeId":"request","status":"SUCCESS"},{"nodeId":"check","status":"SUCCESS"},{"nodeId":"size","status":"SUCCESS"},{"nodeId":"rejected","status":"SKIPPED"},{"nodeId":"auto","status":"SKIPPED"},{"nodeId":"ask","status":"RUNNING"},{"nodeId":"verdict","status":"PENDING"},{"nodeId":"approved","status":"PENDING"},{"nodeId":"declined","status":"PENDING"},{"nodeId":"end","status":"PENDING"}]
+    [{"nodeId":"request","status":"SUCCEEDED"},{"nodeId":"check","status":"SUCCEEDED"},{"nodeId":"size","status":"SUCCEEDED"},{"nodeId":"rejected","status":"SKIPPED"},{"nodeId":"auto","status":"SKIPPED"},{"nodeId":"ask","status":"RUNNING"},{"nodeId":"verdict","status":"PENDING"},{"nodeId":"approved","status":"PENDING"},{"nodeId":"declined","status":"PENDING"},{"nodeId":"end","status":"PENDING"}]
     ```
 
     > **Stuck?** If `ask` is `SKIPPED` and the run already finished, the amount was 50 or less and the rule took it. Use an amount above 50.
@@ -249,7 +249,7 @@ A step like `ask` raises an **input request**: a typed question with a prompt, t
       -d '{"decision":"reject","rationale":"order is flagged"}'
     ```
 
-    You should see the run finish `SUCCESS` with the other branch taken:
+    You should see the run finish `SUCCEEDED` with the other branch taken:
 
     ```json
     [{"orderId":"A-1003","decidedBy":"person","refund":"declined"}]

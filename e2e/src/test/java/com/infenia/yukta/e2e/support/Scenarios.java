@@ -23,7 +23,7 @@ import tools.jackson.databind.ObjectMapper;
 public final class Scenarios implements ExtensionContext.Store.CloseableResource {
 
   private static final Set<String> TERMINAL =
-      Set.of("SUCCESS", "FAILURE", "ERROR", "STOPPED", "CANCELLED", "TIMED_OUT");
+      Set.of("SUCCEEDED", "FAILED", "CANCELLED", "TIMED_OUT");
   private static final ObjectMapper JSON = new ObjectMapper();
 
   private final Api api;

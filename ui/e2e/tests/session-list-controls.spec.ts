@@ -40,7 +40,7 @@ test.describe('Session list - columns and hints', () => {
     await mockSessionsApi(page, {
       sessions: [
         session('Hello world', {
-          lastRun: run('hello', 'SUCCESS'),
+          lastRun: run('hello', 'SUCCEEDED'),
           workflowCount: 3,
         }),
       ],
@@ -87,8 +87,8 @@ test.describe('Session list - columns and hints', () => {
 
 test.describe('Session list - Creator and Last run filters', () => {
   const sessions = [
-    session('Alpha', { initiator: 'alice', lastRun: run('a', 'FAILURE') }),
-    session('Beta', { initiator: 'bob', lastRun: run('b', 'SUCCESS') }),
+    session('Alpha', { initiator: 'alice', lastRun: run('a', 'FAILED') }),
+    session('Beta', { initiator: 'bob', lastRun: run('b', 'SUCCEEDED') }),
     session('Gamma', { initiator: 'alice' }),
   ];
 

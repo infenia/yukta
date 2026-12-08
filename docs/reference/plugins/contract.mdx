@@ -25,7 +25,7 @@ A plugin is the implementation behind a node `type`; it implements `Plugin` thro
 | Processor | `ProcessorPlugin` | `process(input, config)` returns `Flux<Message<?>>` | stream of messages | stream of messages on named ports |
 | Terminal | `TerminalPlugin` | `consume(input, config)` returns `Mono<Void>` | stream of messages | none |
 
-Each role interface fixes `getCategory()`. `TerminalPlugin` adds the optional `completionMetadata(config)`: extra metadata for the terminal's `SUCCESS` status event, added only when a message reached the terminal; default is an empty map.
+Each role interface fixes `getCategory()`. `TerminalPlugin` adds the optional `completionMetadata(config)`: extra metadata for the terminal's `SUCCEEDED` status event, added only when a message reached the terminal; default is an empty map.
 
 ## Declarations
 

@@ -61,6 +61,8 @@ export interface TaskProgress {
   metadata?: Record<string, unknown>;
   /** The active breakpoint: the node pauses when `field` equals `equals`. */
   breakpoint?: { field: string; equals: string } | null;
+  /** What an operator last did to the node (e.g. PAUSED), separate from its status. */
+  controlState?: string | null;
 }
 
 export interface WorkflowProgress {

@@ -26,7 +26,7 @@ test('the palette finds a real session, its workflow and a run of it', async ({
   const run = await api.startWorkflow(id);
   await expect
     .poll(async () => (await api.execution(run)).status)
-    .toBe('SUCCESS');
+    .toBe('SUCCEEDED');
   await page.goto('/sessions');
   await openPalette(page);
 

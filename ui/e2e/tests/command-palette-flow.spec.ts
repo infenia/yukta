@@ -56,7 +56,7 @@ async function mockPalette(
           description: '',
           nodeCount: 7,
           edgeCount: 6,
-          status: 'SUCCESS',
+          status: 'SUCCEEDED',
         },
       ])
     );
@@ -82,7 +82,7 @@ async function mockPalette(
             sessionId: 'build',
             executionId: 'abc12345-0000-1111-2222-333344445555',
             workflowId: 'build-flow',
-            status: 'FAILURE',
+            status: 'FAILED',
             startTime: '2026-07-26T14:00:00',
             endTime: '2026-07-26T14:01:00',
           },
@@ -431,7 +431,7 @@ test.describe('Command palette - on a run view', () => {
     mockWorkflowApi,
   }) => {
     await mockWorkflowApi(page, {
-      progress: { ...defaultProgress, status: 'SUCCESS' },
+      progress: { ...defaultProgress, status: 'SUCCEEDED' },
     });
     await mockPalette(page);
     await page.route('**/api/v1/sessions/*/workflows/*/executions', (r) =>
@@ -441,7 +441,7 @@ test.describe('Command palette - on a run view', () => {
             {
               executionId: 'exec-091-qp-55',
               workflowId: 'wf-982-xk-11',
-              status: 'SUCCESS',
+              status: 'SUCCEEDED',
               startTime: '2026-07-26T14:22:01',
               endTime: '2026-07-26T14:23:01',
             },

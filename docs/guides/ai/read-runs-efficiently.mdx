@@ -38,8 +38,8 @@ The digest lists:
 - `next`: the reads that show more. `NODE_OUTPUT` means `get_node_output` with that `nodeId` and `offset`; `SEARCH` means `search_logs` with that node and level.
 
 ```json
-{ "status": "FAILURE",
-  "failedNodes": [{ "nodeId": "build", "status": "FAILURE", "error": "exit 1", "lines": 9204, "errorLines": 3 }],
+{ "status": "FAILED",
+  "failedNodes": [{ "nodeId": "build", "status": "FAILED", "error": "exit 1", "lines": 9204, "errorLines": 3 }],
   "findings": [{ "kind": "TEST", "name": "com.x.FooTest > adds()", "location": "FooTest.java:27",
                  "message": "AssertionFailedError: expected: <2> but was: <3>", "line": 8811 }],
   "next": [{ "kind": "NODE_OUTPUT", "nodeId": "build", "offset": 8805, "why": "the lines around com.x.FooTest > adds()" }] }

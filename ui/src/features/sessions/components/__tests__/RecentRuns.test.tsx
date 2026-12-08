@@ -72,7 +72,7 @@ const oneRun = () => [
     sessionId: 'dogfood',
     executionId: RUN_ID,
     workflowId: 'tool',
-    status: 'SUCCESS',
+    status: 'SUCCEEDED',
     startTime: '2026-10-29T22:36:56',
     endTime: '2026-10-29T22:38:16',
   },

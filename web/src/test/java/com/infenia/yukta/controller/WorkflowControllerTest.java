@@ -12,8 +12,8 @@ import static org.mockito.Mockito.when;
 import com.infenia.yukta.exception.GlobalExceptionHandler;
 import com.infenia.yukta.model.execution.WorkflowExecutionSummary;
 import com.infenia.yukta.model.session.SessionConfigResponse;
+import com.infenia.yukta.plugin.control.RunStatus;
 import com.infenia.yukta.plugin.control.StopMode;
-import com.infenia.yukta.plugin.control.TaskStatus;
 import com.infenia.yukta.security.ApiKeys;
 import com.infenia.yukta.security.ApiRole;
 import com.infenia.yukta.security.CallerIdentity;
@@ -385,7 +385,7 @@ class WorkflowControllerTest {
   }
 
   private static WorkflowExecutionSummary run(final String id) {
-    return Fixtures.summary(id, "wf", TaskStatus.SUCCESS, Instant.now(), null);
+    return Fixtures.summary(id, "wf", RunStatus.SUCCEEDED, Instant.now(), null);
   }
 
   @Test
@@ -421,20 +421,20 @@ class WorkflowControllerTest {
   void testHistoryCanBeNarrowedByWorkflowStatusTextAndTime() {
     final Instant t = LocalDateTime.of(2026, 1, 2, 12, 0).toInstant(ZoneOffset.UTC);
     final WorkflowExecutionSummary old =
-        Fixtures.summary("alpha-1", "wf", TaskStatus.SUCCESS, t.minus(Duration.ofDays(5)), null);
+        Fixtures.summary("alpha-1", "wf", RunStatus.SUCCEEDED, t.minus(Duration.ofDays(5)), null);
     final WorkflowExecutionSummary failed =
-        Fixtures.summary("beta-2", "wf", TaskStatus.FAILURE, t, null);
+        Fixtures.summary("beta-2", "wf", RunStatus.FAILED, t, null);
     final WorkflowExecutionSummary other =
-        Fixtures.summary("beta-3", "other", TaskStatus.SUCCESS, t, null);
+        Fixtures.summary("beta-3", "other", RunStatus.SUCCEEDED, t, null);
     final WorkflowExecutionSummary unstarted =
-        Fixtures.summary("gamma-4", "wf", TaskStatus.QUEUED, null, null);
+        Fixtures.summary("gamma-4", "wf", RunStatus.QUEUED, null, null);
     when(sessionService.getSessionConfig("s1")).thenReturn(Mono.just(config()));
     when(controlBus.getHistory("s1")).thenReturn(Mono.just(List.of(old, failed, other, unstarted)));
 
     for (final String[] query :
         new String[][] {
           {"workflowId=other", "beta-3"},
-          {"status=failure", "beta-2"},
+          {"status=failed", "beta-2"},
           {"text=ALPHA", "alpha-1"},
           {"since=2026-01-02T00:00:00Z", "beta-2"},
           {"until=2026-01-01T00:00:00Z", "alpha-1"},
@@ -449,6 +449,12 @@ class WorkflowControllerTest {
           .jsonPath("$.data.items[0].executionId")
           .isEqualTo(query[1]);
     }
+    client
+        .get()
+        .uri("/api/v1/sessions/s1/executions?status=FAILURE")
+        .exchange()
+        .expectStatus()
+        .isBadRequest();
     client
         .get()
         .uri("/api/v1/sessions/s1/executions")

@@ -3,6 +3,7 @@
 package com.infenia.yukta.mcp.dto;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
+import com.infenia.yukta.plugin.control.RunStatus;
 import com.infenia.yukta.service.result.ResultEvent;
 import java.util.List;
 import org.jspecify.annotations.Nullable;
@@ -26,7 +27,7 @@ import org.jspecify.annotations.Nullable;
 public record ExecutionResultView(
     String executionId,
     boolean complete,
-    @Nullable String status,
+    @Nullable RunStatus status,
     boolean truncated,
     long nextCursor,
     List<ResultEvent> events,
@@ -55,7 +56,7 @@ public record ExecutionResultView(
   public ExecutionResultView(
       final String executionId,
       final boolean complete,
-      @Nullable final String status,
+      @Nullable final RunStatus status,
       final boolean truncated,
       final long nextCursor,
       final List<ResultEvent> events,

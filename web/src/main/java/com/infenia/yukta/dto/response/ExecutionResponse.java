@@ -3,9 +3,11 @@
 package com.infenia.yukta.dto.response;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
+import com.infenia.yukta.model.execution.NodeControlState;
+import com.infenia.yukta.model.execution.RunControlState;
 import com.infenia.yukta.model.execution.TaskProgress;
 import com.infenia.yukta.model.execution.WorkflowProgress;
-import com.infenia.yukta.plugin.control.TaskStatus;
+import com.infenia.yukta.plugin.control.RunStatus;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.time.Instant;
 import java.util.List;
@@ -22,7 +24,7 @@ import org.jspecify.annotations.Nullable;
  * @param tasks its nodes
  * @param startTime when it started
  * @param endTime when it ended, or null while it runs
- * @param controlState whether it is paused or held, or null
+ * @param controlState what an operator last did to the run, or null
  * @param definitionVersion the version of the workflow it runs, or null
  * @param parentExecutionId the run that started it as a sub-workflow, or null
  * @param rootExecutionId the top of its tree of runs, or null
@@ -34,11 +36,11 @@ public record ExecutionResponse(
     String executionId,
     String sessionId,
     String workflowId,
-    TaskStatus status,
+    RunStatus status,
     List<Task> tasks,
     Instant startTime,
     @Schema(nullable = true) @Nullable Instant endTime,
-    @Schema(nullable = true) @Nullable String controlState,
+    @Schema(nullable = true) @Nullable RunControlState controlState,
     @Schema(nullable = true) @Nullable String definitionVersion,
     @Schema(nullable = true) @Nullable String parentExecutionId,
     @Schema(nullable = true) @Nullable String rootExecutionId,
@@ -60,16 +62,18 @@ public record ExecutionResponse(
    * @param endTime when it ended, or null
    * @param metadata what the engine noted about it
    * @param breakpoint its breakpoint, left out when it has none
+   * @param controlState what an operator last did to the node, left out when nothing
    */
   @Schema(name = "TaskProgress", description = "The state of one node of a run")
   public record Task(
       String nodeId,
       String module,
-      TaskStatus status,
+      RunStatus status,
       @Schema(nullable = true) @Nullable Instant startTime,
       @Schema(nullable = true) @Nullable Instant endTime,
       Map<String, Object> metadata,
-      @JsonInclude(JsonInclude.Include.NON_NULL) @Nullable Breakpoint breakpoint) {
+      @JsonInclude(JsonInclude.Include.NON_NULL) @Nullable Breakpoint breakpoint,
+      @JsonInclude(JsonInclude.Include.NON_NULL) @Nullable NodeControlState controlState) {
 
     /** Keeps an immutable copy of the metadata. */
     public Task {
@@ -85,7 +89,8 @@ public record ExecutionResponse(
           task.startTime(),
           task.endTime(),
           task.metadata(),
-          at == null ? null : new Breakpoint(at.field(), at.equals()));
+          at == null ? null : new Breakpoint(at.field(), at.equals()),
+          task.controlState());
     }
   }
 

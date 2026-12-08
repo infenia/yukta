@@ -414,7 +414,7 @@ export const WorkflowPlayground = () => {
 
     /**
      * Advance the simulation by one step:
-     *   1. every RUNNING node finishes (SUCCESS, or FAILURE if marked to fail) and sends on its edges;
+     *   1. every RUNNING node finishes (SUCCEEDED, or FAILED if marked to fail) and sends on its edges;
      *   2. every node whose inputs are all settled starts RUNNING, or becomes UPSTREAM_FAILED.
      * Simplifications: a node waits for all its active inputs; named ports fire on a normal run
      * (except invalid/failure/reject/discard, which are assumed to carry the unhappy path); only the
@@ -440,7 +440,7 @@ export const WorkflowPlayground = () => {
           const fails = failIds.includes(id);
           const outs = out.get(id);
           const hasErrorEdge = outs.some((i) => isErrorEdge(graph.edges[i]));
-          status[id] = fails ? "FAILURE" : "SUCCESS";
+          status[id] = fails ? "FAILED" : "SUCCEEDED";
           if (fails && hasErrorEdge) {
             routed.push(id);
           } else if (fails) {
@@ -509,15 +509,15 @@ export const WorkflowPlayground = () => {
       }
 
       const done = !graph.nodes.some((n) => status[n.nodeId] === "RUNNING");
-      const result = done ? (failed.length ? "FAILURE" : "SUCCESS") : null;
+      const result = done ? (failed.length ? "FAILED" : "SUCCEEDED") : null;
       let message = "Step " + step + ": " + (notes.length ? notes.join("; ") : "starting");
       if (started.length) message += "; now RUNNING: " + started.join(", ");
       if (done) {
         message += failed.length
-          ? ". Run FAILURE at " + failed.join(", ") + "."
+          ? ". Run FAILED at " + failed.join(", ") + "."
           : routed.length
-            ? ". Run SUCCESS via the error route from " + routed.join(", ") + "."
-            : ". Run SUCCESS.";
+            ? ". Run SUCCEEDED via the error route from " + routed.join(", ") + "."
+            : ". Run SUCCEEDED.";
       }
       return { step, done, result, status, edge: edgeState, routed, failed, idle, moves, message };
     }
@@ -531,18 +531,18 @@ export const WorkflowPlayground = () => {
         counts[s] = (counts[s] || 0) + 1;
       });
       if (!run.done) {
-        return "Step " + run.step + ": " + (counts.RUNNING || 0) + " running, " + (counts.SUCCESS || 0) + " finished.";
+        return "Step " + run.step + ": " + (counts.RUNNING || 0) + " running, " + (counts.SUCCEEDED || 0) + " finished.";
       }
       const parts = [];
-      ["SUCCESS", "FAILURE", "UPSTREAM_FAILED", "CANCELLED"].forEach((s) => {
+      ["SUCCEEDED", "FAILED", "UPSTREAM_FAILED", "CANCELLED"].forEach((s) => {
         if (counts[s]) parts.push(counts[s] + " " + s);
       });
       if (counts.PENDING) parts.push(counts.PENDING + " not reached");
       const head = run.failed.length
-        ? "Run FAILURE at " + run.failed.join(", ")
+        ? "Run FAILED at " + run.failed.join(", ")
         : run.routed.length
-          ? "Run SUCCESS via the error route from " + run.routed.join(", ")
-          : "Run SUCCESS";
+          ? "Run SUCCEEDED via the error route from " + run.routed.join(", ")
+          : "Run SUCCEEDED";
       return head + " in " + run.step + " steps: " + parts.join(", ") + ".";
     }
 
@@ -668,8 +668,8 @@ export const WorkflowPlayground = () => {
     .ykp-node:focus-visible { outline: 2px solid var(--ykp-blue); outline-offset: 3px; border-radius: 12px; }
     .ykp-halo { fill: none; stroke: var(--ykp-blue); stroke-width: 2; stroke-dasharray: 5 4; }
     .ykp-st-RUNNING .ykp-box { stroke: var(--ykp-blue); stroke-width: 2.4; }
-    .ykp-st-SUCCESS .ykp-box { stroke: var(--ykp-ok); fill: color-mix(in srgb, var(--ykp-ok) 9%, var(--ykp-card)); }
-    .ykp-st-FAILURE .ykp-box { stroke: var(--ykp-bad); stroke-width: 2.4; fill: color-mix(in srgb, var(--ykp-bad) 9%, var(--ykp-card)); }
+    .ykp-st-SUCCEEDED .ykp-box { stroke: var(--ykp-ok); fill: color-mix(in srgb, var(--ykp-ok) 9%, var(--ykp-card)); }
+    .ykp-st-FAILED .ykp-box { stroke: var(--ykp-bad); stroke-width: 2.4; fill: color-mix(in srgb, var(--ykp-bad) 9%, var(--ykp-card)); }
     .ykp-st-UPSTREAM_FAILED .ykp-box, .ykp-st-CANCELLED .ykp-box {
       stroke: var(--ykp-slate); stroke-dasharray: 4 3; fill: var(--ykp-surface);
     }
@@ -754,14 +754,14 @@ export const WorkflowPlayground = () => {
               <circle className="ykp-ic-dot" r="2.6" />
             </g>
           );
-        case "SUCCESS":
+        case "SUCCEEDED":
           return (
             <g transform={t} aria-hidden="true">
               <circle className="ykp-ic-ok" r="7.5" />
               <path className="ykp-ic-mark" d="M-3.4,0.2 L-1,2.8 L3.6,-2.6" />
             </g>
           );
-        case "FAILURE":
+        case "FAILED":
           return (
             <g transform={t} aria-hidden="true">
               <circle className="ykp-ic-bad" r="7.5" />
@@ -800,8 +800,8 @@ export const WorkflowPlayground = () => {
     const LEGEND = [
       ["PENDING", "waiting (after the run: not reached)"],
       ["RUNNING", "active"],
-      ["SUCCESS", "finished normally"],
-      ["FAILURE", "failed"],
+      ["SUCCEEDED", "finished normally"],
+      ["FAILED", "failed"],
       ["UPSTREAM_FAILED", "never ran, an upstream node failed"],
       ["CANCELLED", "cut off when a terminal failed"],
     ];

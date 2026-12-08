@@ -78,7 +78,7 @@ class SupervisionControllerTest {
                 "e1",
                 "s1",
                 "wf",
-                com.infenia.yukta.plugin.control.TaskStatus.RUNNING,
+                com.infenia.yukta.plugin.control.RunStatus.RUNNING,
                 List.of(),
                 java.time.Instant.now(),
                 null,

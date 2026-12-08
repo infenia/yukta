@@ -10,7 +10,7 @@ import com.infenia.yukta.plugin.agent.AgentProtocol;
 import com.infenia.yukta.plugin.agent.AgentState;
 import com.infenia.yukta.plugin.control.ExecutionControlCommand;
 import com.infenia.yukta.plugin.control.ExecutionEvent;
-import com.infenia.yukta.plugin.control.TaskStatus;
+import com.infenia.yukta.plugin.control.RunStatus;
 import com.infenia.yukta.plugin.input.Audience;
 import com.infenia.yukta.supervisor.rules.RuleSet.Then;
 import com.infenia.yukta.supervisor.rules.RuleSet.When;
@@ -107,7 +107,7 @@ class RuleAgentActionsTest {
     assertThat(
             open.matches(
                 new ExecutionEvent.NodeStatusChanged(
-                    "e-1", "s-1", "w-1", "n-1", "m", TaskStatus.FAILURE, java.util.Map.of(), START),
+                    "e-1", "s-1", "w-1", "n-1", "m", RunStatus.FAILED, java.util.Map.of(), START),
                 0))
         .isFalse();
   }

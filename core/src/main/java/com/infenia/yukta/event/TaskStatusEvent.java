@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Infenia Private Limited
 package com.infenia.yukta.event;
 
-import com.infenia.yukta.plugin.control.TaskStatus;
+import com.infenia.yukta.plugin.control.RunStatus;
 import java.time.Instant;
 import java.util.Map;
 
@@ -11,7 +11,7 @@ public record TaskStatusEvent(
     String executionId,
     String nodeId,
     String module,
-    TaskStatus status,
+    RunStatus status,
     Map<String, Object> metadata,
     Instant timestamp)
     implements TrackerEvent {
@@ -62,7 +62,7 @@ public record TaskStatusEvent(
       final String executionId,
       final String nodeId,
       final String module,
-      final TaskStatus status,
+      final RunStatus status,
       final Map<String, Object> metadata) {
     return new TaskStatusEvent(executionId, nodeId, module, status, metadata, Instant.now());
   }

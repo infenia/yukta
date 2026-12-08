@@ -85,7 +85,7 @@ test.describe('Run page - the run controls', () => {
     mockWorkflowApi,
   }) => {
     await mockWorkflowApi(page, {
-      progress: withStatus('SUCCESS', '2026-07-26T14:23:00'),
+      progress: withStatus('SUCCEEDED', '2026-07-26T14:23:00'),
     });
     const calls = await recordActions(page);
     await page.goto(PAGE_URL);
@@ -451,7 +451,7 @@ test.describe('Run page - node actions and the node sheet', () => {
         ...defaultProgress,
         tasks: defaultProgress.tasks.map((t) =>
           t.nodeId === 'Vectorize_Batch'
-            ? { ...t, status: 'FAILURE', endTime: '2026-07-26T14:23:00' }
+            ? { ...t, status: 'FAILED', endTime: '2026-07-26T14:23:00' }
             : t
         ),
       },

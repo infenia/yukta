@@ -20,6 +20,10 @@ import org.junit.jupiter.api.Test;
 class MigrationUpgradeTest extends PostgresTestSupport {
 
   /** Points a session at the schema under test. */
+  private static final String DROP_SCHEMA = "DROP SCHEMA IF EXISTS ";
+
+  private static final String CASCADE = " CASCADE";
+
   private static final String SET_PATH = "SET search_path TO ";
 
   /** A stored workflow definition. */
@@ -49,7 +53,7 @@ class MigrationUpgradeTest extends PostgresTestSupport {
     final String schema = "rollback_test";
     try (Connection connection = jdbc();
         Statement statement = connection.createStatement()) {
-      statement.execute("DROP SCHEMA IF EXISTS " + schema + " CASCADE");
+      statement.execute(DROP_SCHEMA + schema + CASCADE);
     }
     flywayFor(schema).load().migrate();
     try (Connection connection = jdbc();
@@ -71,7 +75,7 @@ class MigrationUpgradeTest extends PostgresTestSupport {
       assertThat(scalar(statement, "SELECT to_regclass('half_done')::text")).isNull();
       assertThat(scalar(statement, "SELECT count(*) FROM workflow_definition")).isEqualTo("1");
     }
-    assertThat(flywayFor(schema).load().info().current().getVersion().getVersion()).isEqualTo("4");
+    assertThat(flywayFor(schema).load().info().current().getVersion().getVersion()).isEqualTo("5");
   }
 
   /**
@@ -83,7 +87,7 @@ class MigrationUpgradeTest extends PostgresTestSupport {
     final String schema = "fresh_schema_test";
     try (Connection connection = jdbc();
         Statement statement = connection.createStatement()) {
-      statement.execute("DROP SCHEMA IF EXISTS " + schema + " CASCADE");
+      statement.execute(DROP_SCHEMA + schema + CASCADE);
     }
     flywayFor(schema).load().migrate();
 
@@ -127,7 +131,7 @@ class MigrationUpgradeTest extends PostgresTestSupport {
       assertThat(scalar(statement, "SELECT nextval('notification_seq')")).isEqualTo("1");
       assertThat(scalar(statement, "SELECT nextval('agent_seq')")).isEqualTo("1");
     }
-    assertThat(flywayFor(schema).load().info().current().getVersion().getVersion()).isEqualTo("4");
+    assertThat(flywayFor(schema).load().info().current().getVersion().getVersion()).isEqualTo("5");
   }
 
   /** A supervisor saved with the old delegation modes reads with the new ones. */
@@ -136,7 +140,7 @@ class MigrationUpgradeTest extends PostgresTestSupport {
     final String schema = "voting_modes_test";
     try (Connection connection = jdbc();
         Statement statement = connection.createStatement()) {
-      statement.execute("DROP SCHEMA IF EXISTS " + schema + " CASCADE");
+      statement.execute(DROP_SCHEMA + schema + CASCADE);
       flywayFor(schema).target("3").load().migrate();
       statement.execute(SET_PATH + schema);
       final String delegation = "{\"APPROVAL\":{\"mode\":\"ALL\"},\"INPUT\":{\"mode\":\"ANY\"}}";
@@ -162,6 +166,68 @@ class MigrationUpgradeTest extends PostgresTestSupport {
           .isEqualTo("FIRST");
       assertThat(scalar(statement, "SELECT body #>> '{settings,mode}' FROM supervisor_version"))
           .isEqualTo("ALL");
+    }
+  }
+
+  /** Statuses saved under their old names are rewritten, and only statuses. */
+  @Test
+  void runStatusesAreRenamed() throws SQLException {
+    final String schema = "run_statuses_test";
+    try (Connection connection = jdbc();
+        Statement statement = connection.createStatement()) {
+      statement.execute(DROP_SCHEMA + schema + CASCADE);
+      flywayFor(schema).target("4").load().migrate();
+      statement.execute(SET_PATH + schema);
+      statement.execute(
+          "INSERT INTO execution_log (execution_id, type, ts, event) VALUES"
+              + " ('r', 'RUN_FINISHED', now(), '{\"status\":\"FAILURE\",\"workflowId\":\"SUCCESS\","
+              + "\"nodeStatuses\":{\"a\":\"SUCCESS\",\"b\":\"TIMED_OUT\"}}'),"
+              + " ('n', 'NODE_FINISHED', now(), '{\"status\":\"SUCCESS\",\"nodeStatuses\":null}'),"
+              + " ('k', 'IDEMPOTENCY_KEY', now(), '{\"status\":\"STOPPED\"}')");
+      statement.execute(
+          "INSERT INTO activity (at, type, severity, execution_id, envelope) VALUES"
+              + " (now(), 'WorkflowStatusChanged', 'WARN', 'r',"
+              + " '{\"event\":{\"status\":\"STOPPED\"}}')");
+      final String rules = "{\"rules\":[{\"when\":{\"status\":\"FAILURE\"}}]}";
+      statement.execute(
+          "INSERT INTO supervisor (id, type, settings, dry_run) VALUES"
+              + " ('s', 'rules', '"
+              + rules
+              + "', false), ('o', 'http', '"
+              + rules
+              + "', false)");
+      statement.execute(
+          "INSERT INTO supervisor_version VALUES ('s', 1, now(), '{\"type\":\"rules\",\"settings\":"
+              + rules
+              + "}')");
+      flywayFor(schema).load().migrate();
+
+      assertThat(
+              scalar(
+                  statement,
+                  "SELECT string_agg(event ->> 'status', ' ' ORDER BY execution_id)"
+                      + " FROM execution_log"))
+          .isEqualTo("STOPPED SUCCEEDED FAILED"); // k is a key, not a status
+      assertThat(
+              scalar(
+                  statement,
+                  "SELECT concat_ws(' ', event ->> 'workflowId', event #>> '{nodeStatuses,a}',"
+                      + " event #>> '{nodeStatuses,b}') FROM execution_log"
+                      + " WHERE execution_id = 'r'"))
+          .isEqualTo("SUCCESS SUCCEEDED TIMED_OUT");
+      assertThat(scalar(statement, "SELECT envelope #>> '{event,status}' FROM activity"))
+          .isEqualTo("CANCELLED");
+      assertThat(
+              scalar(
+                  statement,
+                  "SELECT string_agg(settings #>> '{rules,0,when,status}', ' ' ORDER BY id)"
+                      + " FROM supervisor"))
+          .isEqualTo("FAILURE FAILED"); // only a rules supervisor has statuses in its settings
+      assertThat(
+              scalar(
+                  statement,
+                  "SELECT body #>> '{settings,rules,0,when,status}' FROM supervisor_version"))
+          .isEqualTo("FAILED");
     }
   }
 }

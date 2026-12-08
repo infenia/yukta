@@ -3,6 +3,7 @@
 package com.infenia.yukta.controller;
 
 import com.infenia.yukta.model.execution.WorkflowExecutionSummary;
+import com.infenia.yukta.plugin.control.RunStatus;
 import java.time.Instant;
 import java.util.Arrays;
 import java.util.Locale;
@@ -12,7 +13,8 @@ import org.jspecify.annotations.Nullable;
  * Narrows a session's history: every field that is set must match.
  *
  * @param workflowId only runs of this workflow
- * @param status only runs with this status (not case sensitive)
+ * @param status only runs with this status (comma separated, not case sensitive); an unknown name
+ *     is refused
  * @param text only runs whose execution id contains this text (not case sensitive)
  * @param since only runs that started at or after this time
  * @param until only runs that started at or before this time
@@ -41,8 +43,7 @@ public record HistoryFilter(
 
   /** Status may list several values, comma separated. */
   private boolean hasStatus(final WorkflowExecutionSummary run) {
-    return Arrays.stream(status.split(","))
-        .anyMatch(s -> s.trim().equalsIgnoreCase(run.status().name()));
+    return Arrays.stream(status.split(",")).anyMatch(s -> RunStatus.named(s) == run.status());
   }
 
   /**

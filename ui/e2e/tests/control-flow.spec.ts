@@ -513,7 +513,7 @@ test.describe('Control - the activity', () => {
       executionId: 'exec-2222-bbbb',
       timestamp: '2026-07-26T14:22:02',
       nodeId: 'load',
-      status: 'FAILURE',
+      status: 'FAILED',
     }) +
     frame('ControlOutcome', 'WARN', {
       executionId: 'exec-3333-cccc',
@@ -549,7 +549,7 @@ test.describe('Control - the activity', () => {
     await expect(list).toContainText('ingest');
     await expect(list).toContainText('RUNNING');
     await expect(list).toContainText('load');
-    await expect(list).toContainText('FAILURE');
+    await expect(list).toContainText('FAILED');
     await expect(list.getByRole('link', { name: 'exec-222' })).toHaveAttribute(
       'href',
       '/runs?text=exec-2222-bbbb'
@@ -591,7 +591,7 @@ test.describe('Control - the activity', () => {
 
     await severities.getByRole('button', { name: 'ERROR' }).click();
     await expect(list.locator('tbody tr')).toHaveCount(1);
-    await expect(list).toContainText('FAILURE');
+    await expect(list).toContainText('FAILED');
 
     await severities.getByRole('button', { name: 'WARN' }).click();
     await expect(list.locator('tbody tr')).toHaveCount(2);

@@ -9,7 +9,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import com.infenia.yukta.message.Message;
 import com.infenia.yukta.model.workflow.NodePolicy;
 import com.infenia.yukta.model.workflow.WorkflowNode;
-import com.infenia.yukta.plugin.control.TaskStatus;
+import com.infenia.yukta.plugin.control.RunStatus;
 import com.infenia.yukta.service.orchestrator.assembly.AssemblyContext;
 import com.infenia.yukta.service.orchestrator.stream.StreamTopologyDecorator;
 import com.infenia.yukta.service.orchestrator.tracker.TaskTrackerService;
@@ -71,14 +71,14 @@ class ReplayNodeAssemblerTest {
     final InOrder order = Mockito.inOrder(tracker);
     order
         .verify(tracker)
-        .emitTaskStatusEvent(EXECUTION_ID, "n", NODE_TYPE, TaskStatus.RUNNING, Map.of());
+        .emitTaskStatusEvent(EXECUTION_ID, "n", NODE_TYPE, RunStatus.RUNNING, Map.of());
     order
         .verify(tracker)
         .emitTaskStatusEvent(
             EXECUTION_ID,
             "n",
             NODE_TYPE,
-            TaskStatus.SUCCESS,
+            RunStatus.SUCCEEDED,
             Map.of("replayedFrom", PREVIOUS_EXECUTION_ID));
   }
 
@@ -96,9 +96,9 @@ class ReplayNodeAssemblerTest {
     StepVerifier.create(streams[0], 0).thenCancel().verify();
 
     Mockito.verify(tracker)
-        .emitTaskStatusEvent(EXECUTION_ID, "n", NODE_TYPE, TaskStatus.CANCELLED, Map.of());
+        .emitTaskStatusEvent(EXECUTION_ID, "n", NODE_TYPE, RunStatus.CANCELLED, Map.of());
     Mockito.verify(tracker, Mockito.never())
-        .emitTaskStatusEvent(any(), any(), any(), eq(TaskStatus.SUCCESS), any());
+        .emitTaskStatusEvent(any(), any(), any(), eq(RunStatus.SUCCEEDED), any());
   }
 
   @Test

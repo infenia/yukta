@@ -52,7 +52,7 @@ const server = setupServer(
       : HttpResponse.json({
           executionId: 'e1',
           complete: true,
-          status: 'SUCCESS',
+          status: 'SUCCEEDED',
           truncated,
           nextCursor: events.length,
           events,
@@ -219,7 +219,7 @@ describe('ResultsExplorer', () => {
     expect(screen.getByText(/explored once the run ends/)).toBeInTheDocument();
     running.unmount();
 
-    renderWithProviders(panel('SUCCESS'));
+    renderWithProviders(panel('SUCCEEDED'));
     await user.click(screen.getByRole('tab', { name: 'Result' }));
     expect(await screen.findByText('sink-storage · #0')).toBeInTheDocument();
     expect(screen.queryByTestId('task-sequence')).not.toBeInTheDocument();

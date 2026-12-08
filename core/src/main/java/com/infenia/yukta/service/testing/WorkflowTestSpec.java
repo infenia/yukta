@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Infenia Private Limited
 package com.infenia.yukta.service.testing;
 
+import com.infenia.yukta.plugin.control.RunStatus;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -51,7 +52,7 @@ public record WorkflowTestSpec(
    */
   @SuppressWarnings("PMD.NullAssignment")
   public record Expect(
-      String status,
+      RunStatus status,
       List<String> reached,
       List<String> notReached,
       Map<String, Map<String, Object>> nodes) {

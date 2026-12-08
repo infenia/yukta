@@ -5,7 +5,7 @@ package com.infenia.yukta.e2e.support;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 
-import com.infenia.yukta.plugin.control.TaskStatus;
+import com.infenia.yukta.plugin.control.RunStatus;
 import com.infenia.yukta.security.ApiRole;
 import io.modelcontextprotocol.client.McpClient;
 import io.modelcontextprotocol.client.McpSyncClient;
@@ -116,7 +116,7 @@ public final class Mcp implements AutoCloseable {
                       "get_execution_status",
                       Map.of(
                           "sessionId", sessionId, "executionId", executionId, "waitSeconds", 5)));
-          return TaskStatus.isTerminalName(last[0].path("status").asString());
+          return RunStatus.isTerminalName(last[0].path("status").asString());
         });
     return last[0];
   }

@@ -271,9 +271,9 @@ Three pages for discovery and oversight: the plugin catalogue, recent runs of a 
 
 Turns the server's free-text statuses into the UI's states, in one file.
 
-- Node statuses map to six UI states: completed, running, pending, failed, paused, skipped. Example: SUCCESS is completed; FAILURE, TIMED_OUT and ABORTED are failed; STOPPED, CANCELLED and UPSTREAM_FAILED are skipped (the node did not run because of something else); an unknown word shows as pending.
+- Node statuses map to six UI states: completed, running, pending, failed, paused, skipped. Example: SUCCEEDED is completed; FAILED, TIMED_OUT and ABORTED are failed; CANCELLED and UPSTREAM_FAILED are skipped (the node did not run because of something else); an unknown word shows as pending.
 - Run statuses map to coarse buckets (running, success, failure, stopped, paused, pending, unknown). The buttons use them: Pause needs 'running', Resume needs 'paused'.
-- NODE_STOPPED is special. When one node is stopped the server writes NODE_STOPPED as the whole run's status while the other nodes keep going. The mapper therefore treats it as running, not as finished. Before this was fixed, stopping one node made the page stop following a live run.
+- A node an operator holds back (paused or in step mode) has its own control state; the progress hook shows it as paused. The run keeps its own status.
 - A separate list decides which statuses are terminal, meaning the run is over. The progress stream is closed and the Restart button is enabled only for these. A live control state (PAUSED, STOPPING) overrides the shown status while the run is not terminal.
 - The statuses are plain strings in the server's OpenAPI document, so a typo or a new status is not caught by the type checker.
 
@@ -626,12 +626,11 @@ Raw server status to what the screen shows. 'Terminal' means the run is over.
 
 | Raw status | Node shows as | Run bucket | Terminal run? |
 |---|---|---|---|
-| SUCCESS | completed | success | yes |
-| RUNNING, NODE_RESUMED, NODE_STEPPED | running | running | no |
-| FAILURE, ERROR, TIMED_OUT, ABORTED | failed | failure | yes |
-| PAUSED, NODE_PAUSED | paused | paused | no |
-| NODE_STOPPED | skipped | running (the run goes on) | no |
-| STOPPED, CANCELLED, WORKFLOW_STOPPED | skipped | stopped | yes |
+| SUCCEEDED | completed | success | yes |
+| RUNNING | running | running | no |
+| FAILED, TIMED_OUT, ABORTED | failed | failure | yes |
+| PAUSED (from the control state) | paused | paused | no |
+| CANCELLED | skipped | stopped | yes |
 | UPSTREAM_FAILED | skipped | unknown | yes |
 | STOPPING | unknown to node map (pending) | stopped (shown as control state) | no |
 | PENDING, QUEUED | pending | pending | no |
@@ -708,7 +707,7 @@ Measured from the ui/dist/assets folder present in the working tree when this pa
 
 **Decision.** All translation happens in one mapper; unknown values degrade to pending or unknown instead of crashing.
 
-**Consequences.** Easy to fix a quirk once (as with NODE_STOPPED). Quiet failure on new statuses and manual upkeep.
+**Consequences.** Easy to fix a quirk once. Quiet failure on new statuses and manual upkeep.
 
 **Alternatives considered.** A generated enum from OpenAPI: safer, but impossible until core publishes one. Interpreting status words in each component: faster to write, guaranteed to drift.
 

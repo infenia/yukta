@@ -45,7 +45,7 @@ test('a run started while the activity tab is open shows in the feed and links t
   await page.getByLabel('Run, workflow or node').fill(run.slice(0, 8));
   await expect(page).toHaveURL(new RegExp(`q=${run.slice(0, 8)}`));
   await expect(list.locator('tbody tr').first()).toContainText(
-    /RUNNING|SUCCESS|input|events/
+    /RUNNING|SUCCEEDED|input|events/
   );
 });
 

@@ -44,7 +44,7 @@ import { ReaderState } from "/snippets/reader-state.jsx";
         "rules": [
           {
             "id": "pause-on-repeated-failure",
-            "when": { "event": "NodeStatusChanged", "status": "FAILURE", "count": 3, "withinSeconds": 60 },
+            "when": { "event": "NodeStatusChanged", "status": "FAILED", "count": 3, "withinSeconds": 60 },
             "then": [{ "command": "run.pause", "reason": "3 nodes failed within 60 seconds" }]
           },
           {

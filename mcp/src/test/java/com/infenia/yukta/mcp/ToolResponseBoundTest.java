@@ -26,7 +26,7 @@ import com.infenia.yukta.mcp.provider.WorkflowVersionProvider;
 import com.infenia.yukta.model.execution.TaskProgress;
 import com.infenia.yukta.model.execution.WorkflowExecutionSummary;
 import com.infenia.yukta.model.execution.WorkflowProgress;
-import com.infenia.yukta.plugin.control.TaskStatus;
+import com.infenia.yukta.plugin.control.RunStatus;
 import com.infenia.yukta.plugin.core.LogLevel;
 import com.infenia.yukta.service.control.gateway.ControlBusGateway;
 import com.infenia.yukta.service.diagnosis.FailureDigestService;
@@ -105,7 +105,7 @@ class ToolResponseBoundTest {
                 new TaskProgress(
                     "node-" + i,
                     "PROCESS_EXECUTOR",
-                    TaskStatus.SUCCESS,
+                    RunStatus.SUCCEEDED,
                     Instant.EPOCH,
                     null,
                     null)));
@@ -113,20 +113,20 @@ class ToolResponseBoundTest {
         new TaskProgress(
             "build",
             "PROCESS_EXECUTOR",
-            TaskStatus.FAILURE,
+            RunStatus.FAILED,
             Instant.EPOCH,
             null,
             Map.of("error", "exit 1 " + noise.repeat(5))));
     final WorkflowProgress progress =
         Fixtures.workflowProgress(
-            RUN, SESSION, "wf", TaskStatus.FAILURE, tasks, Instant.EPOCH, Instant.EPOCH, null);
+            RUN, SESSION, "wf", RunStatus.FAILED, tasks, Instant.EPOCH, Instant.EPOCH, null);
     final List<WorkflowExecutionSummary> runs =
         IntStream.range(0, 2_000)
             .mapToObj(i ->
                 Fixtures.summary(
                     "run-" + i,
                     "wf",
-                    TaskStatus.SUCCESS,
+                    RunStatus.SUCCEEDED,
                     Instant.EPOCH.plusSeconds(i),
                     Instant.EPOCH.plusSeconds(i + 1)))
             .toList();
@@ -139,7 +139,7 @@ class ToolResponseBoundTest {
         new ExecutionResultService(1000, Duration.ofMinutes(5), 10);
     IntStream.range(0, 50)
         .forEach(i -> results.publish(RUN, "out", Map.of("stdout", noise.repeat(70), "n", i)));
-    results.complete(RUN, "FAILURE");
+    results.complete(RUN, RunStatus.FAILED);
     final WorkflowExecutionProvider executions = mock(WorkflowExecutionProvider.class);
     when(executions.getWorkflowHistory(SESSION)).thenReturn(Mono.just(runs));
     when(executions.getWorkflowStatus(SESSION, RUN, null)).thenReturn(Mono.just(progress));

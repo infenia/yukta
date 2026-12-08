@@ -273,7 +273,6 @@ export function NodeSheet({
             {/* a status tile the height of the title and type together, so the pair reads as one card */}
             <StatusPill
               status={task?.status}
-              scope="node"
               iconOnly
               className="size-11 rounded-xl [&_.material-symbols-outlined]:text-[24px]!"
             />

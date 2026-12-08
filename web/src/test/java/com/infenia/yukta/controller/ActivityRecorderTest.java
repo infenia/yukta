@@ -8,7 +8,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import com.infenia.yukta.plugin.control.ExecutionEvent;
-import com.infenia.yukta.plugin.control.TaskStatus;
+import com.infenia.yukta.plugin.control.RunStatus;
 import com.infenia.yukta.service.activity.ActivityEntry;
 import com.infenia.yukta.service.activity.ActivityStore;
 import com.infenia.yukta.service.activity.InMemoryActivityStore;
@@ -55,8 +55,7 @@ class ActivityRecorderTest {
       feed.publish(
           new ExecutionEvent.LogLine(
               "e1", "s1", "w1", "n1", "hello", com.infenia.yukta.plugin.core.LogLevel.INFO, T));
-      feed.publish(
-          new ExecutionEvent.WorkflowStatusChanged("e1", "s1", "w1", TaskStatus.FAILURE, T));
+      feed.publish(new ExecutionEvent.WorkflowStatusChanged("e1", "s1", "w1", RunStatus.FAILED, T));
 
       final List<ActivityEntry> found = waitForEntries(store, 1);
 
@@ -69,7 +68,7 @@ class ActivityRecorderTest {
       assertThat(entry.json())
           .contains("\"rootExecutionId\":\"root\"")
           .contains("\"depth\":2")
-          .contains("\"status\":\"FAILURE\"");
+          .contains("\"status\":\"FAILED\"");
     } finally {
       recorder.stop();
     }
@@ -87,10 +86,10 @@ class ActivityRecorderTest {
     recorder.start();
     try {
       feed.publish(
-          new ExecutionEvent.WorkflowStatusChanged("e1", "s1", "w1", TaskStatus.RUNNING, T));
+          new ExecutionEvent.WorkflowStatusChanged("e1", "s1", "w1", RunStatus.RUNNING, T));
       Mono.delay(Duration.ofMillis(1500)).block();
       feed.publish(
-          new ExecutionEvent.WorkflowStatusChanged("e1", "s1", "w1", TaskStatus.SUCCESS, T));
+          new ExecutionEvent.WorkflowStatusChanged("e1", "s1", "w1", RunStatus.SUCCEEDED, T));
       Mono.delay(Duration.ofMillis(1500)).block();
 
       org.mockito.Mockito.verify(failing, org.mockito.Mockito.times(2))

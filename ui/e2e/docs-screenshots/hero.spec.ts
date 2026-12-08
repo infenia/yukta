@@ -35,17 +35,17 @@ const FPS = 10;
 const WIDTH = 1400;
 const VIEWPORT = { width: 1440, height: 520 };
 
-type NodeState = 'PENDING' | 'RUNNING' | 'SUCCESS';
+type NodeState = 'PENDING' | 'RUNNING' | 'SUCCEEDED';
 interface Step {
   /** node id -> state; nodes left out are PENDING */
   nodes: Record<string, NodeState>;
   /** seconds to stay on this step */
   hold: number;
-  run?: 'RUNNING' | 'SUCCESS';
+  run?: 'RUNNING' | 'SUCCEEDED';
 }
 
 const done = (...ids: string[]) =>
-  Object.fromEntries(ids.map((id) => [id, 'SUCCESS' as const]));
+  Object.fromEntries(ids.map((id) => [id, 'SUCCEEDED' as const]));
 const running = (...ids: string[]) =>
   Object.fromEntries(ids.map((id) => [id, 'RUNNING' as const]));
 
@@ -98,7 +98,7 @@ const STEPS: Step[] = [
   {
     nodes: done(...PROGRESS.tasks.map((t) => t.nodeId)),
     hold: 2.2,
-    run: 'SUCCESS',
+    run: 'SUCCEEDED',
   },
 ];
 
@@ -109,14 +109,14 @@ function progress(step: Step) {
   return {
     ...PROGRESS,
     status: step.run ?? 'RUNNING',
-    endTime: step.run === 'SUCCESS' ? minute(0) : null,
+    endTime: step.run === 'SUCCEEDED' ? minute(0) : null,
     tasks: PROGRESS.tasks.map((task) => {
       const state = step.nodes[task.nodeId] ?? 'PENDING';
       return {
         ...task,
         status: state,
         startTime: state === 'PENDING' ? null : minute(1),
-        endTime: state === 'SUCCESS' ? minute(0) : null,
+        endTime: state === 'SUCCEEDED' ? minute(0) : null,
       };
     }),
   };
@@ -155,7 +155,7 @@ async function liveRun(page: Page, current: () => Step) {
 const UI_STATUS: Record<NodeState, string> = {
   PENDING: 'pending',
   RUNNING: 'running',
-  SUCCESS: 'completed',
+  SUCCEEDED: 'completed',
 };
 
 test.describe.configure({ mode: 'parallel' });

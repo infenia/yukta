@@ -179,12 +179,17 @@ public class WorkflowExecutionProvider {
                 .switchIfEmpty(Mono.defer(() -> getWorkflowStatus(sessionId, executionId))));
   }
 
-  /** What counts as a change for a waiting caller: run status, control state, node statuses. */
+  /**
+   * What counts as a change for a waiting caller: run status, control state, and the same of the
+   * nodes.
+   */
   private static List<Object> shape(final WorkflowProgress progress) {
     return List.of(
         String.valueOf(progress.status()),
         String.valueOf(progress.controlState()),
-        progress.tasks().stream().map(t -> t.nodeId() + "=" + t.status()).toList());
+        progress.tasks().stream()
+            .map(t -> t.nodeId() + "=" + t.status() + t.controlState())
+            .toList());
   }
 
   /**

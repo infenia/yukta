@@ -5,7 +5,7 @@ package com.infenia.yukta.service.diagnosis;
 import com.infenia.yukta.logging.api.PluginLogEntry;
 import com.infenia.yukta.model.execution.TaskProgress;
 import com.infenia.yukta.model.execution.WorkflowProgress;
-import com.infenia.yukta.plugin.control.TaskStatus;
+import com.infenia.yukta.plugin.control.RunStatus;
 import com.infenia.yukta.plugin.core.LogLevel;
 import com.infenia.yukta.service.orchestrator.stream.NodeStreams;
 import java.util.ArrayList;
@@ -80,7 +80,7 @@ final class FailureDigestAssembler {
     return new FailureDigest(
         root.executionId(),
         root.workflowId(),
-        root.status().name(),
+        root.status(),
         root.status().isTerminal(),
         runs.size(),
         failed.subList(0, Math.min(failed.size(), FailureDigest.MAX_NODES)),
@@ -96,7 +96,7 @@ final class FailureDigestAssembler {
         executionId,
         task.nodeId(),
         task.module(),
-        task.status().name(),
+        task.status(),
         error == null ? null : error.toString(),
         lines.size(),
         lines.stream().filter(e -> e.logLevel() == LogLevel.ERROR).count());
@@ -214,7 +214,7 @@ final class FailureDigestAssembler {
               null,
               "WARN",
               "the run is still going: what it warned about so far"));
-    } else if (noFailedNode && root.status() != TaskStatus.SUCCESS) {
+    } else if (noFailedNode && root.status() != RunStatus.SUCCEEDED) {
       next.add(search(root.executionId(), null));
     }
     return next.subList(0, Math.min(next.size(), MAX_NEXT));

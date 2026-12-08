@@ -71,7 +71,7 @@ class R2dbcExecutionLogStoreTest extends PostgresTestSupport {
   }
 
   private static ExecutionLogEvent finished(final String run) {
-    return ExecutionLogEvent.finished(run, "s", "w", "SUCCESS", Map.of());
+    return ExecutionLogEvent.finished(run, "s", "w", "SUCCEEDED", Map.of());
   }
 
   @Test
@@ -273,7 +273,7 @@ class R2dbcExecutionLogStoreTest extends PostgresTestSupport {
         .thenThrow(new IllegalStateException("cannot write"));
     final R2dbcExecutionLogStore failing = new R2dbcExecutionLogStore(db, broken, 2, 1_000, 5_000);
 
-    failing.append(ExecutionLogEvent.finished("r1", "s", "w", "SUCCESS", Map.of()));
+    failing.append(ExecutionLogEvent.finished("r1", "s", "w", "SUCCEEDED", Map.of()));
 
     assertThat(failing.readAll().collectList().block()).isEmpty();
     closeAndWait(failing);

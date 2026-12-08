@@ -33,7 +33,7 @@ const server = setupServer(
             createMockExecution(),
             createMockExecution({
               executionId: 'exec-old-1',
-              status: 'SUCCESS',
+              status: 'SUCCEEDED',
               endTime: '2026-07-25T10:00:00',
             }),
           ],

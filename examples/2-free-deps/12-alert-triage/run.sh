@@ -73,14 +73,14 @@ jq '(.workflows[] | select(.workflowId == "alert")).assignments = [{supervisor: 
 apply_session "$TMPD/supervised.json"
 
 echo "== 1. low and unknown severity are only logged"
-e=$(start_alert "L1-$RUN" web-cache low);       wait_status "$e" SUCCESS
-e=$(start_alert "U1-$RUN" web-cache whatever);  wait_status "$e" SUCCESS
+e=$(start_alert "L1-$RUN" web-cache low);       wait_status "$e" SUCCEEDED
+e=$(start_alert "U1-$RUN" web-cache whatever);  wait_status "$e" SUCCEEDED
 check "low logged"     has "$SANDBOX/alerts.log" "LOGGED alert=L1-$RUN service=web-cache severity=low"
 check "unknown logged" has "$SANDBOX/alerts.log" "LOGGED alert=U1-$RUN"
 check "no incident"    hasnt "$SANDBOX/incidents.log" "$RUN"
 
 echo "== 2. critical alert, service recovers on the 2nd restart"
-e=$(start_alert "F1-$RUN" flaky-api critical);  wait_status "$e" SUCCESS
+e=$(start_alert "F1-$RUN" flaky-api critical);  wait_status "$e" SUCCEEDED
 check "auto-resolved after 2 restarts" has "$SANDBOX/alerts.log" "AUTO-RESOLVED alert=F1-$RUN service=flaky-api restarts=2"
 check "nobody paged"   hasnt "$PAGES" "F1-$RUN"
 check "no incident"    hasnt "$SANDBOX/incidents.log" "F1-$RUN"
@@ -91,23 +91,23 @@ check "paged (NOTIFY_TERMINAL reached the pager)" has "$PAGES" "PAGE on-call: de
 check "incident opened" has "$SANDBOX/incidents.log" "INCIDENT OPENED status=open alert=D1-$RUN service=dead-db severity=high restarts=3"
 advice=$(api GET "/api/v1/sessions/$SID/inputs?state=ESCALATED" | jq -r --arg e "$e" '[.data.items[] | select(.executionId == $e and .nodeId == "wait-ack")][0].advice // ""')
 check "supervisor advised the on-call" test "${advice#*check the last deploy}" != "$advice"
-decide "$e" wait-ack ack approve;               wait_status "$e" SUCCESS
+decide "$e" wait-ack ack approve;               wait_status "$e" SUCCEEDED
 check "ack recorded"   has "$SANDBOX/incidents.log" "INCIDENT ACKNOWLEDGED by on-call | INCIDENT OPENED status=open alert=D1-$RUN"
 
 echo "== 4. critical alert, on-call declines (signal decision \"decline\")"
 e=$(start_alert "D2-$RUN" dead-queue critical); await_approval "$e" wait-ack
-decide "$e" wait-ack ack decline;               wait_status "$e" SUCCESS
+decide "$e" wait-ack ack decline;               wait_status "$e" SUCCEEDED
 check "decline recorded" has "$SANDBOX/incidents.log" "INCIDENT DECLINED by on-call, paging secondary on-call | INCIDENT OPENED status=open alert=D2-$RUN"
 
 echo "== 4b. a literal reject fails the wait node, so the run fails visibly (onReject is FAIL)"
 e=$(start_alert "D4-$RUN" dead-mail critical);  await_approval "$e" wait-ack
-decide "$e" wait-ack ack reject;                wait_status "$e" FAILURE
+decide "$e" wait-ack ack reject;                wait_status "$e" FAILED
 check "incident stays open, no update line" hasnt "$SANDBOX/incidents.log" "ACKNOWLEDGED by on-call | INCIDENT OPENED status=open alert=D4-$RUN"
 
 echo "== 5. critical alert, nobody answers (ack wait shortened from 900 s to 3 s)"
 jq '(.workflows[] | select(.workflowId == "alert")).nodes |= map(if .nodeId == "wait-ack" then .config.timeoutSeconds = 3 else . end)' "$TMPD/supervised.json" > "$TMPD/session.json"
 apply_session "$TMPD/session.json"
-e=$(start_alert "D3-$RUN" dead-search critical); wait_status "$e" SUCCESS
+e=$(start_alert "D3-$RUN" dead-search critical); wait_status "$e" SUCCEEDED
 check "no-ack recorded" has "$SANDBOX/incidents.log" "INCIDENT NO-ACK, paging secondary on-call | INCIDENT OPENED status=open alert=D3-$RUN"
 
 apply_session "$TMPD/supervised.json"   # leave the real 900 s wait applied

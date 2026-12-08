@@ -70,7 +70,7 @@ const server = setupServer(
           sessionId: 'dogfood',
           executionId: 'a3f19c02-0000-4000-8000-000000000000',
           workflowId: 'check',
-          status: 'SUCCESS',
+          status: 'SUCCEEDED',
           startTime: null,
           endTime: null,
         },

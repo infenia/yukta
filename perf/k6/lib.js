@@ -20,7 +20,7 @@ const START_OK = http.expectedStatuses(202, 429); // 429 is admission control, j
 // whose own status never turns final. Off by default; stuck_runs (teardown) also catches them.
 const LENIENT = (__ENV.LENIENT || 'false') === 'true';
 const GRACE_S = Number(__ENV.GRACE || 30); // how long teardown waits for runs to finish
-const FINAL = ['SUCCESS', 'FAILURE', 'ERROR', 'STOPPED', 'CANCELLED', 'TIMED_OUT',
+const FINAL = ['SUCCEEDED', 'FAILED', 'CANCELLED', 'TIMED_OUT',
   'SKIPPED', 'UPSTREAM_FAILED', 'ABORTED'];
 
 export const e2e = new Trend('workflow_e2e', true);
@@ -85,12 +85,12 @@ export function teardown(ctx) {
 
 // Returns 'ok' | 'failed' | null (still running)
 function outcome(data) {
-  if (FINAL.includes(data.status)) return data.status === 'SUCCESS' ? 'ok' : 'failed';
+  if (FINAL.includes(data.status)) return data.status === 'SUCCEEDED' ? 'ok' : 'failed';
   if (!LENIENT || !data.tasks?.length) return null;
   const nodes = data.tasks.filter((t) => t.module !== 'CONSOLE_TERMINAL');
   if (!nodes.every((t) => FINAL.includes(t.status))) return null;
   lenientDone.add(1);
-  return nodes.every((t) => t.status === 'SUCCESS') ? 'ok' : 'failed';
+  return nodes.every((t) => t.status === 'SUCCEEDED') ? 'ok' : 'failed';
 }
 
 export function runOnce(ctx) {

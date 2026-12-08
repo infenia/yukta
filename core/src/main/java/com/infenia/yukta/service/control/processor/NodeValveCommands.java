@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Infenia Private Limited
 package com.infenia.yukta.service.control.processor;
 
-import com.infenia.yukta.model.execution.ControlState;
+import com.infenia.yukta.model.execution.NodeControlState;
 import com.infenia.yukta.plugin.control.ExecutionControlCommand;
 import com.infenia.yukta.plugin.control.ExecutionControlCommand.DisableStepModeCommand;
 import com.infenia.yukta.plugin.control.ExecutionControlCommand.EnableStepModeCommand;
@@ -23,7 +23,7 @@ import reactor.core.publisher.Mono;
 /**
  * Applies the node commands that act on a node's pause valve: pause, resume, step mode on and off,
  * and one step. They differ only in the valve method, the reason given when the node has no valve
- * and the {@link ControlState} emitted, so they share one lookup.
+ * and the {@link NodeControlState} emitted, so they share one lookup.
  */
 @Slf4j
 @Component
@@ -39,13 +39,13 @@ public class NodeValveCommands {
   /** Pauses the node's valve. */
   public Mono<Void> process(final PauseNodeCommand pause) {
     return apply(
-        pause, "not pausable", ReactiveControlValve::pause, ControlState.NODE_PAUSED, "Paused");
+        pause, "not pausable", ReactiveControlValve::pause, NodeControlState.PAUSED, "Paused");
   }
 
   /** Resumes the node's valve. */
   public Mono<Void> process(final ResumeNodeCommand resume) {
     return apply(
-        resume, "not pausable", ReactiveControlValve::resume, ControlState.NODE_RESUMED, "Resumed");
+        resume, "not pausable", ReactiveControlValve::resume, NodeControlState.RESUMED, "Resumed");
   }
 
   /** Puts the node in step-through mode. */
@@ -54,7 +54,7 @@ public class NodeValveCommands {
         enable,
         "does not support step mode",
         ReactiveControlValve::enableStepMode,
-        ControlState.STEP_MODE_ENABLED,
+        NodeControlState.STEP_MODE_ENABLED,
         "Enabled step mode on");
   }
 
@@ -64,7 +64,7 @@ public class NodeValveCommands {
         disable,
         "does not support step mode",
         ReactiveControlValve::disableStepMode,
-        ControlState.STEP_MODE_DISABLED,
+        NodeControlState.STEP_MODE_DISABLED,
         "Disabled step mode on");
   }
 
@@ -78,7 +78,7 @@ public class NodeValveCommands {
             throw new IllegalStateException("Node is not in step mode: " + step.nodeId());
           }
         },
-        ControlState.NODE_STEPPED,
+        NodeControlState.STEPPED,
         "Stepped");
   }
 
@@ -86,7 +86,7 @@ public class NodeValveCommands {
       final ExecutionControlCommand command,
       final String unsupported,
       final Consumer<ReactiveControlValve> action,
-      final ControlState state,
+      final NodeControlState state,
       final String verb) {
     return Mono.fromRunnable(() -> {
       final ExecutionControl control =
@@ -99,7 +99,7 @@ public class NodeValveCommands {
         throw new NotFoundException("Node not found or " + unsupported + ": " + command.nodeId());
       }
       action.accept(valve);
-      taskTracker.emitControlStateEvent(command.executionId(), state);
+      taskTracker.emitNodeControlStateEvent(command.executionId(), command.nodeId(), state);
       log.atDebug()
           .addKeyValue("executionId", command.executionId())
           .addKeyValue("nodeId", command.nodeId())

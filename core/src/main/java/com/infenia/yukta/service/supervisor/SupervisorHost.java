@@ -602,7 +602,7 @@ public class SupervisorHost implements DryRunRecorder {
     }
     return reads
         .statusOf(target.sessionId(), directive.command().executionId())
-        .map(directive.ifStatus()::equalsIgnoreCase)
+        .map(status -> status == directive.ifStatus())
         .defaultIfEmpty(false)
         .onErrorReturn(false);
   }
