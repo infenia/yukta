@@ -4,6 +4,7 @@ package com.infenia.yukta.controller;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.infenia.yukta.dto.response.InputRequestView;
+import com.infenia.yukta.edition.EditionInfo;
 import com.infenia.yukta.filter.AgentCredentialFilter;
 import com.infenia.yukta.model.api.ApiResponse;
 import com.infenia.yukta.plugin.control.ApprovalNeed;
@@ -96,6 +97,7 @@ public class AgentApiController {
   private final AgentHub hub;
   private final SupervisorHost host;
   private final ObjectMapper json;
+  private final EditionInfo edition;
 
   /**
    * A signal on the stream.
@@ -124,7 +126,14 @@ public class AgentApiController {
    * @param contract the contract version
    * @param connected whether the supervisor is running an {@code http} engine
    */
-  public record SelfView(String supervisor, int contract, boolean connected) {}
+  public record SelfView(
+      String supervisor, int contract, boolean connected, List<String> features) {
+
+    /** Copies the feature list. */
+    public SelfView {
+      features = List.copyOf(features);
+    }
+  }
 
   /**
    * A directive from the agent.
@@ -206,7 +215,11 @@ public class AgentApiController {
         ApiResponse.success(
             200,
             "Agent",
-            new SelfView(id, SupervisorContract.VERSION, hub.channel(id).isPresent())));
+            new SelfView(
+                id,
+                SupervisorContract.VERSION,
+                hub.channel(id).isPresent(),
+                edition.allFeatures())));
   }
 
   /**

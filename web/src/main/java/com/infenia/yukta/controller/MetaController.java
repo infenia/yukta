@@ -70,6 +70,6 @@ public class MetaController {
         ApiResponse.success(
             200,
             "Versions retrieved",
-            new ServerMeta(version, API_VERSION, MIN_CLIENT, edition.features(), CONTRACTS)));
+            new ServerMeta(version, API_VERSION, MIN_CLIENT, edition.allFeatures(), CONTRACTS)));
   }
 }

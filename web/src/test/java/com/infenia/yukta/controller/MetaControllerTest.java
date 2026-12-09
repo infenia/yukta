@@ -37,7 +37,7 @@ class MetaControllerTest {
 
     assertThat(meta.serverVersion()).isEqualTo("1.2.3");
     assertThat(meta.apiVersion()).isEqualTo(1);
-    assertThat(meta.features()).containsExactly("postgres");
+    assertThat(meta.features()).contains("executions.cursor").endsWith("postgres");
     assertThat(meta.contracts())
         .containsEntry("rest", List.of(1))
         .containsKeys("pluginSpi", "pluginWire", "supervisor", "workflow");

@@ -5039,6 +5039,12 @@
             "format" : "int32",
             "type" : "integer"
           },
+          "features" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
           "supervisor" : {
             "type" : "string"
           }

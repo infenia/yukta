@@ -4254,6 +4254,12 @@
         "authenticated" : {
           "type" : "boolean"
         },
+        "features" : {
+          "items" : {
+            "type" : "string"
+          },
+          "type" : "array"
+        },
         "keyName" : {
           "type" : "string"
         },
@@ -4273,7 +4279,7 @@
           "type" : "object"
         }
       },
-      "required" : [ "authEnabled", "authenticated", "permissions", "role" ],
+      "required" : [ "authEnabled", "authenticated", "features", "permissions", "role" ],
       "type" : "object"
     }
   }

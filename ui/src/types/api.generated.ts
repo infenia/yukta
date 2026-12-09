@@ -5614,6 +5614,7 @@ export interface components {
             connected?: boolean;
             /** Format: int32 */
             contract?: number;
+            features?: string[];
             supervisor?: string;
         };
         Series: {

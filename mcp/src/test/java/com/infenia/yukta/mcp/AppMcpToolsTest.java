@@ -476,7 +476,14 @@ class AppMcpToolsTest {
   void whoami_delegatesToTheHealthProvider() {
     final WhoamiResult who =
         new WhoamiResult(
-            true, "alice", "OPERATOR", null, true, java.util.Map.of("startRuns", true), null);
+            true,
+            "alice",
+            "OPERATOR",
+            null,
+            true,
+            java.util.Map.of("startRuns", true),
+            null,
+            java.util.List.of());
     when(systemHealthProvider.whoami()).thenReturn(Mono.just(who));
 
     StepVerifier.create(mcpTools.whoami()).expectNext(who).verifyComplete();

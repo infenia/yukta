@@ -11,7 +11,7 @@ import java.util.Map;
  * @param serverVersion the release of the server
  * @param apiVersion the major version of the REST API
  * @param minClientVersion the oldest {@code yukta-cli} release that works with this server
- * @param features the optional features this server has
+ * @param features the features this server has (core ones, then optional ones)
  * @param contracts for each contract, the major versions this server accepts
  */
 public record ServerMeta(

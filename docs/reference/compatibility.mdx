@@ -42,6 +42,20 @@ warning: GET /api/v1/plugins is deprecated, removed after Sat, 5 Jun 2027 00:00:
 
 A deprecated tool stays registered until it is removed. Its description starts with `[deprecated: use <tool>]`, naming the tool that replaces it.
 
+## Feature names
+
+`GET /api/v1/meta`, the MCP tool `whoami` and the agent API's `GET /self` list `features`. Check for a name, not for a server version, before you use optional behaviour. A name is never removed outside a major release.
+
+| Feature | Meaning |
+|---|---|
+| `definitions.schema-version` | Workflow definitions carry `schemaVersion`; a later version is refused. |
+| `events.resume` | Event streams send ids and resume after `Last-Event-ID`. |
+| `executions.cursor` | Lists page with `limit` and `cursor`. |
+| `writes.idempotency-key` | A repeated POST with the same `Idempotency-Key` is answered once. |
+| `writes.if-match` | Session, workflow and supervisor writes honour `If-Match`. |
+
+Optional modules add their own names, such as `postgres`. New behaviour ships under a new name.
+
 ## For contributors: deprecating an endpoint
 
 Put `@ApiDeprecated` on the handler method, or on the controller to cover all of its handlers:
