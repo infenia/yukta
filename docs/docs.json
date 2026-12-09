@@ -243,6 +243,15 @@
               "reference/metrics",
               "reference/status-values",
               "reference/compatibility",
+              {
+                "group": "Contract changelogs",
+                "pages": [
+                  "reference/changelog/api",
+                  "reference/changelog/plugin-wire",
+                  "reference/changelog/spi",
+                  "reference/changelog/supervisor"
+                ]
+              },
               "reference/glossary",
               "reference/licensing"
             ]
