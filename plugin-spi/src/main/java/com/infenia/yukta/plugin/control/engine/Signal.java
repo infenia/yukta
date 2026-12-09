@@ -10,7 +10,11 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 
-/** What an engine receives, always limited to what its supervisor owns. */
+/**
+ * What an engine receives, always limited to what its supervisor owns.
+ *
+ * @since 0.1.0
+ */
 public sealed interface Signal {
 
   /** The names of the signal kinds, as the contract lists them. */

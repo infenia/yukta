@@ -4,7 +4,11 @@ package com.infenia.yukta.plugin.gateway;
 
 import reactor.core.publisher.Mono;
 
-/** Lets a plugin add a line to the live log of the execution it runs in. */
+/**
+ * Lets a plugin add a line to the live log of the execution it runs in.
+ *
+ * @since 0.1.0
+ */
 @FunctionalInterface
 public interface ExecutionLog {
 

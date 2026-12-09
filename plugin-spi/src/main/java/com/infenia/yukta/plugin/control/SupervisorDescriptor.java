@@ -18,6 +18,7 @@ import java.util.Optional;
  * @param category where it sits in the catalog
  * @param uiDesign the icon and colour, empty for the default
  * @param exampleSettings settings that pass validation, shown as the example
+ * @since 0.1.0
  */
 public record SupervisorDescriptor(
     String displayName,

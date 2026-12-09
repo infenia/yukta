@@ -7,6 +7,8 @@ import reactor.core.publisher.Flux;
 /**
  * The decision maker of one supervisor. Signals go in, directives come out. An engine has no handle
  * to the dispatcher, the stores or any core bean: the supervisor checks every directive.
+ *
+ * @since 0.1.0
  */
 @FunctionalInterface
 public interface SupervisorEngine extends AutoCloseable {

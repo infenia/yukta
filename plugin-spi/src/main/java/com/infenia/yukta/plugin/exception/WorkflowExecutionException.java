@@ -9,6 +9,8 @@ import java.io.Serial;
  *
  * <p>Concrete gateways and plugins should use this exception to maintain a technology-independent
  * error contract.
+ *
+ * @since 0.1.0
  */
 public class WorkflowExecutionException extends RuntimeException {
 

@@ -6,7 +6,11 @@ import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-/** A decision model's answer to a {@link Question}. */
+/**
+ * A decision model's answer to a {@link Question}.
+ *
+ * @since 0.1.0
+ */
 public sealed interface Answer {
 
   /**

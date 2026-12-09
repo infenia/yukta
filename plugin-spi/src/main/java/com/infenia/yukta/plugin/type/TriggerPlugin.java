@@ -8,7 +8,11 @@ import com.infenia.yukta.plugin.core.Plugin;
 import com.infenia.yukta.plugin.core.PluginCategory;
 import reactor.core.publisher.Flux;
 
-/** Produces data from an external source. */
+/**
+ * Produces data from an external source.
+ *
+ * @since 0.1.0
+ */
 public interface TriggerPlugin extends Plugin {
   @Override
   default PluginCategory getCategory() {

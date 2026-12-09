@@ -9,6 +9,7 @@ import com.infenia.yukta.message.Message;
  *
  * @param <T> the message payload type
  * @param <D> the domain object type
+ * @since 0.1.0
  */
 public interface MessageMapper<T, D> {
 

@@ -15,6 +15,7 @@ import org.jspecify.annotations.Nullable;
  * @param workflowId the workflow of that run, or {@code null} likewise
  * @param nodeId the node the command acts on, or {@code null} when it acts on the whole run or on
  *     no run; for an input answer or escalation, the node of the request
+ * @since 0.1.0
  */
 public record ControlRequest(
     ExecutionControlCommand command,

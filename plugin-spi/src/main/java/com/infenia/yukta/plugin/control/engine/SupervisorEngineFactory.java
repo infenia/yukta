@@ -11,6 +11,8 @@ import java.util.Set;
 /**
  * Makes the engine of a supervisor. An engine is a plugin like a processor: it declares a
  * descriptor and a settings schema, and the supervisor holds its settings. Found as a Spring bean.
+ *
+ * @since 0.1.0
  */
 public interface SupervisorEngineFactory {
 

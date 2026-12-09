@@ -7,6 +7,8 @@ package com.infenia.yukta.plugin.gateway;
  * The waiting call's reply key reaches the trigger in the start payload under {@link
  * #REPLY_TO_KEY}; the trigger puts it on its message as {@code replyTo}, every message derived from
  * it carries it on, and the {@code REPLY} terminal answers with its payload.
+ *
+ * @since 0.1.0
  */
 @FunctionalInterface
 public interface ReplyGateway {

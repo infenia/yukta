@@ -9,7 +9,11 @@ import java.util.Map;
 import org.jspecify.annotations.Nullable;
 import reactor.core.publisher.Mono;
 
-/** Lets a plugin run another workflow of the same session and wait for what it produced. */
+/**
+ * Lets a plugin run another workflow of the same session and wait for what it produced.
+ *
+ * @since 0.1.0
+ */
 @FunctionalInterface
 public interface SubWorkflowGateway {
 

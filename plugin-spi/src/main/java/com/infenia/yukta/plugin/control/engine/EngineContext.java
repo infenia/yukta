@@ -7,7 +7,11 @@ import java.time.Duration;
 import java.time.Instant;
 import reactor.core.publisher.Flux;
 
-/** All an engine can reach. It has no handle to the dispatcher, the gateway or the stores. */
+/**
+ * All an engine can reach. It has no handle to the dispatcher, the gateway or the stores.
+ *
+ * @since 0.1.0
+ */
 public interface EngineContext {
 
   /**

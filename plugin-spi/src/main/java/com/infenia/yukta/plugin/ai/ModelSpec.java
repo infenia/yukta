@@ -19,6 +19,7 @@ import org.jspecify.annotations.Nullable;
  * @param numCtx for {@code systemone}: the context size to load the model with, or {@code null} to
  *     leave it to Ollama
  * @param budget for the chat kinds: what the run may use, or {@code null} for no limit
+ * @since 0.1.0
  */
 public record ModelSpec(
     String kind,

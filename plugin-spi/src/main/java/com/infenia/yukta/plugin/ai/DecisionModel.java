@@ -5,7 +5,11 @@ package com.infenia.yukta.plugin.ai;
 import java.util.Map;
 import reactor.core.publisher.Mono;
 
-/** Answers constrained questions about a piece of state. Any model can sit behind it. */
+/**
+ * Answers constrained questions about a piece of state. Any model can sit behind it.
+ *
+ * @since 0.1.0
+ */
 @FunctionalInterface
 public interface DecisionModel {
 

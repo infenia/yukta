@@ -12,6 +12,8 @@ import lombok.experimental.UtilityClass;
 /**
  * The settings every supervisor type takes next to its own, read by the server and not by the
  * supervisor. This is the one list of those keys.
+ *
+ * @since 0.1.0
  */
 @UtilityClass
 public class SupervisorCommonSettings {

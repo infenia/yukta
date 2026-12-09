@@ -6,7 +6,11 @@ import java.util.Map;
 import org.jspecify.annotations.Nullable;
 import reactor.core.publisher.Flux;
 
-/** The handle that drops everything; see {@link AgentConversationHandle#none()}. */
+/**
+ * The handle that drops everything; see {@link AgentConversationHandle#none()}.
+ *
+ * @since 0.1.0
+ */
 final class NoHandle implements AgentConversationHandle {
 
   /** The only instance. */

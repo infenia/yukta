@@ -4,7 +4,11 @@ package com.infenia.yukta.plugin.store;
 
 import reactor.core.publisher.Mono;
 
-/** Interface for fetching encrypted or sensitive values. */
+/**
+ * Interface for fetching encrypted or sensitive values.
+ *
+ * @since 0.1.0
+ */
 @FunctionalInterface
 public interface SecretProvider {
   /**

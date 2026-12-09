@@ -4,7 +4,11 @@ package com.infenia.yukta.plugin.exception;
 
 import java.io.Serial;
 
-/** Exception thrown when a filter condition fails to evaluate in strict mode. */
+/**
+ * Exception thrown when a filter condition fails to evaluate in strict mode.
+ *
+ * @since 0.1.0
+ */
 public class FilterEvaluationException extends WorkflowExecutionException {
 
   @Serial private static final long serialVersionUID = 1L;

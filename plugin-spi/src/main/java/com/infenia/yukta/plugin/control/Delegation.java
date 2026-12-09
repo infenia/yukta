@@ -10,6 +10,7 @@ import java.util.Objects;
  *
  * @param mode how the parents are asked
  * @param timeout how long one parent has to answer; a parent that does not is silent
+ * @since 0.1.0
  */
 public record Delegation(VotingMode mode, Duration timeout) {
 

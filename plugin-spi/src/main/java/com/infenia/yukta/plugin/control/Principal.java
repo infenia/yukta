@@ -11,6 +11,7 @@ import java.util.Objects;
  *
  * @param kind what kind of sender it is
  * @param id the supervisor id, the API key name, the external tier, or {@code system}
+ * @since 0.1.0
  */
 public record Principal(@JsonAlias("type") Kind kind, String id) {
 

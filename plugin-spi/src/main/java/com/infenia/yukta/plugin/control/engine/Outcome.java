@@ -6,6 +6,8 @@ package com.infenia.yukta.plugin.control.engine;
  * What became of one directive against one target. An engine gets it as a {@link Signal.Result}.
  * New values may be added within a contract major version: treat one you do not know as {@link
  * #REJECTED}.
+ *
+ * @since 0.1.0
  */
 public enum Outcome {
 

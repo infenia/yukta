@@ -9,6 +9,8 @@ import java.util.Set;
  * A failure that happened on a worker. The original exception cannot cross the wire, so only the
  * names of its class, its superclasses and its causes' classes are kept, and retry lists ({@code
  * retryOn} / {@code noRetryOn}) match against those names.
+ *
+ * @since 0.1.0
  */
 public class RemoteFailureException extends WorkflowExecutionException {
 

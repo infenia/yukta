@@ -9,6 +9,9 @@ The frozen plugin SPI (ADR 0014): what plugin and engine authors compile against
 yk gradle :plugin-spi:test
 ```
 
+## Compatibility gate
+`spiCompat` (in `check`) runs japicmp against `baseline/plugin-spi.jar` and fails on any binary or source break: new interface methods are `default`, constructors and record components stay, every public type has `@since`, and deprecations use `@Deprecated(since = ..., forRemoval = true)` (`SpiConventionsTest`). Refresh the baseline only for a new major: `yk gradle :plugin-spi:updateSpiBaseline`.
+
 ## Plugin Categories
 1. **TriggerPlugin**: Initiates workflows.
 2. **ProcessorPlugin**: Transforms or validates data.

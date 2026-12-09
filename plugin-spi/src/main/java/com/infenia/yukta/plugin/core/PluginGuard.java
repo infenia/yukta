@@ -14,6 +14,8 @@ import reactor.core.publisher.Mono;
  * plugins don't each hand-roll them: counts {@code OK}/{@code ERROR} through the {@link
  * PluginMetricsReporter}, and on failure either propagates (ERROR) or routes the input to the
  * {@code error} port with {@link Message#withFailure} details (CONTINUE).
+ *
+ * @since 0.1.0
  */
 @UtilityClass
 public class PluginGuard {

@@ -24,6 +24,7 @@ import org.jspecify.annotations.Nullable;
  * @param delegation how each kind of delegation is asked of the parents; a missing kind is asked in
  *     order with the default timeout
  * @param version the number of this saved state, counting up from 1; 0 when it was not saved
+ * @since 0.1.0
  */
 @SuppressFBWarnings(
     value = "EI_EXPOSE_REP",
