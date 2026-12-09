@@ -18,7 +18,9 @@ import {
 
 function WorkersBody({ live }: { live: boolean }) {
   const workers = useWorkers(live);
-  const community = useEdition().data?.edition === 'COMMUNITY';
+  const features = useEdition().data?.features;
+  const noRemoteWorkers =
+    features !== undefined && !features.includes('remote-workers');
   return (
     <PanelState
       isPending={workers.isPending}
@@ -26,7 +28,7 @@ function WorkersBody({ live }: { live: boolean }) {
       empty={(workers.data ?? []).length === 0}
       inline
       emptyText={
-        community
+        noRemoteWorkers
           ? 'No workers connected (remote workers need the Plus edition)'
           : 'No workers connected'
       }

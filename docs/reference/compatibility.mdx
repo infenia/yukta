@@ -54,7 +54,15 @@ A deprecated tool stays registered until it is removed. Its description starts w
 | `writes.idempotency-key` | A repeated POST with the same `Idempotency-Key` is answered once. |
 | `writes.if-match` | Session, workflow and supervisor writes honour `If-Match`. |
 
-Optional modules add their own names, such as `postgres`. New behaviour ships under a new name.
+The Plus edition adds the names of the modules it has:
+
+| Feature | Meaning |
+|---|---|
+| `postgres` | State is kept in PostgreSQL. |
+| `high-availability` | A standby server takes over the runs when the active one fails. |
+| `remote-workers` | Runs can be sent to workers on other machines. |
+
+New behaviour ships under a new name. The web UI follows this rule: it shows the remote-workers hint from `remote-workers`, not from the edition name.
 
 ## For contributors: stored data
 
