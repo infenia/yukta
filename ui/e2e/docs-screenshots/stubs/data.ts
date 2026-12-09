@@ -675,7 +675,7 @@ export const SESSION_DRAFT: SessionDraft = {
 export const EDITION: EditionInfo = {
   edition: 'PLUS',
   license: 'acme-storefront',
-  features: [],
+  features: ['remote-workers'],
   source: null,
 };
 

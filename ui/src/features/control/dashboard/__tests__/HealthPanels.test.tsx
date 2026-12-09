@@ -9,9 +9,9 @@ import { useWorkers } from '../../api/workers';
 import { SystemPanel, VitalsPanel, WorkerSlotsPanel } from '../HealthPanels';
 
 vi.mock('../../api/workers', () => ({ useWorkers: vi.fn() }));
-let edition = 'PLUS';
+let features = ['remote-workers'];
 vi.mock('@/features/edition/hooks/useEdition', () => ({
-  useEdition: () => ({ data: { edition } }),
+  useEdition: () => ({ data: { features } }),
 }));
 vi.mock('@/features/metrics/hooks', () => ({ useMetricSnapshot: vi.fn() }));
 vi.mock('@/components/dashboard/Gauges', () => ({
@@ -45,13 +45,13 @@ describe('WorkerSlotsPanel', () => {
     const { unmount } = renderWithProviders(<WorkerSlotsPanel />);
     expect(screen.getByText('No workers connected')).toBeInTheDocument();
     unmount();
-    edition = 'COMMUNITY';
+    features = [];
     const community = renderWithProviders(<WorkerSlotsPanel />);
     expect(
       screen.getByText(/remote workers need the Plus edition/)
     ).toBeInTheDocument();
     community.unmount();
-    edition = 'PLUS';
+    features = ['remote-workers'];
 
     vi.mocked(useWorkers).mockReturnValue(
       q({

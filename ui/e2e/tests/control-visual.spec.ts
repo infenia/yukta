@@ -79,7 +79,7 @@ async function mockControlPage(page: Page) {
       envelope('/edition', {
         edition: 'PLUS',
         license: 'x',
-        features: [],
+        features: ['remote-workers'],
         source: null,
       })
     )
