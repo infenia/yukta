@@ -16,7 +16,7 @@ test.describe('New session', () => {
     page,
   }) => {
     let asked: unknown;
-    await page.route('**/api/sessions/validate/project-path', (route) => {
+    await page.route('**/api/v1/sessions/validate/project-path', (route) => {
       asked = route.request().postDataJSON();
       return route.fulfill({
         status: 200,
@@ -30,7 +30,7 @@ test.describe('New session', () => {
         }),
       });
     });
-    await page.route('**/api/templates', (route) =>
+    await page.route('**/api/v1/templates', (route) =>
       route.fulfill(envelope('/templates', []))
     );
     await page.goto('/sessions/new');
@@ -50,11 +50,12 @@ test.describe('New session', () => {
   test('creates a session from a template, asking only for the working directory', async ({
     page,
   }) => {
-    let saved: { sessionId?: string; workflows?: Record<string, unknown> } = {};
-    await page.route('**/api/templates', (route) =>
+    let saved: { sessionId?: string; workflows?: { workflowId: string }[] } =
+      {};
+    await page.route('**/api/v1/templates', (route) =>
       route.fulfill(envelope('/templates', [template]))
     );
-    await page.route('**/api/templates/01-hello-world', (route) =>
+    await page.route('**/api/v1/templates/01-hello-world', (route) =>
       route.fulfill(
         envelope('/templates/01-hello-world', {
           ...template,
@@ -80,12 +81,12 @@ test.describe('New session', () => {
         })
       )
     );
-    await page.route('**/api/sessions/validate/project-path', (route) =>
+    await page.route('**/api/v1/sessions/validate/project-path', (route) =>
       route.fulfill(
         envelope('/project-path', { exists: true, directory: true })
       )
     );
-    await page.route('**/api/sessions', (route) => {
+    await page.route('**/api/v1/sessions', (route) => {
       if (route.request().method() !== 'POST') return route.fallback();
       saved = route.request().postDataJSON();
       return route.fulfill(envelope('/sessions', null));
@@ -98,7 +99,7 @@ test.describe('New session', () => {
     await page.getByRole('button', { name: 'Create session' }).click();
 
     await expect.poll(() => saved.sessionId).toBe('01-hello-world-1');
-    expect(Object.keys(saved.workflows ?? {})).toEqual(['hello']);
+    expect(saved.workflows?.map((w) => w.workflowId)).toEqual(['hello']);
   });
 });
 
@@ -106,7 +107,7 @@ test.describe('New session: choosing a start', () => {
   const shot = { maxDiffPixels: 2000, threshold: 0.2 };
 
   test.beforeEach(async ({ page }) => {
-    await page.route('**/api/plugins', (route) =>
+    await page.route('**/api/v1/plugins', (route) =>
       route.fulfill(
         envelope('/plugins', [
           { type: 'CONSTANT_SOURCE', category: 'TRIGGER' },
@@ -114,10 +115,10 @@ test.describe('New session: choosing a start', () => {
         ])
       )
     );
-    await page.route('**/api/templates', (route) =>
+    await page.route('**/api/v1/templates', (route) =>
       route.fulfill(envelope('/templates', [template]))
     );
-    await page.route('**/api/templates/01-hello-world', (route) =>
+    await page.route('**/api/v1/templates/01-hello-world', (route) =>
       route.fulfill(
         envelope('/templates/01-hello-world', {
           ...template,

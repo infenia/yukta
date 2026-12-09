@@ -10,6 +10,7 @@ import { http, HttpResponse } from 'msw';
 import { renderWithProviders } from '@/test/utils/testUtils';
 import type { SessionDraft } from '../../types';
 import { SessionFormPage } from '../SessionFormPage';
+import { fromWire } from '../../api';
 
 const stored = (): SessionDraft => ({
   sessionId: 's1',
@@ -43,7 +44,7 @@ const ok = (data: unknown) =>
   });
 
 const server = setupServer(
-  http.get('/api/templates', () =>
+  http.get('/api/v1/templates', () =>
     HttpResponse.json({
       timestamp: 't',
       status: 200,
@@ -52,7 +53,7 @@ const server = setupServer(
       path: '/',
     })
   ),
-  http.post('/api/sessions/validate/project-path', () =>
+  http.post('/api/v1/sessions/validate/project-path', () =>
     HttpResponse.json({
       timestamp: 't',
       status: 200,
@@ -61,13 +62,13 @@ const server = setupServer(
       path: '/',
     })
   ),
-  http.get('/api/sessions/:sid/config', () =>
+  http.get('/api/v1/sessions/:sid/config', () =>
     loadFails
-      ? HttpResponse.json({ message: 'x' }, { status: failStatus })
+      ? HttpResponse.json({ detail: 'x' }, { status: failStatus })
       : ok(current)
   ),
-  http.post('/api/sessions', async ({ request }) => {
-    posted.push((await request.json()) as SessionDraft);
+  http.post('/api/v1/sessions', async ({ request }) => {
+    posted.push(fromWire((await request.json()) as SessionDraft));
     return ok(null);
   })
 );
@@ -184,8 +185,8 @@ describe('SessionFormPage in edit mode', () => {
   it('shows a failed save and lets the user retry', async () => {
     const user = userEvent.setup();
     server.use(
-      http.post('/api/sessions', () =>
-        HttpResponse.json({ message: 'disk full' }, { status: 500 })
+      http.post('/api/v1/sessions', () =>
+        HttpResponse.json({ detail: 'disk full' }, { status: 500 })
       )
     );
     renderEdit();

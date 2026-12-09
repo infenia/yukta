@@ -51,7 +51,7 @@ public class WorkflowTestTools {
               + " processor with a stub emits it instead of running. Any other processor runs for"
               + " real, so stub every node with a side effect (process, HTTP, model, SQL) or list"
               + " the ones that may run in `allow`. `stubs` maps a node id to a list of"
-              + " {payload, port}; `expect` takes status (SUCCESS, FAILURE...), reached and"
+              + " {payload, port}; `expect` takes status (SUCCEEDED, FAILED...), reached and"
               + " notReached (node ids) and nodes: {terminalNodeId: {\"payload.path\": value}}."
               + " Returns passed and one line per assertion; a failing assertion is a result,"
               + " not an error.",
@@ -81,13 +81,14 @@ public class WorkflowTestTools {
       @McpToolParam(required = false, description = "Longest the test may run, in seconds")
           final Integer timeoutSeconds) {
     final Spec spec = new Spec(input, stubs, expect, allow, timeoutSeconds);
-    return Mono.fromCallable(() -> mapper.convertValue(spec, WorkflowTestSpec.class))
-        .flatMap(test ->
-            definitions
-                .find(sessionId, workflowId)
-                .switchIfEmpty(
-                    Mono.error(new NotFoundException("Workflow not found: " + workflowId)))
-                .flatMap(definition -> runner.run(sessionId, definition, test)));
+    return Refusals.named(
+        Mono.fromCallable(() -> mapper.convertValue(spec, WorkflowTestSpec.class))
+            .flatMap(test ->
+                definitions
+                    .find(sessionId, workflowId)
+                    .switchIfEmpty(
+                        Mono.error(new NotFoundException("Workflow not found: " + workflowId)))
+                    .flatMap(definition -> runner.run(sessionId, definition, test))));
   }
 
   /** The tool's arguments, in the shape of a test spec. */

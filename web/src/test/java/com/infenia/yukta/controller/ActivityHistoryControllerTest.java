@@ -5,6 +5,7 @@ package com.infenia.yukta.controller;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.infenia.yukta.dto.response.ActivityHistoryEntry;
+import com.infenia.yukta.model.api.Page;
 import com.infenia.yukta.service.activity.ActivityEntry;
 import com.infenia.yukta.service.activity.InMemoryActivityStore;
 import java.time.Instant;
@@ -34,11 +35,16 @@ class ActivityHistoryControllerTest {
         0, Instant.parse("2026-11-28T10:00:00Z"), type, severity, run, "{\"run\":\"" + run + "\"}");
   }
 
-  private static List<ActivityHistoryEntry> list(
-      final Integer limit, final Long before, final String type, final String severity) {
+  private static Page<ActivityHistoryEntry> page(
+      final Integer limit, final String cursor, final String type, final String severity) {
     return java.util.Objects.requireNonNull(
-            controller().history(limit, before, type, severity).block())
+            controller().history(limit, cursor, type, severity).block())
         .data();
+  }
+
+  private static List<ActivityHistoryEntry> list(
+      final Integer limit, final String cursor, final String type, final String severity) {
+    return page(limit, cursor, type, severity).items();
   }
 
   @Test
@@ -51,11 +57,14 @@ class ActivityHistoryControllerTest {
   }
 
   @Test
-  void beforeAndLimitPageBack() {
-    final var first = list(2, null, null, null);
-    final var older = list(2, first.getLast().seq(), null, null);
+  void cursorAndLimitPageBack() {
+    final var first = page(2, null, null, null);
+    final var older = page(2, first.nextCursor(), null, null);
 
-    assertThat(older).extracting(e -> e.envelope().get("run").asString()).containsExactly("e1");
+    assertThat(older.items())
+        .extracting(e -> e.envelope().get("run").asString())
+        .containsExactly("e1");
+    assertThat(older.nextCursor()).isNull();
   }
 
   @Test

@@ -24,19 +24,19 @@ const refuse = (search: string) =>
   busy && search === ''
     ? HttpResponse.json(
         {
-          message:
+          detail:
             '1 run(s) are still active: run-1. Stop them first, or delete with force=true to cancel them.',
         },
         { status: 409 }
       )
     : new HttpResponse(null, { status: 204 });
 const server = setupServer(
-  http.delete('/api/sessions/:sid', ({ request }) => {
+  http.delete('/api/v1/sessions/:sid', ({ request }) => {
     const { search } = new URL(request.url);
     calls.push(`session ${search}`);
     return refuse(search);
   }),
-  http.delete('/api/sessions/:sid/workflows/:wid', ({ params, request }) => {
+  http.delete('/api/v1/sessions/:sid/workflows/:wid', ({ params, request }) => {
     const { search } = new URL(request.url);
     calls.push(`workflow ${String(params.wid)} ${search}`);
     return refuse(search);

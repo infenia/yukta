@@ -23,8 +23,10 @@ const ok = (data: unknown) =>
   });
 
 const server = setupServer(
-  http.get('/api/sessions/summaries', () => ok([createMockSession()])),
-  http.get('/api/sessions/s1', () =>
+  http.get('/api/v1/sessions/summaries', () =>
+    ok({ items: [createMockSession()] })
+  ),
+  http.get('/api/v1/sessions/s1', () =>
     ok({
       sessionId: 's1',
       name: 'S one',
@@ -35,7 +37,7 @@ const server = setupServer(
       workflowIds: [],
     })
   ),
-  http.get('/api/sessions/s1/workflows', () => ok([]))
+  http.get('/api/v1/sessions/s1/workflows', () => ok([]))
 );
 
 beforeAll(() => server.listen());

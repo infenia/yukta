@@ -46,17 +46,17 @@ let truncated = false;
 let fail = false;
 
 const server = setupServer(
-  http.get('/api/sessions/:sid/executions/:eid/results', ({ request }) =>
+  http.get('/api/v1/executions/:eid/results?sessionId=:sid', ({ request }) =>
     fail
       ? new HttpResponse(null, { status: 500 })
       : HttpResponse.json({
           executionId: 'e1',
           complete: true,
-          status: 'SUCCESS',
+          status: 'SUCCEEDED',
           truncated,
           nextCursor: events.length,
           events,
-          cursorSeen: new URL(request.url).searchParams.get('afterCursor'),
+          cursorSeen: new URL(request.url).searchParams.get('cursor'),
         })
   )
 );
@@ -219,7 +219,7 @@ describe('ResultsExplorer', () => {
     expect(screen.getByText(/explored once the run ends/)).toBeInTheDocument();
     running.unmount();
 
-    renderWithProviders(panel('SUCCESS'));
+    renderWithProviders(panel('SUCCEEDED'));
     await user.click(screen.getByRole('tab', { name: 'Result' }));
     expect(await screen.findByText('sink-storage · #0')).toBeInTheDocument();
     expect(screen.queryByTestId('task-sequence')).not.toBeInTheDocument();

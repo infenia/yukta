@@ -14,8 +14,8 @@ import (
 func snapshotServer(t *testing.T) *httptest.Server {
 	t.Helper()
 	return httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path != "/api/scheduler/limits" {
-			t.Errorf("expected /api/scheduler/limits, got %s", r.URL.Path)
+		if r.URL.Path != "/api/v1/scheduler/limits" {
+			t.Errorf("expected /api/v1/scheduler/limits, got %s", r.URL.Path)
 		}
 		w.Header().Set("Content-Type", "application/json")
 		if r.Method == "POST" {

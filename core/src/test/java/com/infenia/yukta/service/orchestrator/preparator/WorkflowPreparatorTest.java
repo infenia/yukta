@@ -148,7 +148,7 @@ class WorkflowPreparatorTest {
             base.nodes(),
             base.edges(),
             base.supervisors(),
-            base.groupColors(),
+            base.ui(),
             null,
             false,
             null);

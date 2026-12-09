@@ -6,7 +6,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-import com.infenia.yukta.plugin.control.TaskStatus;
+import com.infenia.yukta.plugin.control.RunStatus;
 import com.infenia.yukta.service.control.gateway.ControlBusGateway;
 import com.infenia.yukta.service.result.ExecutionResultService;
 import com.infenia.yukta.testing.Fixtures;
@@ -35,7 +35,7 @@ class ResultProviderTest {
     when(controlBus.getProgress("s1", "e1"))
         .thenReturn(
             Fixtures.workflowProgress(
-                "e1", "s1", "wf", TaskStatus.RUNNING, List.of(), Instant.now(), null, null));
+                "e1", "s1", "wf", RunStatus.RUNNING, List.of(), Instant.now(), null, null));
   }
 
   @Test
@@ -52,14 +52,14 @@ class ResultProviderTest {
         .verifyComplete();
 
     results.publish("e1", "t1", "three");
-    results.complete("e1", "SUCCESS");
+    results.complete("e1", RunStatus.SUCCEEDED);
 
     StepVerifier.create(provider.getExecutionResult("s1", "e1", 2L, null))
         .assertNext(read -> {
           assertThat(read.events()).hasSize(2);
           assertThat(read.events().getFirst().payload()).isEqualTo("three");
           assertThat(read.complete()).isTrue();
-          assertThat(read.status()).isEqualTo("SUCCESS");
+          assertThat(read.status()).isEqualTo(RunStatus.SUCCEEDED);
         })
         .verifyComplete();
   }
@@ -70,7 +70,7 @@ class ResultProviderTest {
     results.publish("e1", "t1", "a".repeat(80));
     results.publish("e1", "t1", "b".repeat(80));
     results.publish("e1", "t1", "c".repeat(10));
-    results.complete("e1", "SUCCESS");
+    results.complete("e1", RunStatus.SUCCEEDED);
 
     StepVerifier.create(provider.getExecutionResult("s1", "e1", null, null))
         .assertNext(read -> {
@@ -78,7 +78,7 @@ class ResultProviderTest {
           assertThat(read.complete()).isFalse();
           assertThat(read.status()).isNull();
           assertThat(read.nextCursor()).isEqualTo(1);
-          assertThat(read.hint()).startsWith("3 more events").contains("afterCursor");
+          assertThat(read.hint()).startsWith("3 more events").contains("cursor");
         })
         .verifyComplete();
     StepVerifier.create(provider.getExecutionResult("s1", "e1", 1L, null))

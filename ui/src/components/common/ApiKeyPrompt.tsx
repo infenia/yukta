@@ -17,8 +17,8 @@ import { useMe } from '@/lib/identity';
 async function check(key: string): Promise<string | null> {
   let response: Response;
   try {
-    // one request to /api/me, not a reload that would send every page query with a wrong key
-    response = await fetch('/api/me', {
+    // one request to /api/v1/me, not a reload that would send every page query with a wrong key
+    response = await fetch('/api/v1/me', {
       headers: { Authorization: `Bearer ${key}` },
     });
   } catch {

@@ -60,29 +60,29 @@ const runs = {
   child: createMockExecution({
     executionId: 'exec-child',
     workflowId: 'child',
-    status: 'SUCCESS',
+    status: 'SUCCEEDED',
     endTime: '2026-07-26T14:30:00',
   }),
 };
 
 const server = setupServer(
-  http.get('/api/sessions/:s/workflows/:w/graph', ({ params }) =>
+  http.get('/api/v1/sessions/:s/workflows/:w/graph', ({ params }) =>
     ok(graphs[params.w as 'parent' | 'child'])
   ),
-  http.get('/api/sessions/:s/workflows/:w/executions', ({ params }) =>
-    ok([runs[params.w as 'parent' | 'child']])
+  http.get('/api/v1/sessions/:s/workflows/:w/executions', ({ params }) =>
+    ok({ items: [runs[params.w as 'parent' | 'child']] })
   ),
-  http.get('/api/sessions/:s/inputs', () => ok([])),
-  http.get('/api/executions/:id/tree', () =>
+  http.get('/api/v1/sessions/:s/inputs', () => ok({ items: [] })),
+  http.get('/api/v1/executions/:id/tree', () =>
     ok([{ ...runs.child, parentExecutionId: 'exec-parent' }])
   ),
-  http.get('/api/executions/:id', ({ params }) => {
+  http.get('/api/v1/executions/:id', ({ params }) => {
     const child = params.id === 'exec-child';
     return ok(
       createMockProgress({
         executionId: params.id as string,
         workflowId: child ? 'child' : 'parent',
-        status: child ? 'COMPLETED' : 'RUNNING',
+        status: child ? 'SUCCEEDED' : 'RUNNING',
         parentExecutionId: child ? 'exec-parent' : null,
         tasks: [],
       })

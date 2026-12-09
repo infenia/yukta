@@ -36,7 +36,7 @@ import reactor.core.publisher.Mono;
 @SuppressWarnings({"PMD.UnitTestShouldIncludeAssert", "PMD.TooManyStaticImports"})
 class DraftRunControllerTest {
 
-  private static final String URI = "/api/sessions/s1/test-runs";
+  private static final String URI = "/api/v1/sessions/s1/test-runs";
 
   private static final String DRAFT =
       """
@@ -133,7 +133,7 @@ class DraftRunControllerTest {
         .expectStatus()
         .isBadRequest()
         .expectBody()
-        .jsonPath("$.message")
+        .jsonPath("$.detail")
         .value(m -> assertThat((String) m).contains("a is broken"));
 
     verify(control, never()).startDraft(any(), any(), any());

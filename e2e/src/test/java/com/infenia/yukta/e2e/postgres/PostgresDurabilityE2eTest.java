@@ -31,7 +31,7 @@ import tools.jackson.databind.JsonNode;
 class PostgresDurabilityE2eTest {
 
   private static final Duration WAIT = Duration.ofSeconds(60);
-  private static final String SESSIONS = "/api/sessions/";
+  private static final String SESSIONS = "/api/v1/sessions/";
   private static final int OK = 200;
   private static final int TOO_MANY = 429;
   private static final tools.jackson.databind.json.JsonMapper JSON =
@@ -72,7 +72,7 @@ class PostgresDurabilityE2eTest {
     assertThat(
             a.call(
                     "POST",
-                    "/api/executions/" + askExecution + "/inputs/" + requestId + "/answer",
+                    "/api/v1/executions/" + askExecution + "/inputs/" + requestId + "/answer",
                     "{\"decision\":\"approve\"}")
                 .status())
         .isEqualTo(200);
@@ -103,14 +103,16 @@ class PostgresDurabilityE2eTest {
     await()
         .atMost(WAIT)
         .until(() ->
-            a.call("GET", "/api/notifications?kind=INFO", null).body().contains(notificationTitle));
+            a.call("GET", "/api/v1/notifications?kind=INFO", null)
+                .body()
+                .contains(notificationTitle));
 
     supervisor = Scenarios.unique("pg-sup");
     token = issueCredential(supervisor);
     revokedSupervisor = Scenarios.unique("pg-revoked");
     revokedToken = issueCredential(revokedSupervisor);
     assertThat(
-            a.call("DELETE", "/api/supervisors/" + revokedSupervisor + "/credential", null)
+            a.call("DELETE", "/api/v1/supervisors/" + revokedSupervisor + "/credential", null)
                 .status())
         .isEqualTo(200);
 
@@ -124,25 +126,23 @@ class PostgresDurabilityE2eTest {
       a.call("DELETE", SESSIONS + session, null);
     }
     for (final String id : new String[] {supervisor, revokedSupervisor}) {
-      a.call("PUT", "/api/supervisors/" + id + "/assignments?unlock=true", "[]");
-      a.call("DELETE", "/api/supervisors/" + id, null);
+      a.call("PUT", "/api/v1/supervisors/" + id + "/assignments?unlock=true", "[]");
+      a.call("DELETE", "/api/v1/supervisors/" + id, null);
     }
   }
 
   private static void apply(final String json) {
-    assertThat(a.call("POST", "/api/sessions", json).status()).isEqualTo(200);
+    assertThat(a.call("POST", "/api/v1/sessions", json).status()).isEqualTo(200);
   }
 
   private static String start(final String session) {
-    final String body =
-        JSON.writeValueAsString(
-            Map.of("sessionId", session, "workflowId", "w", "payload", Map.of()));
+    final String path = "/api/v1/sessions/" + session + "/workflows/w/executions";
     final String[] reply = new String[1];
     // a server that has only just started answers 429 "recovering" for a moment
     await()
         .atMost(WAIT)
         .until(() -> {
-          final var response = a.call("POST", "/api/workflow/start", body);
+          final var response = a.call("POST", path, "{}");
           reply[0] = response.body();
           return response.status() != TOO_MANY;
         });
@@ -154,17 +154,17 @@ class PostgresDurabilityE2eTest {
         .atMost(WAIT)
         .pollInterval(Duration.ofMillis(250))
         .until(() -> {
-          final var reply = api.call("GET", "/api/executions/" + execution, null);
-          return reply.status() == OK && reply.body().contains("\"SUCCESS\"");
+          final var reply = api.call("GET", "/api/v1/executions/" + execution, null);
+          return reply.status() == OK && reply.body().contains("\"SUCCEEDED\"");
         });
   }
 
   private static String openRequest() {
-    final var reply = a.call("GET", "/api/sessions/" + askSession + "/inputs", null);
+    final var reply = a.call("GET", "/api/v1/sessions/" + askSession + "/inputs", null);
     if (reply.status() != OK) {
       return "";
     }
-    final JsonNode inputs = JSON.readTree(reply.body()).path("data");
+    final JsonNode inputs = JSON.readTree(reply.body()).path("data").path("items");
     return inputs.isArray() && !inputs.isEmpty() ? inputs.get(0).path("id").asString() : "";
   }
 
@@ -173,7 +173,7 @@ class PostgresDurabilityE2eTest {
     assertThat(
             a.call(
                     "POST",
-                    "/api/supervisors",
+                    "/api/v1/supervisors",
                     "{\"id\":\""
                         + id
                         + "\",\"type\":\"http\","
@@ -183,11 +183,11 @@ class PostgresDurabilityE2eTest {
     assertThat(
             a.call(
                     "PUT",
-                    "/api/supervisors/" + id + "/assignments",
+                    "/api/v1/supervisors/" + id + "/assignments",
                     "[{\"target\":\"session:" + Scenarios.unique("pg-owned") + "\"}]")
                 .status())
         .isEqualTo(200);
-    return a.data(a.client().post().uri("/api/supervisors/{id}/credential", id).exchange())
+    return a.data(a.client().post().uri("/api/v1/supervisors/{id}/credential", id).exchange())
         .path("token")
         .asString();
   }
@@ -199,7 +199,7 @@ class PostgresDurabilityE2eTest {
 
   @Test
   void sessionAndItsWorkflowAreStillThere() {
-    assertThat(b.call("GET", "/api/sessions", null).body()).contains(sessionId);
+    assertThat(b.call("GET", "/api/v1/sessions", null).body()).contains(sessionId);
     assertThat(b.call("GET", SESSIONS + sessionId + "/workflows/w", null).body())
         .contains("echo second");
   }
@@ -220,35 +220,35 @@ class PostgresDurabilityE2eTest {
 
   @Test
   void finishedRunKeepsItsStatusHistoryAndOutput() {
-    final var run = b.call("GET", "/api/executions/" + runId, null);
+    final var run = b.call("GET", "/api/v1/executions/" + runId, null);
     assertThat(run.status()).isEqualTo(200);
-    assertThat(run.body()).contains("SUCCESS");
-    assertThat(b.call("GET", "/api/executions?sessionId=" + sessionId, null).body())
+    assertThat(run.body()).contains("SUCCEEDED");
+    assertThat(b.call("GET", "/api/v1/executions?sessionId=" + sessionId, null).body())
         .contains(runId);
-    assertThat(b.call("GET", "/api/workflow/" + sessionId + "/history", null).body())
+    assertThat(b.call("GET", "/api/v1/sessions/" + sessionId + "/executions", null).body())
         .contains(runId);
-    assertThat(b.call("GET", "/api/executions/" + runId + "/nodes/p/output", null).status())
+    assertThat(b.call("GET", "/api/v1/executions/" + runId + "/nodes/p/output", null).status())
         .isEqualTo(200);
   }
 
   @Test
   void answeredInputRequestIsKept() {
     final var request =
-        b.call("GET", "/api/executions/" + askExecution + "/inputs/" + requestId, null);
+        b.call("GET", "/api/v1/executions/" + askExecution + "/inputs/" + requestId, null);
     assertThat(request.status()).isEqualTo(200);
     assertThat(request.body()).contains("ANSWERED", "approve");
   }
 
   @Test
   void notificationIsKept() {
-    assertThat(b.call("GET", "/api/notifications?kind=INFO", null).body())
+    assertThat(b.call("GET", "/api/v1/notifications?kind=INFO", null).body())
         .contains(notificationTitle);
   }
 
   @Test
   void supervisorsAndTheirVersionsAreKept() {
-    assertThat(b.call("GET", "/api/supervisors/" + supervisor, null).status()).isEqualTo(200);
-    assertThat(b.call("GET", "/api/supervisors/" + supervisor + "/versions", null).status())
+    assertThat(b.call("GET", "/api/v1/supervisors/" + supervisor, null).status()).isEqualTo(200);
+    assertThat(b.call("GET", "/api/v1/supervisors/" + supervisor + "/versions", null).status())
         .isEqualTo(200);
   }
 

@@ -7,7 +7,7 @@ import { http, HttpResponse } from 'msw';
 import { getSessionDetails } from '../getSessionDetails';
 
 const server = setupServer(
-  http.get('/api/sessions/:sessionId', () => {
+  http.get('/api/v1/sessions/:sessionId', () => {
     return HttpResponse.json({
       timestamp: '2026-07-25T00:00:00Z',
       status: 200,

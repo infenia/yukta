@@ -138,7 +138,7 @@ describe('AgentTerminal', () => {
     expect(screen.getByText(/80 columns × 24 rows/)).toBeInTheDocument();
     expect(screen.getByText(/Typing goes to the terminal/)).toBeInTheDocument();
     expect(MockEventSource.latest().url).toBe(
-      '/api/executions/exec-1/conversations/stream?tree=true&terminal=true&kinds=TERMINAL&conversationId=c9'
+      '/api/v1/executions/exec-1/conversations/stream?tree=true&terminal=true&kinds=TERMINAL&conversationId=c9'
     );
   });
 

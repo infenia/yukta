@@ -66,6 +66,9 @@ const IDLE = { value: EMPTY, owner: undefined, live: false };
  * execution ends. The server replays on every connection, so every event at or below the highest
  * sequence seen is skipped, also after it was evicted from the capped list.
  */
+/** The server names each result event after its kind. */
+export const RESULT_KINDS = ['RESULT', 'NODE_END', 'EXECUTION_END'];
+
 export function useExecutionResults(
   sessionId: string,
   executionId: string | null
@@ -73,7 +76,7 @@ export function useExecutionResults(
   const [me] = useState(() => ({}));
   const url =
     sessionId && executionId
-      ? api`/api/sessions/${sessionId}/executions/${executionId}/results`
+      ? api`/api/v1/executions/${executionId}/results?sessionId=${sessionId}`
       : null;
 
   useEffect(() => {
@@ -126,7 +129,9 @@ export function useExecutionResults(
   const { status } = useEventSourceJson<ResultEvent>(
     owner === me ? url : null,
     onEvent,
-    !value.complete
+    !value.complete,
+    undefined,
+    RESULT_KINDS
   );
 
   const owned = owner === me;

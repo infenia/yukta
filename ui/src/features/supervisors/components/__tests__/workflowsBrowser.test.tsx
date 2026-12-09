@@ -56,21 +56,21 @@ let decisions: unknown[] = [];
 let failing = false;
 
 const server = setupServer(
-  http.get('/api/supervisors', () => ok([sup('lead'), sup('guard')])),
-  http.get('/api/supervisors/assignments', () =>
+  http.get('/api/v1/supervisors', () => ok([sup('lead'), sup('guard')])),
+  http.get('/api/v1/supervisors/assignments', () =>
     failing
-      ? HttpResponse.json({ message: 'boom' }, { status: 500 })
+      ? HttpResponse.json({ detail: 'boom' }, { status: 500 })
       : ok(assignments)
   ),
-  http.get('/api/supervisors/:id/assignments', () => ok([])),
-  http.get('/api/supervisor-engines', () =>
+  http.get('/api/v1/supervisors/:id/assignments', () => ok([])),
+  http.get('/api/v1/supervisor-engines', () =>
     ok([
       { type: 'rules', displayName: 'Rules', category: 'RULES', icon: 'rule' },
     ])
   ),
-  http.get('/api/supervisors/decisions', () => ok(decisions)),
-  http.get('/api/supervision/summary', () => ok(summary)),
-  http.get('/api/supervision/ownership', ({ request }) => {
+  http.get('/api/v1/supervisors/decisions', () => ok({ items: decisions })),
+  http.get('/api/v1/supervision/summary', () => ok(summary)),
+  http.get('/api/v1/supervision/ownership', ({ request }) => {
     const url = new URL(request.url);
     return ok({
       sessionId: url.searchParams.get('session'),
@@ -80,7 +80,7 @@ const server = setupServer(
       nodes: { build: 'lead' },
     });
   }),
-  http.get('/api/supervision', () => ok({}))
+  http.get('/api/v1/supervision', () => ok({}))
 );
 beforeAll(() => server.listen());
 afterEach(() => {
@@ -213,8 +213,8 @@ describe('the By workflow view', () => {
 
   it('still lists the workflows when the decisions cannot be loaded', async () => {
     server.use(
-      http.get('/api/supervisors/decisions', () =>
-        HttpResponse.json({ message: 'boom' }, { status: 500 })
+      http.get('/api/v1/supervisors/decisions', () =>
+        HttpResponse.json({ detail: 'boom' }, { status: 500 })
       )
     );
     assignments = [att('1', 'lead', 'workflow:s/w')];
@@ -241,8 +241,8 @@ describe('the By workflow view', () => {
   it('still offers Direct control in the controller filter when the supervisors cannot be loaded', async () => {
     const user = userEvent.setup();
     server.use(
-      http.get('/api/supervisors', () =>
-        HttpResponse.json({ message: 'boom' }, { status: 500 })
+      http.get('/api/v1/supervisors', () =>
+        HttpResponse.json({ detail: 'boom' }, { status: 500 })
       )
     );
     assignments = [att('1', 'lead', 'workflow:s/alpha')];

@@ -48,20 +48,20 @@ const ok = (data: unknown) =>
 let auditCalls = 0;
 let supervisorCalls = 0;
 const server = setupServer(
-  http.get('/api/supervision/summary', () => {
+  http.get('/api/v1/supervision/summary', () => {
     supervisorCalls++;
     return ok({ unowned: 0, unownedWorkflows: [] });
   }),
-  http.get('/api/supervisors/decisions', () => ok([])),
-  http.get('/api/supervisors/assignments', () => ok([])),
-  http.get('/api/supervisors', () => ok([])),
-  http.get('/api/events/history', () => ok([])),
-  http.get('/api/control/audit', () => {
+  http.get('/api/v1/supervisors/decisions', () => ok({ items: [] })),
+  http.get('/api/v1/supervisors/assignments', () => ok([])),
+  http.get('/api/v1/supervisors', () => ok([])),
+  http.get('/api/v1/events/history', () => ok({ items: [] })),
+  http.get('/api/v1/control/audit', () => {
     auditCalls++;
-    return ok([]);
+    return ok({ items: [] });
   }),
-  http.get('/api/workers', () => ok([])),
-  http.get('/api/scheduler/limits', () =>
+  http.get('/api/v1/workers', () => ok([])),
+  http.get('/api/v1/scheduler/limits', () =>
     ok({
       maxConcurrent: 0,
       maxPerWorkflow: 0,
@@ -70,7 +70,7 @@ const server = setupServer(
       queueCapacity: 100,
     })
   ),
-  http.get('/api/edition', () =>
+  http.get('/api/v1/edition', () =>
     ok({ edition: 'PLUS', license: 'x', features: [], source: null })
   )
 );
@@ -131,7 +131,7 @@ function renderActivity(search = '?tab=activity') {
     </QueryClientProvider>
   );
 }
-const stream = () => MockEventSource.byUrl('/api/events/stream');
+const stream = () => MockEventSource.byUrl('/api/v1/events/stream');
 async function push(...events: ActivityEvent[]) {
   stream().open();
   await act(async () => {
@@ -154,9 +154,9 @@ describe('activity helpers', () => {
     expect(describeEvent(node('a', 'RUNNING'))).toBe('RUNNING');
     expect(
       describeEvent(
-        e('WorkflowStatusChanged', { workflowId: 'w', status: 'SUCCESS' })
+        e('WorkflowStatusChanged', { workflowId: 'w', status: 'SUCCEEDED' })
       )
-    ).toBe('SUCCESS');
+    ).toBe('SUCCEEDED');
     expect(describeEvent(outcome)).toBe('PAUSE refused: no such run');
     expect(
       describeEvent(e('ControlOutcome', { command: 'STOP', applied: true }))
@@ -261,10 +261,10 @@ describe('ActivityPanel', () => {
     expect(screen.getByText(/No events yet\./)).toBeInTheDocument();
     expect(screen.getByText('Reconnecting…')).toBeInTheDocument();
 
-    await push(node('first', 'RUNNING'), node('second', 'SUCCESS'));
+    await push(node('first', 'RUNNING'), node('second', 'SUCCEEDED'));
     const rows = bodyRows();
     expect(rows[0]).toHaveTextContent('second');
-    expect(rows[0]).toHaveTextContent('SUCCESS');
+    expect(rows[0]).toHaveTextContent('SUCCEEDED');
     expect(rows[0]).toHaveTextContent('Nodes');
     expect(rows[1]).toHaveTextContent('first');
     expect(screen.getByText('Live')).toBeInTheDocument();
@@ -327,7 +327,7 @@ describe('ActivityPanel', () => {
   it('filters by kind, severity and text, all in the URL', async () => {
     const user = userEvent.setup();
     renderActivity();
-    await push(node('a', 'RUNNING'), node('b', 'FAILURE', 'ERROR'), outcome);
+    await push(node('a', 'RUNNING'), node('b', 'FAILED', 'ERROR'), outcome);
 
     // turning Nodes off leaves the control outcome
     await user.click(screen.getByRole('button', { name: /^Nodes/ }));
@@ -338,7 +338,7 @@ describe('ActivityPanel', () => {
 
     await user.click(screen.getByRole('button', { name: 'ERROR' }));
     expect(bodyRows()).toHaveLength(1);
-    expect(screen.getByText('FAILURE')).toBeInTheDocument();
+    expect(screen.getByText('FAILED')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'ERROR' }));
 
     const box = screen.getByLabelText('Run, workflow or node');
@@ -492,18 +492,20 @@ describe('activity history', () => {
   const row = (seq: number, id: string, time: string) => ({
     seq,
     envelope: {
-      ...node(id, 'SUCCESS'),
-      event: { ...node(id, 'SUCCESS').event, timestamp: time },
+      ...node(id, 'SUCCEEDED'),
+      event: { ...node(id, 'SUCCEEDED').event, timestamp: time },
     },
   });
 
   it('shows the events from before the page was opened, without any live event', async () => {
     server.use(
-      http.get('/api/events/history', () =>
-        ok([
-          row(2, 'newer', '2026-07-26T11:00:01'),
-          row(1, 'older', '2026-07-26T11:00:00'),
-        ])
+      http.get('/api/v1/events/history', () =>
+        ok({
+          items: [
+            row(2, 'newer', '2026-07-26T11:00:01'),
+            row(1, 'older', '2026-07-26T11:00:00'),
+          ],
+        })
       )
     );
     renderActivity();
@@ -513,7 +515,7 @@ describe('activity history', () => {
     expect(rows.length).toBe(3);
   });
 
-  it('asks for older events with before and hides the button when a page is short', async () => {
+  it('asks for older events with the cursor and hides the button on the last page', async () => {
     const asked: string[] = [];
     const full = Array.from({ length: 200 }, (_, i) =>
       row(
@@ -523,10 +525,12 @@ describe('activity history', () => {
       )
     );
     server.use(
-      http.get('/api/events/history', ({ request }) => {
+      http.get('/api/v1/events/history', ({ request }) => {
         asked.push(new URL(request.url).search);
         return ok(
-          asked.length === 1 ? full : [row(5, 'last', '2026-07-25T10:00:00')]
+          asked.length === 1
+            ? { items: full, nextCursor: 'c801' }
+            : { items: [row(5, 'last', '2026-07-25T10:00:00')] }
         );
       })
     );
@@ -537,7 +541,7 @@ describe('activity history', () => {
 
     await vi.waitFor(() => expect(asked.length).toBe(2));
     expect(asked[0]).toBe('?limit=200');
-    expect(asked[1]).toBe('?limit=200&before=801');
+    expect(asked[1]).toBe('?limit=200&cursor=c801');
     await vi.waitFor(() =>
       expect(screen.queryByRole('button', { name: 'Load older' })).toBeNull()
     );
@@ -553,16 +557,16 @@ describe('activity history', () => {
       )
     );
     server.use(
-      http.get('/api/events/history', ({ request }) => {
+      http.get('/api/v1/events/history', ({ request }) => {
         asked.push(new URL(request.url).search);
-        return ok(full);
+        return ok({ items: full, nextCursor: 'c801' });
       })
     );
     renderActivity();
     await screen.findByRole('button', { name: 'Load older' });
 
     const live = Array.from({ length: 260 }, (_, i) =>
-      node(`live${i}`, 'SUCCESS')
+      node(`live${i}`, 'SUCCEEDED')
     );
     await push(...live);
 
@@ -573,7 +577,7 @@ describe('activity history', () => {
   });
 
   it('shows no button and no error when the history cannot be read', async () => {
-    server.use(http.get('/api/events/history', () => HttpResponse.error()));
+    server.use(http.get('/api/v1/events/history', () => HttpResponse.error()));
     renderActivity();
 
     expect(await screen.findByText('No events yet.')).toBeTruthy();

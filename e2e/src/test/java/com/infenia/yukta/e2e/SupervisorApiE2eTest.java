@@ -19,15 +19,15 @@ class SupervisorApiE2eTest {
 
   @Test
   void catalogListsEveryShippedTypeWithItsSchema(final Api api) {
-    final Reply list = api.call("GET", "/api/supervisor-engines", null);
+    final Reply list = api.call("GET", "/api/v1/supervisor-engines", null);
     assertThat(list.status()).isEqualTo(200);
     assertThat(list.body()).contains("\"rules\"", "\"workflow\"", "\"http\"");
     assertThat(list.body()).doesNotContain("model-control-plane", "failure-guard");
 
-    final Reply one = api.call("GET", "/api/supervisor-engines/rules", null);
+    final Reply one = api.call("GET", "/api/v1/supervisor-engines/rules", null);
     assertThat(one.status()).isEqualTo(200);
     assertThat(one.body()).contains("configSchema", "commonSchema", "exampleSettings", "rules");
-    assertThat(api.call("GET", "/api/supervisor-engines/nope", null).status()).isEqualTo(404);
+    assertThat(api.call("GET", "/api/v1/supervisor-engines/nope", null).status()).isEqualTo(404);
     assertThat(api.call("GET", "/api/supervisor-types", null).status()).isEqualTo(404);
   }
 
@@ -38,52 +38,55 @@ class SupervisorApiE2eTest {
 
     final Reply bad =
         api.call(
-            "POST", "/api/supervisors/validate", "{\"type\":\"rules\",\"settings\":{\"bogus\":1}}");
+            "POST",
+            "/api/v1/supervisors/validate",
+            "{\"type\":\"rules\",\"settings\":{\"bogus\":1}}");
     assertThat(bad.status()).as(bad.body()).isEqualTo(200);
     assertThat(bad.body()).contains("\"valid\":false", "settings.bogus");
 
     final Reply refused =
         api.call(
             "POST",
-            "/api/supervisors",
+            "/api/v1/supervisors",
             "{\"id\":\"x" + id + "\",\"type\":\"rules\",\"settings\":{\"bogus\":1}}");
     assertThat(refused.status()).isEqualTo(400);
     assertThat(refused.body()).contains("settings.bogus");
 
-    assertThat(api.call("POST", "/api/supervisors", body).status()).isEqualTo(201);
-    assertThat(api.call("POST", "/api/supervisors", body).status()).isEqualTo(409);
+    assertThat(api.call("POST", "/api/v1/supervisors", body).status()).isEqualTo(201);
+    assertThat(api.call("POST", "/api/v1/supervisors", body).status()).isEqualTo(409);
 
     final String owns = "[{\"target\":\"session:s1\",\"locked\":true}]";
-    assertThat(api.call("POST", "/api/supervisors/" + id + "/assignments/check", owns).body())
+    assertThat(api.call("POST", "/api/v1/supervisors/" + id + "/assignments/check", owns).body())
         .contains("\"valid\":true");
-    assertThat(api.call("PUT", "/api/supervisors/" + id + "/assignments", owns).status())
+    assertThat(api.call("PUT", "/api/v1/supervisors/" + id + "/assignments", owns).status())
         .isEqualTo(200);
     final Reply effective =
-        api.call("GET", "/api/supervisors/assignments?session=s1&source=MANUAL", null);
+        api.call("GET", "/api/v1/supervisors/assignments?session=s1&source=MANUAL", null);
     assertThat(effective.body()).contains("\"supervisorId\":\"" + id, "\"source\":\"MANUAL\"");
-    assertThat(api.call("GET", "/api/supervisors/" + id + "/assignments", null).body())
+    assertThat(api.call("GET", "/api/v1/supervisors/" + id + "/assignments", null).body())
         .contains("\"locked\":true");
-    assertThat(api.call("GET", "/api/supervisors/status", null).status()).isEqualTo(200);
-    assertThat(api.call("GET", "/api/supervisors/decisions?supervisor=" + id, null).status())
+    assertThat(api.call("GET", "/api/v1/supervisors/status", null).status()).isEqualTo(200);
+    assertThat(api.call("GET", "/api/v1/supervisors/decisions?supervisor=" + id, null).status())
         .isEqualTo(200);
 
-    assertThat(api.call("DELETE", "/api/supervisors/" + id, null).status()).isEqualTo(409);
+    assertThat(api.call("DELETE", "/api/v1/supervisors/" + id, null).status()).isEqualTo(409);
     // a locked assignment stays unless the request asks to unlock
-    assertThat(api.call("PUT", "/api/supervisors/" + id + "/assignments", "[]").status())
+    assertThat(api.call("PUT", "/api/v1/supervisors/" + id + "/assignments", "[]").status())
         .isEqualTo(409);
     assertThat(
-            api.call("PUT", "/api/supervisors/" + id + "/assignments?unlock=true", "[]").status())
+            api.call("PUT", "/api/v1/supervisors/" + id + "/assignments?unlock=true", "[]")
+                .status())
         .isEqualTo(200);
-    assertThat(api.call("DELETE", "/api/supervisors/" + id, null).status()).isEqualTo(200);
-    assertThat(api.call("GET", "/api/supervisors/" + id, null).status()).isEqualTo(404);
+    assertThat(api.call("DELETE", "/api/v1/supervisors/" + id, null).status()).isEqualTo(200);
+    assertThat(api.call("GET", "/api/v1/supervisors/" + id, null).status()).isEqualTo(404);
   }
 
   @Test
   void theOldProfileAndBindingPathsAreGone(final Api api) {
-    assertThat(api.call("GET", "/api/supervisors/profiles", null).status()).isEqualTo(404);
-    assertThat(api.call("GET", "/api/supervisors/bindings", null).status()).isEqualTo(404);
-    assertThat(api.call("GET", "/api/supervisors/types", null).status()).isEqualTo(404);
-    assertThat(api.call("POST", "/api/supervisors/attachments", "{}").status()).isEqualTo(405);
+    assertThat(api.call("GET", "/api/v1/supervisors/profiles", null).status()).isEqualTo(404);
+    assertThat(api.call("GET", "/api/v1/supervisors/bindings", null).status()).isEqualTo(404);
+    assertThat(api.call("GET", "/api/v1/supervisors/types", null).status()).isEqualTo(404);
+    assertThat(api.call("POST", "/api/v1/supervisors/attachments", "{}").status()).isEqualTo(405);
   }
 
   private static String session(final String id, final String sessionRefs, final String flowRefs) {
@@ -107,7 +110,7 @@ class SupervisorApiE2eTest {
     assertThat(
             api.call(
                     "POST",
-                    "/api/supervisors",
+                    "/api/v1/supervisors",
                     "{\"id\":\""
                         + supervisor
                         + "\",\"type\":\"rules\","
@@ -120,38 +123,40 @@ class SupervisorApiE2eTest {
             sessionId,
             "[{\"supervisor\":\"" + supervisor + "\"}]",
             "[{\"supervisor\":\"" + supervisor + "\",\"nodes\":[\"build.*\"]}]");
-    final Reply saved = api.call("POST", "/api/sessions", declared);
+    final Reply saved = api.call("POST", "/api/v1/sessions", declared);
     assertThat(saved.status()).as(saved.body()).isEqualTo(200);
 
     final String listed =
         api.call(
                 "GET",
-                "/api/supervisors/assignments?session=" + sessionId + "&source=DEFINITION",
+                "/api/v1/supervisors/assignments?session=" + sessionId + "&source=DEFINITION",
                 null)
             .body();
     assertThat(listed)
         .contains("session:" + sessionId, "workflow:" + sessionId + "/flow//build.*", "def-");
-    assertThat(api.call("GET", "/api/sessions/" + sessionId + "/config", null).body())
+    assertThat(api.call("GET", "/api/v1/sessions/" + sessionId + "/config", null).body())
         .contains("\"assignments\":[{\"supervisor\":\"" + supervisor + "\"");
-    final Reply blocked = api.call("DELETE", "/api/supervisors/" + supervisor, null);
+    final Reply blocked = api.call("DELETE", "/api/v1/supervisors/" + supervisor, null);
     assertThat(blocked.status()).isEqualTo(409);
     assertThat(blocked.body()).contains("session " + sessionId, "workflow " + sessionId + "/flow");
     // setting what the supervisor owns by hand leaves what definitions declare alone
-    assertThat(api.call("PUT", "/api/supervisors/" + supervisor + "/assignments", "[]").status())
+    assertThat(api.call("PUT", "/api/v1/supervisors/" + supervisor + "/assignments", "[]").status())
         .isEqualTo(200);
-    assertThat(api.call("GET", "/api/supervisors/" + supervisor + "/assignments", null).body())
+    assertThat(api.call("GET", "/api/v1/supervisors/" + supervisor + "/assignments", null).body())
         .contains("def-");
 
     final Reply unknown =
-        api.call("POST", "/api/sessions", session(sessionId, "[{\"supervisor\":\"nope\"}]", "[]"));
+        api.call(
+            "POST", "/api/v1/sessions", session(sessionId, "[{\"supervisor\":\"nope\"}]", "[]"));
     assertThat(unknown.status()).isEqualTo(400);
     assertThat(unknown.body()).contains("assignments[0].supervisor");
 
-    assertThat(api.call("POST", "/api/sessions", session(sessionId, "[]", "[]")).status())
+    assertThat(api.call("POST", "/api/v1/sessions", session(sessionId, "[]", "[]")).status())
         .isEqualTo(200);
-    assertThat(api.call("GET", "/api/supervisors/assignments?session=" + sessionId, null).body())
+    assertThat(api.call("GET", "/api/v1/supervisors/assignments?session=" + sessionId, null).body())
         .doesNotContain("def-");
-    assertThat(api.call("DELETE", "/api/sessions/" + sessionId, null).status()).isEqualTo(204);
-    assertThat(api.call("DELETE", "/api/supervisors/" + supervisor, null).status()).isEqualTo(200);
+    assertThat(api.call("DELETE", "/api/v1/sessions/" + sessionId, null).status()).isEqualTo(204);
+    assertThat(api.call("DELETE", "/api/v1/supervisors/" + supervisor, null).status())
+        .isEqualTo(200);
   }
 }

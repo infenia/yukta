@@ -21,7 +21,7 @@ const withStatus = (status: string, endTime: string | null = null) => ({
 async function recordActions(page: Page): Promise<string[]> {
   const calls: string[] = [];
   await page.route(
-    /\/api\/executions\/[^/]+\/(pause|resume|stop|restart)(\?.*)?$/,
+    /\/api\/v1\/executions\/[^/]+\/(pause|resume|stop|restart)(\?.*)?$/,
     (route) => {
       const url = new URL(route.request().url());
       calls.push(`${route.request().method()} ${url.pathname}${url.search}`);
@@ -30,11 +30,14 @@ async function recordActions(page: Page): Promise<string[]> {
       );
     }
   );
-  await page.route(/\/api\/workflow\/[^/]+\/[^/]+\/stop(\?.*)?$/, (route) => {
-    const url = new URL(route.request().url());
-    calls.push(`${route.request().method()} ${url.pathname}${url.search}`);
-    return route.fulfill(envelope('/stop', {}));
-  });
+  await page.route(
+    /\/api\/v1\/sessions\/[^/]+\/workflows\/[^/]+\/executions\/stop(\?.*)?$/,
+    (route) => {
+      const url = new URL(route.request().url());
+      calls.push(`${route.request().method()} ${url.pathname}${url.search}`);
+      return route.fulfill(envelope('/stop', {}));
+    }
+  );
   return calls;
 }
 
@@ -57,7 +60,7 @@ test.describe('Run page - the run controls', () => {
 
     await expect
       .poll(() => calls)
-      .toEqual([`POST /api/executions/${EXEC}/pause`]);
+      .toEqual([`POST /api/v1/executions/${EXEC}/pause`]);
   });
 
   test('a paused run offers Resume instead of Pause', async ({
@@ -74,7 +77,7 @@ test.describe('Run page - the run controls', () => {
 
     await expect
       .poll(() => calls)
-      .toEqual([`POST /api/executions/${EXEC}/resume`]);
+      .toEqual([`POST /api/v1/executions/${EXEC}/resume`]);
   });
 
   test('a finished run can be restarted, which opens the new run', async ({
@@ -82,7 +85,7 @@ test.describe('Run page - the run controls', () => {
     mockWorkflowApi,
   }) => {
     await mockWorkflowApi(page, {
-      progress: withStatus('SUCCESS', '2026-07-26T14:23:00'),
+      progress: withStatus('SUCCEEDED', '2026-07-26T14:23:00'),
     });
     const calls = await recordActions(page);
     await page.goto(PAGE_URL);
@@ -92,7 +95,7 @@ test.describe('Run page - the run controls', () => {
     await run.runControl('Restart').click();
 
     await expect(page).toHaveURL(/exec=exec-restarted-1/);
-    expect(calls).toEqual([`POST /api/executions/${EXEC}/restart`]);
+    expect(calls).toEqual([`POST /api/v1/executions/${EXEC}/restart`]);
   });
 
   test('Restart is not offered while the run is live', async ({
@@ -155,7 +158,7 @@ test.describe('Run page - the run controls', () => {
       .click();
 
     await expect.poll(() => calls.length).toBe(1);
-    expect(calls[0]).toContain(`/api/executions/${EXEC}/stop`);
+    expect(calls[0]).toContain(`/api/v1/executions/${EXEC}/stop`);
     expect(calls[0]).toContain('mode=KILL');
   });
 
@@ -192,9 +195,9 @@ test.describe('Run page - the run controls', () => {
     mockWorkflowApi,
   }) => {
     await mockWorkflowApi(page);
-    await page.route('**/api/me', (route) =>
+    await page.route('**/api/v1/me', (route) =>
       route.fulfill(
-        envelope('/api/me', {
+        envelope('/api/v1/me', {
           authenticated: true,
           keyName: 'reader',
           role: 'VIEWER',
@@ -366,7 +369,7 @@ test.describe('Run page - the node list and the logs', () => {
   test('the progress panel has Progress, Result and Details tabs', async ({
     page,
   }) => {
-    await page.route('**/api/sessions/*/executions/*/results*', (route) =>
+    await page.route('**/api/v1/executions/*/results*', (route) =>
       route.fulfill(
         envelope('/results', {
           executionId: EXEC,
@@ -414,8 +417,8 @@ test.describe('Run page - node actions and the node sheet', () => {
   /** Collects the POSTs a node action sends, answering each. */
   async function recordNodeCalls(page: Page): Promise<string[]> {
     const calls: string[] = [];
-    await page.route(/\/api\/executions\/[^/]+\/nodes\//, (route) => {
-      if (route.request().method() !== 'POST') return route.fallback();
+    await page.route(/\/api\/v1\/executions\/[^/]+\/nodes\//, (route) => {
+      if (route.request().method() === 'GET') return route.fallback();
       const url = new URL(route.request().url());
       calls.push(`${url.pathname}${url.search}`);
       return route.fulfill(envelope('/node', { executionId: EXEC }));
@@ -448,7 +451,7 @@ test.describe('Run page - node actions and the node sheet', () => {
         ...defaultProgress,
         tasks: defaultProgress.tasks.map((t) =>
           t.nodeId === 'Vectorize_Batch'
-            ? { ...t, status: 'FAILURE', endTime: '2026-07-26T14:23:00' }
+            ? { ...t, status: 'FAILED', endTime: '2026-07-26T14:23:00' }
             : t
         ),
       },
@@ -476,10 +479,10 @@ test.describe('Run page - node actions and the node sheet', () => {
   test('a node opened with ?node= shows its details sheet, which Escape closes', async ({
     page,
   }) => {
-    await page.route('**/api/executions/*/start-payload', (route) =>
+    await page.route('**/api/v1/executions/*/start-payload', (route) =>
       route.fulfill(envelope('/start-payload', { payload: {} }))
     );
-    await page.route(/\/api\/sessions\/[^/]+\/workflows\/[^/]+$/, (route) =>
+    await page.route(/\/api\/v1\/sessions\/[^/]+\/workflows\/[^/]+$/, (route) =>
       route.fulfill(
         envelope('/workflow', {
           workflowId: WORKFLOW,

@@ -2,14 +2,14 @@
 title: "Status values reference"
 sidebarTitle: "Status values"
 description: "Every run and node status, control state, stop mode, input request state and the other enumerated values used by node options, settings and roles."
-keywords: ["status", "TaskStatus", "control state", "stop mode", "enums"]
+keywords: ["status", "RunStatus", "control state", "stop mode", "enums"]
 ---
 
 import { Diagram } from "/snippets/diagram.jsx";
 
 # Status values reference
 
-The enumerated values the API, the UI and the settings use. Statuses are from `TaskStatus`; other enums are from the classes named in each section.
+The enumerated values the API, the UI and the settings use. Statuses are from `RunStatus`; other enums are from the classes named in each section.
 
 <Diagram
   name="ref-status-values"
@@ -26,22 +26,22 @@ Statuses only move forward: `PENDING`, then `QUEUED`, then `RUNNING`, then one t
 | `PENDING` | no | Created, not started. |
 | `QUEUED` | no | Waiting for a free slot under a concurrency limit. |
 | `RUNNING` | no | Active. |
-| `SUCCESS` | yes | Finished normally. |
-| `FAILURE` | yes | Failed; the reason is in the node's `error` metadata. |
-| `STOPPED` | yes | Ended by a stop command. |
+| `SUCCEEDED` | yes | Finished normally. |
+| `FAILED` | yes | Failed; the reason is in the node's `error` metadata. |
 | `CANCELLED` | yes | Cancelled before it finished: by a stop, a timeout or a failing sibling. |
 | `TIMED_OUT` | yes | A time limit expired: queue wait, run deadline, node idle timeout or node deadline. |
-| `SKIPPED` | yes | The node never ran because the run finished without giving it input. An operator skip shows as control state `NODE_SKIPPED`, not this status. |
+| `SKIPPED` | yes | The node never ran because the run finished without giving it input. A node an operator skips passes its messages on and does not end with this status. |
 | `UPSTREAM_FAILED` | yes | The node never ran because the run failed before it got input. |
 | `ABORTED` | yes | The server stopped or crashed while the run was going; assigned on the next boot. |
 
-`TaskStatus.isTerminal()` is true for every status except `PENDING`, `QUEUED` and `RUNNING`.
+`RunStatus.isTerminal()` is true for every status except `PENDING`, `QUEUED` and `RUNNING`.
 
 ## Control state
 
 `controlState` in progress snapshots.
 
-`PAUSED`, `RESUMED`, `NODE_PAUSED`, `NODE_RESUMED`, `NODE_STEPPED`, `NODE_STOPPED`, `NODE_SKIPPED`, `NODE_UNSKIPPED`, `STEP_MODE_ENABLED`, `STEP_MODE_DISABLED`, `STOPPING`.
+- **Of a run:** `PAUSED`, `RESUMED`, `STOPPING`.
+- **Of a node** (in `tasks`): `PAUSED`, `RESUMED`, `STEP_MODE_ENABLED`, `STEPPED`, `STEP_MODE_DISABLED`, `STOPPED`.
 
 ## Stop modes
 

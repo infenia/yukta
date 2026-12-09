@@ -31,7 +31,7 @@ public class ApiRequestMetrics {
   private static final String HOOKS = "/hooks/";
 
   /** The dashboard's own reads would swamp the count, so they are not counted. */
-  private static final String METRICS = "/api/metrics";
+  private static final String METRICS = "/api/v1/metrics";
 
   /** What a request does. */
   public enum Operation {
@@ -86,7 +86,7 @@ public class ApiRequestMetrics {
 
   private static boolean starts(final String path) {
     return path.startsWith(HOOKS)
-        || path.endsWith("/workflow/start")
+        || path.endsWith("/executions")
         || path.contains("/restart")
         || path.contains("/test-runs");
   }
@@ -104,7 +104,7 @@ public class ApiRequestMetrics {
   /**
    * Counts one call to a deprecated endpoint.
    *
-   * @param route the route pattern, such as {@code /api/sessions/{sessionId}}
+   * @param route the route pattern, such as {@code /api/v1/sessions/{sessionId}}
    */
   public void deprecatedCall(final String route) {
     registry.counter(DEPRECATED_METER, "route", route).increment();

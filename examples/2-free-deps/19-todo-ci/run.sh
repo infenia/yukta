@@ -17,20 +17,20 @@ SID=$(jq -r .sessionId session.json)
 
 apply_session session.json
 echo "--> start ci (it clones into the temp folder; the first run downloads the tools' packages)"
-EID=$(api POST /api/workflow/start "$(jq -n --arg s "$SID" '{sessionId:$s,workflowId:"ci"}')" | jq -r .data.executionId)
+EID=$(api POST "/api/v1/sessions/$SID/workflows/ci/executions" "$(jq -n '{}')" | jq -r .data.executionId)
 
 STATUS=""
 for ((i = 0; i < ${WAIT_SECONDS:-300}; i++)); do
-  STATUS=$(api GET "/api/executions/$EID" 2>/dev/null | jq -r .data.status || true)
+  STATUS=$(api GET "/api/v1/executions/$EID" 2>/dev/null | jq -r .data.status || true)
   [[ $STATUS =~ $TERMINAL_STATUSES ]] && break
   sleep 1
 done
-LOGS=$(curl -s -m 15 ${YUKTA_API_KEY:+-H "X-API-Key: $YUKTA_API_KEY"} "$YUKTA_URL/api/sessions/$SID/executions/$EID/logs" | sed -n 's/^data://p' || true)
+LOGS=$(curl -s -m 15 ${YUKTA_API_KEY:+-H "X-API-Key: $YUKTA_API_KEY"} "$YUKTA_URL/api/v1/executions/$EID/logs?sessionId=$SID" | sed -n 's/^data://p' || true)
 
 skip_on_notice "$EID"   # a missing tool ends the run in a notification, which is not a pass
 echo "    stages:"
-api GET "/api/executions/$EID" | jq -r '.data.tasks[] | select(.nodeId != "trigger") | "      \(.status)\t\(.nodeId)"'
-if [[ $STATUS == SUCCESS ]]; then
+api GET "/api/v1/executions/$EID" | jq -r '.data.tasks[] | select(.nodeId != "trigger") | "      \(.status)\t\(.nodeId)"'
+if [[ $STATUS == SUCCEEDED ]]; then
   echo "    PASS ci: every stage passed"
 else
   skip_if_refused "$LOGS"

@@ -10,7 +10,7 @@ import { createMockGraph } from '@/test/factories/workflowFactory';
 
 const server = setupServer(
   http.get(
-    '/api/sessions/:sessionId/workflows/:workflowId/graph',
+    '/api/v1/sessions/:sessionId/workflows/:workflowId/graph',
     ({ params }) => {
       if (params.workflowId === 'missing') {
         return HttpResponse.json(
@@ -19,7 +19,7 @@ const server = setupServer(
             status: 404,
             message: 'Not found',
             error: 'Workflow not found',
-            path: '/api/sessions/s1/workflows/missing/graph',
+            path: '/api/v1/sessions/s1/workflows/missing/graph',
           },
           { status: 404 }
         );
@@ -29,7 +29,7 @@ const server = setupServer(
         status: 200,
         message: 'Workflow graph retrieved',
         data: createMockGraph(),
-        path: '/api/sessions/s1/workflows/wf-982-xk-11/graph',
+        path: '/api/v1/sessions/s1/workflows/wf-982-xk-11/graph',
       });
     }
   )

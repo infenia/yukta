@@ -19,6 +19,7 @@ import { http, HttpResponse } from 'msw';
 import { renderWithProviders } from '@/test/utils/testUtils';
 import type { SessionDraft } from '../../types';
 import { WorkflowEditorPage } from '../WorkflowEditorPage';
+import { fromWire } from '../../api';
 
 // The canvas is replaced by one line per node and per edge, each with what the editor draws
 // on it (the "+" buttons), the way the real canvas would.
@@ -89,15 +90,15 @@ const session: SessionDraft = {
 };
 const saved: SessionDraft[] = [];
 const server = setupServer(
-  http.get('/api/sessions/:sid/config', () => ok(session)),
-  http.get('/api/plugins', () =>
+  http.get('/api/v1/sessions/:sid/config', () => ok(session)),
+  http.get('/api/v1/plugins', () =>
     ok([
       { type: 'API_TRIGGER', category: 'TRIGGER' },
       { type: 'BRANCH', category: 'PROCESSOR' },
       { type: 'CONSOLE_TERMINAL', category: 'TERMINAL' },
     ])
   ),
-  http.get('/api/plugins/:type', ({ params }) =>
+  http.get('/api/v1/plugins/:type', ({ params }) =>
     ok({
       type: params.type,
       category: 'PROCESSOR',
@@ -107,11 +108,11 @@ const server = setupServer(
       outputPorts: [],
     })
   ),
-  http.post('/api/sessions/validate', () =>
+  http.post('/api/v1/sessions/validate', () =>
     ok({ valid: true, message: null, outputPorts: {} })
   ),
-  http.post('/api/sessions', async ({ request }) => {
-    saved.push((await request.json()) as SessionDraft);
+  http.post('/api/v1/sessions', async ({ request }) => {
+    saved.push(fromWire((await request.json()) as SessionDraft));
     return ok(null);
   })
 );
@@ -237,7 +238,7 @@ describe('WorkflowEditorPage the + on the canvas', () => {
   it('puts a step on an edge without a port, matching it as it is', async () => {
     const user = userEvent.setup();
     server.use(
-      http.get('/api/sessions/:sid/config', () =>
+      http.get('/api/v1/sessions/:sid/config', () =>
         ok({
           ...session,
           workflows: {

@@ -15,7 +15,8 @@ import com.infenia.yukta.model.execution.TaskProgress;
 import com.infenia.yukta.model.execution.WorkflowExecutionSummary;
 import com.infenia.yukta.model.execution.WorkflowProgress;
 import com.infenia.yukta.model.workflow.WorkflowDefinition;
-import com.infenia.yukta.plugin.control.TaskStatus;
+import com.infenia.yukta.plugin.control.RunStatus;
+import com.infenia.yukta.plugin.gateway.ReplyGateway;
 import com.infenia.yukta.security.ApiKeys;
 import com.infenia.yukta.security.ApiRole;
 import com.infenia.yukta.security.CallerIdentity;
@@ -23,6 +24,7 @@ import com.infenia.yukta.service.control.gateway.ControlBusGateway;
 import com.infenia.yukta.service.control.gateway.WorkflowService;
 import com.infenia.yukta.service.log.ExecutionLogEvent;
 import com.infenia.yukta.service.plugin.PluginRegistry;
+import com.infenia.yukta.service.reply.InMemoryReplyRegistry;
 import com.infenia.yukta.service.session.SessionService;
 import com.infenia.yukta.service.workflow.ConfigRedactor;
 import com.infenia.yukta.testing.Fixtures;
@@ -37,6 +39,7 @@ import reactor.test.StepVerifier;
 
 class WorkflowExecutionProviderTest {
 
+  private final InMemoryReplyRegistry replies = new InMemoryReplyRegistry();
   private WorkflowExecutionProvider provider;
   private WorkflowService workflowService;
   private SessionService sessionService;
@@ -53,6 +56,7 @@ class WorkflowExecutionProviderTest {
             sessionService,
             controlBus,
             new ConfigRedactor(mock(PluginRegistry.class)),
+            replies,
             java.time.Duration.ofSeconds(30));
   }
 
@@ -92,8 +96,8 @@ class WorkflowExecutionProviderTest {
     when(workflowService.start(eq("sess-1"), eq("wf-1"), anyMap(), any()))
         .thenReturn(Mono.just(execution));
 
-    StepVerifier.create(provider.startWorkflow("sess-1", "wf-1"))
-        .expectNext(new WorkflowStartResult("exec-1", false))
+    StepVerifier.create(provider.startWorkflow("sess-1", "wf-1", null, null, null))
+        .expectNext(new WorkflowStartResult("exec-1", null))
         .verifyComplete();
 
     verify(workflowService).start(eq("sess-1"), eq("wf-1"), anyMap(), any());
@@ -107,13 +111,13 @@ class WorkflowExecutionProviderTest {
     when(workflowService.start(eq("sess-1"), eq("wf-key"), anyMap(), any()))
         .thenReturn(Mono.just("exec-2"));
 
-    StepVerifier.create(provider.startWorkflow("sess-1", "wf-1"))
+    StepVerifier.create(provider.startWorkflow("sess-1", "wf-1", null, null, null))
         .expectNextCount(1)
         .verifyComplete();
     // a different workflow, because a keyless repeat of the same one is merged with the first
     StepVerifier.create(
             provider
-                .startWorkflow("sess-1", "wf-key")
+                .startWorkflow("sess-1", "wf-key", null, null, null)
                 .contextWrite(
                     reactor.util.context.Context.of(
                         CallerIdentity.CONTEXT_KEY,
@@ -135,70 +139,41 @@ class WorkflowExecutionProviderTest {
     when(workflowService.start(eq("sess-1"), eq("wf-1"), anyMap(), eq("k-1")))
         .thenReturn(Mono.just(execution));
 
-    StepVerifier.create(provider.startWorkflow("sess-1", "wf-1", " k-1 ", null))
-        .expectNext(new WorkflowStartResult("exec-1", false))
+    StepVerifier.create(provider.startWorkflow("sess-1", "wf-1", " k-1 ", null, null))
+        .expectNext(new WorkflowStartResult("exec-1", null))
         .verifyComplete();
   }
 
   @Test
-  void testKeylessRepeatReturnsTheFirstExecution() {
-    when(workflowService.start(eq("sess-1"), eq("wf-1"), anyMap(), any()))
-        .thenReturn(Mono.just("exec-1"));
-    when(workflowService.start(eq("sess-1"), eq("wf-2"), anyMap(), any()))
-        .thenReturn(Mono.just("exec-2"));
-
-    StepVerifier.create(provider.startWorkflow("sess-1", "wf-1"))
-        .expectNext(new WorkflowStartResult("exec-1", false))
-        .verifyComplete();
-    StepVerifier.create(provider.startWorkflow("sess-1", "wf-1"))
-        .expectNext(new WorkflowStartResult("exec-1", true))
-        .verifyComplete();
-    // Another workflow is not merged.
-    StepVerifier.create(provider.startWorkflow("sess-1", "wf-2"))
-        .expectNext(new WorkflowStartResult("exec-2", false))
-        .verifyComplete();
-  }
-
-  @Test
-  void testKeylessRepeatIsMarkedReusedButKeyedStartIsNot() {
-    when(workflowService.start(eq("sess-1"), eq("wf-1"), anyMap(), any()))
-        .thenReturn(Mono.just("exec-1"));
-    when(workflowService.start(eq("sess-1"), eq("wf-1"), anyMap(), eq("fresh")))
-        .thenReturn(Mono.just("exec-2"));
-
-    StepVerifier.create(provider.startWorkflow("sess-1", "wf-1"))
-        .assertNext(result -> assertThat(result.reusedExecution()).isFalse())
-        .verifyComplete();
-    StepVerifier.create(provider.startWorkflow("sess-1", "wf-1"))
-        .assertNext(result -> assertThat(result.reusedExecution()).isTrue())
-        .verifyComplete();
-    StepVerifier.create(provider.startWorkflow("sess-1", "wf-1", "fresh", null))
-        .assertNext(result -> {
-          assertThat(result.executionId()).isEqualTo("exec-2");
-          assertThat(result.reusedExecution()).isFalse();
-        })
-        .verifyComplete();
-  }
-
-  @Test
-  void testPayloadReachesTheTrigger_andAnotherPayloadIsNoRepeat() {
+  void testPayloadReachesTheTrigger_andEveryKeylessStartIsNewRun() {
     when(workflowService.start(eq("sess-1"), eq("wf-1"), anyMap(), any()))
         .thenReturn(Mono.just("exec-1"), Mono.just("exec-2"));
 
-    StepVerifier.create(provider.startWorkflow("sess-1", "wf-1", null, Map.of("pr", 1)))
-        .expectNext(new WorkflowStartResult("exec-1", false))
+    StepVerifier.create(provider.startWorkflow("sess-1", "wf-1", null, Map.of("pr", 1), null))
+        .expectNext(new WorkflowStartResult("exec-1", null))
         .verifyComplete();
-    StepVerifier.create(provider.startWorkflow("sess-1", "wf-1", null, Map.of("pr", 1)))
-        .expectNext(new WorkflowStartResult("exec-1", true))
-        .verifyComplete();
-    StepVerifier.create(provider.startWorkflow("sess-1", "wf-1", null, Map.of("pr", 2)))
-        .expectNext(new WorkflowStartResult("exec-2", false))
+    StepVerifier.create(provider.startWorkflow("sess-1", "wf-1", null, Map.of("pr", 1), null))
+        .expectNext(new WorkflowStartResult("exec-2", null))
         .verifyComplete();
 
     final var payloads = org.mockito.ArgumentCaptor.forClass(Map.class);
     verify(workflowService, org.mockito.Mockito.times(2))
         .start(eq("sess-1"), eq("wf-1"), payloads.capture(), any());
-    assertThat(payloads.getAllValues()).extracting(p -> p.get("pr")).containsExactly(1, 2);
+    assertThat(payloads.getAllValues()).extracting(p -> p.get("pr")).containsExactly(1, 1);
+  }
+
+  @Test
+  void testStartWaitsForTheReply() {
+    when(workflowService.start(eq("sess-1"), eq("wf-1"), anyMap(), any()))
+        .thenAnswer(call -> {
+          final Map<String, Object> payload = call.getArgument(2);
+          replies.reply((String) payload.get(ReplyGateway.REPLY_TO_KEY), Map.of("ok", true));
+          return Mono.just("exec-1");
+        });
+
+    StepVerifier.create(provider.startWorkflow("sess-1", "wf-1", null, null, 5))
+        .expectNext(new WorkflowStartResult("exec-1", Map.of("ok", true)))
+        .verifyComplete();
   }
 
   @Test
@@ -206,8 +181,8 @@ class WorkflowExecutionProviderTest {
     when(workflowService.start(eq("sess-1"), eq("wf-1"), anyMap(), any()))
         .thenReturn(Mono.just("exec-2"));
 
-    StepVerifier.create(provider.startWorkflow("sess-1", "wf-1", "  ", null))
-        .expectNext(new WorkflowStartResult("exec-2", false))
+    StepVerifier.create(provider.startWorkflow("sess-1", "wf-1", "  ", null, null))
+        .expectNext(new WorkflowStartResult("exec-2", null))
         .verifyComplete();
   }
 
@@ -215,7 +190,7 @@ class WorkflowExecutionProviderTest {
   void testGetWorkflowStatusReturnsProgressSnapshot() {
     WorkflowProgress progress =
         Fixtures.workflowProgress(
-            "e1", "sess-1", "w1", TaskStatus.RUNNING, List.of(), Instant.now(), null);
+            "e1", "sess-1", "w1", RunStatus.RUNNING, List.of(), Instant.now(), null);
     when(controlBus.getProgress("sess-1", "e1")).thenReturn(progress);
 
     StepVerifier.create(provider.getWorkflowStatus("sess-1", "e1"))
@@ -223,16 +198,16 @@ class WorkflowExecutionProviderTest {
         .verifyComplete();
   }
 
-  private static WorkflowProgress progress(final TaskStatus status) {
+  private static WorkflowProgress progress(final RunStatus status) {
     return Fixtures.workflowProgress("e1", "sess-1", "w1", status, List.of(), Instant.EPOCH, null);
   }
 
   @Test
   void testWaitReturnsTheFirstChangedSnapshot() {
-    when(controlBus.getProgress("sess-1", "e1")).thenReturn(progress(TaskStatus.RUNNING));
-    final WorkflowProgress done = progress(TaskStatus.SUCCESS);
+    when(controlBus.getProgress("sess-1", "e1")).thenReturn(progress(RunStatus.RUNNING));
+    final WorkflowProgress done = progress(RunStatus.SUCCEEDED);
     when(controlBus.watchExecution("e1", false))
-        .thenReturn(reactor.core.publisher.Flux.just(progress(TaskStatus.RUNNING), done));
+        .thenReturn(reactor.core.publisher.Flux.just(progress(RunStatus.RUNNING), done));
 
     StepVerifier.create(provider.getWorkflowStatus("sess-1", "e1", 10))
         .expectNext(done)
@@ -241,7 +216,7 @@ class WorkflowExecutionProviderTest {
 
   @Test
   void testWaitWithoutChangeAnswersWithTheSnapshotWhenTimeIsUp() {
-    final WorkflowProgress running = progress(TaskStatus.RUNNING);
+    final WorkflowProgress running = progress(RunStatus.RUNNING);
     when(controlBus.getProgress("sess-1", "e1")).thenReturn(running);
     when(controlBus.watchExecution("e1", false)).thenReturn(reactor.core.publisher.Flux.never());
 
@@ -256,15 +231,15 @@ class WorkflowExecutionProviderTest {
   @Test
   void testWaitSeesNodeStatusChange() {
     final TaskProgress node =
-        new TaskProgress("n1", "mod", TaskStatus.RUNNING, null, null, Map.of(), null);
+        new TaskProgress("n1", "mod", RunStatus.RUNNING, null, null, Map.of(), null, null);
     final TaskProgress nodeDone =
-        new TaskProgress("n1", "mod", TaskStatus.SUCCESS, null, null, Map.of(), null);
+        new TaskProgress("n1", "mod", RunStatus.SUCCEEDED, null, null, Map.of(), null, null);
     final WorkflowProgress before =
         Fixtures.workflowProgress(
-            "e1", "sess-1", "w1", TaskStatus.RUNNING, List.of(node), Instant.EPOCH, null);
+            "e1", "sess-1", "w1", RunStatus.RUNNING, List.of(node), Instant.EPOCH, null);
     final WorkflowProgress after =
         Fixtures.workflowProgress(
-            "e1", "sess-1", "w1", TaskStatus.RUNNING, List.of(nodeDone), Instant.EPOCH, null);
+            "e1", "sess-1", "w1", RunStatus.RUNNING, List.of(nodeDone), Instant.EPOCH, null);
     when(controlBus.getProgress("sess-1", "e1")).thenReturn(before);
     when(controlBus.watchExecution("e1", false))
         .thenReturn(reactor.core.publisher.Flux.just(after));
@@ -289,7 +264,7 @@ class WorkflowExecutionProviderTest {
 
   @Test
   void testWaitWithNoTimeAnswersWithTheSnapshotAtOnce() {
-    final WorkflowProgress running = progress(TaskStatus.RUNNING);
+    final WorkflowProgress running = progress(RunStatus.RUNNING);
     when(controlBus.getProgress("sess-1", "e1")).thenReturn(running);
 
     StepVerifier.create(provider.getWorkflowStatus("sess-1", "e1", null))
@@ -303,7 +278,7 @@ class WorkflowExecutionProviderTest {
 
   @Test
   void testWaitOnFinishedRunAnswersAtOnce() {
-    final WorkflowProgress done = progress(TaskStatus.SUCCESS);
+    final WorkflowProgress done = progress(RunStatus.SUCCEEDED);
     when(controlBus.getProgress("sess-1", "e1")).thenReturn(done);
 
     StepVerifier.create(provider.getWorkflowStatus("sess-1", "e1", 10))
@@ -337,7 +312,7 @@ class WorkflowExecutionProviderTest {
   @Test
   void testGetWorkflowHistory() {
     WorkflowExecutionSummary summary =
-        Fixtures.summary("e1", "w1", TaskStatus.SUCCESS, Instant.now(), Instant.now());
+        Fixtures.summary("e1", "w1", RunStatus.SUCCEEDED, Instant.now(), Instant.now());
     final var config =
         new com.infenia.yukta.model.session.SessionConfigResponse(
             "sess-1", "Test Session", "desc", "initiator", Map.of(), "/path", Map.of());

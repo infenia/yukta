@@ -22,7 +22,7 @@ func TestAuditCommand(t *testing.T) {
 	if _, err := testutil.Run(t, ControlBusCmd(client.NewClient(srv.URL)), "audit", "--limit", "3", "--execution", "e1"); err != nil {
 		t.Fatal(err)
 	}
-	if want := "/api/control/audit?executionId=e1&limit=3"; got != want {
+	if want := "/api/v1/control/audit?executionId=e1&limit=3"; got != want {
 		t.Errorf("got %q, want %q", got, want)
 	}
 }

@@ -17,9 +17,9 @@ test.describe('App shell - routes and redirects', () => {
   test('an old /history link lands on the Runs page with its query', async ({
     page,
   }) => {
-    await page.goto('/history?session=build&status=FAILURE');
+    await page.goto('/history?session=build&status=FAILED');
 
-    await expect(page).toHaveURL(/\/runs\?session=build&status=FAILURE$/);
+    await expect(page).toHaveURL(/\/runs\?session=build&status=FAILED$/);
     await expect(
       page.getByRole('heading', { level: 1, name: 'Runs' })
     ).toBeVisible();
@@ -89,7 +89,7 @@ test.describe('App shell - the footer', () => {
   });
 
   test('comes back on the run view editor, which scrolls', async ({ page }) => {
-    await page.route('**/api/sessions/session-1/config', (r) =>
+    await page.route('**/api/v1/sessions/session-1/config', (r) =>
       r.fulfill(
         envelope('/config', {
           sessionId: 'session-1',
@@ -157,7 +157,7 @@ test.describe('App shell - breadcrumbs', () => {
   });
 
   test('the new and import pages show their trail', async ({ page }) => {
-    await page.route('**/api/templates', (r) =>
+    await page.route('**/api/v1/templates', (r) =>
       r.fulfill(envelope('/templates', []))
     );
 
@@ -193,7 +193,7 @@ test.describe('App shell - the page transitions and the layout', () => {
 
   test('every page has exactly one h1', async ({ page, mockWorkflowApi }) => {
     await mockWorkflowApi(page);
-    await page.route('**/api/templates', (r) =>
+    await page.route('**/api/v1/templates', (r) =>
       r.fulfill(envelope('/templates', []))
     );
     for (const url of [

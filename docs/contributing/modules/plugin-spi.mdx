@@ -284,7 +284,7 @@ Lets automated decision makers (rule engines, models, custom code) watch executi
 - **Ceiling.** decide() handles one event at a time per plugin, so the speed of one slow decision (a model call) caps the plugin's event rate. The event feed has no replay.
 - **On failure.** review() has no timeout in the contract or in core's reviewer; a review that never completes blocks later commands for that run. A decide() that never completes stalls all later events for that plugin. The Javadoc asks authors to bound both.
 
-**Settings:** `yukta.supervisor.max-commands-per-second (core, default 20)`, `yukta.supervisor.dry-run (core, default false)`, `GET /api/supervisors (core)`
+**Settings:** `yukta.supervisor.max-commands-per-second (core, default 20)`, `yukta.supervisor.dry-run (core, default false)`, `GET /api/v1/supervisors (core)`
 
 ### Store SPIs
 
@@ -426,7 +426,7 @@ How an automated watcher reads events, issues commands inside limits and can sti
 At startup core subscribes the supervisor to the event feed. Events caused by its own commands are filtered out so it cannot answer itself.
 </Step>
 <Step title="An event arrives">
-A NodeStatusChanged event says node 'classify' is FAILURE. The engine gets it as a `Signal.Event`.
+A NodeStatusChanged event says node 'classify' is FAILED. The engine gets it as a `Signal.Event`.
 </Step>
 <Step title="A decision is made">
 A rules engine returns a `Directive.Command` with `run.pause`, the event as its cause and a reason. Another engine might return nothing.

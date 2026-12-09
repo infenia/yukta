@@ -111,7 +111,7 @@ class ConversationProviderTest {
 
     final var view = provider.get("s-1", "c-1", null, null).block();
 
-    assertThat(view.next()).isEqualTo(7L);
+    assertThat(view.nextCursor()).isEqualTo(7L);
     assertThat(view.items())
         .singleElement()
         .satisfies(item -> {
@@ -143,7 +143,7 @@ class ConversationProviderTest {
   }
 
   @Test
-  void refusalIsToolErrorWithItsReason() {
+  void refusalKeepsItsReason() {
     found();
     when(control.agentMessage("e-1", "n-1", "c-1", "hi", false))
         .thenReturn(
@@ -152,8 +152,8 @@ class ConversationProviderTest {
                     AgentSteeringException.Reason.UNSUPPORTED, "lacks message", "message")));
 
     assertThatThrownBy(() -> provider.message("s-1", "c-1", "hi", false).block())
-        .isInstanceOf(IllegalArgumentException.class)
-        .hasMessage("unsupported: lacks message");
+        .isInstanceOf(AgentSteeringException.class)
+        .hasMessage("lacks message");
   }
 
   @Test

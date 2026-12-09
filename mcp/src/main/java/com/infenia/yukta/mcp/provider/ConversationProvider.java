@@ -12,7 +12,6 @@ import com.infenia.yukta.plugin.agent.AgentEvent;
 import com.infenia.yukta.plugin.agent.AgentEventKind;
 import com.infenia.yukta.service.agent.AgentConversationQueries;
 import com.infenia.yukta.service.agent.AgentSteering;
-import com.infenia.yukta.service.agent.AgentSteeringException;
 import com.infenia.yukta.service.control.SupervisedControl;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -39,11 +38,7 @@ import reactor.core.publisher.Mono;
     name = "enabled",
     havingValue = "true",
     matchIfMissing = true)
-@SuppressWarnings({
-  "PMD.UseObjectForClearerAPI",
-  "PMD.TooManyMethods",
-  "PMD.CouplingBetweenObjects"
-})
+@SuppressWarnings({"PMD.UseObjectForClearerAPI", "PMD.TooManyMethods"})
 public class ConversationProvider {
   // DEFERRED(agent-control): held back for a future release, needs more testing. Not dead code.
   // interrupt, end, screen and keys below have no MCP tool in this release (ConversationTools);
@@ -148,14 +143,14 @@ public class ConversationProvider {
    *
    * @param sessionId the session of the conversation
    * @param id the conversation
-   * @param afterSeq only events after this sequence number
+   * @param cursor only events after this sequence number
    * @param limit most items, up to 100
    * @return the conversation and its items
    */
   public Mono<AgentConversationView> get(
       final String sessionId,
       final String id,
-      final @Nullable Long afterSeq,
+      final @Nullable Long cursor,
       final @Nullable Integer limit) {
     final Predicate<String> reaches = reaches(sessionId);
     final int size = limit == null || limit < 1 ? MAX_ITEMS : Math.min(limit, MAX_ITEMS);
@@ -163,7 +158,7 @@ public class ConversationProvider {
         .require(id, reaches)
         .flatMap(conversation ->
             queries
-                .events(id, afterSeq == null ? 0 : afterSeq, size, READABLE, reaches)
+                .events(id, cursor == null ? 0 : cursor, size, READABLE, reaches)
                 .map(page ->
                     new AgentConversationView(
                         summary(conversation),
@@ -248,8 +243,7 @@ public class ConversationProvider {
               number(data.get("cols")),
               number(data.get("rows")),
               clean(String.valueOf(data.getOrDefault("screen", ""))));
-        })
-        .onErrorMap(AgentSteeringException.class, ConversationProvider::refusal);
+        });
   }
 
   /**
@@ -284,8 +278,7 @@ public class ConversationProvider {
         .flatMap(c ->
             steering
                 .terminalInput(id, data)
-                .thenReturn(result("SEND_AGENT_KEYS", c, "Typed " + data.length + " bytes.")))
-        .onErrorMap(AgentSteeringException.class, ConversationProvider::refusal);
+                .thenReturn(result("SEND_AGENT_KEYS", c, "Typed " + data.length + " bytes.")));
   }
 
   private static String named(final String name) {
@@ -308,20 +301,13 @@ public class ConversationProvider {
       final Function<AgentConversation, Mono<Void>> send) {
     return queries
         .require(id, reaches(sessionId))
-        .flatMap(c -> send.apply(c).thenReturn(result(action, c, message)))
-        .onErrorMap(AgentSteeringException.class, ConversationProvider::refusal);
+        .flatMap(c -> send.apply(c).thenReturn(result(action, c, message)));
   }
 
   private static ControlActionResult result(
       final String action, final AgentConversation conversation, final String message) {
     return new ControlActionResult(
         action, conversation.executionId(), conversation.nodeId(), List.of(), message);
-  }
-
-  /** A refusal a tool caller can act on. */
-  private static IllegalArgumentException refusal(final AgentSteeringException e) {
-    return new IllegalArgumentException(
-        e.reason().name().toLowerCase(java.util.Locale.ROOT) + ": " + e.getMessage(), e);
   }
 
   /** The caller reaches the session it names; with none named, every session its key reaches. */

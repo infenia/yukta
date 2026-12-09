@@ -54,8 +54,8 @@ It is small on purpose. A CI pipeline and a team of AI agents use the same loop,
     {
       "sessionId": "demo",
       "name": "Quickstart",
-      "workflows": {
-        "greet": {
+      "workflows": [
+        {
           "workflowId": "greet",
           "description": "Map the request payload into a greeting",
           "nodes": [
@@ -75,14 +75,14 @@ It is small on purpose. A CI pipeline and a team of AI agents use the same loop,
             { "source": "map", "target": "end" }
           ]
         }
-      }
+      ]
     }
     ```
 
     Each box in the picture is a **node**, with a `type` that says what it does. Each arrow is an **edge**. The mapper's `mapping` builds a new message from the old one: `payload.name` is the name we will send in, and the text in single quotes is a literal. Now send it to the server:
 
     ```bash
-    curl -X POST http://localhost:9858/api/sessions \
+    curl -X POST http://localhost:9858/api/v1/sessions \
       -H "Content-Type: application/json" -d @session.json
     ```
 
@@ -99,9 +99,9 @@ It is small on purpose. A CI pipeline and a team of AI agents use the same loop,
     A **run** is one execution of a workflow. We start one and hand it a name:
 
     ```bash
-    curl -X POST http://localhost:9858/api/workflow/start \
+    curl -X POST http://localhost:9858/api/v1/sessions/demo/workflows/greet/executions \
       -H "Content-Type: application/json" \
-      -d '{"sessionId":"demo","workflowId":"greet","payload":{"name":"Ada"}}'
+      -d '{"payload":{"name":"Ada"}}'
     ```
 
     The server answers `202 Accepted` at once and keeps running the workflow in the background. You should see an **execution id**, which is your ticket number for this run:
@@ -125,10 +125,10 @@ It is small on purpose. A CI pipeline and a team of AI agents use the same loop,
     We ask the server how the run went:
 
     ```bash
-    curl http://localhost:9858/api/executions/$EXEC
+    curl http://localhost:9858/api/v1/executions/$EXEC
     ```
 
-    You should see the run `SUCCESS` and one entry per node, each with its own status (shortened here):
+    You should see the run `SUCCEEDED` and one entry per node, each with its own status (shortened here):
 
     ```json
     {
@@ -137,11 +137,11 @@ It is small on purpose. A CI pipeline and a team of AI agents use the same loop,
         "executionId": "f6409682-9b20-42c0-b1e5-514ab97ab0de",
         "sessionId": "demo",
         "workflowId": "greet",
-        "status": "SUCCESS",
+        "status": "SUCCEEDED",
         "tasks": [
-          { "nodeId": "trigger", "module": "API_TRIGGER", "status": "SUCCESS" },
-          { "nodeId": "map", "module": "MAPPER", "status": "SUCCESS" },
-          { "nodeId": "end", "module": "CONSOLE_TERMINAL", "status": "SUCCESS" }
+          { "nodeId": "trigger", "module": "API_TRIGGER", "status": "SUCCEEDED" },
+          { "nodeId": "map", "module": "MAPPER", "status": "SUCCEEDED" },
+          { "nodeId": "end", "module": "CONSOLE_TERMINAL", "status": "SUCCEEDED" }
         ]
       }
     }
@@ -155,7 +155,7 @@ It is small on purpose. A CI pipeline and a team of AI agents use the same loop,
 
     ```bash
     curl -H "Accept: application/json" \
-      http://localhost:9858/api/sessions/demo/executions/$EXEC/results
+      http://localhost:9858/api/v1/executions/$EXEC/results?sessionId=demo
     ```
 
     You should see the greeting in the first event (shortened):
@@ -163,11 +163,11 @@ It is small on purpose. A CI pipeline and a team of AI agents use the same loop,
     ```json
     {
       "complete": true,
-      "status": "SUCCESS",
+      "status": "SUCCEEDED",
       "events": [
         { "kind": "RESULT", "nodeId": "end", "payload": { "greeting": "Hello, Ada" } },
-        { "kind": "NODE_END", "nodeId": "end", "status": "SUCCESS" },
-        { "kind": "EXECUTION_END", "status": "SUCCESS" }
+        { "kind": "NODE_END", "nodeId": "end", "status": "SUCCEEDED" },
+        { "kind": "EXECUTION_END", "status": "SUCCEEDED" }
       ]
     }
     ```
@@ -175,7 +175,7 @@ It is small on purpose. A CI pipeline and a team of AI agents use the same loop,
     The log shows what each node saw and sent on. The nodes log in no fixed order, so read it by node name:
 
     ```bash
-    curl -N http://localhost:9858/api/sessions/demo/executions/$EXEC/logs
+    curl -N "http://localhost:9858/api/v1/executions/$EXEC/logs?sessionId=demo"
     ```
 
     ```text
@@ -209,12 +209,12 @@ It is small on purpose. A CI pipeline and a team of AI agents use the same loop,
     Execution Status
       ID:       287dac6b-2e0f-429f-a790-1591d3c48dc3
       Workflow: greet
-      Status:   SUCCESS
+      Status:   SUCCEEDED
       Tasks:    3
     Node     Module            Status   BP
-    trigger  API_TRIGGER       SUCCESS
-    map      MAPPER            SUCCESS
-    end      CONSOLE_TERMINAL  SUCCESS
+    trigger  API_TRIGGER       SUCCEEDED
+    map      MAPPER            SUCCEEDED
+    end      CONSOLE_TERMINAL  SUCCEEDED
     ```
 
     > **Stuck?** `yukta-cli` talks to `http://localhost:9858` unless you set `YUKTA_SERVER_URL`. With an API key, set `YUKTA_TOKEN` as well.

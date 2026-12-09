@@ -9,15 +9,15 @@ import type {
 } from '../types';
 
 export const getSupervisorTypes = () =>
-  fetchApi<SupervisorTypeSummary[]>('/api/supervisor-engines');
+  fetchApi<SupervisorTypeSummary[]>('/api/v1/supervisor-engines');
 
 export const getSupervisorType = (type: string) =>
-  fetchApi<SupervisorTypeDetails>(api`/api/supervisor-engines/${type}`);
+  fetchApi<SupervisorTypeDetails>(api`/api/v1/supervisor-engines/${type}`);
 
 /** The ids of the supervisors wired to a decision maker. */
 export const getSupervisorTypeUsage = (type: string) =>
-  fetchApi<string[]>(api`/api/supervisor-engines/${type}/usage`);
+  fetchApi<string[]>(api`/api/v1/supervisor-engines/${type}/usage`);
 
 /** The ready-made settings of a decision maker. */
 export const getSupervisorTypePresets = (type: string) =>
-  fetchApi<SupervisorPreset[]>(api`/api/supervisor-engines/${type}/presets`);
+  fetchApi<SupervisorPreset[]>(api`/api/v1/supervisor-engines/${type}/presets`);

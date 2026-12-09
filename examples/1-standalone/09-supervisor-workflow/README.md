@@ -26,12 +26,12 @@ supervisor `low-risk-workflow`, which approves a LOW risk request. Anything else
 
 ```bash
 # the session is internal, so ask for it with includeInternal
-curl -X POST localhost:9858/api/sessions -H 'Content-Type: application/json' -d @session.json
-curl -X POST localhost:9858/api/supervisors -H 'Content-Type: application/json' -d @supervisor.json
-curl -X PUT localhost:9858/api/supervisors/low-risk-workflow/assignments -H 'Content-Type: application/json' -d @assignments.json
-curl -X POST localhost:9858/api/supervisors -H 'Content-Type: application/json' -d @section-supervisor.json
-curl -X PUT localhost:9858/api/supervisors/section-workflow/assignments -H 'Content-Type: application/json' -d @section-assignments.json
-curl 'localhost:9858/api/sessions?includeInternal=true'
+curl -X POST localhost:9858/api/v1/sessions -H 'Content-Type: application/json' -d @session.json
+curl -X POST localhost:9858/api/v1/supervisors -H 'Content-Type: application/json' -d @supervisor.json
+curl -X PUT localhost:9858/api/v1/supervisors/low-risk-workflow/assignments -H 'Content-Type: application/json' -d @assignments.json
+curl -X POST localhost:9858/api/v1/supervisors -H 'Content-Type: application/json' -d @section-supervisor.json
+curl -X PUT localhost:9858/api/v1/supervisors/section-workflow/assignments -H 'Content-Type: application/json' -d @section-assignments.json
+curl 'localhost:9858/api/v1/sessions?includeInternal=true'
 ```
 
 Defining sessions and attaching supervisors needs an `ADMIN` key. A request raised by a supervisor workflow itself reaches only people and

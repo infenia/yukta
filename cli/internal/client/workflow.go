@@ -79,14 +79,23 @@ func (t Timestamp) String() string {
 
 // WorkflowStartRequest is the request body for starting a workflow execution.
 type WorkflowStartRequest struct {
-	SessionID  string         `json:"sessionId"`
-	WorkflowID string         `json:"workflowId"`
-	Payload    map[string]any `json:"payload,omitempty"`
+	Payload map[string]any `json:"payload,omitempty"`
 }
 
-// WorkflowStartResponse contains the execution ID of a started workflow.
+// WorkflowStartResponse is the answer to a start or a control command. A command that a supervisor
+// holds has no effect yet: ApprovalRequestID names the input request that decides.
 type WorkflowStartResponse struct {
-	ExecutionID string `json:"executionId"`
+	ExecutionID       string `json:"executionId"`
+	State             string `json:"state,omitempty"`
+	ApprovalRequestID string `json:"approvalRequestId,omitempty"`
+}
+
+// Held says what a held command waits for; empty when it was applied.
+func (r WorkflowStartResponse) Held() string {
+	if r.ApprovalRequestID == "" {
+		return ""
+	}
+	return "Not applied yet: waits for approval in input request " + r.ApprovalRequestID
 }
 
 // WorkflowStopResponse contains the list of execution IDs that were stopped.
@@ -158,10 +167,10 @@ func (c *Client) StartWorkflowKeyed(sessionID, workflowID string, payload map[st
 		return WorkflowStartResponse{}, fmt.Errorf("workflowID cannot be empty")
 	}
 
-	req := WorkflowStartRequest{SessionID: sessionID, WorkflowID: workflowID, Payload: payload}
+	req := WorkflowStartRequest{Payload: payload}
 	reqBody, _ := json.Marshal(req)
 
-	httpReq, err := c.newRequestWithBody("POST", "/api/workflow/start", reqBody)
+	httpReq, err := c.newRequestWithBody("POST", apiPath("/api/v1/sessions/%s/workflows/%s/executions", sessionID, workflowID), reqBody)
 	if err != nil {
 		return WorkflowStartResponse{}, err
 	}
@@ -200,7 +209,7 @@ func (c *Client) StopWorkflow(sessionID, workflowID, mode string) (WorkflowStopR
 		return WorkflowStopResponse{}, fmt.Errorf("workflowID cannot be empty")
 	}
 
-	path := apiPath("/api/workflow/%s/%s/stop", sessionID, workflowID)
+	path := apiPath("/api/v1/sessions/%s/workflows/%s/executions/stop", sessionID, workflowID)
 	if mode != "" {
 		path += "?mode=" + url.QueryEscape(strings.ToUpper(mode))
 	}
@@ -243,7 +252,7 @@ func (c *Client) StopExecutionMode(executionID string, tree bool, mode string) (
 		return WorkflowStartResponse{}, fmt.Errorf("executionID cannot be empty")
 	}
 
-	path := apiPath("/api/executions/%s/stop", executionID)
+	path := apiPath("/api/v1/executions/%s/stop", executionID)
 	params := url.Values{}
 	if tree {
 		params.Set("tree", "true")
@@ -281,7 +290,7 @@ func (c *Client) RestartExecution(executionID string) (WorkflowStartResponse, er
 		return WorkflowStartResponse{}, fmt.Errorf("executionID cannot be empty")
 	}
 
-	path := apiPath("/api/executions/%s/restart", executionID)
+	path := apiPath("/api/v1/executions/%s/restart", executionID)
 	httpReq, err := c.newRequest("POST", path)
 	if err != nil {
 		return WorkflowStartResponse{}, err
@@ -312,7 +321,7 @@ func (c *Client) RestartFromNode(executionID, fromNodeID string) (WorkflowStartR
 		return WorkflowStartResponse{}, fmt.Errorf("fromNodeID cannot be empty")
 	}
 
-	path := apiPath("/api/executions/%s/restart/%s", executionID, fromNodeID)
+	path := apiPath("/api/v1/executions/%s/restart/%s", executionID, fromNodeID)
 	httpReq, err := c.newRequest("POST", path)
 	if err != nil {
 		return WorkflowStartResponse{}, err
@@ -356,7 +365,7 @@ func (c *Client) ResumeWorkflowTree(sessionID, executionID string, tree bool) (W
 	return c.executionSignal("resume", sessionID, executionID, tree)
 }
 
-// executionSignal sends POST /api/executions/{id}/{verb}, on the whole tree with tree.
+// executionSignal sends POST /api/v1/executions/{id}/{verb}, on the whole tree with tree.
 func (c *Client) executionSignal(verb, sessionID, executionID string, tree bool) (WorkflowStartResponse, error) {
 	if sessionID == "" {
 		return WorkflowStartResponse{}, fmt.Errorf("sessionID cannot be empty")
@@ -365,7 +374,7 @@ func (c *Client) executionSignal(verb, sessionID, executionID string, tree bool)
 		return WorkflowStartResponse{}, fmt.Errorf("executionID cannot be empty")
 	}
 
-	path := apiPath("/api/executions/%s/"+verb, executionID)
+	path := apiPath("/api/v1/executions/%s/"+verb, executionID)
 	if tree {
 		path += "?tree=true"
 	}
@@ -403,7 +412,7 @@ func (c *Client) GetWorkflowStatus(sessionID, executionID string) (WorkflowProgr
 		return WorkflowProgress{}, fmt.Errorf("executionID cannot be empty")
 	}
 
-	path := apiPath("/api/executions/%s", executionID)
+	path := apiPath("/api/v1/executions/%s", executionID)
 	httpReq, err := c.newRequest("GET", path)
 	if err != nil {
 		return WorkflowProgress{}, err
@@ -422,7 +431,7 @@ func (c *Client) GetWorkflowStatus(sessionID, executionID string) (WorkflowProgr
 		return WorkflowProgress{}, fmt.Errorf("failed to unmarshal response: %w", err)
 	}
 
-	// /api/executions/{id} does not look at a session, so the check the old path made on the
+	// /api/v1/executions/{id} does not look at a session, so the check the old path made on the
 	// server is made here: a run of another session is reported as not found.
 	if response.Data.SessionID != "" && response.Data.SessionID != sessionID {
 		return WorkflowProgress{}, fmt.Errorf("execution %q not found in session %q", executionID, sessionID)
@@ -438,7 +447,9 @@ func (c *Client) GetExecutionTree(executionID string) ([]WorkflowExecutionSummar
 		return nil, fmt.Errorf("executionID cannot be empty")
 	}
 
-	return getAll[WorkflowExecutionSummary](c, apiPath("/api/executions/%s/tree", executionID))
+	var runs []WorkflowExecutionSummary
+	err := c.callData("GET", apiPath("/api/v1/executions/%s/tree", executionID), nil, &runs)
+	return runs, err
 }
 
 // GetWorkflowHistory retrieves the execution history of all workflows for a session.
@@ -447,7 +458,7 @@ func (c *Client) GetWorkflowHistory(sessionID string) ([]WorkflowExecutionSummar
 		return nil, fmt.Errorf("sessionID cannot be empty")
 	}
 
-	return getAll[WorkflowExecutionSummary](c, apiPath("/api/workflow/%s/history", sessionID))
+	return getAll[WorkflowExecutionSummary](c, apiPath("/api/v1/sessions/%s/executions", sessionID))
 }
 
 // PauseNode pauses a specific node in a workflow execution.
@@ -462,7 +473,7 @@ func (c *Client) PauseNode(sessionID, executionID, nodeID string) (WorkflowStart
 		return WorkflowStartResponse{}, fmt.Errorf("nodeID cannot be empty")
 	}
 
-	path := apiPath("/api/executions/%s/nodes/%s/pause", executionID, nodeID)
+	path := apiPath("/api/v1/executions/%s/nodes/%s/pause", executionID, nodeID)
 	httpReq, err := c.newRequest("POST", path)
 	if err != nil {
 		return WorkflowStartResponse{}, err
@@ -500,7 +511,7 @@ func (c *Client) ResumeNode(sessionID, executionID, nodeID string) (WorkflowStar
 		return WorkflowStartResponse{}, fmt.Errorf("nodeID cannot be empty")
 	}
 
-	path := apiPath("/api/executions/%s/nodes/%s/resume", executionID, nodeID)
+	path := apiPath("/api/v1/executions/%s/nodes/%s/resume", executionID, nodeID)
 	httpReq, err := c.newRequest("POST", path)
 	if err != nil {
 		return WorkflowStartResponse{}, err
@@ -538,8 +549,8 @@ func (c *Client) EnableStepMode(sessionID, executionID, nodeID string) (Workflow
 		return WorkflowStartResponse{}, fmt.Errorf("nodeID cannot be empty")
 	}
 
-	path := apiPath("/api/executions/%s/nodes/%s/step/enable", executionID, nodeID)
-	httpReq, err := c.newRequest("POST", path)
+	path := apiPath("/api/v1/executions/%s/nodes/%s/step-mode", executionID, nodeID)
+	httpReq, err := c.newRequest("PUT", path)
 	if err != nil {
 		return WorkflowStartResponse{}, err
 	}
@@ -576,8 +587,8 @@ func (c *Client) DisableStepMode(sessionID, executionID, nodeID string) (Workflo
 		return WorkflowStartResponse{}, fmt.Errorf("nodeID cannot be empty")
 	}
 
-	path := apiPath("/api/executions/%s/nodes/%s/step/disable", executionID, nodeID)
-	httpReq, err := c.newRequest("POST", path)
+	path := apiPath("/api/v1/executions/%s/nodes/%s/step-mode", executionID, nodeID)
+	httpReq, err := c.newRequest("DELETE", path)
 	if err != nil {
 		return WorkflowStartResponse{}, err
 	}
@@ -614,7 +625,7 @@ func (c *Client) StepNode(sessionID, executionID, nodeID string) (WorkflowStartR
 		return WorkflowStartResponse{}, fmt.Errorf("nodeID cannot be empty")
 	}
 
-	path := apiPath("/api/executions/%s/nodes/%s/step", executionID, nodeID)
+	path := apiPath("/api/v1/executions/%s/nodes/%s/steps", executionID, nodeID)
 	httpReq, err := c.newRequest("POST", path)
 	if err != nil {
 		return WorkflowStartResponse{}, err
@@ -658,7 +669,7 @@ func (c *Client) StopNode(sessionID, executionID, nodeID string, immediate bool,
 		params.Set("reason", reason)
 	}
 
-	path := apiPath("/api/executions/%s/nodes/%s/stop", executionID, nodeID) + "?" + params.Encode()
+	path := apiPath("/api/v1/executions/%s/nodes/%s/stop", executionID, nodeID) + "?" + params.Encode()
 	httpReq, err := c.newRequest("POST", path)
 	if err != nil {
 		return WorkflowStartResponse{}, err
@@ -696,11 +707,11 @@ func (c *Client) SkipNode(sessionID, executionID, nodeID string, skip bool) (Wor
 		return WorkflowStartResponse{}, fmt.Errorf("nodeID cannot be empty")
 	}
 
-	params := url.Values{}
-	params.Set("skip", strconv.FormatBool(skip))
-
-	path := apiPath("/api/executions/%s/nodes/%s/skip", executionID, nodeID) + "?" + params.Encode()
-	httpReq, err := c.newRequest("POST", path)
+	method := "PUT"
+	if !skip {
+		method = "DELETE"
+	}
+	httpReq, err := c.newRequest(method, apiPath("/api/v1/executions/%s/nodes/%s/skip", executionID, nodeID))
 	if err != nil {
 		return WorkflowStartResponse{}, err
 	}
@@ -749,7 +760,7 @@ func (c *Client) StreamWorkflowStatus(
 	params := url.Values{}
 	params.Set("includeHistory", strconv.FormatBool(includeHistory))
 
-	path := apiPath("/api/executions/%s/status/stream", executionID) + "?" + params.Encode()
+	path := apiPath("/api/v1/executions/%s/status/stream", executionID) + "?" + params.Encode()
 
 	return c.followSSE(ctx, path, c.executionDone(executionID), func(event SSEEvent) error {
 		var progress WorkflowProgress
@@ -761,7 +772,7 @@ func (c *Client) StreamWorkflowStatus(
 }
 
 // checkExecutionSession refuses to act on an execution that belongs to another session: the
-// /api/executions routes take no session, so the check is made here (as GetWorkflowStatus does).
+// /api/v1/executions routes take no session, so the check is made here (as GetWorkflowStatus does).
 func (c *Client) checkExecutionSession(sessionID, executionID string) error {
 	_, err := c.GetWorkflowStatus(sessionID, executionID)
 	return err

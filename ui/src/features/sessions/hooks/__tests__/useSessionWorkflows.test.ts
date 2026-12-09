@@ -9,7 +9,7 @@ import { setupServer } from 'msw/node';
 import { http, HttpResponse } from 'msw';
 
 const server = setupServer(
-  http.get('/api/sessions/:sessionId/workflows', () => {
+  http.get('/api/v1/sessions/:sessionId/workflows', () => {
     return HttpResponse.json({
       timestamp: '2026-07-25T00:00:00Z',
       status: 200,
@@ -20,7 +20,7 @@ const server = setupServer(
           description: 'Workflow 1',
           nodeCount: 5,
           edgeCount: 4,
-          status: 'SUCCESS',
+          status: 'SUCCEEDED',
         },
       ],
     });

@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Infenia Private Limited
 package com.infenia.yukta.service.diagnosis;
 
+import com.infenia.yukta.plugin.control.RunStatus;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.util.List;
 import org.jspecify.annotations.Nullable;
@@ -24,7 +25,7 @@ import org.jspecify.annotations.Nullable;
 public record FailureDigest(
     String executionId,
     String workflowId,
-    String status,
+    RunStatus status,
     boolean complete,
     int runsSearched,
     List<FailedNode> failedNodes,
@@ -48,7 +49,7 @@ public record FailureDigest(
    * @param executionId its run
    * @param nodeId the node
    * @param module its plugin
-   * @param status FAILURE or TIMED_OUT
+   * @param status FAILED or TIMED_OUT
    * @param error the reason the engine recorded, cut to {@value #MAX_ERROR} characters, or {@code
    *     null}
    * @param lines how many lines it wrote
@@ -58,7 +59,7 @@ public record FailureDigest(
       String executionId,
       String nodeId,
       String module,
-      String status,
+      RunStatus status,
       @Schema(nullable = true) @Nullable String error,
       long lines,
       long errorLines) {

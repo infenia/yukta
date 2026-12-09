@@ -11,7 +11,7 @@ import (
 
 func whoamiServer(status int, body string) *httptest.Server {
 	return httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path != "/api/me" {
+		if r.URL.Path != "/api/v1/me" {
 			http.NotFound(w, r)
 			return
 		}
@@ -34,7 +34,7 @@ func TestGetWhoami_success(t *testing.T) {
 }
 
 func TestGetWhoami_serverError(t *testing.T) {
-	server := whoamiServer(500, `{"message":"boom"}`)
+	server := whoamiServer(500, `{"detail":"boom"}`)
 	defer server.Close()
 
 	if _, err := NewClient(server.URL).GetWhoami(); err == nil {

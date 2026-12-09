@@ -4,4 +4,4 @@
 import { fetchApi } from '@/lib/apiClient';
 import type { EditionInfo } from '../types';
 
-export const getEdition = () => fetchApi<EditionInfo>('/api/edition');
+export const getEdition = () => fetchApi<EditionInfo>('/api/v1/edition');

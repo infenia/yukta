@@ -26,7 +26,7 @@ import reactor.core.publisher.Mono;
  * a page, or the lines that match, instead of streaming the whole log.
  */
 @RestController
-@RequestMapping("/api")
+@RequestMapping("/api/v1")
 @RequiredArgsConstructor
 @Tag(name = "Node Output API", description = "Read part of the output of a node")
 @SuppressWarnings("PMD.UseObjectForClearerAPI")

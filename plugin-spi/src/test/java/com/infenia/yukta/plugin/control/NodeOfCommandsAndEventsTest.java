@@ -84,7 +84,7 @@ class NodeOfCommandsAndEventsTest {
 
     assertThat(
             new ExecutionEvent.NodeStatusChanged(
-                    "e", "s", "w", "n", "m", TaskStatus.RUNNING, null, NOW)
+                    "e", "s", "w", "n", "m", RunStatus.RUNNING, null, NOW)
                 .nodeId())
         .isEqualTo("n");
     assertThat(new ExecutionEvent.LogLine("e", "s", "w", "n", "x", LogLevel.INFO, NOW).nodeId())
@@ -109,7 +109,7 @@ class NodeOfCommandsAndEventsTest {
   @Test
   void runEventsNameNoNode() {
     assertThat(
-            new ExecutionEvent.WorkflowStatusChanged("e", "s", "w", TaskStatus.RUNNING, NOW)
+            new ExecutionEvent.WorkflowStatusChanged("e", "s", "w", RunStatus.RUNNING, NOW)
                 .nodeId())
         .isNull();
     assertThat(new ExecutionEvent.EventsMissed(1, NOW).nodeId()).isNull();

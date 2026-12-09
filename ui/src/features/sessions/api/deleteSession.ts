@@ -6,7 +6,7 @@ import { api, fetchApi } from '@/lib/apiClient';
 /** Deletes a session and its workflows; `force` cancels active runs first. Run history stays. */
 export const deleteSession = (sessionId: string, force: boolean) =>
   fetchApi<undefined>(
-    `${api`/api/sessions/${sessionId}`}${force ? '?force=true' : ''}`,
+    `${api`/api/v1/sessions/${sessionId}`}${force ? '?force=true' : ''}`,
     {
       method: 'DELETE',
     }
@@ -19,6 +19,6 @@ export const deleteWorkflow = (
   force: boolean
 ) =>
   fetchApi<undefined>(
-    `${api`/api/sessions/${sessionId}/workflows/${workflowId}`}${force ? '?force=true' : ''}`,
+    `${api`/api/v1/sessions/${sessionId}/workflows/${workflowId}`}${force ? '?force=true' : ''}`,
     { method: 'DELETE' }
   );

@@ -29,25 +29,25 @@ const run = (executionId: string, status: string) => ({
   startTime: '2026-10-30T08:00:00',
   endTime: null,
 });
-let runs = [run('e-new-0001', 'SUCCESS'), run('e-live-0002', 'RUNNING')];
+let runs = [run('e-new-0001', 'SUCCEEDED'), run('e-live-0002', 'RUNNING')];
 const stopped: string[] = [];
 let served = 0;
 
 const server = setupServer(
-  http.get('/api/sessions/summaries', () => ok([])),
-  http.get('/api/executions', () => ok([])),
-  http.get('/api/sessions/dogfood/workflows/check/executions', () => {
+  http.get('/api/v1/sessions/summaries', () => ok({ items: [] })),
+  http.get('/api/v1/executions', () => ok({ items: [] })),
+  http.get('/api/v1/sessions/dogfood/workflows/check/executions', () => {
     served++;
-    return ok(runs);
+    return ok({ items: runs });
   }),
-  http.post('/api/executions/:id/stop', ({ params }) => {
+  http.post('/api/v1/executions/:id/stop', ({ params }) => {
     stopped.push(params.id as string);
     return ok({ executionId: params.id });
   })
 );
 beforeAll(() => server.listen());
 afterEach(() => {
-  runs = [run('e-new-0001', 'SUCCESS'), run('e-live-0002', 'RUNNING')];
+  runs = [run('e-new-0001', 'SUCCEEDED'), run('e-live-0002', 'RUNNING')];
   stopped.length = 0;
   served = 0;
   setMe(null);

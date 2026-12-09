@@ -19,7 +19,7 @@ import reactor.core.publisher.Mono;
 /** Tells a client who it is and what it may do. */
 @RestController
 @RequiredArgsConstructor
-@RequestMapping("/api")
+@RequestMapping("/api/v1")
 @Tag(name = "Session API", description = "Who is calling and what the key may do")
 public class MeController {
 

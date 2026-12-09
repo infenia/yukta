@@ -9,12 +9,12 @@ CONSTANT_SOURCE ─► ASK_INPUT (yes/no) ─► BRANCH ─no──► CONSOLE_T
 
 **Trigger**
 ```bash
-curl -X POST localhost:9858/api/sessions -H 'Content-Type: application/json' -d @session.json
-curl -X POST localhost:9858/api/workflow/start -H 'Content-Type: application/json' \
-  -d '{"sessionId":"example-17-ask-question","workflowId":"ask"}'
+curl -X POST localhost:9858/api/v1/sessions -H 'Content-Type: application/json' -d @session.json
+curl -X POST localhost:9858/api/v1/sessions/example-17-ask-question/workflows/ask/executions -H 'Content-Type: application/json' \
+  -d '{}'
 ```
 Then answer in the UI (the Inputs panel of the run), or run `./run.sh`, which answers both requests itself.
 
-**Expected:** status `SUCCESS`; on yes the log line `STDOUT: Question: <question> | Answer: <your answer>`; on no no such line.
+**Expected:** status `SUCCEEDED`; on yes the log line `STDOUT: Question: <question> | Answer: <your answer>`; on no no such line.
 
 **Notes:** the question is picked by `shuf` (`PROCESS_EXECUTOR`) and cleaned by a `MAPPER`; swap them for an `LLM_CALL` to generate real ones. The `echo` is the "terminal output" (`CONSOLE_TERMINAL` logs payloads only at `DEBUG`), so the server needs `YUKTA_PROCESS_ALLOWED_COMMANDS=echo,shuf`.

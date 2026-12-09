@@ -102,20 +102,20 @@ We will not write a workflow ourselves this time. We connect an assistant to Yuk
   </Step>
 
   <Step title="Watch it run and read the verdict">
-    After your yes, the assistant installs the session, starts `gate` with `start_workflow`, and reads the run with `get_workflow_status` and `get_execution_result`. It should end with an answer like this:
+    After your yes, the assistant installs the session, starts `gate` with `start_workflow`, and reads the run with `get_execution_status` and `get_execution_result`. It should end with an answer like this:
 
     ```text
-    The gate ran and finished SUCCESS. The verdict is "fail": billing has
+    The gate ran and finished SUCCEEDED. The verdict is "fail": billing has
     coverage 72, which is below 80.
     ```
 
-    The run status is `SUCCESS` even though the verdict is `fail`. The run succeeded in doing its job, which was to reach a verdict. The raw result the assistant read is:
+    The run status is `SUCCEEDED` even though the verdict is `fail`. The run succeeded in doing its job, which was to reach a verdict. The raw result the assistant read is:
 
     ```json
     {"service":"billing","verdict":"fail","why":"coverage 72 is below 80"}
     ```
 
-    > **Stuck?** `start_workflow` takes no payload, which is why the prompt put the facts inside the workflow. If a status call is refused with `output validation failed` while the run is still going, ask the assistant to wait a few seconds and read it again. And if you start the same workflow twice within 30 seconds, you get the earlier run back (`reusedExecution: true`), not a new one.
+    > **Stuck?** `start_workflow` also takes a `payload`; this prompt puts the facts inside the workflow to keep it simple. If a status call is refused with `output validation failed` while the run is still going, ask the assistant to wait a few seconds and read it again. And if you start the same workflow twice within 30 seconds, you get the earlier run back (`reusedExecution: true`), not a new one.
   </Step>
 
   <Step title="Check it yourself">
@@ -125,7 +125,7 @@ We will not write a workflow ourselves this time. We connect an assistant to Yuk
     yukta-cli workflow history release-checks
     ```
 
-    You should see one run of `gate` with status `SUCCESS`. Open `http://localhost:9858/`, choose the `release-checks` session, and compare the graph with the JSON you approved. This is the point of a workflow being data: you review a graph, not a transcript.
+    You should see one run of `gate` with status `SUCCEEDED`. Open `http://localhost:9858/`, choose the `release-checks` session, and compare the graph with the JSON you approved. This is the point of a workflow being data: you review a graph, not a transcript.
   </Step>
 
   <Step title="Change it, and meet the approval prompt">

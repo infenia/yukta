@@ -7,7 +7,7 @@ import com.infenia.yukta.message.channel.NodeMessageChannelProvider;
 import com.infenia.yukta.model.workflow.NodePolicy;
 import com.infenia.yukta.model.workflow.ParentEdgeInfo;
 import com.infenia.yukta.model.workflow.WorkflowNode;
-import com.infenia.yukta.plugin.control.TaskStatus;
+import com.infenia.yukta.plugin.control.RunStatus;
 import com.infenia.yukta.plugin.core.NodeConfig;
 import com.infenia.yukta.plugin.core.Plugin;
 import com.infenia.yukta.plugin.core.WorkflowContext;
@@ -129,7 +129,7 @@ public class TerminalNodeAssemblerStrategy implements NodeAssemblerStrategy {
               context.executionId(),
               node.nodeId(),
               node.type(),
-              TaskStatus.RUNNING,
+              RunStatus.RUNNING,
               Collections.emptyMap()));
       final Flux<Message<?>> guardedInput =
           activity
@@ -241,12 +241,12 @@ public class TerminalNodeAssemblerStrategy implements NodeAssemblerStrategy {
                     context.executionId(),
                     node.nodeId(),
                     node.type(),
-                    received.get() > 0 ? TaskStatus.SUCCESS : TaskStatus.SKIPPED,
+                    received.get() > 0 ? RunStatus.SUCCEEDED : RunStatus.SKIPPED,
                     completionMetadata(terminal, node.config(), received.get()));
                 resultService.nodeEnd(
                     context.executionId(),
                     node.nodeId(),
-                    (received.get() > 0 ? TaskStatus.SUCCESS : TaskStatus.SKIPPED).name());
+                    received.get() > 0 ? RunStatus.SUCCEEDED : RunStatus.SKIPPED);
               })
               .doOnError(e -> {
                 log.atWarn()
@@ -261,17 +261,16 @@ public class TerminalNodeAssemblerStrategy implements NodeAssemblerStrategy {
                     NodeStreams.failureStatus(e),
                     NodeStreams.failureMetadataOf(e));
                 resultService.nodeEnd(
-                    context.executionId(), node.nodeId(), NodeStreams.failureStatus(e).name());
+                    context.executionId(), node.nodeId(), NodeStreams.failureStatus(e));
               })
               .doOnCancel(() -> {
                 tracker.emitTaskStatusEvent(
                     context.executionId(),
                     node.nodeId(),
                     node.type(),
-                    TaskStatus.CANCELLED,
+                    RunStatus.CANCELLED,
                     Collections.emptyMap());
-                resultService.nodeEnd(
-                    context.executionId(), node.nodeId(), TaskStatus.CANCELLED.name());
+                resultService.nodeEnd(context.executionId(), node.nodeId(), RunStatus.CANCELLED);
               });
 
       context.terminals().add(completion);

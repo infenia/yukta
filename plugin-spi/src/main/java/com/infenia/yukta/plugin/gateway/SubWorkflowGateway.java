@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Infenia Private Limited
 package com.infenia.yukta.plugin.gateway;
 
-import com.infenia.yukta.plugin.control.TaskStatus;
+import com.infenia.yukta.plugin.control.RunStatus;
 import java.io.Serial;
 import java.util.List;
 import java.util.Map;
@@ -27,7 +27,7 @@ public interface SubWorkflowGateway {
    *
    * @param executionId the child run
    * @param results the payload of every message that reached a terminal node, in order
-   * @param status how the child run ended (SUCCESS for a run that completed)
+   * @param status how the child run ended (SUCCEEDED for a run that completed)
    * @param outcome the outcome of the OUTCOME_TERMINAL the child reached (SUCCESS, RETRY, ESCALATE,
    *     FAILED), or null when it reached none
    * @param reason why it ended there: the outcome terminal's reason, or the failure message
@@ -35,7 +35,7 @@ public interface SubWorkflowGateway {
   record Result(
       String executionId,
       List<Object> results,
-      TaskStatus status,
+      RunStatus status,
       @Nullable String outcome,
       @Nullable String reason) {
 
@@ -51,7 +51,7 @@ public interface SubWorkflowGateway {
      * @param results the payload of every message that reached a terminal node, in order
      */
     public Result(final String executionId, final List<Object> results) {
-      this(executionId, results, TaskStatus.SUCCESS, null, null);
+      this(executionId, results, RunStatus.SUCCEEDED, null, null);
     }
   }
 
@@ -66,8 +66,8 @@ public interface SubWorkflowGateway {
     /** The child run. */
     private final String childExecutionId;
 
-    /** How it ended: FAILURE, or TIMED_OUT. */
-    private final TaskStatus endStatus;
+    /** How it ended: FAILED, or TIMED_OUT. */
+    private final RunStatus endStatus;
 
     /**
      * Wraps the failure of a child run.
@@ -76,7 +76,7 @@ public interface SubWorkflowGateway {
      * @param status how it ended
      * @param cause the failure
      */
-    public ChildFailed(final String executionId, final TaskStatus status, final Throwable cause) {
+    public ChildFailed(final String executionId, final RunStatus status, final Throwable cause) {
       super(cause.getMessage(), cause);
       this.childExecutionId = executionId;
       this.endStatus = status;
@@ -94,9 +94,9 @@ public interface SubWorkflowGateway {
     /**
      * How the child run ended.
      *
-     * @return FAILURE or TIMED_OUT
+     * @return FAILED or TIMED_OUT
      */
-    public TaskStatus status() {
+    public RunStatus status() {
       return endStatus;
     }
   }

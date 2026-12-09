@@ -1,0 +1,18 @@
+---
+title: "Java plugin SPI changelog"
+sidebarTitle: "Java SPI"
+description: "Additions, deprecations and removals of the Java plugin SPI (plugin-spi), newest first."
+keywords: ["changelog", "SPI", "plugin-spi", "Java"]
+---
+
+# Java plugin SPI changelog
+
+The `plugin-spi` artifact that Java plugins and supervisor engines compile against. A plugin reports the version it was built against in `Plugin.apiVersion()`. Each entry names the release, then what was **added**, **deprecated** (with its sunset date and `@Deprecated(forRemoval = true)`) or **removed**.
+
+## Unreleased
+
+- **Changed:** run statuses are `RunStatus` (was `TaskStatus`), and `STOPPED` is now `CANCELLED`. This break comes before beta, so it has no deprecation period. See [Migrating to alpha 6](/reference/migration-alpha-6).
+
+## 1.1
+
+The SPI as split out of `core` in alpha 6.

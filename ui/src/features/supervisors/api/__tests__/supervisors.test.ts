@@ -12,7 +12,7 @@ const running = [
 ];
 
 const server = setupServer(
-  http.get('/api/supervisors/status', () =>
+  http.get('/api/v1/supervisors/status', () =>
     HttpResponse.json(
       { status: 200, message: 'ok', data: running },
       { status: 200 }

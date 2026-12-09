@@ -49,7 +49,7 @@ test.describe('Error Handling - Mocked API Failures', () => {
   test('should show loading state before the error appears', async ({
     page,
   }) => {
-    await page.route('**/api/sessions/summaries*', async (route) => {
+    await page.route('**/api/v1/sessions/summaries*', async (route) => {
       await new Promise((resolve) => setTimeout(resolve, 500));
       await route.fulfill({
         status: 500,
@@ -57,9 +57,9 @@ test.describe('Error Handling - Mocked API Failures', () => {
         body: JSON.stringify({
           timestamp: new Date().toISOString(),
           status: 500,
-          message: 'Internal server error',
-          path: '/api/sessions/summaries',
-          error: 'Database connection failed',
+          detail: 'Internal server error',
+          code: 'INTERNAL_ERROR',
+          instance: '/api/v1/sessions/summaries',
         }),
       });
     });

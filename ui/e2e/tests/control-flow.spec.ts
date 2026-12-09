@@ -33,10 +33,10 @@ async function mockControl(
   opts: Options = {}
 ): Promise<{ audits: URL[] }> {
   const audits: URL[] = [];
-  await page.route('**/api/supervisors/status', (r) =>
+  await page.route('**/api/v1/supervisors/status', (r) =>
     r.fulfill(envelope('/status', []))
   );
-  await page.route('**/api/edition', (r) =>
+  await page.route('**/api/v1/edition', (r) =>
     r.fulfill(
       envelope('/edition', {
         edition: opts.edition ?? 'PLUS',
@@ -46,31 +46,36 @@ async function mockControl(
       })
     )
   );
-  await page.route('**/api/workers', (r) =>
+  await page.route('**/api/v1/workers', (r) =>
     opts.workersStatus
       ? r.fulfill({
           status: opts.workersStatus,
           contentType: 'application/json',
-          body: '{"message":"workers are down"}',
+          body: '{"detail":"workers are down"}',
         })
       : r.fulfill(envelope('/workers', opts.workers ?? []))
   );
-  await page.route('**/api/control/audit*', (r) => {
+  await page.route('**/api/v1/control/audit*', (r) => {
     audits.push(new URL(r.request().url()));
     return opts.auditStatus
       ? r.fulfill({
           status: opts.auditStatus,
           contentType: 'application/json',
-          body: '{"message":"audit is down"}',
+          body: '{"detail":"audit is down"}',
         })
-      : r.fulfill(envelope('/audit', opts.audit ?? []));
+      : r.fulfill(
+          envelope('/audit', {
+            items: opts.audit ?? [],
+            nextCursor: (opts.audit ?? []).length >= 50 ? 'next' : undefined,
+          })
+        );
   });
-  await page.route('**/api/scheduler/limits*', (r) =>
+  await page.route('**/api/v1/scheduler/limits*', (r) =>
     opts.limitsStatus
       ? r.fulfill({
           status: opts.limitsStatus,
           contentType: 'application/json',
-          body: '{"message":"scheduler is down"}',
+          body: '{"detail":"scheduler is down"}',
         })
       : r.fulfill(
           envelope(
@@ -259,7 +264,7 @@ test.describe('Control - workers', () => {
       timeout: 15_000,
     });
 
-    await page.route('**/api/workers', (r) =>
+    await page.route('**/api/v1/workers', (r) =>
       r.fulfill(envelope('/workers', [worker('w-3')]))
     );
     await page.getByRole('button', { name: 'Retry' }).first().click();
@@ -292,7 +297,7 @@ test.describe('Control - execution limits', () => {
   }) => {
     await mockControl(page);
     let posted = false;
-    await page.route('**/api/scheduler/limits*', (r) => {
+    await page.route('**/api/v1/scheduler/limits*', (r) => {
       if (r.request().method() === 'POST') posted = true;
       return r.fallback();
     });
@@ -351,12 +356,12 @@ test.describe('Control - execution limits', () => {
 
   test('a key without the ADMIN role is told so', async ({ page }) => {
     await mockControl(page);
-    await page.route('**/api/scheduler/limits*', (r) =>
+    await page.route('**/api/v1/scheduler/limits*', (r) =>
       r.request().method() === 'POST'
         ? r.fulfill({
             status: 403,
             contentType: 'application/json',
-            body: '{"message":"no"}',
+            body: '{"detail":"no"}',
           })
         : r.fallback()
     );
@@ -493,7 +498,7 @@ test.describe('Control - the activity', () => {
     `data: ${JSON.stringify({ type, severity, rootExecutionId: 'r', depth: 0, event })}\n\n`;
 
   const stream = (page: Page, body: string) =>
-    page.route('**/api/events/stream*', (r) =>
+    page.route('**/api/v1/events/stream*', (r) =>
       r.fulfill({ status: 200, contentType: 'text/event-stream', body })
     );
 
@@ -508,7 +513,7 @@ test.describe('Control - the activity', () => {
       executionId: 'exec-2222-bbbb',
       timestamp: '2026-07-26T14:22:02',
       nodeId: 'load',
-      status: 'FAILURE',
+      status: 'FAILED',
     }) +
     frame('ControlOutcome', 'WARN', {
       executionId: 'exec-3333-cccc',
@@ -544,7 +549,7 @@ test.describe('Control - the activity', () => {
     await expect(list).toContainText('ingest');
     await expect(list).toContainText('RUNNING');
     await expect(list).toContainText('load');
-    await expect(list).toContainText('FAILURE');
+    await expect(list).toContainText('FAILED');
     await expect(list.getByRole('link', { name: 'exec-222' })).toHaveAttribute(
       'href',
       '/runs?text=exec-2222-bbbb'
@@ -586,7 +591,7 @@ test.describe('Control - the activity', () => {
 
     await severities.getByRole('button', { name: 'ERROR' }).click();
     await expect(list.locator('tbody tr')).toHaveCount(1);
-    await expect(list).toContainText('FAILURE');
+    await expect(list).toContainText('FAILED');
 
     await severities.getByRole('button', { name: 'WARN' }).click();
     await expect(list.locator('tbody tr')).toHaveCount(2);

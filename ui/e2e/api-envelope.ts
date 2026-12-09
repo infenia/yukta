@@ -5,20 +5,23 @@
 const FIXED_TIMESTAMP = '2026-07-26T14:23:23';
 
 /**
- * A mocked REST answer in the server's envelope `{timestamp, status, message, path, data}`, ready for
- * `route.fulfill(...)`. One copy for every spec; a status of 400 or more gives an error message.
+ * A mocked REST answer, ready for `route.fulfill(...)`: the envelope `{timestamp, status, message, data}`,
+ * or from status 400 on a problem. One copy for every spec.
  *
  * @example
- * await page.route('**\/api/sessions', (route) => route.fulfill(envelope('/api/sessions', [])));
+ * await page.route('**\/api\/v1/sessions', (route) => route.fulfill(envelope('/api/v1/sessions', [])));
  */
 export const envelope = (path: string, data: unknown, status = 200) => ({
   status,
-  contentType: 'application/json',
-  body: JSON.stringify({
-    timestamp: FIXED_TIMESTAMP,
-    status,
-    message: status < 400 ? 'OK' : 'connection refused',
-    path,
-    data,
-  }),
+  contentType: status < 400 ? 'application/json' : 'application/problem+json',
+  body: JSON.stringify(
+    status < 400
+      ? { timestamp: FIXED_TIMESTAMP, status, message: 'OK', data }
+      : {
+          status,
+          detail: 'connection refused',
+          instance: path,
+          code: 'INTERNAL_ERROR',
+        }
+  ),
 });

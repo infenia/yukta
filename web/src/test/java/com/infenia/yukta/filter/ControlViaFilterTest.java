@@ -19,7 +19,7 @@ class ControlViaFilterTest {
   @Test
   void theCarrierTheReviewerNamesIsTheHeader() {
     final MockServerWebExchange exchange =
-        MockServerWebExchange.from(MockServerHttpRequest.post("/api/executions/e/pause"));
+        MockServerWebExchange.from(MockServerHttpRequest.post("/api/v1/executions/e/pause"));
     filter
         .filter(
             exchange,
@@ -36,12 +36,12 @@ class ControlViaFilterTest {
   @Test
   void nothingReviewedAndReadsCarryNoHeader() {
     final MockServerWebExchange post =
-        MockServerWebExchange.from(MockServerHttpRequest.post("/api/sessions"));
+        MockServerWebExchange.from(MockServerHttpRequest.post("/api/v1/sessions"));
     filter.filter(post, ex -> ex.getResponse().setComplete()).block();
     assertThat(post.getResponse().getHeaders().getFirst(ControlViaFilter.HEADER)).isNull();
 
     final MockServerWebExchange get =
-        MockServerWebExchange.from(MockServerHttpRequest.get("/api/me"));
+        MockServerWebExchange.from(MockServerHttpRequest.get("/api/v1/me"));
     filter
         .filter(
             get,

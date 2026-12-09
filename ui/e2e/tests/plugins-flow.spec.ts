@@ -95,7 +95,7 @@ async function mockPlugins(
   page: Page,
   { plugins = PLUGINS, usage = {}, usageStatus = 200 }: Options = {}
 ) {
-  await page.route('**/api/plugins', (route) =>
+  await page.route('**/api/v1/plugins', (route) =>
     route.fulfill(
       envelope(
         '/plugins',
@@ -108,7 +108,7 @@ async function mockPlugins(
       )
     )
   );
-  await page.route(/\/api\/plugins\/[^/]+\/usage$/, (route) => {
+  await page.route(/\/api\/v1\/plugins\/[^/]+\/usage$/, (route) => {
     const type = decodeURIComponent(
       new URL(route.request().url()).pathname.split('/').slice(-2)[0]
     );
@@ -117,10 +117,10 @@ async function mockPlugins(
       : route.fulfill({
           status: usageStatus,
           contentType: 'application/json',
-          body: '{"message":"no usage"}',
+          body: '{"detail":"no usage"}',
         });
   });
-  await page.route(/\/api\/plugins\/[^/]+$/, (route) => {
+  await page.route(/\/api\/v1\/plugins\/[^/]+$/, (route) => {
     const type = decodeURIComponent(
       new URL(route.request().url()).pathname.split('/').pop() ?? ''
     );
@@ -129,7 +129,7 @@ async function mockPlugins(
       : route.fulfill({
           status: 404,
           contentType: 'application/json',
-          body: '{"message":"Unknown plugin"}',
+          body: '{"detail":"Unknown plugin"}',
         });
   });
 }
@@ -267,7 +267,7 @@ test.describe('Plugins - the list', () => {
 test.describe('Plugins - states', () => {
   test('shows a loading state while the list loads', async ({ page }) => {
     await mockPlugins(page);
-    await page.route('**/api/plugins', async (route) => {
+    await page.route('**/api/v1/plugins', async (route) => {
       await new Promise((resolve) => setTimeout(resolve, 800));
       return route.fallback();
     });

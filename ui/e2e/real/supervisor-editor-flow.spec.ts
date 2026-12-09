@@ -29,7 +29,9 @@ test('a supervisor is created in dry run with a parent and opens in the list', a
     page.getByRole('article').getByRole('heading', { name: id })
   ).toBeVisible();
   await expect(page.getByRole('article')).toContainText('Dry run');
-  const body = (await (await request.get(`/api/supervisors/${id}`)).json()) as {
+  const body = (await (
+    await request.get(`/api/v1/supervisors/${id}`)
+  ).json()) as {
     data: {
       dryRun: boolean;
       parents: string[];
@@ -61,7 +63,7 @@ test('the editor refuses a bad name and bad JSON before sending anything', async
   await expect(page.getByText(/Settings are not valid JSON/)).toBeVisible();
   await expect(save).toBeDisabled();
 
-  expect((await request.get(`/api/supervisors/${bad}`)).status()).toBe(404);
+  expect((await request.get(`/api/v1/supervisors/${bad}`)).status()).toBe(404);
 });
 
 test('a supervisor is changed and the server keeps the change; a cycle is refused', async ({
@@ -81,7 +83,7 @@ test('a supervisor is changed and the server keeps the change; a cycle is refuse
   await page.getByRole('button', { name: 'Save' }).click();
   await expect(page).toHaveURL(new RegExp(`/supervisors\\?supervisor=${a}$`));
   const stored = (await (
-    await request.get(`/api/supervisors/${a}`)
+    await request.get(`/api/v1/supervisors/${a}`)
   ).json()) as {
     data: { dryRun: boolean; parents: string[] };
   };

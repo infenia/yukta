@@ -24,9 +24,9 @@ const requests: URLSearchParams[] = [];
 let runs: unknown[] = [];
 
 const server = setupServer(
-  http.get('/api/executions', ({ request }) => {
+  http.get('/api/v1/executions', ({ request }) => {
     requests.push(new URL(request.url).searchParams);
-    return ok(runs);
+    return ok({ items: runs });
   })
 );
 
@@ -72,7 +72,7 @@ const oneRun = () => [
     sessionId: 'dogfood',
     executionId: RUN_ID,
     workflowId: 'tool',
-    status: 'SUCCESS',
+    status: 'SUCCEEDED',
     startTime: '2026-10-29T22:36:56',
     endTime: '2026-10-29T22:38:16',
   },

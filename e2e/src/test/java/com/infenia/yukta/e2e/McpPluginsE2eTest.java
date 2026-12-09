@@ -26,7 +26,7 @@ class McpPluginsE2eTest {
   private static final JsonMapper JSON = JsonMapper.builder().build();
 
   private static void requirePlugin(final Api api, final String type) {
-    assumeThat(api.call("GET", "/api/plugins/" + type, null).status())
+    assumeThat(api.call("GET", "/api/v1/plugins/" + type, null).status())
         .as("plugin %s is part of this build", type)
         .isEqualTo(200);
   }
@@ -67,13 +67,13 @@ class McpPluginsE2eTest {
                 "projectPath",
                 "/tmp",
                 "workflows",
-                Map.of("w", workflow))));
+                List.of(workflow))));
     final String execution =
         scenarios.startWorkflow(session, "w", Map.of("key", YuktaServer.key(ApiRole.ADMIN)));
     assertThat(scenarios.awaitTerminal(execution, Duration.ofSeconds(30)).path("status").asString())
-        .isEqualTo("SUCCESS");
+        .isEqualTo("SUCCEEDED");
     return api.call(
-            "GET", "/api/sessions/" + session + "/executions/" + execution + "/results", null)
+            "GET", "/api/v1/executions/" + execution + "/results?sessionId=" + session, null)
         .body();
   }
 

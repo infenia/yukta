@@ -31,11 +31,10 @@ import com.infenia.yukta.mcp.provider.SessionInfoProvider;
 import com.infenia.yukta.mcp.provider.SystemHealthProvider;
 import com.infenia.yukta.mcp.provider.WorkflowControlProvider;
 import com.infenia.yukta.mcp.provider.WorkflowExecutionProvider;
-import com.infenia.yukta.model.execution.WorkflowExecutionSummary;
 import com.infenia.yukta.model.execution.WorkflowProgress;
 import com.infenia.yukta.model.session.SessionConfigData;
 import com.infenia.yukta.model.workflow.WorkflowDefinition;
-import com.infenia.yukta.plugin.control.TaskStatus;
+import com.infenia.yukta.plugin.control.RunStatus;
 import com.infenia.yukta.testing.Fixtures;
 import java.util.List;
 import java.util.Map;
@@ -100,7 +99,7 @@ class AppMcpToolsTest {
     final var digest =
         new com.infenia.yukta.mcp.dto.FailureDigestResult(
             new com.infenia.yukta.service.diagnosis.FailureDigest(
-                "e1", "wf", "FAILURE", true, 1, List.of(), List.of(), 0, List.of()),
+                "e1", "wf", RunStatus.FAILED, true, 1, List.of(), List.of(), 0, List.of()),
             "n");
     final var search =
         new com.infenia.yukta.mcp.dto.LogSearchResult(
@@ -197,23 +196,52 @@ class AppMcpToolsTest {
 
   @Test
   void testStartWorkflow() {
-    var result = new WorkflowStartResult("exec-1", false);
-    when(workflowExecutionProvider.startWorkflow("s1", "w1", "k1", null))
+    var result = new WorkflowStartResult("exec-1", null);
+    when(workflowExecutionProvider.startWorkflow("s1", "w1", "k1", null, null))
         .thenReturn(Mono.just(result));
 
-    StepVerifier.create(mcpTools.startWorkflow("s1", "w1", "k1", null))
+    StepVerifier.create(mcpTools.startWorkflow("s1", "w1", "k1", null, null))
         .expectNext(result)
         .verifyComplete();
   }
 
   @Test
   void testGetWorkflowStatus() {
-    var progress = mock(WorkflowProgress.class);
+    final var start = java.time.Instant.parse("2026-01-01T00:00:00Z");
+    final var task =
+        new com.infenia.yukta.model.execution.TaskProgress(
+            "n",
+            "ECHO",
+            RunStatus.RUNNING,
+            start,
+            null,
+            java.util.Map.of(),
+            new com.infenia.yukta.model.execution.TaskProgress.Breakpoint("f", "v"),
+            null);
+    final var progress =
+        new WorkflowProgress(
+            "e1",
+            "s1",
+            "w",
+            RunStatus.RUNNING,
+            List.of(task),
+            start,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null);
     when(workflowExecutionProvider.getWorkflowStatus("s1", "e1", null))
         .thenReturn(Mono.just(progress));
 
     StepVerifier.create(mcpTools.getWorkflowStatus("s1", "e1", null, null))
-        .expectNext(progress)
+        .assertNext(status -> {
+          org.assertj.core.api.Assertions.assertThat(status.executionId()).isEqualTo("e1");
+          org.assertj.core.api.Assertions.assertThat(status.tasks().getFirst().breakpoint())
+              .isEqualTo(new com.infenia.yukta.mcp.dto.ExecutionStatus.Breakpoint("f", "v"));
+        })
         .verifyComplete();
   }
 
@@ -221,16 +249,16 @@ class AppMcpToolsTest {
   void testGetWorkflowStatusCanHideSucceededNodes() {
     final var ok =
         new com.infenia.yukta.model.execution.TaskProgress(
-            "ok", "M", com.infenia.yukta.plugin.control.TaskStatus.SUCCESS, null, null, null);
+            "ok", "M", com.infenia.yukta.plugin.control.RunStatus.SUCCEEDED, null, null, null);
     final var bad =
         new com.infenia.yukta.model.execution.TaskProgress(
-            "bad", "M", com.infenia.yukta.plugin.control.TaskStatus.FAILURE, null, null, null);
+            "bad", "M", com.infenia.yukta.plugin.control.RunStatus.FAILED, null, null, null);
     final var progress =
         new WorkflowProgress(
             "e1",
             "s1",
             "wf",
-            com.infenia.yukta.plugin.control.TaskStatus.FAILURE,
+            com.infenia.yukta.plugin.control.RunStatus.FAILED,
             List.of(ok, bad),
             java.time.Instant.EPOCH,
             null,
@@ -253,12 +281,13 @@ class AppMcpToolsTest {
 
   @Test
   void testGetWorkflowHistory() {
-    var summary = mock(WorkflowExecutionSummary.class);
+    final var summary = Fixtures.summary("e1", "wf", RunStatus.RUNNING, null, null);
     when(workflowExecutionProvider.getWorkflowHistory("s1"))
         .thenReturn(Mono.just(List.of(summary)));
 
     StepVerifier.create(mcpTools.getWorkflowHistory("s1", null, null))
-        .expectNext(new WorkflowHistory(List.of(summary)))
+        .expectNext(
+            new WorkflowHistory(List.of(com.infenia.yukta.mcp.dto.ExecutionSummary.from(summary))))
         .verifyComplete();
   }
 
@@ -286,12 +315,13 @@ class AppMcpToolsTest {
 
   @Test
   void testGetExecutionTree() {
-    final var run = Fixtures.summary("e1", "wf", TaskStatus.RUNNING, null, null);
+    final var run = Fixtures.summary("e1", "wf", RunStatus.RUNNING, null, null);
     when(workflowControlProvider.getExecutionTree("s1", "e1")).thenReturn(Mono.just(List.of(run)));
 
     StepVerifier.create(mcpTools.getExecutionTree("s1", "e1", null, null))
         .assertNext(history ->
-            org.assertj.core.api.Assertions.assertThat(history.executions()).containsExactly(run))
+            org.assertj.core.api.Assertions.assertThat(history.executions())
+                .containsExactly(com.infenia.yukta.mcp.dto.ExecutionSummary.from(run)))
         .verifyComplete();
   }
 
@@ -393,7 +423,24 @@ class AppMcpToolsTest {
     var config = new SessionConfigData("s1", "n", "d", "i", null, null, null);
     when(sessionInfoProvider.createSession(config, false)).thenReturn(Mono.just(response));
 
-    StepVerifier.create(mcpTools.createSession(config, null)).expectNext(response).verifyComplete();
+    final var request =
+        new com.infenia.yukta.mcp.dto.SessionDefinition(
+            "s1", "n", "d", "i", null, null, null, null);
+    StepVerifier.create(mcpTools.createSession(request, null))
+        .expectNext(response)
+        .verifyComplete();
+  }
+
+  @Test
+  void createSessionRefusesTwoWorkflowsWithOneId() {
+    final var workflow =
+        new com.infenia.yukta.model.workflow.WorkflowDefinition(
+            "w", "d", List.of(), List.of(), null, null);
+    final var request =
+        new com.infenia.yukta.mcp.dto.SessionDefinition(
+            "s1", "n", "d", "i", null, null, List.of(workflow, workflow), null);
+    StepVerifier.create(mcpTools.createSession(request, null))
+        .verifyErrorMatches(e -> e.getMessage().contains("Two workflows have the workflowId w"));
   }
 
   @Test
@@ -429,7 +476,14 @@ class AppMcpToolsTest {
   void whoami_delegatesToTheHealthProvider() {
     final WhoamiResult who =
         new WhoamiResult(
-            true, "alice", "OPERATOR", null, true, java.util.Map.of("startRuns", true), null);
+            true,
+            "alice",
+            "OPERATOR",
+            null,
+            true,
+            java.util.Map.of("startRuns", true),
+            null,
+            java.util.List.of());
     when(systemHealthProvider.whoami()).thenReturn(Mono.just(who));
 
     StepVerifier.create(mcpTools.whoami()).expectNext(who).verifyComplete();

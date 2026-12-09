@@ -49,7 +49,7 @@ mcp depends on core only. It does not depend on web, so REST and MCP are two ind
 | Control bus | The part of core that carries commands (pause, stop, skip, retry) to a run and reports its progress. mcp reaches it through one gateway object. | control_node with action PAUSE becomes a pause command on the bus. |
 | Signal, not state | Most control tools return as soon as the command has been sent. They do not wait until the node actually changed. The agent checks the status afterwards. | Result 'Pause signal sent.' means sent, not yet paused. |
 | Ownership check | Every tool that names an execution also names its session, and mcp confirms the two belong together. An unknown id and an id from another session give the same error. | 'Execution not found: e-9' either way, so an agent cannot probe other sessions. |
-| Stateless, so poll | The server remembers nothing between requests and cannot push updates. An agent that wants progress asks again and again. | Call get_workflow_status with waitSeconds (at most 30): it answers on the next change of the run or a node, so the agent repeats a held call instead of polling blind. |
+| Stateless, so poll | The server remembers nothing between requests and cannot push updates. An agent that wants progress asks again and again. | Call get_execution_status with waitSeconds (at most 30): it answers on the next change of the run or a node, so the agent repeats a held call instead of polling blind. |
 
 ### One example, end to end
 
@@ -65,11 +65,11 @@ An agent is told 'run e-42 in session ci failed, find out why and fix it'. Click
 
 </Step>
 <Step title="Read status">
-**What happens.** The agent calls get_workflow_status(sessionId=ci, executionId=e-42). It gets the overall status, per-node task status and start and end times.
+**What happens.** The agent calls get_execution_status(sessionId=ci, executionId=e-42). It gets the overall status, per-node task status and start and end times.
 
 **Why it works this way.** Before answering, mcp confirms that e-42 belongs to session ci by reading that session's own record. That record outlives the tracker's 10-minute index, so a run that finished an hour ago is still found.
 
-**Can go wrong.** A wrong session or execution id gives 'Execution not found: e-42. Use get_workflow_history to list executions.' The message is the same for an unknown id and a foreign one.
+**Can go wrong.** A wrong session or execution id gives 'Execution not found: e-42. Use list_executions to list executions.' The message is the same for an unknown id and a foreign one.
 
 </Step>
 <Step title="Read the logs">
@@ -97,7 +97,7 @@ An agent is told 'run e-42 in session ci failed, find out why and fix it'. Click
 
 </Step>
 <Step title="Check new run">
-**What happens.** The agent polls get_workflow_status with the new execution id until it is terminal, then reads the logs of the new run.
+**What happens.** The agent polls get_execution_status with the new execution id until it is terminal, then reads the logs of the new run.
 
 **Why it works this way.** The transport is stateless, so the server cannot push 'done'. Polling is the whole mechanism and every poll is an ordinary, independent request; `waitSeconds` holds one such request open until the run changes (a long poll), so the agent reacts within a second without asking every second.
 
@@ -138,7 +138,7 @@ it asks for the session format, drafts a session and sends it with create_sessio
 it calls start_workflow and gets an execution id.
 </Step>
 <Step title="Watch">
-it polls get_workflow_status and get_execution_logs, because nothing is pushed.
+it polls get_execution_status and get_execution_logs, because nothing is pushed.
 </Step>
 <Step title="Steer">
 it pauses, steps, skips, retries or stops with control_workflow and control_node. Each call is checked against the session first.
@@ -193,11 +193,11 @@ The Spring AI MCP server inside boot. It speaks the protocol, finds the tool, bi
 
 The classes that declare the 65 tools (`AppMcpTools` 58, `ConversationTools` 7): names, descriptions, argument descriptions, risk hints. Each method hands over to one provider.
 
-- Each tool is one annotated method. The description is written for the model: it says what the tool returns and which tool to call next (start_workflow says 'use the execution id with get_workflow_status and get_execution_logs'). A model picks tools mostly from these sentences.
+- Each tool is one annotated method. The description is written for the model: it says what the tool returns and which tool to call next (start_workflow says 'use the execution id with get_execution_status and get_execution_logs'). A model picks tools mostly from these sentences.
 - Hints tell the client how risky a call is. Read-only tools (11 of 16) are marked readOnly and closed-world. start_workflow and set_node_breakpoint are writes but not destructive. control_workflow, control_node and create_session are destructive, and create_session is also open-world because the workflows it installs can run commands and reach other systems. Its description asks the agent to confirm with the user first.
 - Hints are advice for the client, not enforcement. A client that ignores them can call a destructive tool without asking anyone. Real enforcement is only the key filter.
 - Argument handling is minimal on purpose. Enum arguments (the control action) are parsed by the framework. Required arguments that depend on the chosen action (executionId for most actions, workflowId for STOP_ALL, fromNodeId for RESTART_FROM_NODE) are checked in the provider so the error can name the action.
-- list_sessions, get_workflow_history and list_plugins wrap their lists in a record. get_workflow_status and get_workflow_details return core's own records directly, because they are already clean.
+- list_sessions, list_executions and list_plugins wrap their lists in a record. get_execution_status and get_workflow_details return core's own records directly, because they are already clean.
 
 - **Guarantees.** Every tool has a name, description, typed arguments, an output schema and risk hints, and the tool list is checked by the integration test.
 - **State.** None. Only references to the providers.
@@ -229,10 +229,10 @@ Two prompt templates and three resources an agent can fetch without calling a to
 
 A shared step that every tool naming an execution runs first: confirm the execution exists and belongs to the named session.
 
-- It asks the control bus for the progress of (sessionId, executionId). If nothing comes back it fails with 'Execution not found: &lt;id&gt;. Use get_workflow_history to list executions.' That is the same text for an unknown id and for an id owned by another session.
+- It asks the control bus for the progress of (sessionId, executionId). If nothing comes back it fails with 'Execution not found: &lt;id&gt;. Use list_executions to list executions.' That is the same text for an unknown id and for an id owned by another session.
 - The same text matters. Different messages ('no such execution' versus 'belongs to another session') would let a caller test which ids exist in sessions it does not own.
 - It reads the session's own record instead of the tracker's global index. The index forgets finished runs after a time-to-live (10 minutes by default, yukta.tracker.cleanup-ttl). Reading the session record means status and logs of a run that ended an hour ago still work. An earlier version used the index and lost finished runs after 10 minutes.
-- On success it passes the progress record forward. get_workflow_status simply returns it, so the check and the lookup are one step.
+- On success it passes the progress record forward. get_execution_status simply returns it, so the check and the lookup are one step.
 - It does not apply to STOP_ALL, which names a workflow rather than an execution. It also does not apply to start_workflow or get_workflow_details, which are session-scoped, not execution-scoped.
 - It proves that the two ids match each other. It does not prove that the caller is allowed to touch that session: any caller who can reach the endpoint can list sessions and name any of them.
 
@@ -247,7 +247,7 @@ A shared step that every tool naming an execution runs first: confirm the execut
 
 Starts workflows and sends control commands to a run or one of its nodes, through core's control bus.
 
-- start_workflow(sessionId, workflowId) asks core to validate and start. It returns the new execution id. It sends no trigger payload and no idempotency key, although the REST start accepts both.
+- start_workflow(sessionId, workflowId) asks core to validate and start. It returns the new execution id. It takes the same payload, idempotency key and wait for a REPLY as the REST start, with the same rules.
 - control_workflow takes one of six actions: PAUSE, RESUME, STOP, STOP_ALL, RESTART, RESTART_FROM_NODE. All but STOP_ALL need an executionId and pass the ownership check. STOP_ALL needs a workflowId and stops every active run of that workflow in the session in the default DRAIN mode (in-flight work finishes). RESTART and RESTART_FROM_NODE return the new execution id in resultExecutionIds.
 - control_node takes ten actions: PAUSE, RESUME, STOP (optionally 'immediate'), STEP, STEP_ENABLE, STEP_DISABLE, SKIP, UNSKIP, RETRY and BREAKPOINT_CLEAR. RETRY starts a new execution from that node, so it returns a new id. The others return a result saying the signal was sent.
 - set_node_breakpoint pauses a node when a payload field equals a value, for example payload.status = error. BREAKPOINT_CLEAR on control_node removes it.
@@ -308,7 +308,7 @@ Builds the get_control_bus_status snapshot: sessions with active run counts, the
 
 - The optional filter picks one part: sessions, executions, plugins or health. Anything else is refused with the list of valid filters. With no filter, all four parts are built. Parts not asked for come back empty, and the memory block shows '0', '0', '0s' placeholders.
 - It reads every session once, a few at a time (8 concurrently): the config for the workflow count and the execution history. One pass feeds both the sessions list and the recent executions, so a session is not read twice. A session that fails to load is skipped with a warning.
-- A run counts as active unless its status is terminal. The check uses core's own status names and also the older names COMPLETED, FAILED and WORKFLOW_STOPPED. An earlier version compared against names core never emits and so reported every run as active.
+- A run counts as active unless its status is terminal. The check is `RunStatus.isTerminal()`. An earlier version compared against names core never emits and so reported every run as active.
 - Recent executions are sorted by start time (newest first, unknown start last) and cut to 20. Duration is 'running' for an open run, otherwise milliseconds.
 - Every plugin is listed with status 'ACTIVE'. That value is fixed text, not a health check.
 - Memory is used and maximum heap in MB and uptime from the JVM.
@@ -347,7 +347,7 @@ The main path: an agent diagnoses and retries a failed run, tool by tool.
 
 <Steps>
 <Step title="Request passes the gate">
-The agent posts get_workflow_status to /mcp. The key filter sees a protected path, finds no key configured (or the right one) and lets it through. With a key set and a wrong value this is where it would stop with 401.
+The agent posts get_execution_status to /mcp. The key filter sees a protected path, finds no key configured (or the right one) and lets it through. With a key set and a wrong value this is where it would stop with 401.
 </Step>
 <Step title="The framework finds the tool">
 Spring AI matches the tool name, reads sessionId and executionId from the JSON and calls the facade method. No connection state is involved, so any request can be the first.
@@ -362,7 +362,7 @@ get_execution_logs with filterPattern 'ERROR|Exception' and tailLines 50 streams
 control_node with RETRY and nodeId 'compile' starts a new execution from that node. The reply carries the new id in resultExecutionIds. Nothing identifies the caller as an agent, and a repeated call would start a second retry.
 </Step>
 <Step title="Poll the new run">
-Because nothing is pushed, the agent calls get_workflow_status on the new id until it is terminal. Each call is an independent request.
+Because nothing is pushed, the agent calls get_execution_status on the new id until it is terminal. Each call is an independent request.
 </Step>
 </Steps>
 
@@ -394,13 +394,13 @@ What the ownership check protects, and what it does not.
 
 <Steps>
 <Step title="A guessed id">
-An agent (or an attacker with the endpoint) calls get_workflow_status with session 'ci' and an execution id that belongs to session 'billing'.
+An agent (or an attacker with the endpoint) calls get_execution_status with session 'ci' and an execution id that belongs to session 'billing'.
 </Step>
 <Step title="The check finds nothing">
 The control bus holds no record of that id under 'ci', so the lookup is empty. The check cannot tell 'never existed' from 'belongs elsewhere', and that is the point.
 </Step>
 <Step title="Same answer for both">
-The error is 'Execution not found: &lt;id&gt;. Use get_workflow_history to list executions.' Whichever case it was, the text is identical, so ids cannot be probed.
+The error is 'Execution not found: &lt;id&gt;. Use list_executions to list executions.' Whichever case it was, the text is identical, so ids cannot be probed.
 </Step>
 <Step title="What it does not stop">
 The same caller can call list_sessions, name 'billing' as the session and read its runs and logs legitimately. The check keeps the pair consistent. It does not restrict who may use which session.
@@ -515,8 +515,8 @@ Eighteen things an agent can do or rely on, grouped by what they are for.
 
 | Capability | What it does | How | Guarantee | Limit |
 |---|---|---|---|---|
-| Status snapshot | Overall and per-node progress of one run. | get_workflow_status returns core's WorkflowProgress. | Works for runs after the tracker's 10-minute index expires. | Poll only. |
-| Run history | All executions of a session with status and times. | get_workflow_history wraps core's list in a record. | Whole list, never truncated. | No paging. |
+| Status snapshot | Overall and per-node progress of one run. | get_execution_status returns core's WorkflowProgress. | Works for runs after the tracker's 10-minute index expires. | Poll only. |
+| Run history | All executions of a session with status and times. | list_executions wraps core's list in a record. | Whole list, never truncated. | No paging. |
 | Log tail with regex | Last N matching lines of a run. | Streaming filter, takeLast, 5,000-line cap, 200-char pattern, 50 ms per line. | Bounded memory and CPU. | Reads the whole log to find the tail. |
 | System status | Sessions, 20 recent runs, plugins, memory. | get_control_bus_status with optional filter. | One broken session does not fail the call. | Cost grows with sessions. |
 
@@ -562,14 +562,14 @@ What the server really prevents, compared with what it merely says.
 | Log size | \*\*Yes.\*\* Enforced | 5,000 lines per call. |
 | Request rate | \*\*No.\*\* Not enforced | No per-caller limit in this module. |
 | Audit of who acted | \*\*Partly.\*\* With named keys | The actor 'key:&lt;name&gt;' is set on the request; with the single mcp key, agent and human look alike. |
-| Idempotent start | \*\*No.\*\* Not offered | REST supports an Idempotency-Key header; the tool does not. |
+| Idempotent start | Yes | start_workflow takes an idempotencyKey, with the same rule as the REST header. |
 
 ### Call semantics
 
 | Topic | Behaviour |
 |---|---|
 | Calls are independent | Every request stands alone. There is no session, no subscription and no push. Agents poll. |
-| Control results | 'Signal sent' and 'Stop signal sent to N executions' mean the command went onto the bus. Effects show in get_workflow_status. |
+| Control results | 'Signal sent' and 'Stop signal sent to N executions' mean the command went onto the bus. Effects show in get_execution_status. |
 | Restart and retry | Create a new execution with a new id, returned in resultExecutionIds. The old run stays as history. |
 | Errors | Plain-text IllegalArgumentException messages, shown as isError results, usually naming the next tool to call. |
 | Lists | Always whole lists in a wrapper record (sessions, history, plugins). No paging. |
@@ -600,8 +600,8 @@ Hints as declared on each tool. 'read-only' also means closed-world. Required ar
 | create_session | Create or overwrite a session from a structured config | destructive, open-world | config (SessionConfigData) |
 | get_workflow_details | The DAG definition: nodes and edges | read-only | sessionId, workflowId |
 | start_workflow | Start a run, return the execution id | write, not destructive | sessionId, workflowId |
-| get_workflow_status | Progress snapshot with per-node status | read-only | sessionId, executionId |
-| get_workflow_history | All executions of a session (wrapped in WorkflowHistory) | read-only | sessionId |
+| get_execution_status | Progress snapshot with per-node status | read-only | sessionId, executionId |
+| list_executions | All executions of a session (wrapped in WorkflowHistory) | read-only | sessionId |
 | get_execution_logs | Stored plugin logs, regex filter, tail | read-only | sessionId, executionId; tailLines, filterPattern |
 | control_workflow | Pause, resume, stop, stop all, restart, restart from node | destructive | sessionId, action; executionId, workflowId, fromNodeId, reason |
 | control_node | Ten node-level actions | destructive | sessionId, executionId, nodeId, action; immediate, reason |
@@ -618,7 +618,7 @@ What each action needs and returns. 'Signal' results confirm emission, not effec
 | Tool and action | Needs | Returns |
 |---|---|---|
 | control_workflow PAUSE / RESUME | executionId | Signal sent |
-| control_workflow STOP | executionId; reason optional | Stop signal sent, with the stopped id; confirm with get_workflow_status |
+| control_workflow STOP | executionId; reason optional | Stop signal sent, with the stopped id; confirm with get_execution_status |
 | control_workflow STOP_ALL | workflowId (no executionId, no ownership check) | Ids of stopped executions |
 | control_workflow RESTART | executionId | New execution id |
 | control_workflow RESTART_FROM_NODE | executionId, fromNodeId | New execution id |
@@ -646,8 +646,8 @@ Behaviours of the framework the code is shaped around.
 
 | Message | When |
 |---|---|
-| Execution not found: &lt;id&gt;. Use get_workflow_history to list executions. | Unknown execution, or one owned by another session (identical on purpose) |
-| Session not found: &lt;id&gt;. Use list_sessions to see available sessions. | get_session_details or get_workflow_history on an unknown session |
+| Execution not found: &lt;id&gt;. Use list_executions to list executions. | Unknown execution, or one owned by another session (identical on purpose) |
+| Session not found: &lt;id&gt;. Use list_sessions to see available sessions. | get_session_details or list_executions on an unknown session |
 | executionId is required for action &lt;A&gt;. | A control call without an execution id |
 | fromNodeId is required for action RESTART_FROM_NODE. | Restart-from-node without a node |
 | workflowId is required for action STOP_ALL. | STOP_ALL without a workflow |
@@ -733,7 +733,7 @@ Behaviours of the framework the code is shaped around.
 <Accordion title="Errors as short actionable text">
 **Context.** A model decides its next call from the error. A stack trace or a generic 500 is useless to it.
 
-**Decision.** Providers emit IllegalArgumentException with sentences like 'Execution not found: X. Use get_workflow_history to list executions.' The framework turns them into isError results.
+**Decision.** Providers emit IllegalArgumentException with sentences like 'Execution not found: X. Use list_executions to list executions.' The framework turns them into isError results.
 
 **Consequences.** Agents recover well. The text is the interface, so changing wording changes agent behaviour. Core errors that are not shaped this way pass through as they are.
 

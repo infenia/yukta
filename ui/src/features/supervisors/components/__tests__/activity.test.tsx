@@ -46,9 +46,9 @@ let decisions: Decision[];
 let asked: string[];
 let status: number;
 const server = setupServer(
-  http.get('/api/supervisors/decisions', ({ request }) => {
+  http.get('/api/v1/supervisors/decisions', ({ request }) => {
     asked.push(new URL(request.url).search);
-    return envelope(status < 400 ? decisions : null, status);
+    return envelope(status < 400 ? { items: decisions } : null, status);
   })
 );
 beforeAll(() => server.listen());

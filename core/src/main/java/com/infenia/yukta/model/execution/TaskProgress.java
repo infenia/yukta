@@ -3,21 +3,23 @@
 package com.infenia.yukta.model.execution;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
-import com.infenia.yukta.plugin.control.TaskStatus;
+import com.infenia.yukta.plugin.control.RunStatus;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.time.Instant;
 import java.util.Map;
+import lombok.With;
 import org.jspecify.annotations.Nullable;
 
 /** Represents the progress of a single node within a workflow DAG. */
 public record TaskProgress(
     String nodeId,
     String module,
-    TaskStatus status,
+    RunStatus status,
     @Schema(nullable = true) @Nullable Instant startTime,
     @Schema(nullable = true) @Nullable Instant endTime,
     Map<String, Object> metadata,
-    @JsonInclude(JsonInclude.Include.NON_NULL) @Nullable Breakpoint breakpoint) {
+    @JsonInclude(JsonInclude.Include.NON_NULL) @Nullable @With Breakpoint breakpoint,
+    @JsonInclude(JsonInclude.Include.NON_NULL) @Nullable @With NodeControlState controlState) {
 
   /**
    * A condition that pauses the node: when the value at {@code field} equals {@code equals}.
@@ -28,7 +30,7 @@ public record TaskProgress(
   public record Breakpoint(String field, String equals) {}
 
   /**
-   * A node's progress without a breakpoint.
+   * A node's progress without a breakpoint or a control state.
    *
    * @param nodeId node identifier
    * @param module module name
@@ -40,11 +42,11 @@ public record TaskProgress(
   public TaskProgress(
       final String nodeId,
       final String module,
-      final TaskStatus status,
+      final RunStatus status,
       final @Nullable Instant startTime,
       final @Nullable Instant endTime,
       final Map<String, Object> metadata) {
-    this(nodeId, module, status, startTime, endTime, metadata, null);
+    this(nodeId, module, status, startTime, endTime, metadata, null, null);
   }
 
   /**
@@ -57,6 +59,7 @@ public record TaskProgress(
    * @param endTime end time
    * @param metadata task metadata
    * @param breakpoint the active breakpoint, or null
+   * @param controlState what an operator last did to the node, or null
    */
   public TaskProgress {
     metadata = metadata != null ? Map.copyOf(metadata) : Map.of();

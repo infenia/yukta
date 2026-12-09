@@ -1,0 +1,18 @@
+---
+title: "Supervisor contract changelog"
+sidebarTitle: "Supervisor contract"
+description: "Additions, deprecations and removals of the supervisor contract (signals, directives and the agent API), newest first."
+keywords: ["changelog", "supervisor", "contract", "signals", "directives"]
+---
+
+# Supervisor contract changelog
+
+The contract between the server and a supervisor engine: signals, directives and the agent API ([Supervisor contract](/reference/supervisors/contract)). Its major version is `SupervisorContract.VERSION`, sent in the `Yukta-Supervisor-Contract` header. Each entry names the release, then what was **added**, **deprecated** (with its sunset date) or **removed**.
+
+## Unreleased
+
+- **Added:** `v` in the envelope of each signal on the agent API, and `features` in `GET /self`.
+
+## 1
+
+The first release of the contract.

@@ -15,6 +15,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.ErrorResponseException;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -24,7 +25,7 @@ import reactor.core.publisher.Mono;
 
 /**
  * Answers an input request with the one-time token of a delivery. This is the only {@code
- * /api/inputs} path that needs no API key ({@code ApiKeyFilter} lets exactly this path through):
+ * /api/v1/inputs} path that needs no API key ({@code ApiKeyFilter} lets exactly this path through):
  * the token stands for the tier the request was delivered to. Use HTTPS only.
  *
  * <p>Calls are limited per client address and per request. Behind a proxy the address is the
@@ -34,12 +35,12 @@ import reactor.core.publisher.Mono;
  */
 @Slf4j
 @RestController
-@RequestMapping("/api/inputs")
+@RequestMapping("/api/v1/inputs")
 @Tag(name = "Input Requests API", description = "Answer an input request with a one-time token")
 public class TokenAnswerController {
 
   /** The path, which the key filter lets through. */
-  public static final String PATH = "/api/inputs/token-answer";
+  public static final String PATH = "/api/v1/inputs/token-answer";
 
   /** Calls allowed a minute from one address. */
   private static final int PER_ADDRESS = 30;
@@ -91,16 +92,11 @@ public class TokenAnswerController {
     // reverse
     // proxy) must not use up the allowance of every receiver behind it
     if (perAddress.exceeded(address) || perRequest.exceeded(body.requestId())) {
-      return Mono.just(
-          ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
-              .header(HttpHeaders.RETRY_AFTER, RETRY_AFTER_SECONDS)
-              .body(
-                  ApiResponse.error(
-                      HttpStatus.TOO_MANY_REQUESTS.value(),
-                      HttpStatus.TOO_MANY_REQUESTS.getReasonPhrase(),
-                      "Too many requests",
-                      PATH,
-                      null)));
+      final ErrorResponseException refusal =
+          new ErrorResponseException(HttpStatus.TOO_MANY_REQUESTS);
+      refusal.setDetail("Too many requests");
+      refusal.getHeaders().set(HttpHeaders.RETRY_AFTER, RETRY_AFTER_SECONDS);
+      return Mono.error(refusal);
     }
     return service
         .answer(

@@ -7,23 +7,23 @@
   "tags": {
     "example": "18-todo-run"
   },
-  "workflows": {
-    "run": {
+  "workflows": [
+    {
       "workflowId": "run",
-      "groupColors": { "Checks": "sky", "Backend": "teal", "Frontend": "violet" },
+      "ui": { "groupColors": { "Checks": "sky", "Backend": "teal", "Frontend": "violet" } },
       "description": "check python, clone, then backend and frontend (bun, else node) in parallel",
       "nodes": [
         {
           "nodeId": "trigger",
           "type": "API_TRIGGER",
-          "color": "sky",
+          "ui": { "color": "sky" },
           "group": "Checks",
           "config": {}
         },
         {
           "nodeId": "check-python",
           "type": "PROCESS_EXECUTOR",
-          "color": "teal",
+          "ui": { "color": "teal" },
           "group": "Checks",
           "config": {
             "command": [
@@ -39,7 +39,7 @@
         {
           "nodeId": "notify-python",
           "type": "NOTIFY_TERMINAL",
-          "color": "stone",
+          "ui": { "color": "stone" },
           "group": "Checks",
           "config": {
             "target": "inbox",
@@ -51,7 +51,7 @@
         {
           "nodeId": "clean",
           "type": "PROCESS_EXECUTOR",
-          "color": "teal",
+          "ui": { "color": "teal" },
           "group": "Checks",
           "config": {
             "command": [
@@ -69,7 +69,7 @@
         {
           "nodeId": "clone",
           "type": "PROCESS_EXECUTOR",
-          "color": "teal",
+          "ui": { "color": "teal" },
           "group": "Checks",
           "config": {
             "command": [
@@ -86,7 +86,7 @@
         {
           "nodeId": "probe-js",
           "type": "PROCESS_EXECUTOR",
-          "color": "teal",
+          "ui": { "color": "teal" },
           "group": "Frontend",
           "config": {
             "command": [
@@ -104,7 +104,7 @@
         {
           "nodeId": "js-runtime",
           "type": "BRANCH",
-          "color": "violet",
+          "ui": { "color": "violet" },
           "group": "Frontend",
           "config": {
             "mode": "EXPRESSION",
@@ -118,7 +118,7 @@
         {
           "nodeId": "notify-js",
           "type": "NOTIFY_TERMINAL",
-          "color": "stone",
+          "ui": { "color": "stone" },
           "group": "Frontend",
           "config": {
             "target": "inbox",
@@ -130,7 +130,7 @@
         {
           "nodeId": "backend",
           "type": "PROCESS_EXECUTOR",
-          "color": "teal",
+          "ui": { "color": "teal" },
           "group": "Backend",
           "config": {
             "command": [
@@ -146,7 +146,7 @@
         {
           "nodeId": "install-bun",
           "type": "PROCESS_EXECUTOR",
-          "color": "teal",
+          "ui": { "color": "teal" },
           "group": "Frontend",
           "config": {
             "command": [
@@ -161,7 +161,7 @@
         {
           "nodeId": "frontend-bun",
           "type": "PROCESS_EXECUTOR",
-          "color": "teal",
+          "ui": { "color": "teal" },
           "group": "Frontend",
           "config": {
             "command": [
@@ -177,7 +177,7 @@
         {
           "nodeId": "install-node",
           "type": "PROCESS_EXECUTOR",
-          "color": "teal",
+          "ui": { "color": "teal" },
           "group": "Frontend",
           "config": {
             "command": [
@@ -191,7 +191,7 @@
         {
           "nodeId": "frontend-node",
           "type": "PROCESS_EXECUTOR",
-          "color": "teal",
+          "ui": { "color": "teal" },
           "group": "Frontend",
           "config": {
             "command": [
@@ -210,21 +210,21 @@
         {
           "nodeId": "backend-stopped",
           "type": "CONSOLE_TERMINAL",
-          "color": "stone",
+          "ui": { "color": "stone" },
           "group": "Backend",
           "config": {}
         },
         {
           "nodeId": "frontend-bun-stopped",
           "type": "CONSOLE_TERMINAL",
-          "color": "stone",
+          "ui": { "color": "stone" },
           "group": "Frontend",
           "config": {}
         },
         {
           "nodeId": "frontend-node-stopped",
           "type": "CONSOLE_TERMINAL",
-          "color": "stone",
+          "ui": { "color": "stone" },
           "group": "Frontend",
           "config": {}
         }
@@ -297,5 +297,5 @@
         }
       ]
     }
-  }
+  ]
 }

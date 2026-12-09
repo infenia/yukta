@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Infenia Private Limited
 package com.infenia.yukta.dto.request;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.infenia.yukta.service.notify.NotificationPreferences;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.util.Map;
@@ -14,6 +15,7 @@ import java.util.Set;
  * @param mutedSessions sessions whose notifications are not raised for this person
  */
 @Schema(description = "Notification preferences of the caller")
+@JsonIgnoreProperties(ignoreUnknown = true)
 public record NotificationPreferencesRequest(
     Map<String, NotificationPreferences.Level> levels, Set<String> mutedSessions) {
 

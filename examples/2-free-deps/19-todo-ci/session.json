@@ -7,23 +7,23 @@
   "tags": {
     "example": "19-todo-ci"
   },
-  "workflows": {
-    "ci": {
+  "workflows": [
+    {
       "workflowId": "ci",
-      "groupColors": { "Checks": "sky", "Backend": "teal", "Frontend": "violet" },
+      "ui": { "groupColors": { "Checks": "sky", "Backend": "teal", "Frontend": "violet" } },
       "description": "check python, clone, backend checks, frontend checks",
       "nodes": [
         {
           "nodeId": "trigger",
           "type": "API_TRIGGER",
-          "color": "sky",
+          "ui": { "color": "sky" },
           "group": "Checks",
           "config": {}
         },
         {
           "nodeId": "check-python",
           "type": "PROCESS_EXECUTOR",
-          "color": "teal",
+          "ui": { "color": "teal" },
           "group": "Checks",
           "config": {
             "command": [
@@ -39,7 +39,7 @@
         {
           "nodeId": "notify-python",
           "type": "NOTIFY_TERMINAL",
-          "color": "stone",
+          "ui": { "color": "stone" },
           "group": "Checks",
           "config": {
             "target": "inbox",
@@ -51,7 +51,7 @@
         {
           "nodeId": "clean",
           "type": "PROCESS_EXECUTOR",
-          "color": "teal",
+          "ui": { "color": "teal" },
           "group": "Checks",
           "config": {
             "command": [
@@ -69,7 +69,7 @@
         {
           "nodeId": "clone",
           "type": "PROCESS_EXECUTOR",
-          "color": "teal",
+          "ui": { "color": "teal" },
           "group": "Checks",
           "config": {
             "command": [
@@ -86,7 +86,7 @@
         {
           "nodeId": "backend-lint",
           "type": "PROCESS_EXECUTOR",
-          "color": "teal",
+          "ui": { "color": "teal" },
           "group": "Backend",
           "config": {
             "command": [
@@ -103,7 +103,7 @@
         {
           "nodeId": "backend-format",
           "type": "PROCESS_EXECUTOR",
-          "color": "teal",
+          "ui": { "color": "teal" },
           "group": "Backend",
           "config": {
             "command": [
@@ -121,7 +121,7 @@
         {
           "nodeId": "backend-test",
           "type": "PROCESS_EXECUTOR",
-          "color": "teal",
+          "ui": { "color": "teal" },
           "group": "Backend",
           "config": {
             "command": [
@@ -137,7 +137,7 @@
         {
           "nodeId": "probe-js",
           "type": "PROCESS_EXECUTOR",
-          "color": "teal",
+          "ui": { "color": "teal" },
           "group": "Frontend",
           "config": {
             "command": [
@@ -155,7 +155,7 @@
         {
           "nodeId": "js-runtime",
           "type": "BRANCH",
-          "color": "violet",
+          "ui": { "color": "violet" },
           "group": "Frontend",
           "config": {
             "mode": "EXPRESSION",
@@ -169,7 +169,7 @@
         {
           "nodeId": "notify-js",
           "type": "NOTIFY_TERMINAL",
-          "color": "stone",
+          "ui": { "color": "stone" },
           "group": "Frontend",
           "config": {
             "target": "inbox",
@@ -181,7 +181,7 @@
         {
           "nodeId": "bun-install",
           "type": "PROCESS_EXECUTOR",
-          "color": "teal",
+          "ui": { "color": "teal" },
           "group": "Frontend",
           "config": {
             "command": [
@@ -196,7 +196,7 @@
         {
           "nodeId": "bun-lint",
           "type": "PROCESS_EXECUTOR",
-          "color": "teal",
+          "ui": { "color": "teal" },
           "group": "Frontend",
           "config": {
             "command": [
@@ -212,7 +212,7 @@
         {
           "nodeId": "bun-format",
           "type": "PROCESS_EXECUTOR",
-          "color": "teal",
+          "ui": { "color": "teal" },
           "group": "Frontend",
           "config": {
             "command": [
@@ -228,7 +228,7 @@
         {
           "nodeId": "bun-test",
           "type": "PROCESS_EXECUTOR",
-          "color": "teal",
+          "ui": { "color": "teal" },
           "group": "Frontend",
           "config": {
             "command": [
@@ -242,7 +242,7 @@
         {
           "nodeId": "node-install",
           "type": "PROCESS_EXECUTOR",
-          "color": "teal",
+          "ui": { "color": "teal" },
           "group": "Frontend",
           "config": {
             "command": [
@@ -256,7 +256,7 @@
         {
           "nodeId": "node-lint",
           "type": "PROCESS_EXECUTOR",
-          "color": "teal",
+          "ui": { "color": "teal" },
           "group": "Frontend",
           "config": {
             "command": [
@@ -272,7 +272,7 @@
         {
           "nodeId": "node-format",
           "type": "PROCESS_EXECUTOR",
-          "color": "teal",
+          "ui": { "color": "teal" },
           "group": "Frontend",
           "config": {
             "command": [
@@ -288,7 +288,7 @@
         {
           "nodeId": "node-test",
           "type": "PROCESS_EXECUTOR",
-          "color": "teal",
+          "ui": { "color": "teal" },
           "group": "Frontend",
           "config": {
             "command": [
@@ -302,14 +302,14 @@
         {
           "nodeId": "passed-bun",
           "type": "CONSOLE_TERMINAL",
-          "color": "stone",
+          "ui": { "color": "stone" },
           "group": "Frontend",
           "config": {}
         },
         {
           "nodeId": "passed-node",
           "type": "CONSOLE_TERMINAL",
-          "color": "stone",
+          "ui": { "color": "stone" },
           "group": "Frontend",
           "config": {}
         }
@@ -402,5 +402,5 @@
         }
       ]
     }
-  }
+  ]
 }

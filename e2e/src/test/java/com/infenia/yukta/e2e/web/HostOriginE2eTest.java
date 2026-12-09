@@ -47,7 +47,7 @@ class HostOriginE2eTest {
     return Api.reply(
         api.client()
             .post()
-            .uri("/api/sessions/validate")
+            .uri("/api/v1/sessions/validate")
             .header("Content-Type", "application/json")
             .header("Origin", origin)
             .bodyValue("{}")
@@ -81,7 +81,7 @@ class HostOriginE2eTest {
         Api.reply(
             api.client()
                 .post()
-                .uri("/api/sessions/validate")
+                .uri("/api/v1/sessions/validate")
                 .header("Content-Type", "application/json")
                 .header("Origin", "http://" + site)
                 .bodyValue("{}")

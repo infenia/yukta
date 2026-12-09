@@ -40,7 +40,7 @@ const details = (type: string, extra: object = {}) => ({
 });
 
 const server = setupServer(
-  http.get('/api/plugins/:type', ({ params }) => {
+  http.get('/api/v1/plugins/:type', ({ params }) => {
     if (params.type === 'WITH_SCHEMA') {
       return ok(
         details('WITH_SCHEMA', {
@@ -121,7 +121,7 @@ describe('NodeInspector', () => {
   });
 
   it('omits the usage help when the plugin has none', async () => {
-    server.use(http.get('/api/plugins/:type', () => ok(details('BARE'))));
+    server.use(http.get('/api/v1/plugins/:type', () => ok(details('BARE'))));
     renderWithProviders(
       <Harness initial={{ nodeId: 'n1', type: 'BARE', config: {} }} />
     );

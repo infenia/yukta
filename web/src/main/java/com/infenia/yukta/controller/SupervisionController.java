@@ -22,10 +22,10 @@ import reactor.core.publisher.Mono;
 /**
  * Who carries each command for a node, a workflow's run level or the server, and whether people may
  * send it, so a client can disable a control and say why before anyone clicks it. The role of the
- * key still applies on top (see {@code /api/me}).
+ * key still applies on top (see {@code /api/v1/me}).
  */
 @RestController
-@RequestMapping("/api/supervision")
+@RequestMapping("/api/v1/supervision")
 @RequiredArgsConstructor
 @Tag(name = "Supervision API", description = "Who may do what to a node, a run or the server")
 public class SupervisionController {

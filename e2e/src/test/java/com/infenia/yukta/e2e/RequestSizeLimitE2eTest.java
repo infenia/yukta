@@ -15,7 +15,7 @@ import org.junit.jupiter.api.Test;
 class RequestSizeLimitE2eTest {
 
   private static int post(final Api api, final int bytes) {
-    return api.call("POST", "/api/sessions/validate", "{\"x\":\"" + "a".repeat(bytes) + "\"}")
+    return api.call("POST", "/api/v1/sessions/validate", "{\"x\":\"" + "a".repeat(bytes) + "\"}")
         .status();
   }
 

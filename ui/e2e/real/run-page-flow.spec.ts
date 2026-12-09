@@ -43,7 +43,7 @@ test('a live run is paused, resumed and stopped from its controls', async ({
     .click();
   await expect
     .poll(async () => (await api.execution(run)).status)
-    .toMatch(/STOPPED|ABORTED|FAILURE|ERROR/);
+    .toMatch(/CANCELLED|ABORTED|FAILED|ERROR/);
 });
 
 test('a finished run shows its logs and nodes, can switch to the timeline and be restarted', async ({
@@ -56,7 +56,7 @@ test('a finished run shows its logs and nodes, can switch to the timeline and be
   const run = await api.startWorkflow(id);
   await expect
     .poll(async () => (await api.execution(run)).status)
-    .toBe('SUCCESS');
+    .toBe('SUCCEEDED');
   await page.goto(`/sessions/${id}/workflow/w?exec=${run}`);
 
   await expect(page.getByRole('heading', { name: 'w' }).first()).toBeVisible();
@@ -92,7 +92,7 @@ test('a node opened from the list shows its sheet and the log filter by node', a
   const run = await api.startWorkflow(id);
   await expect
     .poll(async () => (await api.execution(run)).status)
-    .toBe('SUCCESS');
+    .toBe('SUCCEEDED');
 
   await page.goto(`/sessions/${id}/workflow/w?exec=${run}&node=p`);
 
@@ -113,7 +113,7 @@ test('the task list filters by status and by name on a real run', async ({
   const run = await api.startWorkflow(id);
   await expect
     .poll(async () => (await api.execution(run)).status)
-    .toBe('SUCCESS');
+    .toBe('SUCCEEDED');
   await page.goto(`/sessions/${id}/workflow/w?exec=${run}`);
 
   const list = page.getByTestId('task-sequence');

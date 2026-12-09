@@ -12,8 +12,8 @@ import static org.mockito.Mockito.when;
 import com.infenia.yukta.exception.GlobalExceptionHandler;
 import com.infenia.yukta.model.execution.WorkflowExecutionSummary;
 import com.infenia.yukta.model.execution.WorkflowProgress;
+import com.infenia.yukta.plugin.control.RunStatus;
 import com.infenia.yukta.plugin.control.StopMode;
-import com.infenia.yukta.plugin.control.TaskStatus;
 import com.infenia.yukta.service.NotFoundException;
 import com.infenia.yukta.service.control.SupervisedControl;
 import com.infenia.yukta.service.control.TreeControl;
@@ -29,6 +29,7 @@ import java.util.Map;
 import lombok.NoArgsConstructor;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.http.codec.ServerSentEvent;
 import org.springframework.test.web.reactive.server.WebTestClient;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
@@ -37,6 +38,7 @@ import reactor.core.publisher.Mono;
 @NoArgsConstructor
 @SuppressWarnings({
   "PMD.UnitTestShouldIncludeAssert",
+  "PMD.ExcessiveImports",
   "PMD.TooManyStaticImports",
   "PMD.TooManyMethods"
 })
@@ -58,7 +60,7 @@ class ExecutionControllerTest {
   /** The client. */
   private WebTestClient client;
 
-  private static WorkflowProgress progress(final String session, final TaskStatus status) {
+  private static WorkflowProgress progress(final String session, final RunStatus status) {
     return Fixtures.workflowProgress(
         "e1", session, "wf", status, List.of(), Instant.now(), null, null);
   }
@@ -85,18 +87,18 @@ class ExecutionControllerTest {
   void testStopWithTree_stopsTheRunsBelowToo_andTreeListsThem() {
     final List<WorkflowExecutionSummary> tree =
         List.of(
-            Fixtures.summary("e1", "wf", TaskStatus.RUNNING, Instant.now(), null, null, "e1", null),
+            Fixtures.summary("e1", "wf", RunStatus.RUNNING, Instant.now(), null, null, "e1", null),
             Fixtures.summary(
-                "c1", "child", TaskStatus.RUNNING, Instant.now(), null, "e1", "e1", null));
+                "c1", "child", RunStatus.RUNNING, Instant.now(), null, "e1", "e1", null));
     when(tracker.getTree("e1")).thenReturn(tree);
     when(controlBus.stopExecution(any(), any(), any()))
         .thenAnswer(call -> Mono.just(call.getArgument(0)));
-    when(controlBus.getCurrentProgress("e1")).thenReturn(progress("s1", TaskStatus.RUNNING));
+    when(controlBus.getCurrentProgress("e1")).thenReturn(progress("s1", RunStatus.RUNNING));
 
-    client.post().uri("/api/executions/e1/stop?tree=true").exchange().expectStatus().isOk();
+    client.post().uri("/api/v1/executions/e1/stop?tree=true").exchange().expectStatus().isOk();
     client
         .get()
-        .uri("/api/executions/e1/tree")
+        .uri("/api/v1/executions/e1/tree")
         .exchange()
         .expectStatus()
         .isOk()
@@ -112,7 +114,7 @@ class ExecutionControllerTest {
 
   @Test
   void startPayload_masksSecretsAndLeavesOutEngineEntries() {
-    when(controlBus.getCurrentProgress("e1")).thenReturn(progress("s1", TaskStatus.RUNNING));
+    when(controlBus.getCurrentProgress("e1")).thenReturn(progress("s1", RunStatus.RUNNING));
     executionLog.append(
         ExecutionLogEvent.started(
             "e1",
@@ -131,7 +133,7 @@ class ExecutionControllerTest {
 
     client
         .get()
-        .uri("/api/executions/e1/start-payload")
+        .uri("/api/v1/executions/e1/start-payload")
         .exchange()
         .expectStatus()
         .isOk()
@@ -150,12 +152,12 @@ class ExecutionControllerTest {
 
   @Test
   void startPayload_isNullWhenTheLogHoldsNoPayload() {
-    when(controlBus.getCurrentProgress("e1")).thenReturn(progress("s1", TaskStatus.SUCCESS));
+    when(controlBus.getCurrentProgress("e1")).thenReturn(progress("s1", RunStatus.SUCCEEDED));
     executionLog.append(ExecutionLogEvent.started("e1", "s1", "wf", "v1"));
 
     client
         .get()
-        .uri("/api/executions/e1/start-payload")
+        .uri("/api/v1/executions/e1/start-payload")
         .exchange()
         .expectStatus()
         .isOk()
@@ -166,13 +168,13 @@ class ExecutionControllerTest {
 
   @Test
   void startPayload_skipsOtherLogEntriesToFindTheStart() {
-    when(controlBus.getCurrentProgress("e1")).thenReturn(progress("s1", TaskStatus.RUNNING));
+    when(controlBus.getCurrentProgress("e1")).thenReturn(progress("s1", RunStatus.RUNNING));
     executionLog.append(ExecutionLogEvent.idempotencyKey("e1", "scoped-key"));
     executionLog.append(ExecutionLogEvent.started("e1", "s1", "wf", "v1", Map.of("label", GRADLE)));
 
     client
         .get()
-        .uri("/api/executions/e1/start-payload")
+        .uri("/api/v1/executions/e1/start-payload")
         .exchange()
         .expectStatus()
         .isOk()
@@ -185,7 +187,12 @@ class ExecutionControllerTest {
   void startPayload_ofAnUnknownRun_isNotFound() {
     when(controlBus.getCurrentProgress("nope")).thenReturn(null);
 
-    client.get().uri("/api/executions/nope/start-payload").exchange().expectStatus().isNotFound();
+    client
+        .get()
+        .uri("/api/v1/executions/nope/start-payload")
+        .exchange()
+        .expectStatus()
+        .isNotFound();
   }
 
   @Test
@@ -194,7 +201,7 @@ class ExecutionControllerTest {
 
     client
         .post()
-        .uri("/api/executions/e1/stop")
+        .uri("/api/v1/executions/e1/stop")
         .exchange()
         .expectStatus()
         .isOk()
@@ -207,7 +214,7 @@ class ExecutionControllerTest {
   void testStopPassesTheModeOn() {
     when(controlBus.stopExecution(any(), any(), any())).thenReturn(Mono.just("e1"));
 
-    client.post().uri("/api/executions/e1/stop?mode=KILL").exchange().expectStatus().isOk();
+    client.post().uri("/api/v1/executions/e1/stop?mode=KILL").exchange().expectStatus().isOk();
 
     verify(controlBus).stopExecution("e1", "Stopped via REST API", StopMode.KILL);
   }
@@ -217,7 +224,7 @@ class ExecutionControllerTest {
     when(controlBus.stopExecution(any(), any(), any()))
         .thenReturn(Mono.error(new NotFoundException("Execution not found: e1")));
 
-    client.post().uri("/api/executions/e1/stop").exchange().expectStatus().isNotFound();
+    client.post().uri("/api/v1/executions/e1/stop").exchange().expectStatus().isNotFound();
   }
 
   @Test
@@ -225,14 +232,14 @@ class ExecutionControllerTest {
     when(controlBus.restartWorkflow("e1"))
         .thenReturn(Mono.error(new IllegalArgumentException("cannot restart a running run")));
 
-    client.post().uri("/api/executions/e1/restart").exchange().expectStatus().isBadRequest();
+    client.post().uri("/api/v1/executions/e1/restart").exchange().expectStatus().isBadRequest();
   }
 
   @Test
   void testNullMessageExceptionDoesNotBreakTheHandler() {
     when(controlBus.restartWorkflow("e1")).thenReturn(Mono.error(new IllegalArgumentException()));
 
-    client.post().uri("/api/executions/e1/restart").exchange().expectStatus().isBadRequest();
+    client.post().uri("/api/v1/executions/e1/restart").exchange().expectStatus().isBadRequest();
   }
 
   @Test
@@ -242,7 +249,7 @@ class ExecutionControllerTest {
 
     client
         .post()
-        .uri("/api/executions/e1/restart/n1")
+        .uri("/api/v1/executions/e1/restart/n1")
         .exchange()
         .expectStatus()
         .is5xxServerError()
@@ -252,11 +259,11 @@ class ExecutionControllerTest {
 
   @Test
   void testStatusByExecutionOnly() {
-    when(controlBus.getCurrentProgress("e1")).thenReturn(progress("s1", TaskStatus.RUNNING));
+    when(controlBus.getCurrentProgress("e1")).thenReturn(progress("s1", RunStatus.RUNNING));
 
     client
         .get()
-        .uri("/api/executions/e1")
+        .uri("/api/v1/executions/e1")
         .exchange()
         .expectStatus()
         .isOk()
@@ -267,23 +274,28 @@ class ExecutionControllerTest {
 
   @Test
   void statusWithSessionQueryChecksOwnership() {
-    when(controlBus.getProgress("s1", "e1")).thenReturn(progress("s1", TaskStatus.SUCCESS));
+    when(controlBus.getProgress("s1", "e1")).thenReturn(progress("s1", RunStatus.SUCCEEDED));
 
-    client.get().uri("/api/executions/e1?sessionId=s1").exchange().expectStatus().isOk();
-    client.get().uri("/api/executions/e1?sessionId=other").exchange().expectStatus().isNotFound();
+    client.get().uri("/api/v1/executions/e1?sessionId=s1").exchange().expectStatus().isOk();
+    client
+        .get()
+        .uri("/api/v1/executions/e1?sessionId=other")
+        .exchange()
+        .expectStatus()
+        .isNotFound();
   }
 
   @Test
   void testStatusStreamCarriesEventIds() {
-    when(controlBus.getCurrentProgress("e1")).thenReturn(progress("s1", TaskStatus.RUNNING));
+    when(controlBus.getCurrentProgress("e1")).thenReturn(progress("s1", RunStatus.RUNNING));
     when(controlBus.watchExecution("e1", true))
         .thenReturn(
-            Flux.just(progress("s1", TaskStatus.RUNNING), progress("s1", TaskStatus.SUCCESS)));
+            Flux.just(progress("s1", RunStatus.RUNNING), progress("s1", RunStatus.SUCCEEDED)));
 
     final List<String> events =
         client
             .get()
-            .uri("/api/executions/e1/status/stream")
+            .uri("/api/v1/executions/e1/status/stream")
             .exchange()
             .expectStatus()
             .isOk()
@@ -293,34 +305,46 @@ class ExecutionControllerTest {
             .blockOptional()
             .orElseThrow();
     final String body = String.join("\n", events);
-    assertThat(body).contains("RUNNING").contains("SUCCESS");
+    assertThat(body).contains("RUNNING").contains("SUCCEEDED");
 
     verify(controlBus, never()).watchExecution("e1", false);
   }
 
+  private List<ServerSentEvent<Map<String, Object>>> resumedStatusStream() {
+    return client
+        .get()
+        .uri("/api/v1/executions/e1/status/stream")
+        .header("Last-Event-ID", "41")
+        .exchange()
+        .expectStatus()
+        .isOk()
+        .returnResult(
+            new org.springframework.core.ParameterizedTypeReference<
+                ServerSentEvent<Map<String, Object>>>() {})
+        .getResponseBody()
+        .collectList()
+        .blockOptional()
+        .orElseThrow();
+  }
+
   @Test
-  void testStatusStreamIgnoresLastEventId() {
-    when(controlBus.getCurrentProgress("e1")).thenReturn(progress("s1", TaskStatus.RUNNING));
+  void resumedStatusStreamStartsAtTheCurrentStateAndEndsWithTheRun() {
+    when(controlBus.getCurrentProgress("e1"))
+        .thenReturn(progress("s1", RunStatus.RUNNING), progress("s1", RunStatus.SUCCEEDED));
     when(controlBus.watchExecution("e1", false))
-        .thenReturn(
-            Flux.just(progress("s1", TaskStatus.RUNNING), progress("s1", TaskStatus.SUCCESS)));
+        .thenReturn(Flux.just(progress("s1", RunStatus.SUCCEEDED)));
 
-    final String body =
-        String.join(
-            "\n",
-            client
-                .get()
-                .uri("/api/executions/e1/status/stream?includeHistory=false")
-                .header("Last-Event-ID", "41")
-                .exchange()
-                .expectStatus()
-                .isOk()
-                .returnResult(String.class)
-                .getResponseBody()
-                .collectList()
-                .blockOptional()
-                .orElseThrow());
+    final var events = resumedStatusStream();
 
-    assertThat(body).contains("RUNNING").contains("SUCCESS");
+    assertThat(events).extracting(ServerSentEvent::id).containsExactly("42", "43", null);
+    assertThat(events).extracting(ServerSentEvent::event).containsExactly(null, null, "end");
+  }
+
+  @Test
+  void resumedStatusStreamOfFinishedRunSendsItsStateOnce() {
+    when(controlBus.getCurrentProgress("e1")).thenReturn(progress("s1", RunStatus.SUCCEEDED));
+
+    assertThat(resumedStatusStream()).extracting(ServerSentEvent::id).containsExactly("42", null);
+    verify(controlBus, never()).watchExecution("e1", false);
   }
 }

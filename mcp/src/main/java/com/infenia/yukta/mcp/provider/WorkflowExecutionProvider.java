@@ -6,19 +6,20 @@ import com.infenia.yukta.mcp.dto.WorkflowStartResult;
 import com.infenia.yukta.model.execution.WorkflowExecutionSummary;
 import com.infenia.yukta.model.execution.WorkflowProgress;
 import com.infenia.yukta.model.workflow.WorkflowDefinition;
-import com.infenia.yukta.model.workflow.WorkflowKey;
 import com.infenia.yukta.security.ApiKeys;
 import com.infenia.yukta.security.CallerIdentity;
+import com.infenia.yukta.service.NotFoundException;
 import com.infenia.yukta.service.control.StartOptions;
 import com.infenia.yukta.service.control.gateway.ControlBusGateway;
 import com.infenia.yukta.service.control.gateway.WorkflowService;
+import com.infenia.yukta.service.reply.InMemoryReplyRegistry;
+import com.infenia.yukta.service.reply.ReplyStarter;
 import com.infenia.yukta.service.session.SessionService;
 import com.infenia.yukta.service.workflow.ConfigRedactor;
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.atomic.AtomicBoolean;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
 import org.springframework.beans.factory.annotation.Value;
@@ -49,8 +50,8 @@ public class WorkflowExecutionProvider {
   /** Hides literal secrets in the definitions handed to an agent. */
   private final ConfigRedactor configRedactor;
 
-  /** Merges keyless starts of one session and workflow made within a short window. */
-  private final AutoKeyWindow autoKey;
+  /** Starts runs and waits for their reply. */
+  private final ReplyStarter starter;
 
   /**
    * Creates the provider.
@@ -59,7 +60,8 @@ public class WorkflowExecutionProvider {
    * @param sessionService reads sessions
    * @param controlBus observes and controls executions
    * @param configRedactor hides literal secrets
-   * @param autoKeyWindow how long a start without a key stands in for its repeats; 0 turns it off
+   * @param replies the open waits for a reply
+   * @param maxWait the longest a start waits for a reply
    */
   @SuppressFBWarnings("EI_EXPOSE_REP2")
   public WorkflowExecutionProvider(
@@ -67,12 +69,13 @@ public class WorkflowExecutionProvider {
       final SessionService sessionService,
       final ControlBusGateway controlBus,
       final ConfigRedactor configRedactor,
-      @Value("${yukta.mcp.start-dedupe-window:30s}") final Duration autoKeyWindow) {
+      final InMemoryReplyRegistry replies,
+      @Value("${yukta.reply.max-wait:30s}") final Duration maxWait) {
     this.workflowService = workflowService;
     this.sessionService = sessionService;
     this.controlBus = controlBus;
     this.configRedactor = configRedactor;
-    this.autoKey = new AutoKeyWindow(autoKeyWindow);
+    this.starter = new ReplyStarter(replies, maxWait);
   }
 
   /**
@@ -89,7 +92,7 @@ public class WorkflowExecutionProvider {
         .map(configRedactor::redact)
         .switchIfEmpty(
             Mono.error(() ->
-                new IllegalArgumentException(
+                new NotFoundException(
                     "Workflow not found: "
                         + workflowId
                         + " in session "
@@ -99,44 +102,30 @@ public class WorkflowExecutionProvider {
   }
 
   /**
-   * Start a workflow execution.
-   *
-   * @param sessionId the session identifier
-   * @param workflowId the workflow identifier
-   * @return Mono containing the start result with the new execution ID
-   */
-  public Mono<WorkflowStartResult> startWorkflow(final String sessionId, final String workflowId) {
-    return startWorkflow(sessionId, workflowId, null, null);
-  }
-
-  /**
-   * Start a workflow execution that is safe to repeat.
+   * Start a workflow execution, by the same rules as a REST start.
    *
    * @param sessionId the session identifier
    * @param workflowId the workflow identifier
    * @param idempotencyKey optional key; a repeat with the same key (same session and workflow,
    *     within the server's window) returns the first execution instead of starting another
-   * @param input the payload the trigger emits, as {@code POST /api/workflow/start} takes it; null
-   *     for none
+   * @param input the payload the trigger emits; null for none
+   * @param waitSeconds how long to wait for the run's REPLY terminal; null or 0 does not wait
    * @return Mono containing the start result with the new execution ID
    */
   public Mono<WorkflowStartResult> startWorkflow(
       final String sessionId,
       final String workflowId,
-      final String idempotencyKey,
-      final @Nullable Map<String, Object> input) {
-    final boolean keyed = idempotencyKey != null && !idempotencyKey.isBlank();
-    // Without a key the server derives one from the session and workflow: a model that repeats a
-    // start it got no answer to is merged for a short window; a deliberate later start is not.
-    return Mono.deferContextual(context -> {
-      final Map<String, Object> given = input == null ? Map.of() : input;
-      final Map<String, Object> payload = StartOptions.withInitiator(given, initiator(context));
-      return keyed
-          ? workflowService
-              .start(sessionId, workflowId, payload, idempotencyKey.strip())
-              .map(executionId -> new WorkflowStartResult(executionId, false))
-          : startMergingRepeats(sessionId, workflowId, given, payload);
-    });
+      final @Nullable String idempotencyKey,
+      final @Nullable Map<String, Object> input,
+      final @Nullable Integer waitSeconds) {
+    final String key = idempotencyKey == null ? null : idempotencyKey.strip();
+    return Mono.deferContextual(context ->
+        starter
+            .start(
+                waitSeconds,
+                StartOptions.withInitiator(input == null ? Map.of() : input, initiator(context)),
+                payload -> workflowService.start(sessionId, workflowId, payload, key))
+            .map(run -> new WorkflowStartResult(run.executionId(), run.reply())));
   }
 
   /** Who started the run: an agent over MCP, with the name of its key when it has one. */
@@ -145,29 +134,6 @@ public class WorkflowExecutionProvider {
         .<ApiKeys.Match>getOrEmpty(CallerIdentity.CONTEXT_KEY)
         .map(key -> "mcp · " + key.name())
         .orElse("mcp");
-  }
-
-  /** Starts without a client key; a repeat inside the window gets the first run, marked reused. */
-  private Mono<WorkflowStartResult> startMergingRepeats(
-      final String sessionId,
-      final String workflowId,
-      final Map<String, Object> given,
-      final Map<String, Object> payload) {
-    // Only the call that really starts the run subscribes to the supplier; a merged repeat never
-    // does.
-    final AtomicBoolean started = new AtomicBoolean();
-    return autoKey
-        .once(
-            // a start with another payload is another request, never a repeat
-            given.isEmpty()
-                ? new WorkflowKey(sessionId, workflowId)
-                : List.of(new WorkflowKey(sessionId, workflowId), given),
-            () ->
-                Mono.defer(() -> {
-                  started.set(true);
-                  return workflowService.start(sessionId, workflowId, payload, null);
-                }))
-        .map(executionId -> new WorkflowStartResult(executionId, !started.get()));
   }
 
   /**
@@ -213,12 +179,17 @@ public class WorkflowExecutionProvider {
                 .switchIfEmpty(Mono.defer(() -> getWorkflowStatus(sessionId, executionId))));
   }
 
-  /** What counts as a change for a waiting caller: run status, control state, node statuses. */
+  /**
+   * What counts as a change for a waiting caller: run status, control state, and the same of the
+   * nodes.
+   */
   private static List<Object> shape(final WorkflowProgress progress) {
     return List.of(
         String.valueOf(progress.status()),
         String.valueOf(progress.controlState()),
-        progress.tasks().stream().map(t -> t.nodeId() + "=" + t.status()).toList());
+        progress.tasks().stream()
+            .map(t -> t.nodeId() + "=" + t.status() + t.controlState())
+            .toList());
   }
 
   /**
@@ -233,7 +204,7 @@ public class WorkflowExecutionProvider {
         .flatMap(config -> controlBus.getHistory(sessionId))
         .switchIfEmpty(
             Mono.error(() ->
-                new IllegalArgumentException(
+                new NotFoundException(
                     "Session not found: "
                         + sessionId
                         + ". Use list_sessions to see available sessions.")));

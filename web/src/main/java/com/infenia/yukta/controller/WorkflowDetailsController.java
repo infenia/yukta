@@ -2,11 +2,12 @@
 // SPDX-FileCopyrightText: 2026 Infenia Private Limited
 package com.infenia.yukta.controller;
 
+import com.infenia.yukta.dto.response.ExecutionSummaryResponse;
 import com.infenia.yukta.dto.response.WorkflowGraph;
 import com.infenia.yukta.dto.response.WorkflowGraphNode;
 import com.infenia.yukta.mapper.WorkflowMapper;
 import com.infenia.yukta.model.api.ApiResponse;
-import com.infenia.yukta.model.execution.WorkflowExecutionSummary;
+import com.infenia.yukta.model.api.Page;
 import com.infenia.yukta.model.workflow.WorkflowDefinition;
 import com.infenia.yukta.service.NotFoundException;
 import com.infenia.yukta.service.control.gateway.ControlBusGateway;
@@ -18,7 +19,6 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
-import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -28,7 +28,7 @@ import reactor.core.publisher.Mono;
 
 /** Workflow DAG graph with plugin metadata, and the per-workflow execution history. */
 @RestController
-@RequestMapping("/api/sessions/{sessionId}/workflows/{workflowId}")
+@RequestMapping("/api/v1/sessions/{sessionId}/workflows/{workflowId}")
 @RequiredArgsConstructor
 @Tag(
     name = "Workflow Details API",
@@ -82,7 +82,7 @@ public class WorkflowDetailsController {
    * @param sessionId the session
    * @param workflowId the workflow
    * @param limit page size (default 500, at most 1000)
-   * @param cursor execution ID of the last item of the previous page
+   * @param cursor {@code nextCursor} of the previous page
    * @return one page of execution summaries
    */
   @GetMapping("/executions")
@@ -90,9 +90,8 @@ public class WorkflowDetailsController {
       summary = "Get the execution history for a workflow",
       description =
           "Execution summaries of a single workflow, most recent first. An empty list means the"
-              + " workflow has never been executed. A further page is announced in the"
-              + " X-Next-Cursor header.")
-  public Mono<ResponseEntity<ApiResponse<List<WorkflowExecutionSummary>>>> getWorkflowExecutions(
+              + " workflow has never been executed. Paged with limit and cursor.")
+  public Mono<ApiResponse<Page<ExecutionSummaryResponse>>> getWorkflowExecutions(
       @Parameter(description = SESSION_ID) @PathVariable final String sessionId,
       @Parameter(description = WORKFLOW_ID) @PathVariable final String workflowId,
       @RequestParam(required = false) final Integer limit,
@@ -100,12 +99,14 @@ public class WorkflowDetailsController {
     return definition(sessionId, workflowId)
         .flatMap(def -> controlBus.getHistory(sessionId, workflowId))
         .map(executions ->
-            Pagination.page(
-                executions,
-                limit,
-                cursor,
-                WorkflowExecutionSummary::executionId,
-                "Workflow executions retrieved"));
+            ApiResponse.success(
+                200,
+                "Workflow executions retrieved",
+                Pagination.page(
+                    executions.stream().map(ExecutionSummaryResponse::from).toList(),
+                    Pagination.size(limit),
+                    cursor,
+                    ExecutionSummaryResponse::executionId)));
   }
 
   private Mono<WorkflowDefinition> definition(final String sessionId, final String workflowId) {
@@ -128,6 +129,7 @@ public class WorkflowDetailsController {
     final List<WorkflowGraphNode> nodes =
         definition.nodes().stream()
             .map(node -> {
+              final var ui = node.ui();
               final var enriched = workflowGraphService.enrichNode(node);
               return new WorkflowGraphNode(
                   enriched.nodeId(),
@@ -138,15 +140,16 @@ public class WorkflowDetailsController {
                   enriched.outputPorts(),
                   node.group(),
                   subWorkflowId(node),
-                  node.color());
+                  ui == null ? null : ui.color());
             })
             .toList();
+    final var ui = definition.ui();
     return new WorkflowGraph(
         definition.workflowId(),
         definition.description(),
         nodes,
         workflowMapper.toGraphEdges(definition.edges()),
         workflowGraphService.computeTopologicalOrder(definition),
-        definition.groupColors());
+        ui == null ? null : ui.groupColors());
   }
 }

@@ -324,7 +324,7 @@ export function NodeInspector({
           {onColorChange && (
             <ColorSwatches
               label="Node color"
-              value={node.color}
+              value={node.ui?.color}
               onChange={onColorChange}
             />
           )}

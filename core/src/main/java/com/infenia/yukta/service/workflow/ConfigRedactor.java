@@ -69,12 +69,12 @@ public class ConfigRedactor {
                     node.type(),
                     redactNode(node),
                     node.group(),
-                    node.color(),
+                    node.ui(),
                     node.description()))
             .toList(),
         workflow.edges(),
         workflow.supervisors(),
-        workflow.groupColors(),
+        workflow.ui(),
         workflow.admission(),
         workflow.durable(),
         workflow.schemaVersion());

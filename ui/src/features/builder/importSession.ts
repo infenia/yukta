@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // SPDX-FileCopyrightText: 2026 Infenia Private Limited
 
+import { fromWire } from './api';
 import type { DraftWorkflow, SessionDraft } from './types';
 
 /** What the server writes in place of a secret in an export (ConfigRedactor.PLACEHOLDER). */
@@ -33,7 +34,7 @@ export function parseSession(
       error: 'This is not a session: it needs a sessionId and workflows.',
     };
   }
-  return { session: session as SessionDraft };
+  return { session: fromWire(session as SessionDraft) };
 }
 
 /** How one workflow differs from the one on the server: what the import adds, removes or changes. */

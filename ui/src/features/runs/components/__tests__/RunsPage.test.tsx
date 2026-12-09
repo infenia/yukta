@@ -30,11 +30,9 @@ import { RunsPage } from '../RunsPage';
 import { parseFilters, timeBounds, toParams } from '../../lib/filters';
 import type { RunHit } from '../../api/searchExecutions';
 
-const withTotal = (data: unknown) =>
-  HttpResponse.json(
-    { timestamp: 't', status: 200, message: 'ok', data, path: '/' },
-    { headers: { 'X-Total-Count': String(total) } }
-  );
+/** A page of runs; the cursor is simply where the next one starts. */
+const withTotal = (items: unknown[], end = items.length) =>
+  ok({ items, total, nextCursor: end < total ? String(end) : undefined });
 
 const ok = (data: unknown) =>
   HttpResponse.json({
@@ -49,7 +47,7 @@ const hit = (n: number, overrides: Partial<RunHit> = {}): RunHit => ({
   sessionId: 's1',
   executionId: `${String(n).padStart(4, '0')}xyz-abcdef`,
   workflowId: 'wf',
-  status: 'SUCCESS',
+  status: 'SUCCEEDED',
   startTime: '2026-07-26T14:22:01',
   endTime: '2026-07-26T14:22:10',
   ...overrides,
@@ -63,19 +61,21 @@ let aborted = false;
 const recovered: string[] = [];
 
 const server = setupServer(
-  http.get('/api/sessions/summaries', () =>
-    ok([
-      createMockSession({ sessionId: 's1', name: 'One' }),
-      createMockSession({ sessionId: 's2', name: '' }),
-    ])
+  http.get('/api/v1/sessions/summaries', () =>
+    ok({
+      items: [
+        createMockSession({ sessionId: 's1', name: 'One' }),
+        createMockSession({ sessionId: 's2', name: '' }),
+      ],
+    })
   ),
-  http.get('/api/sessions/s1/workflows', () => ok([{ workflowId: 'wf' }])),
-  http.get('/api/executions', ({ request }) => {
+  http.get('/api/v1/sessions/s1/workflows', () => ok([{ workflowId: 'wf' }])),
+  http.get('/api/v1/executions', ({ request }) => {
     const params = new URL(request.url).searchParams;
     requests.push(params);
-    if (fail) return HttpResponse.json({ message: 'down' }, { status: 500 });
+    if (fail) return HttpResponse.json({ detail: 'down' }, { status: 500 });
     const limit = Number(params.get('limit'));
-    const offset = Number(params.get('offset') ?? 0);
+    const offset = Number(params.get('cursor') ?? 0);
     return withTotal(
       Array.from(
         { length: Math.max(0, Math.min(limit, total - offset)) },
@@ -90,13 +90,14 @@ const server = setupServer(
                 : {}
           );
         }
-      )
+      ),
+      offset + limit
     );
   }),
-  http.get('/api/executions/counts', () =>
+  http.get('/api/v1/executions/counts', () =>
     ok({ running: 2, queued: 1, failed: 3 })
   ),
-  http.post('/api/executions/:id/recover', ({ params }) => {
+  http.post('/api/v1/executions/:id/recover', ({ params }) => {
     recovered.push(params.id as string);
     return ok({ executionId: 'new-run' });
   })
@@ -138,7 +139,7 @@ describe('filters', () => {
   it('round-trips through the URL, leaving empty fields out', () => {
     const filters = parseFilters(
       new URLSearchParams(
-        'session=s1&workflow=wf&status=FAILURE&text=ab&range=custom&since=2026-01-01T00:00&until=2026-01-02T00:00'
+        'session=s1&workflow=wf&status=FAILED&text=ab&range=custom&since=2026-01-01T00:00&until=2026-01-02T00:00'
       )
     );
     expect(parseFilters(toParams(filters))).toEqual(filters);
@@ -177,7 +178,7 @@ describe('RunsPage', () => {
       '/sessions/s1/workflow/wf?exec=0000xyz-abcdef'
     );
     expect(requests[0].get('limit')).toBe('25');
-    expect(requests[0].get('offset')).toBe('0');
+    expect(requests[0].has('cursor')).toBe(false);
     expect(screen.getAllByText('9s')).toHaveLength(2);
     // the session by its name, then the workflow; and how many runs
     const cell = screen
@@ -189,7 +190,9 @@ describe('RunsPage', () => {
 
   it('names a session without a name by its ID, and counts one run', async () => {
     server.use(
-      http.get('/api/executions', () => ok([hit(0, { sessionId: 's2' })]))
+      http.get('/api/v1/executions', () =>
+        ok({ items: [hit(0, { sessionId: 's2' })], total: 1 })
+      )
     );
     renderAt('/runs?range=24h');
     await screen.findByRole('link', { name: '0000xyz-' });
@@ -243,13 +246,15 @@ describe('RunsPage', () => {
 
   it('shows who started each run in an Initiator column, between Duration and Actions', async () => {
     server.use(
-      http.get('/api/executions', () =>
-        ok([
-          hit(0, { initiator: 'yk check' }),
-          hit(1),
-          hit(2, { nodes: { done: 3, total: 0, failed: null } }),
-          hit(3, { nodes: { done: 9, total: 4, failed: null } }),
-        ])
+      http.get('/api/v1/executions', () =>
+        ok({
+          items: [
+            hit(0, { initiator: 'yk check' }),
+            hit(1),
+            hit(2, { nodes: { done: 3, total: 0, failed: null } }),
+            hit(3, { nodes: { done: 9, total: 4, failed: null } }),
+          ],
+        })
       )
     );
     renderAt('/runs');
@@ -279,7 +284,7 @@ describe('RunsPage', () => {
     await screen.findByRole('link', { name: '0000xyz-' });
     expect(screen.queryByTestId('runs-live')).toBeNull();
 
-    MockEventSource.byUrl('/api/events/stream').open();
+    MockEventSource.byUrl('/api/v1/events/stream').open();
     expect(await screen.findByTestId('runs-live')).toHaveTextContent(
       'Updates live · filters are kept in the URL'
     );
@@ -291,7 +296,7 @@ describe('RunsPage', () => {
     await screen.findByRole('link', { name: '0000xyz-' });
     const before = requests.length;
 
-    const stream = MockEventSource.byUrl('/api/events/stream');
+    const stream = MockEventSource.byUrl('/api/v1/events/stream');
     stream.open();
     stream.emit({
       type: 'WorkflowStatusChanged',
@@ -325,7 +330,7 @@ describe('RunsPage', () => {
 
     await user.click(failed);
     expect(screen.getByTestId('where')).toHaveTextContent(
-      '/runs?status=FAILURE&range=24h'
+      '/runs?status=FAILED&range=24h'
     );
     expect(failed).toHaveAttribute('aria-pressed', 'true');
     await user.click(failed);
@@ -450,7 +455,7 @@ describe('RunsPage', () => {
       await screen.findByRole('combobox', { name: 'Workflow' }),
       'wf'
     );
-    await choose(user, screen.getByLabelText('Status'), 'FAILURE');
+    await choose(user, screen.getByLabelText('Status'), 'FAILED');
     await user.type(screen.getByLabelText('Search runs'), 'ab');
     await choose(user, screen.getByLabelText('Time range'), '1h');
 
@@ -458,14 +463,14 @@ describe('RunsPage', () => {
       const last = requests.at(-1) as URLSearchParams;
       expect(last.get('sessionId')).toBe('s1');
       expect(last.get('workflowId')).toBe('wf');
-      expect(last.get('status')).toBe('FAILURE');
+      expect(last.get('status')).toBe('FAILED');
       expect(last.get('text')).toBe('ab');
       expect(last.get('since')).toMatch(
         /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/
       );
     });
     expect(screen.getByTestId('where')).toHaveTextContent(
-      '/runs?session=s1&workflow=wf&status=FAILURE&text=ab&range=1h'
+      '/runs?session=s1&workflow=wf&status=FAILED&text=ab&range=1h'
     );
   });
 
@@ -515,10 +520,10 @@ describe('RunsPage', () => {
     // the popup stays open to pick the next one
     await user.click(screen.getByRole('option', { name: 'Failed' }));
     await waitFor(() => {
-      expect(requests.at(-1)?.get('status')).toBe('RUNNING,FAILURE');
+      expect(requests.at(-1)?.get('status')).toBe('RUNNING,FAILED');
     });
     expect(screen.getByTestId('where')).toHaveTextContent(
-      'status=RUNNING%2CFAILURE'
+      'status=RUNNING%2CFAILED'
     );
     await waitFor(() => expect(trigger).toHaveTextContent('Running, Failed'));
     const ticked = screen
@@ -528,7 +533,7 @@ describe('RunsPage', () => {
     expect(ticked).toEqual(['checkRunning', 'checkFailed']);
 
     await user.click(screen.getByRole('button', { name: 'Select all' }));
-    await waitFor(() => expect(trigger).toHaveTextContent('9 selected'));
+    await waitFor(() => expect(trigger).toHaveTextContent('7 selected'));
     expect(screen.getByRole('button', { name: 'Select all' })).toBeDisabled();
 
     await user.click(screen.getByRole('button', { name: 'Clear' }));
@@ -540,7 +545,7 @@ describe('RunsPage', () => {
   it('clears the statuses from the button on the trigger', async () => {
     total = 1;
     const user = userEvent.setup();
-    renderAt('/runs?status=RUNNING');
+    renderAt('/runs?status=RUNNING,FAILURE'); // an old name is left out
     await screen.findByRole('link', { name: '0000xyz-' });
     await user.click(screen.getByRole('button', { name: 'Clear Status' }));
     await waitFor(() =>
@@ -558,16 +563,16 @@ describe('RunsPage', () => {
     expect(screen.getByRole('button', { name: 'Previous' })).toBeDisabled();
 
     await user.click(screen.getByRole('button', { name: 'Next' }));
-    await waitFor(() => expect(requests.at(-1)?.get('offset')).toBe('25'));
+    await waitFor(() => expect(requests.at(-1)?.get('cursor')).toBe('25'));
     await user.click(await screen.findByRole('button', { name: 'Next' }));
-    await waitFor(() => expect(requests.at(-1)?.get('offset')).toBe('50'));
+    await waitFor(() => expect(requests.at(-1)?.get('cursor')).toBe('50'));
     expect(await screen.findByText(/51–60 of 60 runs/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Next' })).toBeDisabled();
     await user.click(screen.getByRole('button', { name: 'Previous' }));
-    await waitFor(() => expect(requests.at(-1)?.get('offset')).toBe('25'));
+    await waitFor(() => expect(requests.at(-1)?.get('cursor')).toBe('25'));
 
-    await choose(user, screen.getByLabelText('Status'), 'ERROR');
-    await waitFor(() => expect(requests.at(-1)?.get('offset')).toBe('0'));
+    await choose(user, screen.getByLabelText('Status'), 'TIMED_OUT');
+    await waitFor(() => expect(requests.at(-1)?.has('cursor')).toBe(false));
   });
 
   it('changes the page size', async () => {

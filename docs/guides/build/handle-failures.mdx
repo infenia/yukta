@@ -12,14 +12,14 @@ import { Diagram } from "/snippets/diagram.jsx";
   learn="how to decide per node what a failure does: retry, route, drop or fail, and when a failed branch may be ignored"
   time="12 minutes"
   need="a server on localhost:9858"
-  end="a workflow that sends bad tickets to a dead-letter node and still ends SUCCESS"
+  end="a workflow that sends bad tickets to a dead-letter node and still ends SUCCEEDED"
 />
 
 **Use this when** a step can fail and the whole run should not have to. The policy is a reserved `engine` object in the node's `config`; the plugin never sees it. Why the engine owns failure is in the [failure model](/concepts/failure-model).
 
 <Diagram
   name="guide-handle-failures"
-  alt="A node with onError ROUTE retries a failing message, then sends it out of its error port to a dead-letter terminal, so the run carries on and still ends SUCCESS."
+  alt="A node with onError ROUTE retries a failing message, then sends it out of its error port to a dead-letter terminal, so the run carries on and still ends SUCCEEDED."
   caption="Retry first; whatever still fails leaves on the error port to somewhere visible."
 />
 
@@ -33,8 +33,8 @@ import { Diagram } from "/snippets/diagram.jsx";
     {
       "sessionId": "failures", "name": "Failures",
       "description": "Sort tickets, keep the bad ones", "initiator": "docs", "projectPath": "/tmp",
-      "workflows": {
-        "sort": {
+      "workflows": [
+        {
           "workflowId": "sort", "description": "Bugs to a queue, the rest to a dead letter",
           "nodes": [
             { "nodeId": "ticket", "type": "API_TRIGGER", "config": {} },
@@ -51,7 +51,7 @@ import { Diagram } from "/snippets/diagram.jsx";
             { "source": "by-kind", "target": "dead-letter", "sourcePort": "error" }
           ]
         }
-      }
+      ]
     }
     ```
 
@@ -84,17 +84,17 @@ import { Diagram } from "/snippets/diagram.jsx";
 ## Verify it worked
 
 ```bash
-curl -X POST localhost:9858/api/sessions -H 'Content-Type: application/json' -d @failures.json
-curl -s -X POST localhost:9858/api/workflow/start -H 'Content-Type: application/json' \
-  -d '{"sessionId":"failures","workflowId":"sort","payload":{"kind":"idea"}}'
-curl -s -H 'Accept: application/json' localhost:9858/api/sessions/failures/executions/$EXEC/results
+curl -X POST localhost:9858/api/v1/sessions -H 'Content-Type: application/json' -d @failures.json
+curl -s -X POST localhost:9858/api/v1/sessions/failures/workflows/sort/executions -H 'Content-Type: application/json' \
+  -d '{"payload":{"kind":"idea"}}'
+curl -s -H 'Accept: application/json' localhost:9858/api/v1/executions/$EXEC/results?sessionId=failures
 ```
 
-The `RESULT` event comes from `dead-letter`, and the message carries `failure.attempts` (2), `failure.exception` and `failure.message`; the run still ends `SUCCESS`. With `"kind":"bug"` it comes from `bugs`. Change `onError` to `FAIL` and the same ticket fails the node (`FAILURE`) and ends the run: that run is what the supervisor guide replays ([Replay a supervisor](/guides/supervise/replay-a-supervisor)).
+The `RESULT` event comes from `dead-letter`, and the message carries `failure.attempts` (2), `failure.exception` and `failure.message`; the run still ends `SUCCEEDED`. With `"kind":"bug"` it comes from `bugs`. Change `onError` to `FAIL` and the same ticket fails the node (`FAILED`) and ends the run: that run is what the supervisor guide replays ([Replay a supervisor](/guides/supervise/replay-a-supervisor)).
 
 ## Variations
 
-- **A run can end `SUCCESS` with a failed branch inside it.** Look at node statuses ([Status values](/reference/status-values)), not only the run status.
+- **A run can end `SUCCEEDED` with a failed branch inside it.** Look at node statuses ([Status values](/reference/status-values)), not only the run status.
 - **Make side effects idempotent.** A retried or resumed step can see a message twice ([Delivery and back-pressure](/concepts/delivery-and-backpressure)).
 - **Do not retry AI calls blindly.** Prefer a gate after the model, or a fallback model ([AI and deterministic work](/concepts/ai-and-deterministic-work)).
 

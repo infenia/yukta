@@ -65,17 +65,19 @@ const posts: { url: string; body: Record<string, unknown> }[] = [];
 const queries: string[] = [];
 
 const server = setupServer(
-  http.get('/api/sessions/s1/inputs', ({ request: req }) => {
+  http.get('/api/v1/sessions/s1/inputs', ({ request: req }) => {
     const url = new URL(req.url);
     queries.push(url.search);
     if (listFails) {
-      return HttpResponse.json({ message: 'down' }, { status: 500 });
+      return HttpResponse.json({ detail: 'down' }, { status: 500 });
     }
-    return ok(url.searchParams.get('state')?.includes('OPEN') ? open : history);
+    return ok({
+      items: url.searchParams.get('state')?.includes('OPEN') ? open : history,
+    });
   }),
-  http.get('/api/executions/e1/inputs/r1', () => ok(request())),
+  http.get('/api/v1/executions/e1/inputs/r1', () => ok(request())),
   http.post(
-    '/api/executions/:e/inputs/:r/:action',
+    '/api/v1/executions/:e/inputs/:r/:action',
     async ({ request: req, params }) => {
       posts.push({
         url: `${String(params.e)}/${String(params.r)}/${String(params.action)}`,
@@ -333,7 +335,7 @@ describe('InputsPanel', () => {
 
   it('says a 409 was already answered', async () => {
     open = [request()];
-    failure = { status: 409, body: { message: 'x' } };
+    failure = { status: 409, body: { detail: 'x' } };
     panel();
     await userEvent.click(
       await screen.findByRole('button', { name: 'Approve' })
@@ -343,7 +345,7 @@ describe('InputsPanel', () => {
 
   it('shows any other failure as the server said it', async () => {
     open = [request()];
-    failure = { status: 403, body: { message: 'plain' } };
+    failure = { status: 403, body: { detail: 'plain' } };
     panel();
     await userEvent.click(
       await screen.findByRole('button', { name: 'Approve' })

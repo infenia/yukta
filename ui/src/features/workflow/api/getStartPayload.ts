@@ -10,4 +10,4 @@ export interface StartPayload {
 
 /** What a run was started with: the values `${start.…}` in a node's config reads. */
 export const getStartPayload = (executionId: string) =>
-  fetchApi<StartPayload>(api`/api/executions/${executionId}/start-payload`);
+  fetchApi<StartPayload>(api`/api/v1/executions/${executionId}/start-payload`);

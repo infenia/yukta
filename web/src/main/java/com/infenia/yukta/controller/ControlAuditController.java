@@ -4,6 +4,7 @@ package com.infenia.yukta.controller;
 
 import com.infenia.yukta.dto.response.ControlAuditEntry;
 import com.infenia.yukta.model.api.ApiResponse;
+import com.infenia.yukta.model.api.Page;
 import com.infenia.yukta.model.execution.WorkflowProgress;
 import com.infenia.yukta.service.log.ExecutionLogEvent;
 import com.infenia.yukta.service.log.ExecutionLogStore;
@@ -11,8 +12,8 @@ import com.infenia.yukta.service.orchestrator.tracker.TaskTrackerService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import java.time.Instant;
-import java.util.List;
 import java.util.Set;
+import java.util.concurrent.TimeUnit;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -22,7 +23,7 @@ import reactor.core.publisher.Mono;
 
 /** Who sent which control command, from the execution log. */
 @RestController
-@RequestMapping("/api")
+@RequestMapping("/api/v1")
 @RequiredArgsConstructor
 @Tag(name = "Control audit API", description = "Control commands and who sent them")
 public class ControlAuditController {
@@ -45,8 +46,7 @@ public class ControlAuditController {
    *
    * @param limit how many entries, 1 to 500
    * @param executionId only the commands of this run, or null
-   * @param before only commands recorded before this instant (the {@code time} of the oldest entry
-   *     of the page before), or null for the newest
+   * @param cursor {@code nextCursor} of the previous page, or null for the newest
    * @return the entries, newest first (the log is in the order the commands were recorded)
    */
   @GetMapping("/control/audit")
@@ -54,12 +54,12 @@ public class ControlAuditController {
       summary = "List control commands",
       description =
           "Lists the newest control commands recorded in the execution log (applied or refused),"
-              + " with the actor that sent them. Page back with before, the time of the oldest"
-              + " entry received")
-  public Mono<ApiResponse<List<ControlAuditEntry>>> list(
+              + " with the actor that sent them. Paged with limit and cursor.")
+  public Mono<ApiResponse<Page<ControlAuditEntry>>> list(
       @RequestParam(defaultValue = "100") final int limit,
       @RequestParam(required = false) final String executionId,
-      @RequestParam(required = false) final Instant before) {
+      @RequestParam(required = false) final String cursor) {
+    final Instant before = Pagination.numbered(cursor, ControlAuditController::instant);
     final int count = Math.clamp(limit, 1, MAX_LIMIT);
     return (before == null
             ? executionLog.newest(CONTROL, executionId, count)
@@ -67,7 +67,21 @@ public class ControlAuditController {
         .map(ControlAuditEntry::from)
         .map(this::withRun)
         .collectList()
-        .map(entries -> ApiResponse.success(200, "Control commands retrieved", entries));
+        .map(entries ->
+            ApiResponse.success(
+                200,
+                "Control commands retrieved",
+                Pagination.after(
+                    entries, entries.size() < count ? null : nanos(entries.getLast().time()))));
+  }
+
+  /** The exact time: a rounded one would repeat or skip commands. */
+  private static long nanos(final Instant time) {
+    return TimeUnit.SECONDS.toNanos(time.getEpochSecond()) + time.getNano();
+  }
+
+  private static Instant instant(final long nanos) {
+    return Instant.ofEpochSecond(0, nanos);
   }
 
   private ControlAuditEntry withRun(final ControlAuditEntry entry) {

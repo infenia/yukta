@@ -6,7 +6,7 @@ import com.infenia.yukta.dto.response.LogEntryResponse;
 import com.infenia.yukta.logging.api.PluginLogEntry;
 import com.infenia.yukta.logging.api.PluginLogStore;
 import com.infenia.yukta.mapper.WorkflowMapper;
-import com.infenia.yukta.plugin.control.TaskStatus;
+import com.infenia.yukta.plugin.control.RunStatus;
 import com.infenia.yukta.service.control.gateway.ControlBusGateway;
 import com.infenia.yukta.service.orchestrator.tracker.TaskTrackerService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -23,6 +23,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import reactor.core.Disposable;
 import reactor.core.publisher.Flux;
@@ -35,10 +36,13 @@ import reactor.core.publisher.Mono;
  * a dropped connection) and a keep-alive comment every 15 seconds.
  */
 @RestController
-@RequestMapping("/api/sessions/{sessionId}/executions/{executionId}/logs")
+@RequestMapping("/api/v1/executions/{executionId}/logs")
 @Tag(name = "Execution Logs API", description = "Stream execution logs")
 @RequiredArgsConstructor
 public class LogManagementController {
+
+  private static final String SESSION =
+      "Session ID, to read a run older than the execution index from its session's history";
 
   /** Live lines kept while the history is being read. */
   private static final int LIVE_BUFFER = 1024;
@@ -61,7 +65,7 @@ public class LogManagementController {
   /**
    * Stream formatted log lines.
    *
-   * @param sessionId the owning session
+   * @param sessionId the owning session, or null; finds a run the execution index has dropped
    * @param executionId the execution
    * @param lastEventId the {@code Last-Event-ID} of a reconnecting client
    * @return one event per log line
@@ -73,7 +77,7 @@ public class LogManagementController {
           "Streams stored log lines first, then live ones. Stops when the execution reaches a"
               + " terminal state. Answers 404 for an unknown execution or one of another session.")
   public Flux<ServerSentEvent<String>> streamExecutionLogs(
-      @Parameter(description = "Session identifier") @PathVariable final String sessionId,
+      @Parameter(description = SESSION) @RequestParam(required = false) final String sessionId,
       @Parameter(description = "Execution identifier") @PathVariable final String executionId,
       @RequestHeader(value = "Last-Event-ID", required = false) final String lastEventId) {
     return access
@@ -82,13 +86,14 @@ public class LogManagementController {
             SseStreams.events(
                 entries(executionId, progress.status()).map(PluginLogEntry::format),
                 lastEventId,
-                SseStreams.HEARTBEAT));
+                SseStreams.HEARTBEAT,
+                access.over(executionId)));
   }
 
   /**
    * Stream structured log entries.
    *
-   * @param sessionId the owning session
+   * @param sessionId the owning session, or null; finds a run the execution index has dropped
    * @param executionId the execution
    * @param lastEventId the {@code Last-Event-ID} of a reconnecting client
    * @return one event per log entry
@@ -101,7 +106,7 @@ public class LogManagementController {
               + " reaches a terminal state. Answers 404 for an unknown execution or one of"
               + " another session.")
   public Flux<ServerSentEvent<LogEntryResponse>> streamExecutionLogEntries(
-      @Parameter(description = "Session identifier") @PathVariable final String sessionId,
+      @Parameter(description = SESSION) @RequestParam(required = false) final String sessionId,
       @Parameter(description = "Execution identifier") @PathVariable final String executionId,
       @RequestHeader(value = "Last-Event-ID", required = false) final String lastEventId) {
     return access
@@ -110,10 +115,11 @@ public class LogManagementController {
             SseStreams.events(
                 entries(executionId, progress.status()).map(workflowMapper::toLogEntry),
                 lastEventId,
-                SseStreams.HEARTBEAT));
+                SseStreams.HEARTBEAT,
+                access.over(executionId)));
   }
 
-  private Flux<PluginLogEntry> entries(final String executionId, final TaskStatus status) {
+  private Flux<PluginLogEntry> entries(final String executionId, final RunStatus status) {
     return status.isTerminal() ? logStore.readExecution(executionId) : historyThenLive(executionId);
   }
 

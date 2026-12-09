@@ -16,7 +16,7 @@ export const sendConversationMessage = (
   interrupt: boolean
 ) =>
   fetchApi<{ queued: boolean }>(
-    api`/api/conversations/${conversationId}/messages`,
+    api`/api/v1/conversations/${conversationId}/messages`,
     {
       method: 'POST',
       body: JSON.stringify({ text, interrupt }),
@@ -28,11 +28,11 @@ export const sendConversationMessage = (
 // this release (the server no longer has these endpoints); restore them with the feature.
 /** Stops the agent's current turn. */
 export const interruptConversation = (conversationId: string) =>
-  post(api`/api/conversations/${conversationId}/interrupt`);
+  post(api`/api/v1/conversations/${conversationId}/interrupt`);
 
 /** Ends a conversation; the node goes on with the status of the last turn. */
 export const endConversation = (conversationId: string) =>
-  post(api`/api/conversations/${conversationId}/end`, {});
+  post(api`/api/v1/conversations/${conversationId}/end`, {});
 
 /** Types keys into the terminal of an agent; the bytes go base64 encoded. */
 export const sendTerminalInput = (
@@ -43,7 +43,7 @@ export const sendTerminalInput = (
   bytes.forEach((byte) => {
     binary += String.fromCharCode(byte);
   });
-  return post(api`/api/conversations/${conversationId}/terminal/input`, {
+  return post(api`/api/v1/conversations/${conversationId}/terminal/input`, {
     data: btoa(binary),
   });
 };
@@ -54,7 +54,7 @@ export const resizeTerminal = (
   cols: number,
   rows: number
 ) =>
-  post(api`/api/conversations/${conversationId}/terminal/resize`, {
+  post(api`/api/v1/conversations/${conversationId}/terminal/resize`, {
     cols,
     rows,
   });

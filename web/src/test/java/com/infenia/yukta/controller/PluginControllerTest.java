@@ -54,7 +54,10 @@ class PluginControllerTest {
     registry = Mockito.mock(PluginRegistry.class);
     sessions = Mockito.mock(SessionService.class);
     final PluginController controller = new PluginController(registry, sessions);
-    webTestClient = WebTestClient.bindToController(controller).build();
+    webTestClient =
+        WebTestClient.bindToController(controller)
+            .controllerAdvice(new com.infenia.yukta.exception.GlobalExceptionHandler())
+            .build();
   }
 
   @Test
@@ -69,7 +72,7 @@ class PluginControllerTest {
     final var result =
         webTestClient
             .get()
-            .uri("/api/plugins")
+            .uri("/api/v1/plugins")
             .exchange()
             .expectStatus()
             .isOk()
@@ -100,7 +103,7 @@ class PluginControllerTest {
 
     webTestClient
         .get()
-        .uri("/api/plugins")
+        .uri("/api/v1/plugins")
         .exchange()
         .expectStatus()
         .isOk()
@@ -139,7 +142,7 @@ class PluginControllerTest {
     final var result =
         webTestClient
             .get()
-            .uri("/api/plugins/test-plugin")
+            .uri("/api/v1/plugins/test-plugin")
             .exchange()
             .expectStatus()
             .isOk()
@@ -165,7 +168,7 @@ class PluginControllerTest {
     final var result =
         webTestClient
             .get()
-            .uri("/api/plugins/unknown")
+            .uri("/api/v1/plugins/unknown")
             .exchange()
             .expectStatus()
             .isNotFound()
@@ -185,7 +188,7 @@ class PluginControllerTest {
     final var result =
         webTestClient
             .get()
-            .uri("/api/plugins/test-plugin")
+            .uri("/api/v1/plugins/test-plugin")
             .exchange()
             .expectStatus()
             .isOk()
@@ -197,14 +200,14 @@ class PluginControllerTest {
   }
 
   @Test
-  @ExpectedErrorLog("HttpWebHandlerAdapter")
+  @ExpectedErrorLog("GlobalExceptionHandler")
   void testListPluginsError() {
     when(registry.listPlugins()).thenThrow(new RuntimeException("Registry error"));
 
     final var result =
         webTestClient
             .get()
-            .uri("/api/plugins")
+            .uri("/api/v1/plugins")
             .exchange()
             .expectStatus()
             .is5xxServerError()
@@ -240,7 +243,7 @@ class PluginControllerTest {
     final EntityExchangeResult<byte[]> result =
         webTestClient
             .get()
-            .uri("/api/plugins/PROCESS_EXECUTOR/usage")
+            .uri("/api/v1/plugins/PROCESS_EXECUTOR/usage")
             .exchange()
             .expectStatus()
             .isOk()

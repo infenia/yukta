@@ -35,12 +35,14 @@ const summary = (
 ) => ok({ unowned: unownedWorkflows.length, unownedWorkflows });
 
 const server = setupServer(
-  http.get('/api/supervisors', () => ok([sup('lead'), sup('guard', ['lead'])])),
-  http.get('/api/supervisors/assignments', () => ok([])),
-  http.get('/api/supervisors/:id/assignments', () => ok([])),
-  http.get('/api/supervisor-engines', () => ok([])),
-  http.get('/api/supervisors/decisions', () => ok([])),
-  http.get('/api/supervision/summary', () =>
+  http.get('/api/v1/supervisors', () =>
+    ok([sup('lead'), sup('guard', ['lead'])])
+  ),
+  http.get('/api/v1/supervisors/assignments', () => ok([])),
+  http.get('/api/v1/supervisors/:id/assignments', () => ok([])),
+  http.get('/api/v1/supervisor-engines', () => ok([])),
+  http.get('/api/v1/supervisors/decisions', () => ok({ items: [] })),
+  http.get('/api/v1/supervision/summary', () =>
     summary([{ sessionId: 's1', workflowId: 'w1' }])
   )
 );
@@ -80,14 +82,14 @@ describe('Direct control in the supervisors browser', () => {
   });
 
   it('says so when every workflow has a supervisor', async () => {
-    server.use(http.get('/api/supervision/summary', () => summary([])));
+    server.use(http.get('/api/v1/supervision/summary', () => summary([])));
     renderAt('/supervisors?supervisor=default');
     expect(await screen.findByText('Nothing is unowned')).toBeInTheDocument();
   });
 
   it('shows an error when the summary cannot be loaded', async () => {
     server.use(
-      http.get('/api/supervision/summary', () =>
+      http.get('/api/v1/supervision/summary', () =>
         HttpResponse.json(
           { timestamp: 't', status: 500, message: 'boom', path: '/' },
           { status: 500 }

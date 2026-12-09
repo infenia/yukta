@@ -54,14 +54,14 @@ const session: SessionDraft = {
   },
 };
 const server = setupServer(
-  http.get('/api/sessions/:sid/config', () => ok(session)),
-  http.get('/api/plugins', () =>
+  http.get('/api/v1/sessions/:sid/config', () => ok(session)),
+  http.get('/api/v1/plugins', () =>
     ok([
       { type: 'API_TRIGGER', category: 'TRIGGER', description: 'Starts a run' },
       { type: 'CONSOLE_TERMINAL', category: 'TERMINAL' },
     ])
   ),
-  http.get('/api/plugins/:type', ({ params }) =>
+  http.get('/api/v1/plugins/:type', ({ params }) =>
     ok({
       type: params.type,
       category: 'PROCESSOR',
@@ -71,7 +71,7 @@ const server = setupServer(
       outputPorts: [],
     })
   ),
-  http.post('/api/sessions/validate', () =>
+  http.post('/api/v1/sessions/validate', () =>
     ok({ valid: true, message: null, outputPorts: {} })
   )
 );

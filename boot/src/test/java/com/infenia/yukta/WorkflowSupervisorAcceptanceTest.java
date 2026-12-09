@@ -7,10 +7,10 @@ import static org.awaitility.Awaitility.await;
 
 import com.infenia.yukta.model.session.SessionConfigData;
 import com.infenia.yukta.model.workflow.WorkflowDefinition.Edge;
+import com.infenia.yukta.plugin.control.RunStatus;
 import com.infenia.yukta.plugin.control.Supervisor;
 import com.infenia.yukta.plugin.control.SupervisorAttachment;
 import com.infenia.yukta.plugin.control.SupervisorScope;
-import com.infenia.yukta.plugin.control.TaskStatus;
 import com.infenia.yukta.plugin.input.InputRequest;
 import com.infenia.yukta.plugin.input.InputState;
 import com.infenia.yukta.service.control.gateway.ControlBusGateway;
@@ -87,7 +87,7 @@ class WorkflowSupervisorAcceptanceTest {
     return open == null ? null : open.advice();
   }
 
-  private TaskStatus status(final String executionId) {
+  private RunStatus status(final String executionId) {
     return tracker.getProgressByExecutionId(executionId).status();
   }
 
@@ -98,7 +98,10 @@ class WorkflowSupervisorAcceptanceTest {
     final String profileId = "wf-sup-" + UUID.randomUUID().toString().substring(0, 8);
 
     final SessionConfigData example =
-        JSON.readValue(Files.readString(EXAMPLE.resolve("session.json")), SessionConfigData.class);
+        JSON.readValue(
+                Files.readString(EXAMPLE.resolve("session.json")),
+                com.infenia.yukta.mcp.dto.SessionDefinition.class)
+            .toData();
     sessions
         .applyConfig(
             new SessionConfigData(
@@ -124,7 +127,7 @@ class WorkflowSupervisorAcceptanceTest {
         .block(WAIT);
     try {
       final String low = ask(user, "LOW");
-      await().atMost(WAIT).until(() -> status(low) == TaskStatus.SUCCESS);
+      await().atMost(WAIT).until(() -> status(low) == RunStatus.SUCCEEDED);
 
       final String medium = ask(user, "MEDIUM");
       await().atMost(WAIT).until(() -> advice(medium) != null);
@@ -132,12 +135,12 @@ class WorkflowSupervisorAcceptanceTest {
           Objects.requireNonNull(broker.listOpen(null, medium).blockFirst(WAIT));
       assertThat(request.state()).isNotEqualTo(InputState.ANSWERED);
       assertThat(request.advice()).contains("not low risk");
-      assertThat(status(medium)).isEqualTo(TaskStatus.RUNNING);
+      assertThat(status(medium)).isEqualTo(RunStatus.RUNNING);
 
       gateway
           .answerInput(medium, request.id(), null, "approve", null, null, null, null)
           .block(WAIT);
-      await().atMost(WAIT).until(() -> status(medium) == TaskStatus.SUCCESS);
+      await().atMost(WAIT).until(() -> status(medium) == RunStatus.SUCCEEDED);
     } finally {
       supervisors.detach(profileId).block(WAIT);
     }

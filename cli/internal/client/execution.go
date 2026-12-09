@@ -10,7 +10,7 @@ import (
 	"strconv"
 )
 
-// Calls on /api/executions/{id}/… : these routes need no session id.
+// Calls on /api/v1/executions/{id}/… : these routes need no session id.
 
 // executionCall sends method to path and decodes the {data: WorkflowStartResponse} envelope.
 func (c *Client) executionCall(method, path string) (WorkflowStartResponse, error) {
@@ -36,7 +36,7 @@ func (c *Client) GetExecution(executionID string) (WorkflowProgress, error) {
 	if executionID == "" {
 		return WorkflowProgress{}, fmt.Errorf("executionID cannot be empty")
 	}
-	req, err := c.newRequest("GET", apiPath("/api/executions/%s", executionID))
+	req, err := c.newRequest("GET", apiPath("/api/v1/executions/%s", executionID))
 	if err != nil {
 		return WorkflowProgress{}, err
 	}
@@ -53,13 +53,13 @@ func (c *Client) GetExecution(executionID string) (WorkflowProgress, error) {
 	return response.Data, nil
 }
 
-// RetryNode restarts an execution from a node that ended FAILURE or TIMED_OUT. The response
+// RetryNode restarts an execution from a node that ended FAILED or TIMED_OUT. The response
 // carries the id of the new execution.
 func (c *Client) RetryNode(executionID, nodeID string) (WorkflowStartResponse, error) {
 	if executionID == "" || nodeID == "" {
 		return WorkflowStartResponse{}, fmt.Errorf("executionID and nodeID cannot be empty")
 	}
-	return c.executionCall("POST", apiPath("/api/executions/%s/nodes/%s/retry", executionID, nodeID))
+	return c.executionCall("POST", apiPath("/api/v1/executions/%s/nodes/%s/retry", executionID, nodeID))
 }
 
 // SetBreakpoint holds a node before the first element whose field equals the given text.
@@ -72,7 +72,7 @@ func (c *Client) SetBreakpoint(executionID, nodeID, field, equals string) (Workf
 	}
 	params := url.Values{"field": {field}, "equals": {equals}}
 	return c.executionCall("POST",
-		apiPath("/api/executions/%s/nodes/%s/breakpoint", executionID, nodeID)+"?"+params.Encode())
+		apiPath("/api/v1/executions/%s/nodes/%s/breakpoint", executionID, nodeID)+"?"+params.Encode())
 }
 
 // ClearBreakpoint removes a node's breakpoint.
@@ -80,7 +80,7 @@ func (c *Client) ClearBreakpoint(executionID, nodeID string) (WorkflowStartRespo
 	if executionID == "" || nodeID == "" {
 		return WorkflowStartResponse{}, fmt.Errorf("executionID and nodeID cannot be empty")
 	}
-	return c.executionCall("DELETE", apiPath("/api/executions/%s/nodes/%s/breakpoint", executionID, nodeID))
+	return c.executionCall("DELETE", apiPath("/api/v1/executions/%s/nodes/%s/breakpoint", executionID, nodeID))
 }
 
 // NodeOutputQuery selects the slice of a node's output to read. A negative number means "not set".
@@ -130,7 +130,7 @@ func (c *Client) GetNodeOutput(executionID, nodeID string, q NodeOutputQuery) (N
 	if q.Grep != "" {
 		v.Set("grep", q.Grep)
 	}
-	path := apiPath("/api/executions/%s/nodes/%s/output", executionID, nodeID)
+	path := apiPath("/api/v1/executions/%s/nodes/%s/output", executionID, nodeID)
 	if len(v) > 0 {
 		path += "?" + v.Encode()
 	}

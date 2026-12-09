@@ -28,10 +28,10 @@ for _ in $(seq 1 60); do
 done
 grep -q '"status":"UP"' <<< "$health" || die "smoke test: /actuator/health never reported UP"
 
-curl -fsS ${auth[@]+"${auth[@]}"} -X POST "$base/api/sessions" -H "Content-Type: application/json" \
+curl -fsS ${auth[@]+"${auth[@]}"} -X POST "$base/api/v1/sessions" -H "Content-Type: application/json" \
   -d @"$RELEASE_DIR/smoke-session.json" >/dev/null || die "smoke test: could not apply the Quickstart session"
-started="$(curl -fsS ${auth[@]+"${auth[@]}"} -X POST "$base/api/workflow/start" -H "Content-Type: application/json" \
-  -d '{"sessionId":"demo","workflowId":"greet","payload":{"name":"Ada"}}')" ||
+started="$(curl -fsS ${auth[@]+"${auth[@]}"} -X POST "$base/api/v1/sessions/demo/workflows/greet/executions" -H "Content-Type: application/json" \
+  -d '{"payload":{"name":"Ada"}}')" ||
   die "smoke test: could not start the Quickstart workflow"
 execution="$(sed -n 's/.*"executionId":"\([^"]*\)".*/\1/p' <<< "$started")"
 [[ -n "$execution" ]] || die "smoke test: no executionId in: $started"
@@ -39,10 +39,10 @@ execution="$(sed -n 's/.*"executionId":"\([^"]*\)".*/\1/p' <<< "$started")"
 status=""
 for _ in $(seq 1 30); do
   # The first quoted status is the run's; the per-node statuses follow it.
-  run="$(curl -fsS ${auth[@]+"${auth[@]}"} "$base/api/executions/$execution" || true)"
+  run="$(curl -fsS ${auth[@]+"${auth[@]}"} "$base/api/v1/executions/$execution" || true)"
   status=""
   [[ "$run" =~ \"status\":\"([A-Z_]+)\" ]] && status="${BASH_REMATCH[1]}"
   case "$status" in RUNNING | PENDING | STARTING | "") sleep 1 ;; *) break ;; esac
 done
-[[ "$status" == "SUCCESS" ]] || die "smoke test: the Quickstart run ended as '$status', not SUCCESS (execution $execution)"
+[[ "$status" == "SUCCEEDED" ]] || die "smoke test: the Quickstart run ended as '$status', not SUCCEEDED (execution $execution)"
 log "smoke test passed: Quickstart workflow succeeded"

@@ -39,7 +39,7 @@ import tools.jackson.databind.JsonNode;
 class ExecutionControlE2eTest {
 
   private static final Duration WAIT = Duration.ofSeconds(30);
-  private static final String EXECUTIONS = "/api/executions/";
+  private static final String EXECUTIONS = "/api/v1/executions/";
 
   private final Api admin = Api.forRole(com.infenia.yukta.security.ApiRole.ADMIN);
 
@@ -60,7 +60,8 @@ class ExecutionControlE2eTest {
   }
 
   private void stop(final String session) {
-    admin.call("POST", "/api/workflow/" + session + "/w/stop?mode=CANCEL", null);
+    admin.call(
+        "POST", "/api/v1/sessions/" + session + "/workflows/w/executions/stop?mode=CANCEL", null);
   }
 
   @Test
@@ -80,7 +81,7 @@ class ExecutionControlE2eTest {
     assertThat(admin.call("POST", EXECUTIONS + execution + "/stop?mode=CANCEL", null).status())
         .isEqualTo(200);
     assertThat(scenarios.awaitTerminal(execution, WAIT).path("status").asString())
-        .isIn("STOPPED", "CANCELLED");
+        .isEqualTo("CANCELLED");
   }
 
   @Test
@@ -89,10 +90,13 @@ class ExecutionControlE2eTest {
     final String execution = start(scenarios, Workflows.sleeper(session, 30), session);
     final String node = EXECUTIONS + execution + "/nodes/s/";
 
-    for (final String action : new String[] {"pause", "resume", "step/enable", "step/disable"}) {
+    for (final String action : new String[] {"pause", "resume"}) {
       assertThat(admin.call("POST", node + action, null).status()).as(action).isEqualTo(200);
     }
-    assertThat(admin.call("POST", node + "skip?skip=true", null).status()).isEqualTo(200);
+    for (final String method : new String[] {"PUT", "DELETE"}) {
+      assertThat(admin.call(method, node + "step-mode", null).status()).as(method).isEqualTo(200);
+    }
+    assertThat(admin.call("PUT", node + "skip", null).status()).isEqualTo(200);
     assertThat(admin.call("POST", node + "stop", null).status()).isEqualTo(200);
     stop(session);
   }
@@ -123,7 +127,7 @@ class ExecutionControlE2eTest {
     final String failing = Scenarios.unique("control");
     final String failedExecution = start(scenarios, Workflows.failing(failing), failing);
     assertThat(scenarios.awaitTerminal(failedExecution, WAIT).path("status").asString())
-        .isIn("FAILURE", "ERROR");
+        .isIn("FAILED", "ERROR");
     final Reply retry = admin.call("POST", EXECUTIONS + failedExecution + "/nodes/f/retry", null);
     assertThat(retry.status()).as(retry.body()).isEqualTo(200);
     assertThat(retry.body()).contains("executionId");
@@ -136,13 +140,13 @@ class ExecutionControlE2eTest {
     await()
         .atMost(WAIT)
         .untilAsserted(() ->
-            assertThat(admin.call("GET", "/api/sessions/" + session + "/inputs", null).body())
+            assertThat(admin.call("GET", "/api/v1/sessions/" + session + "/inputs", null).body())
                 .contains(execution));
 
     stop(session);
 
     assertThat(scenarios.awaitTerminal(execution, WAIT).path("status").asString())
-        .isIn("STOPPED", "CANCELLED");
+        .isEqualTo("CANCELLED");
   }
 
   @Test
@@ -163,8 +167,8 @@ class ExecutionControlE2eTest {
 
   @Test
   void theSchedulerLimitsAndDrainStateAreReadable(final Api api) {
-    final JsonNode limits = api.data(api.client().get().uri("/api/scheduler/limits").exchange());
-    final JsonNode drain = api.data(api.client().get().uri("/api/admin/drain").exchange());
+    final JsonNode limits = api.data(api.client().get().uri("/api/v1/scheduler/limits").exchange());
+    final JsonNode drain = api.data(api.client().get().uri("/api/v1/admin/drain").exchange());
 
     assertThat(limits.has("maxConcurrent")).isTrue();
     assertThat(limits.has("queueCapacity")).isTrue();

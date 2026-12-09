@@ -5,7 +5,7 @@ package com.infenia.yukta.e2e.support;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 
-import com.infenia.yukta.plugin.control.TaskStatus;
+import com.infenia.yukta.plugin.control.RunStatus;
 import com.infenia.yukta.security.ApiRole;
 import io.modelcontextprotocol.client.McpClient;
 import io.modelcontextprotocol.client.McpSyncClient;
@@ -94,7 +94,7 @@ public final class Mcp implements AutoCloseable {
   }
 
   /**
-   * Polls {@code get_workflow_status} (each call waits up to 5 s for a change) until the run has a
+   * Polls {@code get_execution_status} (each call waits up to 5 s for a change) until the run has a
    * terminal status. One long-poll is not enough: it answers on any change, such as a node
    * starting.
    *
@@ -113,10 +113,10 @@ public final class Mcp implements AutoCloseable {
           last[0] =
               json(
                   call(
-                      "get_workflow_status",
+                      "get_execution_status",
                       Map.of(
                           "sessionId", sessionId, "executionId", executionId, "waitSeconds", 5)));
-          return TaskStatus.isTerminalName(last[0].path("status").asString());
+          return RunStatus.isTerminalName(last[0].path("status").asString());
         });
     return last[0];
   }

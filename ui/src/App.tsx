@@ -22,7 +22,7 @@ export default function App() {
   const { pathname } = useLocation();
   usePageTransition(mainRef, pathname);
   const keyRequired = useApiKeyRequired();
-  // The shell (and every query and stream in it) mounts only once /api/me has answered, so a
+  // The shell (and every query and stream in it) mounts only once /api/v1/me has answered, so a
   // server that wants a key gets one request, not a burst of them that trips its failure limit.
   const [checked, setChecked] = useState(false);
   useEffect(() => {

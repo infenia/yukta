@@ -36,7 +36,7 @@ import reactor.core.publisher.Mono;
  * {@code X-Assistant-Base-Url}) must name a host in {@code yukta.assistant.allowed-base-urls}.
  */
 @RestController
-@RequestMapping("/api/assistant")
+@RequestMapping("/api/v1/assistant")
 @Tag(name = "Assistant API", description = "Model relay for the experimental UI assistant")
 public class AssistantProxyController {
 

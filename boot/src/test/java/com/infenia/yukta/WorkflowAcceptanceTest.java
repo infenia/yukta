@@ -8,8 +8,8 @@ import static org.awaitility.Awaitility.await;
 import com.infenia.yukta.model.execution.WorkflowProgress;
 import com.infenia.yukta.model.workflow.WorkflowDefinition.Edge;
 import com.infenia.yukta.model.workflow.WorkflowDefinition.Node;
+import com.infenia.yukta.plugin.control.RunStatus;
 import com.infenia.yukta.plugin.control.StopMode;
-import com.infenia.yukta.plugin.control.TaskStatus;
 import com.infenia.yukta.service.control.gateway.ControlBusGateway;
 import com.infenia.yukta.service.log.ExecutionLogEvent;
 import com.infenia.yukta.service.log.ExecutionLogStore;
@@ -100,7 +100,7 @@ class WorkflowAcceptanceTest {
     return tracker.getProgressByExecutionId(executionId);
   }
 
-  private static boolean isTerminal(final TaskStatus status) {
+  private static boolean isTerminal(final RunStatus status) {
     return status.isTerminal();
   }
 
@@ -110,9 +110,9 @@ class WorkflowAcceptanceTest {
 
     final WorkflowProgress progress = awaitTerminal(executionId);
 
-    assertThat(progress.status()).isEqualTo(TaskStatus.SUCCESS);
+    assertThat(progress.status()).isEqualTo(RunStatus.SUCCEEDED);
     assertThat(progress.tasks())
-        .allSatisfy(task -> assertThat(task.status()).isEqualTo(TaskStatus.SUCCESS));
+        .allSatisfy(task -> assertThat(task.status()).isEqualTo(RunStatus.SUCCEEDED));
     assertThat(executionLog.readAll().collectList().block())
         .filteredOn(event -> event.executionId().equals(executionId))
         .extracting(ExecutionLogEvent::type)
@@ -127,15 +127,14 @@ class WorkflowAcceptanceTest {
         .atMost(WAIT)
         .until(() ->
             tracker.getProgressByExecutionId(executionId).tasks().stream()
-                .anyMatch(
-                    task -> "p".equals(task.nodeId()) && TaskStatus.RUNNING == task.status()));
+                .anyMatch(task -> "p".equals(task.nodeId()) && RunStatus.RUNNING == task.status()));
     final String[] parts = key.split("/");
 
     gateway.stopWorkflow(parts[0], parts[1], "test", StopMode.CANCEL).block();
 
     final WorkflowProgress progress = awaitTerminal(executionId);
-    assertThat(progress.status()).isEqualTo(TaskStatus.STOPPED);
-    assertThat(progress.tasks()).noneMatch(task -> TaskStatus.RUNNING == task.status());
+    assertThat(progress.status()).isEqualTo(RunStatus.CANCELLED);
+    assertThat(progress.tasks()).noneMatch(task -> RunStatus.RUNNING == task.status());
     assertThat(executionLog.readAll().collectList().block())
         .filteredOn(event -> event.executionId().equals(executionId))
         .extracting(ExecutionLogEvent::type)
@@ -157,7 +156,7 @@ class WorkflowAcceptanceTest {
 
     final WorkflowProgress progress = awaitTerminal(start(define(flaky)));
 
-    assertThat(progress.status()).isEqualTo(TaskStatus.SUCCESS);
+    assertThat(progress.status()).isEqualTo(RunStatus.SUCCEEDED);
     assertThat(marker).exists();
   }
 
@@ -168,15 +167,15 @@ class WorkflowAcceptanceTest {
 
     final WorkflowProgress progress = awaitTerminal(start(define(failing)));
 
-    assertThat(progress.status()).isEqualTo(TaskStatus.FAILURE);
-    assertThat(progress.tasks()).noneMatch(task -> TaskStatus.RUNNING == task.status());
+    assertThat(progress.status()).isEqualTo(RunStatus.FAILED);
+    assertThat(progress.tasks()).noneMatch(task -> RunStatus.RUNNING == task.status());
     assertThat(progress.tasks())
         .filteredOn(task -> "p".equals(task.nodeId()))
-        .allMatch(task -> TaskStatus.FAILURE == task.status());
-    // only the node that failed reports FAILURE; the one behind it shows why it did not finish
+        .allMatch(task -> RunStatus.FAILED == task.status());
+    // only the node that failed reports FAILED; the one behind it shows why it did not finish
     assertThat(progress.tasks())
         .filteredOn(task -> "end".equals(task.nodeId()))
-        .allMatch(task -> TaskStatus.UPSTREAM_FAILED == task.status());
+        .allMatch(task -> RunStatus.UPSTREAM_FAILED == task.status());
   }
 
   @Test
@@ -187,7 +186,7 @@ class WorkflowAcceptanceTest {
     final String restarted = gateway.restartWorkflow(executionId).block();
 
     assertThat(restarted).isNotEqualTo(executionId);
-    assertThat(awaitTerminal(restarted).status()).isEqualTo(TaskStatus.SUCCESS);
+    assertThat(awaitTerminal(restarted).status()).isEqualTo(RunStatus.SUCCEEDED);
   }
 
   @Test
@@ -196,6 +195,6 @@ class WorkflowAcceptanceTest {
 
     final WorkflowProgress progress = awaitTerminal(start(key), Duration.ofSeconds(90));
 
-    assertThat(progress.status()).isEqualTo(TaskStatus.SUCCESS);
+    assertThat(progress.status()).isEqualTo(RunStatus.SUCCEEDED);
   }
 }

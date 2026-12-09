@@ -9,7 +9,7 @@ import com.infenia.yukta.model.execution.TaskProgress;
 import com.infenia.yukta.model.execution.WorkflowProgress;
 import com.infenia.yukta.model.workflow.WorkflowDefinition.Edge;
 import com.infenia.yukta.model.workflow.WorkflowDefinition.Node;
-import com.infenia.yukta.plugin.control.TaskStatus;
+import com.infenia.yukta.plugin.control.RunStatus;
 import com.infenia.yukta.plugin.gateway.SubWorkflowGateway;
 import com.infenia.yukta.service.control.gateway.ControlBusGateway;
 import com.infenia.yukta.service.orchestrator.tracker.TaskTrackerService;
@@ -72,7 +72,7 @@ class JoinRulesAcceptanceTest {
         .block();
   }
 
-  private static TaskStatus statusOf(final WorkflowProgress progress, final String nodeId) {
+  private static RunStatus statusOf(final WorkflowProgress progress, final String nodeId) {
     return progress.tasks().stream()
         .filter(task -> task.nodeId().equals(nodeId))
         .map(TaskProgress::status)
@@ -94,11 +94,11 @@ class JoinRulesAcceptanceTest {
         });
     final WorkflowProgress run = tracker.getProgressByExecutionId(executionId);
 
-    assertThat(statusOf(run, "bad")).isEqualTo(TaskStatus.FAILURE);
-    assertThat(statusOf(run, "good")).isEqualTo(TaskStatus.SUCCESS);
-    assertThat(statusOf(run, "join")).isEqualTo(TaskStatus.SUCCESS);
-    assertThat(statusOf(run, "end")).isEqualTo(TaskStatus.SUCCESS);
-    assertThat(run.status()).isEqualTo(TaskStatus.SUCCESS);
+    assertThat(statusOf(run, "bad")).isEqualTo(RunStatus.FAILED);
+    assertThat(statusOf(run, "good")).isEqualTo(RunStatus.SUCCEEDED);
+    assertThat(statusOf(run, "join")).isEqualTo(RunStatus.SUCCEEDED);
+    assertThat(statusOf(run, "end")).isEqualTo(RunStatus.SUCCEEDED);
+    assertThat(run.status()).isEqualTo(RunStatus.SUCCEEDED);
   }
 
   @Test

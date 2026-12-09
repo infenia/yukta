@@ -35,7 +35,7 @@ const decision = (extra: Partial<Decision>): Decision => ({
 
 let decisions: Decision[] = [];
 const server = setupServer(
-  http.get('/api/supervision/ownership', () =>
+  http.get('/api/v1/supervision/ownership', () =>
     ok({
       sessionId: 's',
       workflowId: 'w',
@@ -44,11 +44,11 @@ const server = setupServer(
       nodes: {},
     })
   ),
-  http.get('/api/supervision', () => ok({})),
-  http.get('/api/supervisors', () => ok([])),
-  http.get('/api/supervisor-engines', () => ok([])),
-  http.get('/api/supervisors/assignments', () => ok([])),
-  http.get('/api/supervisors/decisions', () => ok(decisions))
+  http.get('/api/v1/supervision', () => ok({})),
+  http.get('/api/v1/supervisors', () => ok([])),
+  http.get('/api/v1/supervisor-engines', () => ok([])),
+  http.get('/api/v1/supervisors/assignments', () => ok([])),
+  http.get('/api/v1/supervisors/decisions', () => ok({ items: decisions }))
 );
 beforeAll(() => server.listen());
 afterEach(() => {
@@ -127,7 +127,7 @@ describe('WorkflowSupervision actions', () => {
 
   it('says it is about the workflow, and asks for a run, when none is chosen', async () => {
     server.use(
-      http.get('/api/supervision', () =>
+      http.get('/api/v1/supervision', () =>
         ok({ start: { allowed: true, via: 'default', reason: null } })
       )
     );

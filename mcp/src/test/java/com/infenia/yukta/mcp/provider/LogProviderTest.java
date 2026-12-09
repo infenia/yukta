@@ -12,7 +12,7 @@ import com.infenia.yukta.logging.api.IndexedLog;
 import com.infenia.yukta.logging.api.LogStream;
 import com.infenia.yukta.logging.api.PluginLogEntry;
 import com.infenia.yukta.logging.api.PluginLogStore;
-import com.infenia.yukta.plugin.control.TaskStatus;
+import com.infenia.yukta.plugin.control.RunStatus;
 import com.infenia.yukta.plugin.core.LogLevel;
 import com.infenia.yukta.service.control.gateway.ControlBusGateway;
 import com.infenia.yukta.testing.Fixtures;
@@ -41,7 +41,7 @@ class LogProviderTest {
     when(controlBus.getProgress(SESSION, EXECUTION))
         .thenReturn(
             Fixtures.workflowProgress(
-                EXECUTION, SESSION, "wf-1", TaskStatus.RUNNING, List.of(), Instant.now(), null));
+                EXECUTION, SESSION, "wf-1", RunStatus.RUNNING, List.of(), Instant.now(), null));
   }
 
   private PluginLogEntry entry(final String message) {
@@ -524,7 +524,7 @@ class LogProviderTest {
     StepVerifier.create(provider.getExecutionLogs(SESSION, EXECUTION, null, null, 0))
         .assertNext(logs -> {
           assertThat(logs.returnedLines()).isEqualTo(LogProvider.DEFAULT_LINES);
-          assertThat(logs.hint()).contains("afterCursor");
+          assertThat(logs.hint()).contains("cursor");
         })
         .verifyComplete();
   }

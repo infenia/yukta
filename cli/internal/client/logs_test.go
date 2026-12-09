@@ -20,8 +20,8 @@ func TestStreamExecutionLogs_success(t *testing.T) {
 		if r.Method != "GET" {
 			t.Errorf("expected GET, got %s", r.Method)
 		}
-		if r.URL.Path != "/api/sessions/session-123/executions/exec-456/logs" {
-			t.Errorf("expected /api/sessions/session-123/executions/exec-456/logs, got %s", r.URL.Path)
+		if r.URL.Path != "/api/v1/executions/exec-456/logs" {
+			t.Errorf("expected /api/v1/executions/exec-456/logs, got %s", r.URL.Path)
 		}
 
 		w.Header().Set("Content-Type", "text/event-stream")
@@ -225,7 +225,7 @@ func TestStreamExecutionLogEntries_usesEntriesEndpoint(t *testing.T) {
 	if err != nil || len(got) != 1 || got[0] != `{"message":"hi"}` {
 		t.Fatalf("err=%v got=%v", err, got)
 	}
-	if path != "/api/sessions/s/executions/e/logs/entries" {
+	if path != "/api/v1/executions/e/logs/entries" {
 		t.Errorf("path %q", path)
 	}
 }

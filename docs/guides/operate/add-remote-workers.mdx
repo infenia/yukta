@@ -120,7 +120,7 @@ import { Diagram } from "/snippets/diagram.jsx";
 List the workers the control plane knows:
 
 ```bash
-curl -fsS -H "Authorization: Bearer $YUKTA_TOKEN" "$YUKTA_SERVER_URL/api/workers"
+curl -fsS -H "Authorization: Bearer $YUKTA_TOKEN" "$YUKTA_SERVER_URL/api/v1/workers"
 ```
 
 Each entry shows the worker's id, pools, plugin types, capacity, used slots, whether it is draining, and when its lease ends. Start the workflow with the placed node and read the node's result. The gauges `yukta.workers` (connected workers) and `yukta.worker.slots` (free slots) show capacity on the metrics endpoint.

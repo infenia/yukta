@@ -56,9 +56,9 @@ const session: SessionDraft = {
   },
 };
 const server = setupServer(
-  http.get('/api/sessions/:sid/config', () => ok(session)),
-  http.get('/api/plugins', () => ok([{ type: 'X', category: 'PROCESSOR' }])),
-  http.get('/api/plugins/:type', () =>
+  http.get('/api/v1/sessions/:sid/config', () => ok(session)),
+  http.get('/api/v1/plugins', () => ok([{ type: 'X', category: 'PROCESSOR' }])),
+  http.get('/api/v1/plugins/:type', () =>
     ok({
       type: 'X',
       category: 'PROCESSOR',

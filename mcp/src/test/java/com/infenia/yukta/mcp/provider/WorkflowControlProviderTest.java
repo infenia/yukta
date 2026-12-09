@@ -15,8 +15,8 @@ import com.infenia.yukta.mcp.dto.WorkflowControlAction;
 import com.infenia.yukta.model.control.SchedulerLimits;
 import com.infenia.yukta.model.execution.WorkflowExecutionSummary;
 import com.infenia.yukta.model.execution.WorkflowProgress;
+import com.infenia.yukta.plugin.control.RunStatus;
 import com.infenia.yukta.plugin.control.StopMode;
-import com.infenia.yukta.plugin.control.TaskStatus;
 import com.infenia.yukta.service.control.SupervisedControl;
 import com.infenia.yukta.service.control.TreeControl;
 import com.infenia.yukta.service.control.gateway.ControlBusGateway;
@@ -59,7 +59,7 @@ class WorkflowControlProviderTest {
 
   private WorkflowProgress progressOwnedBy(final String sessionId) {
     return Fixtures.workflowProgress(
-        EXECUTION, sessionId, "wf-1", TaskStatus.RUNNING, List.of(), Instant.now(), null);
+        EXECUTION, sessionId, "wf-1", RunStatus.RUNNING, List.of(), Instant.now(), null);
   }
 
   @Test
@@ -74,7 +74,7 @@ class WorkflowControlProviderTest {
           org.assertj.core.api.Assertions.assertThat(result.action()).isEqualTo("PAUSE");
           // The pause is only sent; the agent must confirm it.
           org.assertj.core.api.Assertions.assertThat(result.message())
-              .contains("get_workflow_status");
+              .contains("get_execution_status");
         })
         .verifyComplete();
 
@@ -184,6 +184,39 @@ class WorkflowControlProviderTest {
             org.assertj.core.api.Assertions.assertThat(result.resultExecutionIds())
                 .containsExactly("exec-9"))
         .verifyComplete();
+  }
+
+  @Test
+  void heldCommandSaysWhichRequestDecides() {
+    final var held =
+        new com.infenia.yukta.service.review.ControlAwaitingApprovalException(
+            "r-1", "production", EXECUTION);
+    when(controlBus.restartWorkflow(EXECUTION)).thenReturn(Mono.error(held));
+    when(controlBus.retryNode(EXECUTION, "n1")).thenReturn(Mono.error(held));
+    when(controlBus.addBreakpoint(EXECUTION, "n1", "f", "v")).thenReturn(Mono.error(held));
+    when(controlBus.stopWorkflow(
+            org.mockito.ArgumentMatchers.eq(SESSION),
+            org.mockito.ArgumentMatchers.eq("wf"),
+            org.mockito.ArgumentMatchers.any(),
+            org.mockito.ArgumentMatchers.any()))
+        .thenReturn(Mono.error(held));
+
+    for (final var call :
+        java.util.List.of(
+            provider.controlWorkflow(
+                SESSION, WorkflowControlAction.RESTART, EXECUTION, null, null, null),
+            provider.controlWorkflow(
+                SESSION, WorkflowControlAction.STOP_ALL, null, "wf", null, null),
+            provider.controlNode(SESSION, EXECUTION, "n1", NodeControlAction.RETRY, null, null),
+            provider.addBreakpoint(SESSION, EXECUTION, "n1", "f", "v"))) {
+      StepVerifier.create(call)
+          .assertNext(result -> {
+            org.assertj.core.api.Assertions.assertThat(result.state())
+                .isEqualTo("AWAITING_APPROVAL");
+            org.assertj.core.api.Assertions.assertThat(result.approvalRequestId()).isEqualTo("r-1");
+          })
+          .verifyComplete();
+    }
   }
 
   @Test
@@ -532,7 +565,7 @@ class WorkflowControlProviderTest {
     StepVerifier.create(result).expectError(IllegalStateException.class).verify();
   }
 
-  private static WorkflowExecutionSummary run(final String id, final TaskStatus status) {
+  private static WorkflowExecutionSummary run(final String id, final RunStatus status) {
     return Fixtures.summary(
         id, "wf", status, java.time.Instant.now(), null, EXECUTION, EXECUTION, null);
   }
@@ -540,7 +573,7 @@ class WorkflowControlProviderTest {
   @Test
   void controlWorkflow_withTree_pausesResumesAndStopsTheRunsBelowToo() {
     when(tracker.getTree(EXECUTION))
-        .thenReturn(List.of(run(EXECUTION, TaskStatus.RUNNING), run("child", TaskStatus.RUNNING)));
+        .thenReturn(List.of(run(EXECUTION, RunStatus.RUNNING), run("child", RunStatus.RUNNING)));
     when(controlBus.pauseWorkflow(org.mockito.ArgumentMatchers.anyString()))
         .thenReturn(Mono.empty());
     when(controlBus.resumeWorkflow(org.mockito.ArgumentMatchers.anyString()))
@@ -573,7 +606,7 @@ class WorkflowControlProviderTest {
 
   @Test
   void getExecutionTree_listsTheRunsOfAnOwnedExecution() {
-    when(tracker.getTree(EXECUTION)).thenReturn(List.of(run(EXECUTION, TaskStatus.RUNNING)));
+    when(tracker.getTree(EXECUTION)).thenReturn(List.of(run(EXECUTION, RunStatus.RUNNING)));
 
     StepVerifier.create(provider.getExecutionTree(SESSION, EXECUTION))
         .assertNext(tree ->

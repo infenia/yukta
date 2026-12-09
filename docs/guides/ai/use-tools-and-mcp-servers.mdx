@@ -122,14 +122,14 @@ import { Diagram } from "/snippets/diagram.jsx";
 
 ## Verify it worked
 
-Apply the session, start it with `{"sessionId":"issue-agent","workflowId":"triage"}` and read the node statuses:
+Apply the session, start it with `POST /api/v1/sessions/issue-agent/workflows/triage/executions` and read the node statuses:
 
 ```bash
-curl -s localhost:9858/api/executions/$EXEC
-curl -s -H 'Accept: application/json' localhost:9858/api/sessions/issue-agent/executions/$EXEC/results
+curl -s localhost:9858/api/v1/executions/$EXEC
+curl -s -H 'Accept: application/json' localhost:9858/api/v1/executions/$EXEC/results?sessionId=issue-agent
 ```
 
-When the model asked for a tool, `tools`, `plan`, `route`, `pick`, `act` and `finish` are `SUCCESS` and the result comes from `final-answer`. When it answered directly, `pick`, `act` and `finish` never ran and the result comes from `direct-answer`. `GET /api/executions/$EXEC/nodes/act/output` shows what the tool returned.
+When the model asked for a tool, `tools`, `plan`, `route`, `pick`, `act` and `finish` are `SUCCEEDED` and the result comes from `final-answer`. When it answered directly, `pick`, `act` and `finish` never ran and the result comes from `direct-answer`. `GET /api/v1/executions/$EXEC/nodes/act/output` shows what the tool returned.
 
 ## Variations
 

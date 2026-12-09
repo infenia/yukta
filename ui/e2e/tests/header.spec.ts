@@ -5,7 +5,7 @@ import { test, expect } from '../fixtures';
 import { envelope } from '../api-envelope';
 
 const me = (role: string) =>
-  envelope('/api/me', {
+  envelope('/api/v1/me', {
     authenticated: true,
     keyName: 'dev',
     role,
@@ -23,7 +23,7 @@ const me = (role: string) =>
 
 test.describe('Header', () => {
   test.beforeEach(async ({ page }) => {
-    await page.route('**/api/me', (route) => route.fulfill(me('ADMIN')));
+    await page.route('**/api/v1/me', (route) => route.fulfill(me('ADMIN')));
     await page.goto('/sessions');
   });
 
@@ -115,9 +115,9 @@ test.describe('Header', () => {
   test('the account chip is hidden when the server needs no key', async ({
     page,
   }) => {
-    await page.route('**/api/me', (route) =>
+    await page.route('**/api/v1/me', (route) =>
       route.fulfill(
-        envelope('/api/me', {
+        envelope('/api/v1/me', {
           authenticated: false,
           keyName: null,
           role: 'ADMIN',

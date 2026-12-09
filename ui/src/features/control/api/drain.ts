@@ -11,8 +11,10 @@ export interface DrainState {
   idle: boolean;
 }
 
-export const getDrain = () => fetchApi<DrainState>('/api/admin/drain');
+export const getDrain = () => fetchApi<DrainState>('/api/v1/admin/drain');
 
 /** Starts (`true`) or ends (`false`) the drain. */
 export const setDrain = (on: boolean) =>
-  fetchApi<DrainState>('/api/admin/drain', { method: on ? 'POST' : 'DELETE' });
+  fetchApi<DrainState>('/api/v1/admin/drain', {
+    method: on ? 'PUT' : 'DELETE',
+  });

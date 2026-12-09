@@ -11,7 +11,7 @@ import com.infenia.yukta.exception.GlobalExceptionHandler;
 import com.infenia.yukta.model.control.OnLimit;
 import com.infenia.yukta.model.control.SchedulerLimits;
 import com.infenia.yukta.model.execution.WorkflowProgress;
-import com.infenia.yukta.plugin.control.TaskStatus;
+import com.infenia.yukta.plugin.control.RunStatus;
 import com.infenia.yukta.service.NotFoundException;
 import com.infenia.yukta.service.control.SupervisedControl;
 import com.infenia.yukta.service.control.TreeControl;
@@ -67,7 +67,7 @@ class ExecutionControlControllerTest {
         .thenAnswer(call -> ((java.util.function.Supplier<Mono<?>>) call.getArgument(2)).get());
     final WorkflowProgress running =
         Fixtures.workflowProgress(
-            "e1", "s1", "wf", TaskStatus.RUNNING, List.of(), Instant.now(), null, null);
+            "e1", "s1", "wf", RunStatus.RUNNING, List.of(), Instant.now(), null, null);
     when(controlBus.getCurrentProgress("e1")).thenReturn(running);
     when(controlBus.getProgress("s1", "e1")).thenReturn(running);
     client =
@@ -88,17 +88,17 @@ class ExecutionControlControllerTest {
         .thenReturn(
             List.of(
                 Fixtures.summary(
-                    "e1", "wf", TaskStatus.RUNNING, Instant.now(), null, null, "e1", null),
+                    "e1", "wf", RunStatus.RUNNING, Instant.now(), null, null, "e1", null),
                 Fixtures.summary(
-                    "c1", "child", TaskStatus.RUNNING, Instant.now(), null, "e1", "e1", null),
+                    "c1", "child", RunStatus.RUNNING, Instant.now(), null, "e1", "e1", null),
                 Fixtures.summary(
-                    "c2", "child", TaskStatus.SUCCESS, Instant.now(), null, "e1", "e1", null)));
+                    "c2", "child", RunStatus.SUCCEEDED, Instant.now(), null, "e1", "e1", null)));
     when(controlBus.pauseWorkflow(any())).thenReturn(Mono.empty());
     when(controlBus.resumeWorkflow("e1")).thenReturn(Mono.empty());
     when(controlBus.resumeWorkflow("c1")).thenReturn(Mono.error(new IllegalStateException("gone")));
 
-    client.post().uri("/api/executions/e1/pause?tree=true").exchange().expectStatus().isOk();
-    client.post().uri("/api/executions/e1/resume?tree=true").exchange().expectStatus().isOk();
+    client.post().uri("/api/v1/executions/e1/pause?tree=true").exchange().expectStatus().isOk();
+    client.post().uri("/api/v1/executions/e1/resume?tree=true").exchange().expectStatus().isOk();
 
     verify(controlBus).pauseWorkflow("e1");
     verify(controlBus).pauseWorkflow("c1");
@@ -112,7 +112,7 @@ class ExecutionControlControllerTest {
 
     client
         .post()
-        .uri("/api/executions/e1/recover")
+        .uri("/api/v1/executions/e1/recover")
         .exchange()
         .expectStatus()
         .isOk()
@@ -126,8 +126,8 @@ class ExecutionControlControllerTest {
     when(resumer.resume("e1"))
         .thenReturn(Mono.error(new com.infenia.yukta.service.ConflictException("already resumed")));
 
-    client.post().uri("/api/executions/e1/recover").exchange().expectStatus().isEqualTo(409);
-    client.post().uri("/api/executions/nope/recover").exchange().expectStatus().isNotFound();
+    client.post().uri("/api/v1/executions/e1/recover").exchange().expectStatus().isEqualTo(409);
+    client.post().uri("/api/v1/executions/nope/recover").exchange().expectStatus().isNotFound();
   }
 
   @Test
@@ -135,14 +135,14 @@ class ExecutionControlControllerTest {
     when(controlBus.pauseWorkflow("e1")).thenReturn(Mono.empty());
     when(controlBus.resumeWorkflow("e1")).thenReturn(Mono.empty());
 
-    client.post().uri("/api/executions/e1/pause").exchange().expectStatus().isOk();
-    client.post().uri("/api/executions/e1/resume").exchange().expectStatus().isOk();
+    client.post().uri("/api/v1/executions/e1/pause").exchange().expectStatus().isOk();
+    client.post().uri("/api/v1/executions/e1/resume").exchange().expectStatus().isOk();
     verify(controlBus).pauseWorkflow("e1");
   }
 
   @Test
   void testUnknownExecutionIs404() {
-    client.post().uri("/api/executions/ghost/pause").exchange().expectStatus().isNotFound();
+    client.post().uri("/api/v1/executions/ghost/pause").exchange().expectStatus().isNotFound();
   }
 
   @Test
@@ -155,23 +155,23 @@ class ExecutionControlControllerTest {
     when(controlBus.disableStepMode("e1", "n1")).thenReturn(Mono.empty());
     when(controlBus.stepNode("e1", "n1")).thenReturn(Mono.empty());
 
-    client.post().uri("/api/executions/e1/nodes/n1/pause").exchange().expectStatus().isOk();
-    client.post().uri("/api/executions/e1/nodes/n1/resume").exchange().expectStatus().isOk();
+    client.post().uri("/api/v1/executions/e1/nodes/n1/pause").exchange().expectStatus().isOk();
+    client.post().uri("/api/v1/executions/e1/nodes/n1/resume").exchange().expectStatus().isOk();
     client
         .post()
-        .uri("/api/executions/e1/nodes/n1/stop?immediate=true&reason=why")
+        .uri("/api/v1/executions/e1/nodes/n1/stop?immediate=true&reason=why")
         .exchange()
         .expectStatus()
         .isOk();
+    client.delete().uri("/api/v1/executions/e1/nodes/n1/skip").exchange().expectStatus().isOk();
+    client.put().uri("/api/v1/executions/e1/nodes/n1/step-mode").exchange().expectStatus().isOk();
     client
-        .post()
-        .uri("/api/executions/e1/nodes/n1/skip?skip=false")
+        .delete()
+        .uri("/api/v1/executions/e1/nodes/n1/step-mode")
         .exchange()
         .expectStatus()
         .isOk();
-    client.post().uri("/api/executions/e1/nodes/n1/step/enable").exchange().expectStatus().isOk();
-    client.post().uri("/api/executions/e1/nodes/n1/step/disable").exchange().expectStatus().isOk();
-    client.post().uri("/api/executions/e1/nodes/n1/step").exchange().expectStatus().isOk();
+    client.post().uri("/api/v1/executions/e1/nodes/n1/steps").exchange().expectStatus().isOk();
     verify(controlBus).stepNode("e1", "n1");
   }
 
@@ -180,7 +180,12 @@ class ExecutionControlControllerTest {
     when(controlBus.pauseNode(any(), any()))
         .thenReturn(Mono.error(new NotFoundException("renamed message: n9")));
 
-    client.post().uri("/api/executions/e1/nodes/n9/pause").exchange().expectStatus().isNotFound();
+    client
+        .post()
+        .uri("/api/v1/executions/e1/nodes/n9/pause")
+        .exchange()
+        .expectStatus()
+        .isNotFound();
   }
 
   @Test
@@ -188,7 +193,12 @@ class ExecutionControlControllerTest {
     when(controlBus.skipNode("e1", "n1", true))
         .thenReturn(Mono.error(new IllegalArgumentException("Skipping is not supported")));
 
-    client.post().uri("/api/executions/e1/nodes/n1/skip").exchange().expectStatus().isBadRequest();
+    client
+        .put()
+        .uri("/api/v1/executions/e1/nodes/n1/skip")
+        .exchange()
+        .expectStatus()
+        .isBadRequest();
   }
 
   @Test
@@ -197,7 +207,7 @@ class ExecutionControlControllerTest {
 
     client
         .post()
-        .uri("/api/executions/e1/nodes/n1/retry")
+        .uri("/api/v1/executions/e1/nodes/n1/retry")
         .exchange()
         .expectStatus()
         .isOk()
@@ -213,11 +223,16 @@ class ExecutionControlControllerTest {
 
     client
         .post()
-        .uri("/api/executions/e1/nodes/n1/breakpoint?field=payload.status&equals=error")
+        .uri("/api/v1/executions/e1/nodes/n1/breakpoint?field=payload.status&equals=error")
         .exchange()
         .expectStatus()
         .isOk();
-    client.delete().uri("/api/executions/e1/nodes/n1/breakpoint").exchange().expectStatus().isOk();
+    client
+        .delete()
+        .uri("/api/v1/executions/e1/nodes/n1/breakpoint")
+        .exchange()
+        .expectStatus()
+        .isOk();
     verify(controlBus).addBreakpoint("e1", "n1", "payload.status", "error");
     verify(controlBus).clearBreakpoint("e1", "n1");
   }
@@ -225,7 +240,7 @@ class ExecutionControlControllerTest {
   @ParameterizedTest
   @ValueSource(strings = {"maxConcurrent=-1&maxPerWorkflow=2", "maxConcurrent=2&maxPerWorkflow=-1"})
   void changeLimitsRejectsNegativeValues(final String query) {
-    client.post().uri("/api/scheduler/limits?" + query).exchange().expectStatus().isBadRequest();
+    client.post().uri("/api/v1/scheduler/limits?" + query).exchange().expectStatus().isBadRequest();
     org.mockito.Mockito.verifyNoInteractions(controlBus);
   }
 
@@ -234,10 +249,10 @@ class ExecutionControlControllerTest {
     when(controlBus.changePriority("e1", 7)).thenReturn(Mono.empty());
     when(controlBus.changeLimits(4, 2)).thenReturn(Mono.empty());
 
-    client.post().uri("/api/executions/e1/priority?priority=7").exchange().expectStatus().isOk();
+    client.post().uri("/api/v1/executions/e1/priority?priority=7").exchange().expectStatus().isOk();
     client
         .post()
-        .uri("/api/scheduler/limits?maxConcurrent=4&maxPerWorkflow=2")
+        .uri("/api/v1/scheduler/limits?maxConcurrent=4&maxPerWorkflow=2")
         .exchange()
         .expectStatus()
         .isOk()
@@ -253,7 +268,7 @@ class ExecutionControlControllerTest {
 
     client
         .get()
-        .uri("/api/scheduler/limits")
+        .uri("/api/v1/scheduler/limits")
         .exchange()
         .expectStatus()
         .isOk()
@@ -277,33 +292,36 @@ class ExecutionControlControllerTest {
 
     client
         .post()
-        .uri("/api/executions/e1/pause")
+        .uri("/api/v1/executions/e1/pause")
         .exchange()
         .expectStatus()
         .isForbidden()
         .expectBody()
-        .jsonPath("$.message")
+        .jsonPath("$.detail")
         .value(org.hamcrest.Matchers.containsString("maintenance window"));
   }
 
   @Test
   void testCommandParkedForApprovalIs202WithTheRequestId() {
     when(controlBus.pauseWorkflow("e1"))
-        .thenReturn(Mono.error(new ControlAwaitingApprovalException("r-42", "production stop")));
+        .thenReturn(
+            Mono.error(new ControlAwaitingApprovalException("r-42", "production stop", "e1")));
 
     client
         .post()
-        .uri("/api/executions/e1/pause")
+        .uri("/api/v1/executions/e1/pause")
         .exchange()
         .expectStatus()
         .isAccepted()
         .expectBody()
         .jsonPath("$.status")
         .isEqualTo(202)
-        .jsonPath("$.data.status")
+        .jsonPath("$.data.state")
         .isEqualTo("AWAITING_APPROVAL")
-        .jsonPath("$.data.requestId")
-        .isEqualTo("r-42");
+        .jsonPath("$.data.approvalRequestId")
+        .isEqualTo("r-42")
+        .jsonPath("$.data.executionId")
+        .isEqualTo("e1");
   }
 
   @Test
@@ -312,8 +330,8 @@ class ExecutionControlControllerTest {
         scheduler.acquire("s1", "wf", 0, null).permit().block();
 
     client
-        .post()
-        .uri("/api/admin/drain")
+        .put()
+        .uri("/api/v1/admin/drain")
         .exchange()
         .expectStatus()
         .isOk()
@@ -330,14 +348,14 @@ class ExecutionControlControllerTest {
     running.release();
     client
         .get()
-        .uri("/api/admin/drain")
+        .uri("/api/v1/admin/drain")
         .exchange()
         .expectBody()
         .jsonPath("$.data.idle")
         .isEqualTo(true);
     client
         .delete()
-        .uri("/api/admin/drain")
+        .uri("/api/v1/admin/drain")
         .exchange()
         .expectBody()
         .jsonPath("$.data.draining")
@@ -367,7 +385,7 @@ class ExecutionControlControllerTest {
 
     waiting
         .get()
-        .uri("/api/admin/drain")
+        .uri("/api/v1/admin/drain")
         .exchange()
         .expectBody()
         .jsonPath("$.data.running")

@@ -28,8 +28,8 @@ func TestResultCmd_usage(t *testing.T) {
 func TestResultCmd_streamsEventsAndPassesTheNodeFilter(t *testing.T) {
 	var path, query string
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if strings.HasPrefix(r.URL.Path, "/api/executions/") && !strings.HasSuffix(r.URL.Path, "/stream") {
-			_, _ = io.WriteString(w, `{"data":{"status":"SUCCESS"}}`) // the execution has ended
+		if strings.Count(r.URL.Path, "/") == 4 {
+			_, _ = io.WriteString(w, `{"data":{"status":"SUCCEEDED"}}`) // the execution has ended
 			return
 		}
 		path, query = r.URL.Path, r.URL.RawQuery
@@ -46,7 +46,7 @@ func TestResultCmd_streamsEventsAndPassesTheNodeFilter(t *testing.T) {
 	if err != nil || out != want {
 		t.Errorf("out=%q err=%v", out, err)
 	}
-	if path != "/api/sessions/s/executions/e/results" || query != "nodeId=t+1" {
+	if path != "/api/v1/executions/e/results" || query != "sessionId=s&nodeId=t+1" {
 		t.Errorf("path %q query %q", path, query)
 	}
 }

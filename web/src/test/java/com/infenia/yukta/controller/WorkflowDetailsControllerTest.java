@@ -9,7 +9,7 @@ import static org.mockito.Mockito.when;
 import com.infenia.yukta.exception.GlobalExceptionHandler;
 import com.infenia.yukta.mapper.WorkflowMapper;
 import com.infenia.yukta.model.workflow.WorkflowDefinition;
-import com.infenia.yukta.plugin.control.TaskStatus;
+import com.infenia.yukta.plugin.control.RunStatus;
 import com.infenia.yukta.service.control.gateway.ControlBusGateway;
 import com.infenia.yukta.service.session.SessionService;
 import com.infenia.yukta.service.workflow.WorkflowGraphService;
@@ -83,14 +83,19 @@ class WorkflowDetailsControllerTest {
 
     client
         .get()
-        .uri("/api/sessions/s1/workflows/wf/graph")
+        .uri("/api/v1/sessions/s1/workflows/wf/graph")
         .exchange()
         .expectStatus()
         .isOk()
         .expectBody()
         .jsonPath("$.data.workflowId")
         .isEqualTo("wf");
-    client.get().uri("/api/sessions/s1/workflows/no/graph").exchange().expectStatus().isNotFound();
+    client
+        .get()
+        .uri("/api/v1/sessions/s1/workflows/no/graph")
+        .exchange()
+        .expectStatus()
+        .isNotFound();
   }
 
   @Test
@@ -102,23 +107,23 @@ class WorkflowDetailsControllerTest {
         .thenReturn(
             Mono.just(
                 List.of(
-                    Fixtures.summary("e2", "wf", TaskStatus.SUCCESS, now, null),
-                    Fixtures.summary("e1", "wf", TaskStatus.SUCCESS, now, null))));
+                    Fixtures.summary("e2", "wf", RunStatus.SUCCEEDED, now, null),
+                    Fixtures.summary("e1", "wf", RunStatus.SUCCEEDED, now, null))));
 
     client
         .get()
-        .uri("/api/sessions/s1/workflows/wf/executions?limit=1")
+        .uri("/api/v1/sessions/s1/workflows/wf/executions?limit=1")
         .exchange()
         .expectStatus()
         .isOk()
-        .expectHeader()
-        .valueEquals("X-Next-Cursor", "e2")
         .expectBody()
-        .jsonPath("$.data[0].executionId")
+        .jsonPath("$.data.nextCursor")
+        .isEqualTo("MTplMg")
+        .jsonPath("$.data.items[0].executionId")
         .isEqualTo("e2");
     client
         .get()
-        .uri("/api/sessions/s1/workflows/no/executions")
+        .uri("/api/v1/sessions/s1/workflows/no/executions")
         .exchange()
         .expectStatus()
         .isNotFound();
@@ -130,7 +135,7 @@ class WorkflowDetailsControllerTest {
 
     client
         .get()
-        .uri("/api/sessions/s1/workflows/wf2/graph")
+        .uri("/api/v1/sessions/s1/workflows/wf2/graph")
         .exchange()
         .expectStatus()
         .isOk()
@@ -160,7 +165,7 @@ class WorkflowDetailsControllerTest {
 
     client
         .get()
-        .uri("/api/sessions/s1/workflows/wf3/graph")
+        .uri("/api/v1/sessions/s1/workflows/wf3/graph")
         .exchange()
         .expectStatus()
         .isOk()
@@ -193,7 +198,7 @@ class WorkflowDetailsControllerTest {
 
     client
         .get()
-        .uri("/api/sessions/s1/workflows/wf4/graph")
+        .uri("/api/v1/sessions/s1/workflows/wf4/graph")
         .exchange()
         .expectStatus()
         .isOk()
@@ -222,7 +227,7 @@ class WorkflowDetailsControllerTest {
 
     client
         .get()
-        .uri("/api/sessions/s1/workflows/wf5/graph")
+        .uri("/api/v1/sessions/s1/workflows/wf5/graph")
         .exchange()
         .expectStatus()
         .isOk()

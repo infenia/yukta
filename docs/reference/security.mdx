@@ -54,13 +54,13 @@ These refusals have no JSON body.
 
 | Role | Allows |
 |---|---|
-| `VIEWER` | `GET`, `HEAD`, `OPTIONS` on any `/api` path except `/api/config` (the effective settings), which needs `ADMIN`. |
-| `OPERATOR` | Everything a viewer may, plus any method on paths under `/api/executions/`, `/api/workflow/` and `/api/conversations/` (start, stop, pause, resume, restart, recover, retry, skip, breakpoints, answers to input requests, priority of a queued run, steering an agent). Any role may change its own inbox under `/api/notifications/`. |
-| `ADMIN` | Everything, including defining sessions and workflows, validating drafts, scheduler limits (`POST /api/scheduler/limits`), `GET /api/config`, `/actuator/**`, and the `yukta.priority` and `yukta.version` start options. |
+| `VIEWER` | `GET`, `HEAD`, `OPTIONS` on any `/api` path except `/api/v1/config` (the effective settings), which needs `ADMIN`. |
+| `OPERATOR` | Everything a viewer may, plus any method on paths under `/api/v1/executions/` and `/api/v1/conversations/`, plus starting a workflow and stopping its runs (`POST /api/v1/sessions/{sessionId}/workflows/{workflowId}/executions` and `/executions/stop`) (start, stop, pause, resume, restart, recover, retry, skip, breakpoints, answers to input requests, priority of a queued run, steering an agent). Any role may change its own inbox under `/api/v1/notifications/`. |
+| `ADMIN` | Everything, including defining sessions and workflows, validating drafts, scheduler limits (`POST /api/v1/scheduler/limits`), `GET /api/v1/config`, `/actuator/**`, and the `yukta.priority` and `yukta.version` start options. |
 
-A key limited to sessions reaches only `/api/sessions/{session}/...`, `/api/workflow/{session}/...` and `/api/executions/{executionId}/...` of its own sessions. Every other path is refused with `403`, including the global event stream, the worker list and the audit list; it never reaches `/actuator/**`.
+A key limited to sessions reaches only `/api/v1/sessions/{session}/...` and `/api/v1/executions/{executionId}/...` of its own sessions. Every other path is refused with `403`, including the global event stream, the worker list and the audit list; it never reaches `/actuator/**`.
 
-`POST /api/inputs/token-answer` needs no key: it takes a one-time token made for one request and one tier, and answers `403` for a replayed, changed, expired or unknown token and `429` once an address has had 30 refused calls in a minute (or one request 10).
+`POST /api/v1/inputs/token-answer` needs no key: it takes a one-time token made for one request and one tier, and answers `403` for a replayed, changed, expired or unknown token and `429` once an address has had 30 refused calls in a minute (or one request 10).
 
 ### MCP tool roles
 
@@ -75,7 +75,7 @@ Active only while no key of any kind is configured.
 | `Host` | Must be `localhost`, `127.0.0.1`, `[::1]` or in `yukta.allowed-hosts`. |
 | `Origin` | On a changing request (any method except `GET`, `HEAD`, `OPTIONS`), must match the request host or be in `yukta.allowed-origins`. |
 
-A refused request gets `403` with no body.
+A refused request gets `403` with the code `FORBIDDEN`.
 
 ## Response headers
 
@@ -87,7 +87,7 @@ A refused request gets `403` with no body.
 
 ## Audit actors
 
-Control commands are recorded in the execution log with their sender; read them with `GET /api/control/audit` (`limit` 1 to 500, default 100; `executionId`).
+Control commands are recorded in the execution log with their sender; read them with `GET /api/v1/control/audit` (`limit` 1 to 500, default 100; `cursor`; `executionId`).
 
 | Sender | Actor |
 |---|---|
@@ -111,7 +111,7 @@ Only control commands are audited, not ordinary reads and starts.
 
 ## Agent credentials
 
-A supervisor of type `http` is operated with its own credential, made by `POST /api/supervisors/{id}/credential` (ADMIN), shown once and kept as a SHA-256 hash. It works only on `/api/agent/v1`; no person's key works there, and its actor kind is `SUPERVISOR`. `GET` on the same path shows issue time and last use, never the secret; `DELETE`, or disabling the supervisor, cuts it at once. Limits are `yukta.agent.*` in the [Configuration reference](/reference/configuration).
+A supervisor of type `http` is operated with its own credential, made by `POST /api/v1/supervisors/{id}/credential` (ADMIN), shown once and kept as a SHA-256 hash. It works only on `/api/agent/v1`; no person's key works there, and its actor kind is `SUPERVISOR`. `GET` on the same path shows issue time and last use, never the secret; `DELETE`, or disabling the supervisor, cuts it at once. Limits are `yukta.agent.*` in the [Configuration reference](/reference/configuration).
 
 ## Process execution
 
@@ -158,7 +158,7 @@ A pattern containing a comma (`a{1,3}`) must be an indexed entry: `yukta.llm.den
 |---|---|
 | Secret syntax | `decrypted:name` reads `YUKTA_SECRET_<NAME>`; scoped forms `YUKTA_SECRET_S_<SESSION>__<NAME>` and `YUKTA_SECRET_T_<TENANT>__<NAME>`. See [Expressions reference](/reference/expressions#secrets). |
 | Literal secrets | A definition holding a literal in a field the plugin declares secret, or named like password, token, api key, authorization or credential, is refused when saved or run, with the path of each value. There is no switch to allow literals. |
-| Masking | `GET /api/sessions/{id}/config`, `GET /api/sessions/{id}/workflows/{wf}` and the MCP tool `get_workflow_details` return `******` for literal secret values; references are not masked. A definition still holding `******` is refused when saved. |
+| Masking | `GET /api/v1/sessions/{id}/config`, `GET /api/v1/sessions/{id}/workflows/{wf}` and the MCP tool `get_workflow_details` return `******` for literal secret values; references are not masked. A definition still holding `******` is refused when saved. |
 | Readable variables | Allow-list in [Expressions reference](/reference/expressions#readable-environment-values). |
 
 ## Limits

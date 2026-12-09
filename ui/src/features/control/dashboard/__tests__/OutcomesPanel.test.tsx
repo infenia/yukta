@@ -24,8 +24,8 @@ describe('OutcomesPanel', () => {
       ok({
         'runs.finished': 10,
         'runs.failed': 2,
-        'runs.FAILURE': 1,
-        'runs.SUCCESS': 6,
+        'runs.FAILED': 1,
+        'runs.SUCCEEDED': 6,
         'runs.TIMED_OUT': 1,
         'runs.CANCELLED': 2,
         'duration.p95': 40,
@@ -35,7 +35,7 @@ describe('OutcomesPanel', () => {
 
     expect(
       screen.getByText(
-        'donut:SUCCESS/success,CANCELLED/neutral,FAILURE/danger,TIMED_OUT/warning'
+        'donut:SUCCEEDED/success,CANCELLED/neutral,FAILED/danger,TIMED_OUT/warning'
       )
     ).toBeInTheDocument();
     expect(screen.getByText('6 (60%)')).toBeInTheDocument();

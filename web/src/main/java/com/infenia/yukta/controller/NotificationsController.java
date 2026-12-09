@@ -5,10 +5,12 @@ package com.infenia.yukta.controller;
 import com.infenia.yukta.dto.request.NotificationPreferencesRequest;
 import com.infenia.yukta.dto.request.NotificationReadRequest;
 import com.infenia.yukta.dto.response.InputRequestView;
+import com.infenia.yukta.dto.response.MarkedReadResponse;
 import com.infenia.yukta.dto.response.NotificationEvent;
 import com.infenia.yukta.dto.response.NotificationSummary;
 import com.infenia.yukta.dto.response.NotificationView;
 import com.infenia.yukta.model.api.ApiResponse;
+import com.infenia.yukta.model.api.Page;
 import com.infenia.yukta.model.notify.NotificationRuleSettings;
 import com.infenia.yukta.plugin.notify.Notification;
 import com.infenia.yukta.plugin.notify.NotificationKind;
@@ -41,8 +43,8 @@ import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
 import org.springframework.aot.hint.annotation.RegisterReflectionForBinding;
 import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
 import org.springframework.http.codec.ServerSentEvent;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -61,13 +63,13 @@ import reactor.core.publisher.Sinks;
  * The inbox of the caller: what Yukta tells them and what it needs from them. Every endpoint and
  * the stream show only what the caller may see: the session must be reachable by the key and an
  * audience selector must match ({@link Recipients}). Seeing an item never allows answering it:
- * answers stay on {@code POST /api/executions/{id}/inputs/{id}/answer}, which has its own rules.
+ * answers stay on {@code POST /api/v1/executions/{id}/inputs/{id}/answer}, which has its own rules.
  *
  * <p>Titles and bodies can come from a workflow or an AI agent: show them as untrusted text. On a
  * standby server every call is a 503, like the input endpoints.
  */
 @RestController
-@RequestMapping("/api/notifications")
+@RequestMapping("/api/v1/notifications")
 @RequiredArgsConstructor
 @Tag(name = "Notifications API", description = "The caller's inbox of alerts and questions")
 @RegisterReflectionForBinding({
@@ -89,6 +91,9 @@ public class NotificationsController {
 
   /** Stands for the open server, which has no key, in {@link Shared#byCaller()}. */
   private static final Object OPEN_SERVER = new Object();
+
+  /** Page size without a limit. */
+  private static final int DEFAULT_SIZE = 50;
 
   /** Largest page size. */
   private static final int MAX_SIZE = 200;
@@ -114,9 +119,9 @@ public class NotificationsController {
       description =
           "The notifications the caller may see, newest change first, without those the caller"
               + " dismissed. Each has read and dismissed and, for an action, the input request, so"
-              + " it can be answered without a second call. severity is a minimum. The total is in"
-              + " X-Total-Count. 503 on a standby server.")
-  public Mono<ResponseEntity<ApiResponse<List<NotificationView>>>> list(
+              + " it can be answered without a second call. severity is a minimum. Paged with"
+              + " limit and cursor. 503 on a standby server.")
+  public Mono<ApiResponse<Page<NotificationView>>> list(
       @Parameter(description = "ACTIVE or RESOLVED") @RequestParam(required = false)
           final Notification.State state,
       @Parameter(description = "INFO or ACTION") @RequestParam(required = false)
@@ -129,12 +134,11 @@ public class NotificationsController {
           final Boolean unread,
       @Parameter(description = "Only this session") @RequestParam(required = false)
           final String sessionId,
-      @Parameter(description = "Page, from 0") @RequestParam(defaultValue = "0") final int page,
       @Parameter(description = "Page size (default 50, at most 200)")
-          @RequestParam(defaultValue = "50")
-          final int size) {
-    final int pageSize = Math.clamp(size, 1, MAX_SIZE);
-    final int from = Math.max(page, 0) * pageSize;
+          @RequestParam(required = false)
+          final Integer limit,
+      @Parameter(description = "nextCursor of the previous page") @RequestParam(required = false)
+          final String cursor) {
     return caller()
         .flatMap(me ->
             mine(me, new NotificationQuery(state, kind, sessionId, 0))
@@ -142,15 +146,20 @@ public class NotificationsController {
                     (severity == null || item.notification().severity().compareTo(severity) >= 0)
                         && (!Boolean.TRUE.equals(unread) || !item.read()))
                 .collectList()
-                .flatMap(all ->
-                    Flux.fromIterable(all.stream().skip(from).limit(pageSize).toList())
-                        .concatMap(this::view)
-                        .collectList()
-                        .map(items ->
-                            ResponseEntity.ok()
-                                .header("X-Total-Count", String.valueOf(all.size()))
-                                .body(
-                                    ApiResponse.success(200, "Notifications retrieved", items)))));
+                .flatMap(all -> {
+                  final Page<Item> page =
+                      Pagination.page(
+                          all,
+                          Pagination.size(limit, DEFAULT_SIZE, MAX_SIZE),
+                          cursor,
+                          item -> item.notification().id());
+                  return Flux.fromIterable(page.items())
+                      .concatMap(this::view)
+                      .collectList()
+                      .map(items ->
+                          ApiResponse.success(
+                              200, "Notifications retrieved", page.withItems(items)));
+                }));
   }
 
   /** What the bell shows. */
@@ -190,14 +199,14 @@ public class NotificationsController {
   }
 
   /** Marks notifications read. */
-  @PostMapping("/read")
+  @PostMapping("/reads")
   @Operation(
       summary = "Mark notifications read",
       description =
           "Marks the listed ids, or with all=true everything the caller sees (up to upToSeq when"
               + " given), as read for the caller. An id the caller cannot see is ignored."
               + " Returns how many were marked.")
-  public Mono<ApiResponse<Map<String, Integer>>> read(
+  public Mono<ApiResponse<MarkedReadResponse>> read(
       @RequestBody final NotificationReadRequest body) {
     final List<String> listed = body.ids();
     final Long cap = body.upToSeq();
@@ -218,11 +227,11 @@ public class NotificationsController {
                         .markRead(me.recipient(), ids)
                         .thenReturn(
                             ApiResponse.success(
-                                200, "Marked read", Map.of("marked", ids.size())))));
+                                200, "Marked read", new MarkedReadResponse(ids.size())))));
   }
 
   /** Hides a notification for the caller. */
-  @PostMapping("/{id}/dismiss")
+  @DeleteMapping("/{id}")
   @Operation(
       summary = "Dismiss a notification",
       description =
@@ -296,12 +305,11 @@ public class NotificationsController {
   @Operation(
       summary = "Stream my notifications",
       description =
-          "created, updated, resolved and receipt events for the caller (the type is in the data;"
-              + " the events have no SSE name, so a browser EventSource delivers them to"
-              + " onmessage), with ids <epoch>-<seq>. A reconnect with Last-Event-ID replays the"
-              + " changes after it (at most 500); a position of another epoch (the server"
-              + " restarted) or too far back gets one reset event, and the client loads the list"
-              + " again. At most 8 streams per key; 503 on a standby server.")
+          "created, updated, resolved and receipt events for the caller (each named after its"
+              + " type), with ids <epoch>-<seq>. A reconnect with Last-Event-ID replays the changes"
+              + " after it (at most 500); a position of another epoch (the server restarted) or too"
+              + " far back gets one reset event, and the client loads the list again. At most 8"
+              + " streams per key; 503 on a standby server.")
   public Flux<ServerSentEvent<NotificationEvent>> stream(
       @RequestHeader(value = "Last-Event-ID", required = false)
           final @Nullable String lastEventId) {
@@ -347,20 +355,11 @@ public class NotificationsController {
     if (lastEventId == null || lastEventId.isBlank()) {
       return Flux.empty();
     }
-    final int dash = lastEventId.lastIndexOf('-');
-    long since = -1;
-    if (dash > 0) {
-      try {
-        since = Long.parseLong(lastEventId.substring(dash + 1).strip());
-      } catch (NumberFormatException bad) {
-        since = -1;
-      }
-    }
-    if (since < 0 || !epoch.equals(lastEventId.substring(0, dash))) {
+    final long since = SseStreams.sequence(epoch, lastEventId);
+    if (since < 0) {
       return Flux.just(reset());
     }
-    final long from = since;
-    return mine(me, NotificationQuery.since(from))
+    return mine(me, NotificationQuery.since(since))
         .collectList()
         .flatMapMany(items -> {
           if (items.size() > MAX_REPLAY) {
@@ -386,6 +385,7 @@ public class NotificationsController {
 
   private ServerSentEvent<NotificationEvent> reset() {
     return ServerSentEvent.<NotificationEvent>builder()
+        .event(RESET_EVENT)
         .data(new NotificationEvent(RESET_EVENT, null, null, null, null))
         .build();
   }
@@ -394,6 +394,7 @@ public class NotificationsController {
       final String epoch, final String type, final NotificationView view, final Notification n) {
     return ServerSentEvent.<NotificationEvent>builder()
         .id(epoch + "-" + n.seq())
+        .event(type)
         .data(new NotificationEvent(type, view, null, null, null))
         .build();
   }
@@ -421,6 +422,7 @@ public class NotificationsController {
       return Objects.requireNonNull(receipt).recipient().equals(me.recipient())
           ? Flux.just(
               ServerSentEvent.<NotificationEvent>builder()
+                  .event("receipt")
                   .data(
                       new NotificationEvent(
                           "receipt",

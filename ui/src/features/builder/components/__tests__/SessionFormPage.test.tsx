@@ -9,6 +9,8 @@ import { http, HttpResponse } from 'msw';
 import { renderWithProviders } from '@/test/utils/testUtils';
 import { SessionFormPage } from '../SessionFormPage';
 import { slugify, starterSession } from '../SessionFormPage.helpers';
+import type { SessionDraft } from '../../types';
+import { fromWire } from '../../api';
 
 const posted: unknown[] = [];
 let failure: Response | null = null;
@@ -19,7 +21,7 @@ let found: { exists: boolean; directory: boolean } | null = {
 const checked: unknown[] = [];
 
 const server = setupServer(
-  http.get('/api/templates', () =>
+  http.get('/api/v1/templates', () =>
     HttpResponse.json({
       timestamp: 't',
       status: 200,
@@ -35,7 +37,7 @@ const server = setupServer(
       path: '/',
     })
   ),
-  http.get('/api/plugins', () =>
+  http.get('/api/v1/plugins', () =>
     HttpResponse.json({
       timestamp: 't',
       status: 200,
@@ -47,7 +49,7 @@ const server = setupServer(
       path: '/',
     })
   ),
-  http.get('/api/templates/01-hello-world', () =>
+  http.get('/api/v1/templates/01-hello-world', () =>
     HttpResponse.json({
       timestamp: 't',
       status: 200,
@@ -87,7 +89,7 @@ const server = setupServer(
       path: '/',
     })
   ),
-  http.post('/api/sessions/validate/project-path', async ({ request }) => {
+  http.post('/api/v1/sessions/validate/project-path', async ({ request }) => {
     checked.push(await request.json());
     return found
       ? HttpResponse.json({
@@ -97,10 +99,10 @@ const server = setupServer(
           data: found,
           path: '/',
         })
-      : HttpResponse.json({ message: 'Forbidden' }, { status: 403 });
+      : HttpResponse.json({ detail: 'Forbidden' }, { status: 403 });
   }),
-  http.post('/api/sessions', async ({ request }) => {
-    posted.push(await request.json());
+  http.post('/api/v1/sessions', async ({ request }) => {
+    posted.push(fromWire((await request.json()) as SessionDraft));
     return (
       failure ??
       HttpResponse.json({
@@ -230,7 +232,7 @@ describe('SessionFormPage', () => {
   it('lists the field errors the server reports', async () => {
     failure = HttpResponse.json(
       {
-        message: 'Validation failed',
+        detail: 'Validation failed',
         errors: [{ field: 'projectPath', message: 'must be absolute' }],
       },
       { status: 400 }
@@ -246,7 +248,7 @@ describe('SessionFormPage', () => {
 
   it('shows the message of any other failure', async () => {
     failure = HttpResponse.json(
-      { message: 'Storage down' },
+      { detail: 'Storage down' },
       { status: 500 }
     ) as unknown as Response;
     await fillAndSubmit();
@@ -297,11 +299,11 @@ describe('SessionFormPage, new', () => {
       initiator: 'ui',
       tags: {},
     });
-    expect(mcp.arguments.config.workflows.main.workflowId).toBe('main');
+    expect(mcp.arguments.config.workflows[0].workflowId).toBe('main');
 
     await user.click(within(panel).getByRole('tab', { name: 'curl' }));
     expect(code()).toMatch(
-      /^curl -X POST http:\/\/localhost:\d+\/api\/sessions /
+      /^curl -X POST http:\/\/localhost:\d+\/api\/v1\/sessions /
     );
     await user.click(within(panel).getByRole('tab', { name: 'CLI' }));
     expect(code()).toMatch(/^yukta-cli session apply '\{"sessionId":"pay"/);
@@ -427,7 +429,7 @@ describe('SessionFormPage, new', () => {
       });
     const user = userEvent.setup();
     server.use(
-      http.get('/api/templates', () =>
+      http.get('/api/v1/templates', () =>
         HttpResponse.json({
           timestamp: 't',
           status: 200,
@@ -443,7 +445,7 @@ describe('SessionFormPage, new', () => {
           path: '/',
         })
       ),
-      http.get('/api/templates/01-hello-world', () => template({}))
+      http.get('/api/v1/templates/01-hello-world', () => template({}))
     );
     renderWithProviders(<SessionFormPage />);
     await user.click(await screen.findByRole('button', { name: 'Preview' }));
@@ -454,7 +456,7 @@ describe('SessionFormPage, new', () => {
     await user.click(within(empty).getByRole('button', { name: 'Close' }));
 
     server.use(
-      http.get('/api/templates/01-hello-world', () =>
+      http.get('/api/v1/templates/01-hello-world', () =>
         template({
           only: { workflowId: 'only', description: '', nodes: [], edges: [] },
         })
@@ -488,8 +490,8 @@ describe('SessionFormPage, new', () => {
 
   it('shows an error when a template cannot be fetched', async () => {
     server.use(
-      http.get('/api/templates/01-hello-world', () =>
-        HttpResponse.json({ message: 'gone' }, { status: 404 })
+      http.get('/api/v1/templates/01-hello-world', () =>
+        HttpResponse.json({ detail: 'gone' }, { status: 404 })
       )
     );
     const user = userEvent.setup();
@@ -502,8 +504,8 @@ describe('SessionFormPage, new', () => {
 
   it('still offers a blank start when the templates fail to load', async () => {
     server.use(
-      http.get('/api/templates', () =>
-        HttpResponse.json({ message: 'down' }, { status: 500 })
+      http.get('/api/v1/templates', () =>
+        HttpResponse.json({ detail: 'down' }, { status: 500 })
       )
     );
     renderWithProviders(<SessionFormPage />);

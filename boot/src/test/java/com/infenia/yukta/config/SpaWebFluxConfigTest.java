@@ -255,7 +255,7 @@ class SpaWebFluxConfigTest {
   @ParameterizedTest
   @ValueSource(
       strings = {
-        "/api/sessions/summaries",
+        "/api/v1/sessions/summaries",
         "/actuator/health",
         "/mcp/status",
         "/v3/api-docs",

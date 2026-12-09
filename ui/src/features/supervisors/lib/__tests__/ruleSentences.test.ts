@@ -17,7 +17,7 @@ describe('ruleSentence', () => {
           id: 'pause-on-failures',
           when: {
             event: 'NodeStatusChanged',
-            status: 'FAILURE',
+            status: 'FAILED',
             module: 'HTTP_REQUEST',
             nodeId: 'deploy.prod',
             count: 3,
@@ -29,7 +29,7 @@ describe('ruleSentence', () => {
       )
     ).toEqual({
       id: 'pause-on-failures',
-      when: 'a node turns FAILURE at least 3 times within 60 s, of type HTTP_REQUEST, only node deploy.prod',
+      when: 'a node turns FAILED at least 3 times within 60 s, of type HTTP_REQUEST, only node deploy.prod',
       then: 'pause the run · reason “too many failures”',
     });
   });

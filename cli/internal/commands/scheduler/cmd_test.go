@@ -22,7 +22,7 @@ func serve(t *testing.T, calls *[]string) *httptest.Server {
 	limits := map[string]int{"maxConcurrent": 4, "maxPerWorkflow": 2, "running": 3, "queued": 1, "queueCapacity": 100}
 	return httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		*calls = append(*calls, r.Method+" "+r.URL.RequestURI())
-		if r.URL.Path != "/api/scheduler/limits" {
+		if r.URL.Path != "/api/v1/scheduler/limits" {
 			t.Errorf("unexpected path %s", r.URL.Path)
 		}
 		if r.Method == "POST" {
@@ -74,7 +74,7 @@ func TestLimitsShowsTheSnapshot(t *testing.T) {
 			t.Errorf("output lacks %q: %s", want, out)
 		}
 	}
-	if len(calls) != 1 || calls[0] != "GET /api/scheduler/limits" {
+	if len(calls) != 1 || calls[0] != "GET /api/v1/scheduler/limits" {
 		t.Errorf("calls = %v", calls)
 	}
 }
@@ -91,7 +91,7 @@ func TestLimitsSetChangesThemAndShowsTheResult(t *testing.T) {
 	if !strings.Contains(out, `"maxConcurrent": 8`) {
 		t.Errorf("output = %s", out)
 	}
-	want := []string{"POST /api/scheduler/limits?maxConcurrent=8&maxPerWorkflow=0", "GET /api/scheduler/limits"}
+	want := []string{"POST /api/v1/scheduler/limits?maxConcurrent=8&maxPerWorkflow=0", "GET /api/v1/scheduler/limits"}
 	if strings.Join(calls, "|") != strings.Join(want, "|") {
 		t.Errorf("calls = %v, want %v", calls, want)
 	}
@@ -109,7 +109,7 @@ func TestLimitsSetNeedsBothFlagsAndNonNegativeValues(t *testing.T) {
 
 func TestLimitsReportsServerFailures(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		http.Error(w, `{"message":"no"}`, http.StatusForbidden)
+		http.Error(w, `{"detail":"no"}`, http.StatusForbidden)
 	}))
 	defer server.Close()
 	c := client.NewClient(server.URL)

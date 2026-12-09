@@ -7,13 +7,13 @@ import { http, HttpResponse } from 'msw';
 import { getStartPayload } from '../getStartPayload';
 
 const server = setupServer(
-  http.get('/api/executions/:executionId/start-payload', ({ params }) =>
+  http.get('/api/v1/executions/:executionId/start-payload', ({ params }) =>
     HttpResponse.json({
       timestamp: '2026-11-19T00:00:00Z',
       status: 200,
       message: 'Start payload retrieved',
       data: { payload: { run: params.executionId } },
-      path: `/api/executions/${String(params.executionId)}/start-payload`,
+      path: `/api/v1/executions/${String(params.executionId)}/start-payload`,
     })
   )
 );

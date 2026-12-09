@@ -65,11 +65,11 @@ export. The leaked secret itself must still be rotated; this workflow only stops
 ## Trigger
 
 ```bash
-curl -X POST localhost:9858/api/workflow/start -H 'Content-Type: application/json' \
-  -d "{\"sessionId\":\"example-06-security-findings\",\"workflowId\":\"batch\",\"payload\":$(cat examples/1-standalone/06-security-findings/findings.json)}"
+curl -X POST localhost:9858/api/v1/sessions/example-06-security-findings/workflows/batch/executions -H 'Content-Type: application/json' \
+  -d "{\"payload\":$(cat examples/1-standalone/06-security-findings/findings.json)}"
 
-curl localhost:9858/api/sessions/example-06-security-findings/inputs?state=OPEN      # what waits for the engineer
-curl -X POST "localhost:9858/api/executions/<executionId>/inputs/<requestId>/answer" \
+curl localhost:9858/api/v1/sessions/example-06-security-findings/inputs?state=OPEN      # what waits for the engineer
+curl -X POST "localhost:9858/api/v1/executions/<executionId>/inputs/<requestId>/answer" \
   -H 'Content-Type: application/json' -d '{"decision":"fix"}'
 ```
 

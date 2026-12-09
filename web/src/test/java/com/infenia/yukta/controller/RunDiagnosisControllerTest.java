@@ -11,7 +11,7 @@ import static org.mockito.Mockito.when;
 import com.infenia.yukta.exception.GlobalExceptionHandler;
 import com.infenia.yukta.logging.api.LogStream;
 import com.infenia.yukta.model.execution.WorkflowProgress;
-import com.infenia.yukta.plugin.control.TaskStatus;
+import com.infenia.yukta.plugin.control.RunStatus;
 import com.infenia.yukta.plugin.core.LogLevel;
 import com.infenia.yukta.service.control.gateway.ControlBusGateway;
 import com.infenia.yukta.service.diagnosis.FailureDigest;
@@ -48,7 +48,7 @@ class RunDiagnosisControllerTest {
     searcher = mock(RunLogSearcher.class);
     progress =
         Fixtures.workflowProgress(
-            "e1", "s1", "wf", TaskStatus.FAILURE, List.of(), Instant.now(), null, null);
+            "e1", "s1", "wf", RunStatus.FAILED, List.of(), Instant.now(), null, null);
     when(controlBus.getCurrentProgress("e1")).thenReturn(progress);
     client =
         WebTestClient.bindToController(
@@ -63,17 +63,17 @@ class RunDiagnosisControllerTest {
         .thenReturn(
             Mono.just(
                 new FailureDigest(
-                    "e1", "wf", "FAILURE", true, 1, List.of(), List.of(), 0, List.of())));
+                    "e1", "wf", RunStatus.FAILED, true, 1, List.of(), List.of(), 0, List.of())));
 
     client
         .get()
-        .uri("/api/executions/e1/digest")
+        .uri("/api/v1/executions/e1/digest")
         .exchange()
         .expectStatus()
         .isOk()
         .expectBody()
         .jsonPath("$.data.status")
-        .isEqualTo("FAILURE")
+        .isEqualTo("FAILED")
         .jsonPath("$.data.complete")
         .isEqualTo(true);
   }
@@ -100,7 +100,7 @@ class RunDiagnosisControllerTest {
     client
         .get()
         .uri(
-            "/api/executions/e1/logs/search?includeChildren=true&nodes=a,b&stream=stderr"
+            "/api/v1/executions/e1/logs/search?includeChildren=true&nodes=a,b&stream=stderr"
                 + "&level=error&grep=FAIL&context=2&mode=LINES&maxMatches=7&cursor=e1:1")
         .exchange()
         .expectStatus()
@@ -125,11 +125,11 @@ class RunDiagnosisControllerTest {
   void badArgumentsAndUnknownRuns_areRefused() {
     client
         .get()
-        .uri("/api/executions/e1/logs/search?stream=both")
+        .uri("/api/v1/executions/e1/logs/search?stream=both")
         .exchange()
         .expectStatus()
         .isBadRequest();
-    client.get().uri("/api/executions/nope/digest").exchange().expectStatus().isNotFound();
-    client.get().uri("/api/executions/nope/logs/search").exchange().expectStatus().isNotFound();
+    client.get().uri("/api/v1/executions/nope/digest").exchange().expectStatus().isNotFound();
+    client.get().uri("/api/v1/executions/nope/logs/search").exchange().expectStatus().isNotFound();
   }
 }

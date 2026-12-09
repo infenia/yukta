@@ -118,4 +118,14 @@ class ExecutionEventInputTest {
     assertThatThrownBy(() -> new ExecutionEvent.AgentConversationChanged(conversation, null))
         .isInstanceOf(NullPointerException.class);
   }
+
+  @Test
+  void everyKindOfEventHasItsFixedName() {
+    for (final Class<?> kind : ExecutionEvent.class.getPermittedSubclasses()) {
+      final ExecutionEvent event =
+          (ExecutionEvent) org.mockito.Mockito.mock(kind, org.mockito.Mockito.CALLS_REAL_METHODS);
+      // renaming a class must not rename it on the wire: then pin the old name here
+      assertThat(event.typeName()).isEqualTo(kind.getSimpleName());
+    }
+  }
 }

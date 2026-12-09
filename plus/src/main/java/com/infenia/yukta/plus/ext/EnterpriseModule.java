@@ -35,7 +35,7 @@ public interface EnterpriseModule {
   int requiresPlusApi();
 
   /**
-   * The features the module adds, shown by {@code GET /api/edition}.
+   * The features the module adds, shown by {@code GET /api/v1/edition}.
    *
    * @return feature names
    */

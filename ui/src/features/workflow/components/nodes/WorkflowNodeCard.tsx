@@ -106,7 +106,7 @@ export function WorkflowNodeCard({
   const icon = pluginIcon(node.type, node.category);
   // The raw task status tells e.g. "Timed out" from "Failed"; without one, the bucket's label.
   const statusLabel = task?.status
-    ? toStatusDisplay(task.status, 'node').label
+    ? toStatusDisplay(task.status).label
     : toNodeStatusLabel(status);
   const percent = progressPercent(status, task);
   const accent = categoryAccent(node.category);

@@ -99,10 +99,10 @@ const SECRET = 'yag_e2e-secret-shown-once';
 /** The supervisors page's endpoints, with a disabled assignment and a credential not issued yet. */
 async function mockSupervisors(page: Page) {
   let issued = false;
-  await page.route(/\/api\/supervisors$/, (r) =>
+  await page.route(/\/api\/v1\/supervisors$/, (r) =>
     r.fulfill(envelope('/supervisors', SUPERVISORS))
   );
-  await page.route(/\/api\/supervisors\/assignments(\?|$)/, (r) =>
+  await page.route(/\/api\/v1\/supervisors\/assignments(\?|$)/, (r) =>
     r.fulfill(
       envelope('/assignments', [
         assignment('a1', 'release-guard'),
@@ -110,13 +110,13 @@ async function mockSupervisors(page: Page) {
       ])
     )
   );
-  await page.route(/\/api\/supervisors\/[^/]+\/assignments$/, (r) =>
+  await page.route(/\/api\/v1\/supervisors\/[^/]+\/assignments$/, (r) =>
     r.fulfill(envelope('/assignments', [assignment('a1', 'release-guard')]))
   );
-  await page.route(/\/api\/supervisor-engines$/, (r) =>
+  await page.route(/\/api\/v1\/supervisor-engines$/, (r) =>
     r.fulfill(envelope('/engines', ENGINES))
   );
-  await page.route(/\/api\/supervisor-engines\/[^/?]+$/, (r) =>
+  await page.route(/\/api\/v1\/supervisor-engines\/[^/?]+$/, (r) =>
     r.fulfill(
       envelope('/engine', {
         ...ENGINES[1],
@@ -135,30 +135,32 @@ async function mockSupervisors(page: Page) {
       })
     )
   );
-  await page.route(/\/api\/supervisors\/release-guard\/engine\/rules$/, (r) =>
-    r.fulfill(
-      envelope('/rules', {
-        version: 7,
-        rules: {
-          schemaVersion: 1,
-          rules: [
-            {
-              id: 'pause-on-failures',
-              when: {
-                event: 'NodeStatusChanged',
-                status: 'FAILURE',
-                count: 3,
-                withinSeconds: 60,
+  await page.route(
+    /\/api\/v1\/supervisors\/release-guard\/engine\/rules$/,
+    (r) =>
+      r.fulfill(
+        envelope('/rules', {
+          version: 7,
+          rules: {
+            schemaVersion: 1,
+            rules: [
+              {
+                id: 'pause-on-failures',
+                when: {
+                  event: 'NodeStatusChanged',
+                  status: 'FAILED',
+                  count: 3,
+                  withinSeconds: 60,
+                },
+                then: { command: 'PauseWorkflow', reason: 'too many failures' },
               },
-              then: { command: 'PauseWorkflow', reason: 'too many failures' },
-            },
-          ],
-        },
-      })
-    )
+            ],
+          },
+        })
+      )
   );
   await page.route(
-    /\/api\/supervisors\/release-lead\/credential(\?|$)/,
+    /\/api\/v1\/supervisors\/release-lead\/credential(\?|$)/,
     (r) => {
       if (r.request().method() === 'POST') {
         issued = true;
@@ -179,18 +181,19 @@ async function mockSupervisors(page: Page) {
         : r.fulfill(envelope('/credential', null, 404));
     }
   );
-  await page.route(/\/api\/supervisors\/[^/]+\/versions$/, (r) =>
+  await page.route(/\/api\/v1\/supervisors\/[^/]+\/versions$/, (r) =>
     r.fulfill(envelope('/versions', []))
   );
-  await page.route(/\/api\/supervisors\/decisions(\?|$)/, (r) =>
-    r.fulfill(envelope('/decisions', DECISIONS))
+  await page.route(/\/api\/v1\/supervisors\/decisions(\?|$)/, (r) =>
+    r.fulfill(envelope('/decisions', { items: DECISIONS }))
   );
   // the Decision makers view reads the presets and the users of the chosen type
-  await page.route(/\/api\/supervisor-engines\/[^/?]+\/(presets|usage)$/, (r) =>
-    r.fulfill(envelope('/engine', []))
+  await page.route(
+    /\/api\/v1\/supervisor-engines\/[^/?]+\/(presets|usage)$/,
+    (r) => r.fulfill(envelope('/engine', []))
   );
   // the list's Direct control count
-  await page.route(/\/api\/supervision\/summary$/, (r) =>
+  await page.route(/\/api\/v1\/supervision\/summary$/, (r) =>
     r.fulfill(envelope('/summary', { unowned: 0, unownedWorkflows: [] }))
   );
 }
@@ -214,7 +217,7 @@ test.describe('Supervisors', () => {
 
     // Settings and Decisions are sections of the same page
     await expect(
-      page.getByText('a node turns FAILURE at least 3 times within 60 s', {
+      page.getByText('a node turns FAILED at least 3 times within 60 s', {
         exact: false,
       })
     ).toBeVisible();
@@ -273,7 +276,7 @@ test.describe('Supervisors', () => {
     await shot(page, info, 'empty');
 
     let fail = true;
-    await page.route(/\/api\/supervisors$/, (r) =>
+    await page.route(/\/api\/v1\/supervisors$/, (r) =>
       fail
         ? r.fulfill(envelope('/supervisors', null, 500))
         : r.fulfill(envelope('/supervisors', SUPERVISORS))
@@ -297,7 +300,7 @@ test.describe('Supervision on a workflow', () => {
 
   test.beforeEach(async ({ page, mockWorkflowApi }) => {
     await mockWorkflowApi(page);
-    await page.route(/\/api\/supervision\/ownership(\?|$)/, (r) =>
+    await page.route(/\/api\/v1\/supervision\/ownership(\?|$)/, (r) =>
       r.fulfill(
         envelope('/ownership', {
           sessionId: 'SESSION_A92_XP_2024',
@@ -331,40 +334,42 @@ test.describe('Supervision on a workflow', () => {
   });
 
   test('an input request says how it got to you', async ({ page }, info) => {
-    await page.route('**/api/sessions/*/inputs*', (r) =>
+    await page.route('**/api/v1/sessions/*/inputs*', (r) =>
       r.fulfill(
-        envelope('/inputs', [
-          {
-            id: 'req-1',
-            sessionId: 'SESSION_A92_XP_2024',
-            workflowId: 'wf-982-xk-11',
-            executionId: 'exec-091-qp-55',
-            nodeId: 'Sink_Storage',
-            state: 'ESCALATED',
-            version: 3,
-            kind: 'APPROVAL',
-            prompt: 'Stop the release?',
-            context: {},
-            options: [],
-            responseSchema: null,
-            risk: 'MEDIUM',
-            tier: 'people',
-            advice: null,
-            deadline: null,
-            createdAt: now,
-            updatedAt: now,
-            answer: null,
-            asked: [
-              {
-                who: 'build-agent',
-                said: 'asked for approval',
-                reason: null,
-                at: now,
-              },
-              { who: 'release-lead', said: 'silent', reason: null, at: now },
-            ],
-          },
-        ])
+        envelope('/inputs', {
+          items: [
+            {
+              id: 'req-1',
+              sessionId: 'SESSION_A92_XP_2024',
+              workflowId: 'wf-982-xk-11',
+              executionId: 'exec-091-qp-55',
+              nodeId: 'Sink_Storage',
+              state: 'ESCALATED',
+              version: 3,
+              kind: 'APPROVAL',
+              prompt: 'Stop the release?',
+              context: {},
+              options: [],
+              responseSchema: null,
+              risk: 'MEDIUM',
+              tier: 'people',
+              advice: null,
+              deadline: null,
+              createdAt: now,
+              updatedAt: now,
+              answer: null,
+              asked: [
+                {
+                  who: 'build-agent',
+                  said: 'asked for approval',
+                  reason: null,
+                  at: now,
+                },
+                { who: 'release-lead', said: 'silent', reason: null, at: now },
+              ],
+            },
+          ],
+        })
       )
     );
     await page.goto(WORKFLOW_URL);

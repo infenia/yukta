@@ -20,6 +20,7 @@ import com.infenia.yukta.plugin.control.engine.SupervisorEngineFactory;
 import com.infenia.yukta.plugin.core.ConfigField;
 import com.infenia.yukta.security.AuditRecord;
 import com.infenia.yukta.security.AuditSink;
+import com.infenia.yukta.service.ConditionalWrites;
 import com.infenia.yukta.service.ConflictException;
 import com.infenia.yukta.service.NotFoundException;
 import com.infenia.yukta.service.leader.LeaderElection;
@@ -533,6 +534,34 @@ public class SupervisorService {
    *     an unknown type or invalid settings
    */
   public Mono<Supervisor> saveSupervisor(final Supervisor supervisor) {
+    return supervisorWrite(supervisor.id(), save(supervisor));
+  }
+
+  /**
+   * The entity tag of a supervisor; secret settings count only through the version.
+   *
+   * @param supervisor the supervisor
+   * @return the tag a write of the supervisor can ask for
+   */
+  public String etag(final Supervisor supervisor) {
+    return ConditionalWrites.etag(
+        supervisor
+            .withEngine(
+                supervisor.type(),
+                SupervisorSettingsMask.hide(
+                    supervisor.settings(), secretSettings(supervisor.type())))
+            .withVersion(supervisor.version()));
+  }
+
+  /** Runs a write of a supervisor in its turn, as far as the caller's If-Match allows. */
+  private <T> Mono<T> supervisorWrite(final String id, final Mono<T> write) {
+    return ConditionalWrites.run(
+        "supervisor:" + id,
+        supervisors().filter(stored -> stored.id().equals(id)).next().map(this::etag),
+        write);
+  }
+
+  private Mono<Supervisor> save(final Supervisor supervisor) {
     return leaderOnly()
         .then(refreshResolver())
         .then(
@@ -614,18 +643,20 @@ public class SupervisorService {
    *     ConflictException} when a attachment still uses it
    */
   public Mono<Void> deleteSupervisor(final String id) {
-    return refreshResolver()
-        .then(Mono.defer(() -> childrenCheck(id)))
-        .then(Mono.defer(() -> declaredCheck(id)))
-        .then(Mono.defer(() -> deleteUnused(id)))
-        .then(Mono.defer(() -> store.deleteVersions(id)))
-        .doOnSuccess(done -> {
-          // a supervisor created again under this id must not take the old credential
-          final AgentCredentials agents = agentCredentials;
-          if (agents != null) {
-            agents.revoke(id);
-          }
-        });
+    final Mono<Void> delete =
+        refreshResolver()
+            .then(Mono.defer(() -> childrenCheck(id)))
+            .then(Mono.defer(() -> declaredCheck(id)))
+            .then(Mono.defer(() -> deleteUnused(id)))
+            .then(Mono.defer(() -> store.deleteVersions(id)))
+            .doOnSuccess(done -> {
+              // a supervisor created again under this id must not take the old credential
+              final AgentCredentials agents = agentCredentials;
+              if (agents != null) {
+                agents.revoke(id);
+              }
+            });
+    return supervisorWrite(id, delete);
   }
 
   /**

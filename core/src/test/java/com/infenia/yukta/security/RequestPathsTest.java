@@ -35,7 +35,7 @@ class RequestPathsTest {
 
   @Test
   void ambiguous_allowsPlainPathsAndPlainEscapes() {
-    assertThat(RequestPaths.ambiguous("/api/sessions/my%20s/workflows")).isFalse();
+    assertThat(RequestPaths.ambiguous("/api/v1/sessions/my%20s/workflows")).isFalse();
     assertThat(RequestPaths.ambiguous("/api/a.b/c")).isFalse();
     assertThat(RequestPaths.ambiguous("/")).isFalse();
   }

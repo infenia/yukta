@@ -35,7 +35,7 @@ class ExecutionLifecycleE2eTest {
     scenarios.applySession(Workflows.echo(session, text));
     final String execution = scenarios.startWorkflow(session, "w", Map.of("n", 1));
     assertThat(scenarios.awaitTerminal(execution, WAIT).path("status").asString())
-        .isEqualTo("SUCCESS");
+        .isEqualTo("SUCCEEDED");
     return new String[] {session, execution};
   }
 
@@ -44,23 +44,25 @@ class ExecutionLifecycleE2eTest {
     final String[] ids = run(scenarios, "hello-e2e");
 
     final JsonNode progress =
-        admin.data(admin.client().get().uri("/api/executions/{e}", ids[1]).exchange());
+        admin.data(admin.client().get().uri("/api/v1/executions/{e}", ids[1]).exchange());
     for (final JsonNode task : progress.path("tasks")) {
-      assertThat(task.path("status").asString()).isEqualTo("SUCCESS");
+      assertThat(task.path("status").asString()).isEqualTo("SUCCEEDED");
     }
     assertThat(progress.path("sessionId").asString()).isEqualTo(ids[0]);
     assertThat(
-            admin.call("GET", "/api/sessions/" + ids[0] + "/workflows/w/executions", null).body())
+            admin
+                .call("GET", "/api/v1/sessions/" + ids[0] + "/workflows/w/executions", null)
+                .body())
         .contains(ids[1]);
-    assertThat(admin.call("GET", "/api/workflow/" + ids[0] + "/history", null).body())
+    assertThat(admin.call("GET", "/api/v1/sessions/" + ids[0] + "/executions", null).body())
         .contains(ids[1]);
-    assertThat(admin.call("GET", "/api/executions?sessionId=" + ids[0], null).body())
+    assertThat(admin.call("GET", "/api/v1/executions?sessionId=" + ids[0], null).body())
         .contains(ids[1]);
-    assertThat(admin.call("GET", "/api/executions/" + ids[1] + "/tree", null).status())
+    assertThat(admin.call("GET", "/api/v1/executions/" + ids[1] + "/tree", null).status())
         .isEqualTo(200);
     assertThat(
             admin
-                .data(admin.client().get().uri("/api/executions/counts").exchange())
+                .data(admin.client().get().uri("/api/v1/executions/counts").exchange())
                 .has("running"))
         .isTrue();
   }
@@ -73,19 +75,19 @@ class ExecutionLifecycleE2eTest {
 
     final String events =
         Api.eventsUntilEnd(
-            admin.client().get().uri("/api/executions/{e}/status/stream", execution), WAIT);
+            admin.client().get().uri("/api/v1/executions/{e}/status/stream", execution), WAIT);
 
-    assertThat(events).contains("SUCCESS");
+    assertThat(events).contains("SUCCEEDED");
   }
 
   @Test
   void theResultsAreReadAsJsonAndAsStreamThatEnds(final Scenarios scenarios) {
     final String[] ids = run(scenarios, "results");
-    final String path = "/api/sessions/" + ids[0] + "/executions/" + ids[1] + "/results";
+    final String path = "/api/v1/executions/" + ids[1] + "/results?sessionId=" + ids[0];
 
     final JsonNode results = JSON.readTree(admin.call("GET", path, null).body());
     assertThat(results.path("complete").asBoolean()).isTrue();
-    assertThat(results.path("status").asString()).isEqualTo("SUCCESS");
+    assertThat(results.path("status").asString()).isEqualTo("SUCCEEDED");
     assertThat(results.path("events")).isNotEmpty();
 
     assertThat(Api.eventsUntilEnd(admin.client().get().uri(path), WAIT)).contains("EXECUTION_END");
@@ -94,14 +96,14 @@ class ExecutionLifecycleE2eTest {
   @Test
   void theLogsAndTheNodeOutputHoldWhatTheStepPrinted(final Scenarios scenarios) {
     final String[] ids = run(scenarios, "printed-by-e2e");
-    final String logs = "/api/sessions/" + ids[0] + "/executions/" + ids[1] + "/logs";
+    final String logs = "/api/v1/executions/" + ids[1] + "/logs";
 
     assertThat(Api.eventsUntilEnd(admin.client().get().uri(logs), WAIT)).contains("printed-by-e2e");
     assertThat(Api.eventsUntilEnd(admin.client().get().uri(logs + "/entries"), WAIT))
         .contains("printed-by-e2e", "\"pluginName\"");
     final JsonNode output =
         admin.data(
-            admin.client().get().uri("/api/executions/{e}/nodes/p/output", ids[1]).exchange());
+            admin.client().get().uri("/api/v1/executions/{e}/nodes/p/output", ids[1]).exchange());
     assertThat(output.path("lines").toString()).contains("printed-by-e2e");
     assertThat(output.path("totalLines").asInt()).isPositive();
   }
@@ -110,10 +112,10 @@ class ExecutionLifecycleE2eTest {
   void unknownExecutionIs404Everywhere() {
     for (final String path :
         new String[] {
-          "/api/executions/e2e-nope",
-          "/api/executions/e2e-nope/tree",
-          "/api/executions/e2e-nope/nodes/p/output",
-          "/api/sessions/e2e-nope/executions/e2e-nope/results"
+          "/api/v1/executions/e2e-nope",
+          "/api/v1/executions/e2e-nope/tree",
+          "/api/v1/executions/e2e-nope/nodes/p/output",
+          "/api/v1/executions/e2e-nope/results?sessionId=e2e-nope"
         }) {
       assertThat(admin.call("GET", path, null).status()).as(path).isEqualTo(404);
     }
@@ -122,12 +124,7 @@ class ExecutionLifecycleE2eTest {
   @Test
   void startingAnUnknownWorkflowIs404Not500() {
     assertThat(
-            admin
-                .call(
-                    "POST",
-                    "/api/workflow/start",
-                    "{\"sessionId\":\"e2e-nope\",\"workflowId\":\"w\"}")
-                .status())
+            admin.call("POST", "/api/v1/sessions/e2e-nope/workflows/w/executions", "{}").status())
         .isEqualTo(404);
   }
 }

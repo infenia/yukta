@@ -81,7 +81,7 @@ export const SESSIONS: SessionListItem[] = [
     tags: ['review', 'quality-gate'],
     projectPath: 'acme/storefront',
     workflowCount: 3,
-    lastRun: lastRun('gate', 'SUCCESS', 42),
+    lastRun: lastRun('gate', 'SUCCEEDED', 42),
   },
   {
     sessionId: 'nightly-etl',
@@ -91,7 +91,7 @@ export const SESSIONS: SessionListItem[] = [
     tags: ['nightly', 'data'],
     projectPath: 'acme/data-platform',
     workflowCount: 2,
-    lastRun: lastRun('load-orders', 'SUCCESS', 700),
+    lastRun: lastRun('load-orders', 'SUCCEEDED', 700),
   },
   {
     sessionId: 'support-triage',
@@ -101,7 +101,7 @@ export const SESSIONS: SessionListItem[] = [
     tags: ['support', 'ai'],
     projectPath: 'acme/support',
     workflowCount: 1,
-    lastRun: lastRun('triage', 'FAILURE', 95),
+    lastRun: lastRun('triage', 'FAILED', 95),
   },
   {
     sessionId: 'dependency-audit',
@@ -111,7 +111,7 @@ export const SESSIONS: SessionListItem[] = [
     tags: ['security', 'weekly'],
     projectPath: 'acme/storefront',
     workflowCount: 1,
-    lastRun: lastRun('scan', 'SUCCESS', 2900),
+    lastRun: lastRun('scan', 'SUCCEEDED', 2900),
   },
 ];
 
@@ -183,7 +183,7 @@ export const GRAPH: WorkflowGraph = {
 const done = (nodeId: string, module: string, start: number, end: number) => ({
   nodeId,
   module,
-  status: 'SUCCESS',
+  status: 'SUCCEEDED',
   startTime: at(start),
   endTime: at(end),
 });
@@ -230,14 +230,14 @@ export const EXECUTIONS: ExecutionSummary[] = [
   {
     executionId: 'run-61be02d9',
     workflowId: WORKFLOW_ID,
-    status: 'SUCCESS',
+    status: 'SUCCEEDED',
     startTime: at(1500),
     endTime: at(1492),
   },
   {
     executionId: 'run-2c90ae14',
     workflowId: WORKFLOW_ID,
-    status: 'FAILURE',
+    status: 'FAILED',
     startTime: at(4300),
     endTime: at(4296),
   },
@@ -495,7 +495,7 @@ export const RULES_VIEW = {
         id: 'pause-on-failures',
         when: {
           event: 'NodeStatusChanged',
-          status: 'FAILURE',
+          status: 'FAILED',
           count: 3,
           withinSeconds: 60,
         },
@@ -752,7 +752,7 @@ export const LIVE_RUNS: LiveRun[] = [
     executionId: EXECUTION_ID,
     sessionId: SESSION_ID,
     workflowId: WORKFLOW_ID,
-    startedAt: NOW.getTime() - 8 * 60_000,
+    startedAtEpochMs: NOW.getTime() - 8 * 60_000,
     elapsedMs: 8 * 60_000,
     nodesDone: 6,
     nodesSeen: 9,

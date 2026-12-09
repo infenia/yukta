@@ -28,7 +28,7 @@ import { Tip } from '@/components/ui/tooltip';
 
 /** A stage's aggregate as the raw status the pill shows. */
 const STAGE_RAW: Record<NodeUiStatus, string> = {
-  completed: 'COMPLETED',
+  completed: 'SUCCEEDED',
   running: 'RUNNING',
   pending: 'PENDING',
   failed: 'FAILED',
@@ -316,7 +316,7 @@ function NodeRow({
         </Tip>
       </th>
       <td className="py-1.5 pr-2">
-        <StatusPill status={row.status} scope="node" iconOnly />
+        <StatusPill status={row.status} iconOnly />
       </td>
       <td className="text-body-sm num text-on-surface-variant py-1.5 pr-2">
         <DateTimeStamp
@@ -393,7 +393,7 @@ function StageRow({
         </button>
       </th>
       <td className="text-body-sm text-on-surface-variant py-1.5 pr-2">
-        <StatusPill status={STAGE_RAW[status]} scope="node" iconOnly />
+        <StatusPill status={STAGE_RAW[status]} iconOnly />
       </td>
       <td className="text-body-sm num text-on-surface-variant py-1.5 pr-2">
         <DateTimeStamp

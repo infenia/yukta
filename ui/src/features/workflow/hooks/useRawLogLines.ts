@@ -25,7 +25,7 @@ export function useRawLogLines(
   const key = `${sessionId}/${executionId}/${run}`;
   const url =
     run !== null && sessionId && executionId
-      ? api`/api/sessions/${sessionId}/executions/${executionId}/logs`
+      ? api`/api/v1/executions/${executionId}/logs?sessionId=${sessionId}`
       : null;
 
   const onLine = useCallback(

@@ -8,7 +8,9 @@ import com.infenia.yukta.dto.response.ConversationResponse;
 import com.infenia.yukta.dto.response.ConversationSteerResponse;
 import com.infenia.yukta.mapper.ConversationMapper;
 import com.infenia.yukta.model.api.ApiResponse;
+import com.infenia.yukta.model.api.Page;
 import com.infenia.yukta.model.execution.WorkflowProgress;
+import com.infenia.yukta.plugin.agent.AgentConversation;
 import com.infenia.yukta.security.ApiKeys;
 import com.infenia.yukta.security.CallerIdentity;
 import com.infenia.yukta.service.NotFoundException;
@@ -27,7 +29,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
 import org.springframework.http.codec.ServerSentEvent;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -50,14 +51,18 @@ import reactor.core.publisher.Mono;
  * <p>The text of a conversation is written by an AI agent: show it as untrusted plain text.
  */
 @RestController
-@RequestMapping("/api")
+@RequestMapping("/api/v1")
 @RequiredArgsConstructor
 @ConditionalOnProperty(
     prefix = "yukta.agents",
     name = "enabled",
     havingValue = "true",
     matchIfMissing = true)
-@SuppressWarnings("PMD.ExcessiveImports")
+@SuppressWarnings({
+  "PMD.ExcessiveImports",
+  "PMD.CouplingBetweenObjects",
+  "PMD.UseObjectForClearerAPI"
+})
 @Tag(name = "Agent Conversations API", description = "Read the conversations with AI agents")
 public class ConversationsController {
 
@@ -98,9 +103,9 @@ public class ConversationsController {
       description =
           "The conversations of all sessions the caller reaches, newest first. Narrow them with"
               + " state, sessionId and executionId; with executionId, tree=true (the default) also"
-              + " lists those of the runs below it. limit defaults to 100, at most 500. An unknown"
-              + " state is a 400.")
-  public Mono<ApiResponse<List<ConversationResponse>>> listConversations(
+              + " lists those of the runs below it. Paged with limit (default 100, at most 500) and"
+              + " cursor. An unknown state is a 400.")
+  public Mono<ApiResponse<Page<ConversationResponse>>> listConversations(
       @Parameter(description = STATES) @RequestParam(required = false) final String state,
       @Parameter(description = "Only this session") @RequestParam(required = false)
           final String sessionId,
@@ -111,16 +116,16 @@ public class ConversationsController {
           final boolean tree,
       @Parameter(description = "Most conversations returned (default 100, at most 500)")
           @RequestParam(required = false)
-          final Integer limit) {
+          final Integer limit,
+      @Parameter(description = "nextCursor of the previous page") @RequestParam(required = false)
+          final String cursor) {
     return reach()
         .flatMapMany(reaches ->
-            queries.list(
+            queries.all(
                 new AgentConversationQueries.Scope(
-                    sessionId, executionId, tree, AgentConversationQueries.states(state), reaches),
-                limit == null ? 0 : limit))
-        .map(mapper::toResponse)
+                    sessionId, executionId, tree, AgentConversationQueries.states(state), reaches)))
         .collectList()
-        .map(items -> ApiResponse.success(200, "Conversations retrieved", items));
+        .map(all -> page(all, limit, cursor));
   }
 
   /** Lists the conversations of a run and, by default, of the runs below it. */
@@ -131,7 +136,7 @@ public class ConversationsController {
           "The conversations of the run and, with tree=true (the default), of its child runs,"
               + " newest first. 404 for an unknown run or one of a session the caller does not"
               + " reach.")
-  public Mono<ApiResponse<List<ConversationResponse>>> listRunConversations(
+  public Mono<ApiResponse<Page<ConversationResponse>>> listRunConversations(
       @Parameter(description = "Execution ID") @PathVariable final String executionId,
       @Parameter(description = "Also the runs below it (default true)")
           @RequestParam(defaultValue = ON_BY_DEFAULT)
@@ -139,17 +144,32 @@ public class ConversationsController {
       @Parameter(description = STATES) @RequestParam(required = false) final String state,
       @Parameter(description = "Most conversations returned (default 100, at most 500)")
           @RequestParam(required = false)
-          final Integer limit) {
+          final Integer limit,
+      @Parameter(description = "nextCursor of the previous page") @RequestParam(required = false)
+          final String cursor) {
     return reach()
         .flatMap(reaches -> run(executionId, reaches).thenReturn(reaches))
         .flatMapMany(reaches ->
-            queries.list(
+            queries.all(
                 new AgentConversationQueries.Scope(
-                    null, executionId, tree, AgentConversationQueries.states(state), reaches),
-                limit == null ? 0 : limit))
-        .map(mapper::toResponse)
+                    null, executionId, tree, AgentConversationQueries.states(state), reaches)))
         .collectList()
-        .map(items -> ApiResponse.success(200, "Conversations retrieved", items));
+        .map(all -> page(all, limit, cursor));
+  }
+
+  private ApiResponse<Page<ConversationResponse>> page(
+      final List<AgentConversation> all, final Integer limit, final String cursor) {
+    final Page<AgentConversation> page =
+        Pagination.page(
+            all,
+            Pagination.size(
+                limit, AgentConversationQueries.DEFAULT_LIST, AgentConversationQueries.MAX_LIST),
+            cursor,
+            AgentConversation::id);
+    return ApiResponse.success(
+        200,
+        "Conversations retrieved",
+        page.withItems(page.items().stream().map(mapper::toResponse).toList()));
   }
 
   /** Reads one conversation. */
@@ -170,29 +190,29 @@ public class ConversationsController {
   @Operation(
       summary = "Read the events of an agent conversation",
       description =
-          "A page of events in the order of their sequence numbers, after the event whose number"
-              + " is given in after (default: from the start). limit defaults to 100, at most"
-              + " 500. When more events follow, the X-Next-Cursor header holds the number to pass"
-              + " as after. Terminal output is kept in a ring of bytes, so an old chunk may be"
-              + " gone.")
-  public Mono<ResponseEntity<ApiResponse<List<ConversationEventResponse>>>> getEvents(
+          "A page of events in the order of their sequence numbers, from the start or after cursor."
+              + " limit defaults to 100, at most 500. Terminal output is kept in a ring of bytes,"
+              + " so an old chunk may be gone.")
+  public Mono<ApiResponse<Page<ConversationEventResponse>>> getEvents(
       @Parameter(description = CONVERSATION_ID) @PathVariable final String id,
-      @Parameter(description = "Sequence number of the last event the caller has")
-          @RequestParam(defaultValue = "0")
-          final long after,
+      @Parameter(description = "nextCursor of the previous page") @RequestParam(required = false)
+          final String cursor,
       @Parameter(description = "Most events returned (default 100, at most 500)")
           @RequestParam(required = false)
           final Integer limit,
       @Parameter(description = KINDS) @RequestParam(required = false) final String kinds) {
     final Set<com.infenia.yukta.plugin.agent.AgentEventKind> wanted =
         AgentConversationQueries.kinds(kinds);
+    final Long given = Pagination.numbered(cursor, seq -> seq);
+    final long after = given == null ? 0 : given;
     return reach()
         .flatMap(reaches -> queries.events(id, after, limit == null ? 0 : limit, wanted, reaches))
         .map(page ->
-            Pagination.respond(
-                page.events().stream().map(mapper::toResponse).toList(),
-                page.next() == null ? null : String.valueOf(page.next()),
-                "Conversation events retrieved"));
+            ApiResponse.success(
+                200,
+                "Conversation events retrieved",
+                Pagination.after(
+                    page.events().stream().map(mapper::toResponse).toList(), page.next())));
   }
 
   /** Streams the conversations of a run tree. */
@@ -230,17 +250,19 @@ public class ConversationsController {
         .flatMap(reaches -> run(executionId, reaches).thenReturn(reaches))
         .flatMapMany(reaches ->
             SseStreams.named(
-                queries
-                    .follow(
-                        new AgentConversationQueries.Follow(
-                            executionId,
-                            tree,
-                            conversationId,
-                            wanted,
-                            terminal,
-                            resumeAfter(lastEventId),
-                            reaches))
-                    .map(this::toEvent),
+                SseStreams.thenEnd(
+                    queries
+                        .follow(
+                            new AgentConversationQueries.Follow(
+                                executionId,
+                                tree,
+                                conversationId,
+                                wanted,
+                                terminal,
+                                Math.max(0, SseStreams.parse(lastEventId)),
+                                reaches))
+                        .map(this::toEvent),
+                    access.over(executionId)),
                 SseStreams.HEARTBEAT,
                 MAX_STREAMS_PER_KEY));
   }
@@ -254,7 +276,7 @@ public class ConversationsController {
           "A control command: ordered, reviewed and audited. The message waits for the end of the"
               + " agent's turn (queued) unless the agent takes it during the turn. 403 when the"
               + " caller may not steer this conversation (role OPERATOR and the steerAudience), 404"
-              + " when it is unknown or not reachable, 409 not_live or unsupported (with the"
+              + " when it is unknown or not reachable, 409 NOT_LIVE or UNSUPPORTED (with the"
               + " capability), 413 over max-message-bytes, 429 over messages-per-minute.")
   public Mono<ApiResponse<ConversationSteerResponse>> sendMessage(
       @Parameter(description = CONVERSATION_ID) @PathVariable final String id,
@@ -288,18 +310,6 @@ public class ConversationsController {
       case AgentChange.EventAppended appended ->
           event.event("event").data(mapper.toResponse(appended.event())).build();
     };
-  }
-
-  /** The number a reconnecting client holds; 0 when the header is missing or not a number. */
-  private static long resumeAfter(final String lastEventId) {
-    if (lastEventId == null) {
-      return 0;
-    }
-    try {
-      return Math.max(0, Long.parseLong(lastEventId.trim()));
-    } catch (final NumberFormatException e) {
-      return 0;
-    }
   }
 
   /** The run of the request; 404 when it is unknown or of a session the caller does not reach. */

@@ -48,7 +48,7 @@ describe('PluginsPage states', () => {
   it('shows a plugin the server has disabled as disabled, without asking for its details', async () => {
     const details = vi.fn();
     server.use(
-      http.get('*/api/plugins', () =>
+      http.get('*/api/v1/plugins', () =>
         HttpResponse.json(
           envelope([
             {
@@ -60,7 +60,7 @@ describe('PluginsPage states', () => {
           ])
         )
       ),
-      http.get('*/api/plugins/HTTP_REQUEST', () => {
+      http.get('*/api/v1/plugins/HTTP_REQUEST', () => {
         details();
         return new HttpResponse(null, { status: 404 });
       })
@@ -79,7 +79,7 @@ describe('PluginsPage states', () => {
 
   it('shows the summary description of a disabled plugin that has one', async () => {
     server.use(
-      http.get('*/api/plugins', () =>
+      http.get('*/api/v1/plugins', () =>
         HttpResponse.json(
           envelope([
             {
@@ -103,7 +103,7 @@ describe('PluginsPage states', () => {
   it('shows an error when the list fails to load, and asks again on Retry', async () => {
     let asked = 0;
     server.use(
-      http.get('/api/plugins', () => {
+      http.get('/api/v1/plugins', () => {
         asked += 1;
         return HttpResponse.json({}, { status: 500 });
       })
@@ -118,7 +118,9 @@ describe('PluginsPage states', () => {
   });
 
   it('shows an empty message when there are no plugins', async () => {
-    server.use(http.get('/api/plugins', () => HttpResponse.json(envelope([]))));
+    server.use(
+      http.get('/api/v1/plugins', () => HttpResponse.json(envelope([])))
+    );
     renderPage();
     expect(
       await screen.findByText('No plugins available.')
@@ -127,11 +129,11 @@ describe('PluginsPage states', () => {
 
   it('shows the server error when the selected plugin cannot be read', async () => {
     server.use(
-      http.get('/api/plugins', () =>
+      http.get('/api/v1/plugins', () =>
         HttpResponse.json(envelope([{ type: 'Broken', category: 'PROCESSOR' }]))
       ),
-      http.get('/api/plugins/:type', () =>
-        HttpResponse.json({ message: 'disk full' }, { status: 500 })
+      http.get('/api/v1/plugins/:type', () =>
+        HttpResponse.json({ detail: 'disk full' }, { status: 500 })
       )
     );
     renderPage('/plugins?type=Broken');
@@ -143,10 +145,10 @@ describe('PluginsPage states', () => {
 
   it('shows an error when the selected plugin fails to load', async () => {
     server.use(
-      http.get('/api/plugins', () =>
+      http.get('/api/v1/plugins', () =>
         HttpResponse.json(envelope([{ type: 'Broken', category: 'PROCESSOR' }]))
       ),
-      http.get('/api/plugins/:type', () =>
+      http.get('/api/v1/plugins/:type', () =>
         HttpResponse.json({}, { status: 404 })
       )
     );
@@ -164,10 +166,10 @@ describe('PluginsPage states', () => {
 describe('PluginsPage details', () => {
   const serve = (details: object) =>
     server.use(
-      http.get('/api/plugins', () =>
+      http.get('/api/v1/plugins', () =>
         HttpResponse.json(envelope([{ type: 'Sink', category: 'TERMINAL' }]))
       ),
-      http.get('/api/plugins/:type', () =>
+      http.get('/api/v1/plugins/:type', () =>
         HttpResponse.json(
           envelope({
             type: 'Sink',
@@ -278,7 +280,7 @@ describe('PluginsPage details', () => {
 
   it('marks a plugin that is not enabled on this server, in the list and the header', async () => {
     server.use(
-      http.get('/api/plugins', () =>
+      http.get('/api/v1/plugins', () =>
         HttpResponse.json(
           envelope([
             {

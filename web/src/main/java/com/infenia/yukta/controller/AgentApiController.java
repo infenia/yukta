@@ -2,13 +2,16 @@
 // SPDX-FileCopyrightText: 2026 Infenia Private Limited
 package com.infenia.yukta.controller;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.infenia.yukta.dto.response.InputRequestView;
+import com.infenia.yukta.edition.EditionInfo;
 import com.infenia.yukta.filter.AgentCredentialFilter;
 import com.infenia.yukta.model.api.ApiResponse;
 import com.infenia.yukta.plugin.control.ApprovalNeed;
 import com.infenia.yukta.plugin.control.ExecutionControlCommand;
+import com.infenia.yukta.plugin.control.RunStatus;
 import com.infenia.yukta.plugin.control.SupervisorCapabilities;
 import com.infenia.yukta.plugin.control.SupervisorContract;
-import com.infenia.yukta.plugin.control.TaskStatus;
 import com.infenia.yukta.plugin.control.engine.Cause;
 import com.infenia.yukta.plugin.control.engine.Directive;
 import com.infenia.yukta.plugin.control.engine.EngineReads;
@@ -41,6 +44,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -93,15 +97,17 @@ public class AgentApiController {
   private final AgentHub hub;
   private final SupervisorHost host;
   private final ObjectMapper json;
+  private final EditionInfo edition;
 
   /**
    * A signal on the stream.
    *
+   * @param v the version of the envelope, {@link EventsController#VERSION}
    * @param cursor where the stream is; resume with {@code after=<cursor>}
    * @param kind the signal kind
    * @param signal the signal in its wire form ({@link SignalJson}), with {@code type}
    */
-  public record SignalEnvelope(long cursor, String kind, Map<String, Object> signal) {
+  public record SignalEnvelope(int v, long cursor, String kind, Map<String, Object> signal) {
 
     /**
      * The signal in its wire form, as a copy so the envelope cannot be changed through it.
@@ -121,7 +127,14 @@ public class AgentApiController {
    * @param contract the contract version
    * @param connected whether the supervisor is running an {@code http} engine
    */
-  public record SelfView(String supervisor, int contract, boolean connected) {}
+  public record SelfView(
+      String supervisor, int contract, boolean connected, List<String> features) {
+
+    /** Copies the feature list. */
+    public SelfView {
+      features = List.copyOf(features);
+    }
+  }
 
   /**
    * A directive from the agent.
@@ -135,6 +148,7 @@ public class AgentApiController {
    *     executions, each applied and audited alone) and its own fields
    */
   @SuppressFBWarnings(value = EXPOSE_REP, justification = COPIED)
+  @JsonIgnoreProperties(ignoreUnknown = true)
   public record DirectiveBody(
       String key,
       @Nullable String cause,
@@ -159,6 +173,7 @@ public class AgentApiController {
    *     {@code ttlSeconds}, {@code onTimeout}, {@code defaultDecision}; or {@code null}
    */
   @SuppressFBWarnings(value = EXPOSE_REP, justification = COPIED)
+  @JsonIgnoreProperties(ignoreUnknown = true)
   public record VerdictBody(
       String verdict, @Nullable String reason, @Nullable Map<String, Object> approval) {
 
@@ -176,6 +191,7 @@ public class AgentApiController {
    * @param answer the answer
    */
   @SuppressFBWarnings(value = EXPOSE_REP, justification = COPIED)
+  @JsonIgnoreProperties(ignoreUnknown = true)
   public record AnswerBody(Map<String, Object> answer) {
 
     /** Keeps an unmodifiable copy of the answer; a field of it may be null. */
@@ -200,7 +216,11 @@ public class AgentApiController {
         ApiResponse.success(
             200,
             "Agent",
-            new SelfView(id, SupervisorContract.VERSION, hub.channel(id).isPresent())));
+            new SelfView(
+                id,
+                SupervisorContract.VERSION,
+                hub.channel(id).isPresent(),
+                edition.allFeatures())));
   }
 
   /**
@@ -212,16 +232,23 @@ public class AgentApiController {
   @GetMapping(path = "/events", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
   @Operation(summary = "Stream the signals of the supervisor")
   public Flux<ServerSentEvent<SignalEnvelope>> events(
-      final ServerWebExchange exchange, @RequestParam(defaultValue = "-1") final long after) {
+      final ServerWebExchange exchange,
+      @RequestParam(defaultValue = "-1") final long after,
+      @RequestHeader(value = "Last-Event-ID", required = false) final String lastEventId) {
+    final long seen = SseStreams.parse(lastEventId);
+    final long from = seen < 0 ? after : seen;
     final String id = supervisor(exchange);
     final AgentHub.Channel channel = channel(id);
     final Flux<SignalEnvelope> envelopes =
         channel
-            .signalsAfter(after < 0 ? channel.cursor() : after)
+            .signalsAfter(from < 0 ? channel.cursor() : from)
             .map(s -> envelope(s.cursor(), s.signal()))
             // a revoked or rotated credential ends the stream at once
             .takeUntilOther(hub.credentialChanges().filter(id::equals));
-    return SseStreams.events(envelopes, null, SseStreams.HEARTBEAT);
+    return SseStreams.named(
+        envelopes.map(e -> SseStreams.event(String.valueOf(e.cursor()), e.kind(), e)),
+        SseStreams.HEARTBEAT,
+        SseStreams.DEFAULT_MAX_PER_KEY);
   }
 
   /**
@@ -344,11 +371,12 @@ public class AgentApiController {
    */
   @GetMapping("/inputs")
   @Operation(summary = "List the open input requests")
-  public Mono<ApiResponse<List<InputRequest>>> inputs(
+  public Mono<ApiResponse<List<InputRequestView>>> inputs(
       final ServerWebExchange exchange, @RequestParam(defaultValue = "50") final int limit) {
     return channel(supervisor(exchange))
         .reads()
         .openInputs(limit)
+        .map(request -> InputRequestView.from(request, null))
         .collectList()
         .map(rows -> ApiResponse.success(200, "Input requests", rows));
   }
@@ -454,6 +482,7 @@ public class AgentApiController {
     if (body.key() == null || body.key().isBlank() || body.command() == null) {
       throw new IllegalArgumentException("A directive needs a key and a command");
     }
+    final RunStatus ifStatus = SupervisorQueries.statusNamed(body.ifStatus());
     final Cause cause = cause(body.cause());
     final String causeId = cause.id();
     if (cause.kind() == Cause.Kind.ANSWERS
@@ -480,7 +509,7 @@ public class AgentApiController {
               offer(
                   channel,
                   new Directive.Command(
-                      body.key() + "#" + id, command(one), cause, body.reason(), body.ifStatus()));
+                      body.key() + "#" + id, command(one), cause, body.reason(), ifStatus));
             }
             return ApiResponse.<Void>success(
                 202,
@@ -491,14 +520,13 @@ public class AgentApiController {
                 null);
           });
     }
-    offer(
-        channel,
-        new Directive.Command(body.key(), command(raw), cause, body.reason(), body.ifStatus()));
+    offer(channel, new Directive.Command(body.key(), command(raw), cause, body.reason(), ifStatus));
     return Mono.just(ApiResponse.success(202, "Directive accepted", null));
   }
 
   private SignalEnvelope envelope(final long cursor, final Signal signal) {
-    return new SignalEnvelope(cursor, signal.kind().name(), SignalJson.toWire(signal, json));
+    return new SignalEnvelope(
+        EventsController.VERSION, cursor, signal.kind().name(), SignalJson.toWire(signal, json));
   }
 
   private static void offer(final AgentHub.Channel channel, final Directive.Command directive) {
@@ -520,7 +548,7 @@ public class AgentApiController {
     if (OWNED_RUNNING.equals(selector)) {
       return channel
           .reads()
-          .executions(TaskStatus.RUNNING, cap)
+          .executions(RunStatus.RUNNING, cap)
           .map(EngineReads.RunView::executionId)
           .collectList();
     }

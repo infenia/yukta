@@ -5,9 +5,10 @@ package com.infenia.yukta.controller;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.infenia.yukta.edition.EditionInfo;
 import com.infenia.yukta.filter.AgentCredentialFilter;
 import com.infenia.yukta.plugin.control.ExecutionControlCommand.PauseWorkflowCommand;
-import com.infenia.yukta.plugin.control.TaskStatus;
+import com.infenia.yukta.plugin.control.RunStatus;
 import com.infenia.yukta.plugin.control.engine.Cause;
 import com.infenia.yukta.plugin.control.engine.Cursor;
 import com.infenia.yukta.plugin.control.engine.Directive;
@@ -50,7 +51,8 @@ class AgentApiControllerTest {
   private final com.infenia.yukta.service.supervisor.SupervisorHost host =
       org.mockito.Mockito.mock(com.infenia.yukta.service.supervisor.SupervisorHost.class);
   private final AgentApiController controller =
-      new AgentApiController(hub, host, new tools.jackson.databind.ObjectMapper());
+      new AgentApiController(
+          hub, host, new tools.jackson.databind.ObjectMapper(), EditionInfo.community());
   private final List<Directive> received = new ArrayList<>();
 
   private static Signal review(final String id) {
@@ -73,7 +75,7 @@ class AgentApiControllerTest {
                   "e5",
                   new Cursor("e5"),
                   new com.infenia.yukta.plugin.control.ExecutionEvent.WorkflowStatusChanged(
-                      "run1", "s", "w", TaskStatus.RUNNING, Instant.EPOCH)),
+                      "run1", "s", "w", RunStatus.RUNNING, Instant.EPOCH)),
               delegated("q1"),
               review("r1"),
               review("r2"),
@@ -136,6 +138,7 @@ class AgentApiControllerTest {
           assertThat(r.data().supervisor()).isEqualTo("a1");
           assertThat(r.data().contract()).isEqualTo(1);
           assertThat(r.data().connected()).isTrue();
+          assertThat(r.data().features()).isEqualTo(EditionInfo.CORE_FEATURES);
         })
         .verifyComplete();
   }
@@ -158,7 +161,11 @@ class AgentApiControllerTest {
     assertThat(received)
         .containsExactly(
             new Directive.Command(
-                "k1", new PauseWorkflowCommand("run1"), Cause.event("e5"), "why", "RUNNING"));
+                "k1",
+                new PauseWorkflowCommand("run1"),
+                Cause.event("e5"),
+                "why",
+                RunStatus.RUNNING));
   }
 
   @Test
@@ -241,14 +248,45 @@ class AgentApiControllerTest {
     final EngineReads reads =
         new EngineReads() {
           @Override
-          public Flux<RunView> executions(final @Nullable TaskStatus status, final int limit) {
+          public Flux<RunView> executions(final @Nullable RunStatus status, final int limit) {
             return Flux.just(
-                new RunView("s", "run1", "w", status == null ? TaskStatus.SUCCESS : status, null));
+                new RunView("s", "run1", "w", status == null ? RunStatus.SUCCEEDED : status, null));
           }
 
           @Override
           public Flux<com.infenia.yukta.plugin.input.InputRequest> openInputs(final int limit) {
-            return Flux.empty();
+            return Flux.just(
+                new com.infenia.yukta.plugin.input.InputRequest(
+                    "i1",
+                    "k",
+                    "s",
+                    "w",
+                    "run1",
+                    "gate",
+                    new com.infenia.yukta.plugin.input.InputRequestSpec(
+                        "k",
+                        com.infenia.yukta.plugin.input.InputKind.CHOICE,
+                        "Go?",
+                        Map.of(),
+                        List.of(
+                            new com.infenia.yukta.plugin.input.InputOption("ok", "Go"),
+                            new com.infenia.yukta.plugin.input.InputOption("no")),
+                        null,
+                        com.infenia.yukta.plugin.input.InputRisk.MEDIUM,
+                        com.infenia.yukta.plugin.input.Audience.CURRENT_TIER,
+                        Duration.ofMinutes(10),
+                        com.infenia.yukta.plugin.input.TimeoutAction.FAIL,
+                        null,
+                        null,
+                        "TEST"),
+                    com.infenia.yukta.plugin.input.InputState.OPEN,
+                    0,
+                    "default",
+                    List.of(),
+                    null,
+                    null,
+                    Instant.EPOCH,
+                    Instant.EPOCH));
           }
         };
     running(reads);
@@ -256,10 +294,10 @@ class AgentApiControllerTest {
         .assertNext(r ->
             assertThat(r.data())
                 .extracting(EngineReads.RunView::status)
-                .containsExactly(TaskStatus.RUNNING))
+                .containsExactly(RunStatus.RUNNING))
         .verifyComplete();
     StepVerifier.create(controller.inputs(as("a1"), 5))
-        .assertNext(r -> assertThat(r.data()).isEmpty())
+        .assertNext(r -> assertThat(r.data()).hasSize(1))
         .verifyComplete();
   }
 
@@ -267,7 +305,7 @@ class AgentApiControllerTest {
   void supervisorWithoutAnEngineIsNotFoundAndTheStreamNeedsOne() {
     assertThatThrownBy(() -> controller.inputs(as("ghost"), 5))
         .isInstanceOf(NotFoundException.class);
-    assertThatThrownBy(() -> controller.events(as("ghost"), -1))
+    assertThatThrownBy(() -> controller.events(as("ghost"), -1, null))
         .isInstanceOf(NotFoundException.class);
     assertThatThrownBy(() ->
             controller.self(
@@ -282,11 +320,15 @@ class AgentApiControllerTest {
     final SupervisorEngine engine = running(EngineReads.NONE, in.asFlux());
     StepVerifier.create(
             controller
-                .events(as("a1"), -1)
-                .map(e -> java.util.Objects.requireNonNull(e.data()).kind())
+                .events(as("a1"), -1, null)
+                .map(e -> {
+                  final AgentApiController.SignalEnvelope d =
+                      java.util.Objects.requireNonNull(e.data());
+                  return d.v() + ":" + d.kind();
+                })
                 .take(1))
         .then(() -> in.tryEmitNext(new Signal.Tick(Instant.EPOCH)))
-        .expectNext("TICK")
+        .expectNext("1:TICK")
         .verifyComplete();
     engine.close();
   }
@@ -311,11 +353,19 @@ class AgentApiControllerTest {
     // after cursor 1 only the second signal is replayed, then the live ones
     StepVerifier.create(
             controller
-                .events(as("a1"), 1)
+                .events(as("a1"), 1, null)
                 .map(e -> java.util.Objects.requireNonNull(e.data()).cursor())
                 .take(2))
         .expectNext(2L)
         .then(() -> in.tryEmitNext(new Signal.Tick(Instant.EPOCH.plusSeconds(2))))
+        .expectNext(3L)
+        .verifyComplete();
+    // Last-Event-ID wins over the query parameter
+    StepVerifier.create(
+            controller
+                .events(as("a1"), 0, "2")
+                .map(e -> java.util.Objects.requireNonNull(e.data()).cursor())
+                .take(1))
         .expectNext(3L)
         .verifyComplete();
     engine.close();
@@ -324,11 +374,11 @@ class AgentApiControllerTest {
   private EngineReads three() {
     return new EngineReads() {
       @Override
-      public Flux<RunView> executions(final @Nullable TaskStatus status, final int limit) {
+      public Flux<RunView> executions(final @Nullable RunStatus status, final int limit) {
         return Flux.just(
-                new RunView("s", "r1", "w", TaskStatus.RUNNING, null),
-                new RunView("s", "r2", "x", TaskStatus.RUNNING, null),
-                new RunView("s", "r3", "w", TaskStatus.SUCCESS, null))
+                new RunView("s", "r1", "w", RunStatus.RUNNING, null),
+                new RunView("s", "r2", "x", RunStatus.RUNNING, null),
+                new RunView("s", "r3", "w", RunStatus.SUCCEEDED, null))
             .filter(run -> status == null || status == run.status());
       }
 
@@ -375,7 +425,7 @@ class AgentApiControllerTest {
         .extracting(d -> ((Directive.Command) d).key())
         .containsExactly("k#r1", "k#r2", "w#r1", "w#r3", "e#r9");
     assertThat(sent(0).command()).isEqualTo(new PauseWorkflowCommand("r1"));
-    assertThat(sent(0).ifStatus()).isEqualTo("RUNNING");
+    assertThat(sent(0).ifStatus()).isEqualTo(RunStatus.RUNNING);
   }
 
   @Test
@@ -585,7 +635,7 @@ class AgentApiControllerTest {
   @Test
   void revokedCredentialEndsTheOpenStream() {
     running(EngineReads.NONE);
-    StepVerifier.create(controller.events(as("a1"), 0))
+    StepVerifier.create(controller.events(as("a1"), 0, null))
         .expectNextCount(6)
         .then(() -> hub.credentialChanged("a1"))
         .thenConsumeWhile(event -> true)
@@ -595,7 +645,7 @@ class AgentApiControllerTest {
   @Test
   void disablingTheSupervisorEndsTheStreamAndRefusesTheNextCall() {
     final SupervisorEngine engine = running(EngineReads.NONE);
-    StepVerifier.create(controller.events(as("a1"), 0))
+    StepVerifier.create(controller.events(as("a1"), 0, null))
         .expectNextCount(6)
         // detaching or disabling the supervisor closes its engine, which closes the channel
         .then(engine::close)
@@ -607,11 +657,11 @@ class AgentApiControllerTest {
   @Test
   void anExecutionItsLogsItsWorkflowAndTheSchedulerComeFromTheEnginesReads() {
     final EngineReads.RunView view =
-        new EngineReads.RunView("s", "run1", "w", TaskStatus.RUNNING, null);
+        new EngineReads.RunView("s", "run1", "w", RunStatus.RUNNING, null);
     final EngineReads reads =
         new EngineReads() {
           @Override
-          public Flux<RunView> executions(final @Nullable TaskStatus status, final int limit) {
+          public Flux<RunView> executions(final @Nullable RunStatus status, final int limit) {
             return Flux.empty();
           }
 
@@ -623,7 +673,7 @@ class AgentApiControllerTest {
           @Override
           public Mono<RunDetail> execution(final String executionId) {
             return "run1".equals(executionId)
-                ? Mono.just(new RunDetail(view, Map.of("build", TaskStatus.RUNNING)))
+                ? Mono.just(new RunDetail(view, Map.of("build", RunStatus.RUNNING)))
                 : Mono.empty();
           }
 
@@ -645,7 +695,7 @@ class AgentApiControllerTest {
     running(reads);
 
     StepVerifier.create(controller.execution(as("a1"), "run1"))
-        .assertNext(r -> assertThat(r.data().nodes()).containsEntry("build", TaskStatus.RUNNING))
+        .assertNext(r -> assertThat(r.data().nodes()).containsEntry("build", RunStatus.RUNNING))
         .verifyComplete();
     StepVerifier.create(controller.logs(as("a1"), "run1", 10))
         .assertNext(r -> assertThat(r.data()).containsExactly("INFO build: hello"))

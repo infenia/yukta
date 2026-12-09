@@ -18,54 +18,54 @@ echo "v1.4.0" >"$STATE/live"   # what runs in production before the release
 
 # --- helpers (local to this example) -------------------------------------------------------
 require_process() {  # SKIP (exit 3) when the server refuses to run commands
-  local probe='{"sessionId":"example-uc-probe","name":"probe","description":"probe","initiator":"examples","projectPath":"/tmp","workflows":{"p":{"workflowId":"p","description":"p","nodes":[{"nodeId":"t","type":"CONSTANT_SOURCE","config":{}},{"nodeId":"e","type":"PROCESS_EXECUTOR","config":{"command":["sh","-c","echo ok"]}},{"nodeId":"x","type":"CONSOLE_TERMINAL","config":{}}],"edges":[{"source":"t","target":"e"},{"source":"e","target":"x"}]}}}'
+  local probe='{"sessionId":"example-uc-probe","name":"probe","description":"probe","initiator":"examples","projectPath":"/tmp","workflows":[{"workflowId":"p","description":"p","nodes":[{"nodeId":"t","type":"CONSTANT_SOURCE","config":{}},{"nodeId":"e","type":"PROCESS_EXECUTOR","config":{"command":["sh","-c","echo ok"]}},{"nodeId":"x","type":"CONSOLE_TERMINAL","config":{}}],"edges":[{"source":"t","target":"e"},{"source":"e","target":"x"}]}]}'
   local eid st i
-  api POST /api/sessions "$probe" >/dev/null
-  eid=$(api POST /api/workflow/start '{"sessionId":"example-uc-probe","workflowId":"p"}' | jq -r .data.executionId)
+  api POST /api/v1/sessions "$probe" >/dev/null
+  eid=$(api POST /api/v1/sessions/example-uc-probe/workflows/p/executions '{}' | jq -r .data.executionId)
   for ((i = 0; i < 20; i++)); do
-    st=$(api GET "/api/executions/$eid" 2>/dev/null | jq -r .data.status || true)
+    st=$(api GET "/api/v1/executions/$eid" 2>/dev/null | jq -r .data.status || true)
     [[ $st =~ $TERMINAL_STATUSES ]] && break; sleep 1
   done
-  api DELETE /api/sessions/example-uc-probe >/dev/null 2>&1 || true
-  if [[ $st != SUCCESS ]]; then
+  api DELETE /api/v1/sessions/example-uc-probe >/dev/null 2>&1 || true
+  if [[ $st != SUCCEEDED ]]; then
     echo "SKIP: the server does not run commands (set yukta.process.allowed-commands=sh or YUKTA_PROCESS_ALLOW_ANY=true)"
     exit 3
   fi
 }
 start_run() {  # VERSION -> EID
-  EID=$(api POST /api/workflow/start "$(jq -n --arg s "$SID" --arg v "$1" '{sessionId:$s,workflowId:"release",payload:{version:$v}}')" | jq -r .data.executionId)
+  EID=$(api POST "/api/v1/sessions/$SID/workflows/release/executions" "$(jq -n --arg v "$1" '{payload:{version:$v}}')" | jq -r .data.executionId)
 }
 wait_done() {  # [SECONDS] -> STATUS, LOGS
   local i
   for ((i = 0; i < ${1:-90}; i++)); do
-    STATUS=$(api GET "/api/executions/$EID" 2>/dev/null | jq -r .data.status || true)
+    STATUS=$(api GET "/api/v1/executions/$EID" 2>/dev/null | jq -r .data.status || true)
     [[ $STATUS =~ $TERMINAL_STATUSES ]] && break
     sleep 1
   done
-  LOGS=$(curl -s -m 15 ${YUKTA_API_KEY:+-H "X-API-Key: $YUKTA_API_KEY"} "$YUKTA_URL/api/sessions/$SID/executions/$EID/logs" | sed -n 's/^data://p' || true)
+  LOGS=$(curl -s -m 15 ${YUKTA_API_KEY:+-H "X-API-Key: $YUKTA_API_KEY"} "$YUKTA_URL/api/v1/executions/$EID/logs?sessionId=$SID" | sed -n 's/^data://p' || true)
 }
 wait_approval() {  # NODE
   local i
   for ((i = 0; i < 40; i++)); do
-    api GET "/api/sessions/$SID/inputs?state=OPEN" | jq -e --arg e "$EID" --arg n "$1" '.data[] | select(.executionId == $e and .nodeId == $n)' >/dev/null && return 0
+    api GET "/api/v1/sessions/$SID/inputs?state=OPEN" | jq -e --arg e "$EID" --arg n "$1" '.data.items[] | select(.executionId == $e and .nodeId == $n)' >/dev/null && return 0
     sleep 1
   done
   echo "    FAIL: node $1 never started waiting"; exit 1
 }
 signal() {  # NODE NAME DECISION: answer the open input request of NODE
   local row
-  row=$(api GET "/api/sessions/$SID/inputs?state=OPEN" | jq -c --arg e "$EID" --arg n "$1" '[.data[] | select(.executionId == $e and .nodeId == $n)][0]')
-  api POST "/api/executions/$EID/inputs/$(jq -r .id <<<"$row")/answer" "$(jq -n --arg d "$3" --argjson v "$(jq .version <<<"$row")" '{decision: $d, expectedVersion: $v}')" >/dev/null
+  row=$(api GET "/api/v1/sessions/$SID/inputs?state=OPEN" | jq -c --arg e "$EID" --arg n "$1" '[.data.items[] | select(.executionId == $e and .nodeId == $n)][0]')
+  api POST "/api/v1/executions/$EID/inputs/$(jq -r .id <<<"$row")/answer" "$(jq -n --arg d "$3" --argjson v "$(jq .version <<<"$row")" '{decision: $d, expectedVersion: $v}')" >/dev/null
 }
 outcome_of() {  # NODE: the outcome the terminal NODE reported, empty when it was not reached
-  api GET "/api/executions/$EID" | jq -r --arg n "$1" '.data.tasks[] | select(.nodeId == $n and .metadata.reached == true) | .metadata.outcome'
+  api GET "/api/v1/executions/$EID" | jq -r --arg n "$1" '.data.tasks[] | select(.nodeId == $n and .metadata.reached == true) | .metadata.outcome'
 }
-node_ran() { api GET "/api/executions/$EID" | jq -e --arg n "$1" '.data.tasks[] | select(.nodeId == $n and .status == "SUCCESS")' >/dev/null; }
+node_ran() { api GET "/api/v1/executions/$EID" | jq -e --arg n "$1" '.data.tasks[] | select(.nodeId == $n and .status == "SUCCEEDED")' >/dev/null; }
 # expect NAME TERMINAL OUTCOME LIVE_VERSION NOTICE_TEXT
 expect() {
   local got live notice
   got=$(outcome_of "$2"); live=$(cat "$STATE/live"); notice=$(tail -n 1 "$STATE/notices.log")
-  if [[ $STATUS == SUCCESS && $got == "$3" && $live == "$4" && ( -z "$5" || $notice == *"$5"* ) ]]; then
+  if [[ $STATUS == SUCCEEDED && $got == "$3" && $live == "$4" && ( -z "$5" || $notice == *"$5"* ) ]]; then
     echo "    PASS $1: $2 reached ($3), production runs $live"
   else
     echo "    FAIL $1: status=$STATUS, $2 outcome='$got' (want $3), production='$live' (want $4), last notice='$notice' (want '$5')"
@@ -84,14 +84,14 @@ check() {  # NAME [!] COMMAND...: fail the example when the command's result is 
 require_process
 # The supervisor must exist before a session declares it. session.json stays a plain template; the declaration is added here.
 apply_supervisor supervisor.json
-jq '.workflows.release.assignments = [{supervisor: "example-02-release-guard"}]' session.json >"$STATE/supervised.json"
+jq '(.workflows[] | select(.workflowId == "release")).assignments = [{supervisor: "example-02-release-guard"}]' session.json >"$STATE/supervised.json"
 apply_session "$STATE/supervised.json"
 
 echo "--> happy path: build, test, staging, approve, deploy, smoke check"
 start_run v1.5.0; wait_approval approve
 check staging-before-approval node_ran staging
 echo "--> supervisor: a KILL stop is refused, the release keeps waiting"
-refusal=$(api POST "/api/executions/$EID/stop?mode=KILL" 2>&1 >/dev/null || true)
+refusal=$(api POST "/api/v1/executions/$EID/stop?mode=KILL" 2>&1 >/dev/null || true)
 [[ $refusal == *"HTTP 403"* && $refusal == *"use DRAIN or CANCEL"* ]] || { echo "    FAIL: KILL was not refused: '$refusal'"; exit 1; }
 echo "    PASS kill-refused: ${refusal#*: }"
 [[ $(cat "$STATE/live") == v1.4.0 ]] || { echo "    FAIL: production changed before approval"; exit 1; }
@@ -122,10 +122,10 @@ check no-deploy ! node_ran deploy
 expect rejected rejected FAILED v1.5.0 ""
 
 echo "--> nobody approves in time (window shortened to 2 s for the test)"
-jq '.workflows.release.nodes |= map(if .nodeId == "approve" then .config.timeoutSeconds = 2 else . end)' "$STATE/supervised.json" >"$STATE/fast.json"
-api POST /api/sessions "$(cat "$STATE/fast.json")" >/dev/null
+jq '(.workflows[] | select(.workflowId == "release")).nodes |= map(if .nodeId == "approve" then .config.timeoutSeconds = 2 else . end)' "$STATE/supervised.json" >"$STATE/fast.json"
+api POST /api/v1/sessions "$(cat "$STATE/fast.json")" >/dev/null
 start_run v1.9.0; wait_done
 check no-deploy ! node_ran deploy
 expect expired needs-owner ESCALATE v1.5.0 "APPROVAL EXPIRED"
-api POST /api/sessions "$(cat "$STATE/supervised.json")" >/dev/null
+api POST /api/v1/sessions "$(cat "$STATE/supervised.json")" >/dev/null
 echo "PASS 02-release-approval"

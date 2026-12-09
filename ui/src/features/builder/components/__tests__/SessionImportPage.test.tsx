@@ -20,6 +20,8 @@ import { renderWithProviders } from '@/test/utils/testUtils';
 import { SessionImportPage } from '../SessionImportPage';
 import { diffWorkflow, parseSession } from '../../importSession';
 import type { DraftWorkflow } from '../../types';
+import type { SessionDraft } from '../../types';
+import { fromWire } from '../../api';
 
 const ok = (data: unknown) =>
   HttpResponse.json({
@@ -63,20 +65,20 @@ let saved: unknown;
 let saveFails = false;
 
 const server = setupServer(
-  http.post('/api/sessions/validate', () =>
+  http.post('/api/v1/sessions/validate', () =>
     validateFails
-      ? HttpResponse.json({ message: 'boom' }, { status: 500 })
+      ? HttpResponse.json({ detail: 'boom' }, { status: 500 })
       : ok({ ...validation, outputPorts: {} })
   ),
-  http.get('/api/sessions/s1/config', () =>
+  http.get('/api/v1/sessions/s1/config', () =>
     existing
       ? ok(existing)
-      : HttpResponse.json({ message: 'none' }, { status: existingStatus })
+      : HttpResponse.json({ detail: 'none' }, { status: existingStatus })
   ),
-  http.post('/api/sessions', async ({ request }) => {
-    saved = await request.json();
+  http.post('/api/v1/sessions', async ({ request }) => {
+    saved = fromWire((await request.json()) as SessionDraft);
     return saveFails
-      ? HttpResponse.json({ message: 'refused' }, { status: 409 })
+      ? HttpResponse.json({ detail: 'refused' }, { status: 409 })
       : ok({});
   })
 );
@@ -259,7 +261,7 @@ describe('SessionImportPage', () => {
     });
     let calls = 0;
     server.use(
-      http.post('/api/sessions/validate', async () => {
+      http.post('/api/v1/sessions/validate', async () => {
         calls += 1;
         if (calls === 1) {
           await gate;

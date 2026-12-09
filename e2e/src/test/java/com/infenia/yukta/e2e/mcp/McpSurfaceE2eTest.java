@@ -60,7 +60,7 @@ class McpSurfaceE2eTest {
               .map(McpSchema.Tool::name)
               .collect(Collectors.toSet());
 
-      assertThat(hints).contains("list_sessions", "get_workflow_status", "whoami");
+      assertThat(hints).contains("list_sessions", "get_execution_status", "whoami");
       assertThat(hints).doesNotContain("start_workflow", "create_session", "delete_session");
     }
   }
@@ -69,12 +69,12 @@ class McpSurfaceE2eTest {
   void theOutputSchemasAcceptTheFieldsAnEmptyRunLacks() {
     try (Mcp mcp = Mcp.connect(ApiRole.ADMIN)) {
       for (final McpSchema.Tool tool : mcp.tools()) {
-        if (List.of("get_workflow_status", "get_execution_tree", "get_workflow_history")
+        if (List.of("get_execution_status", "get_execution_tree", "list_executions")
             .contains(tool.name())) {
           assertThat(tool.outputSchema()).as(tool.name()).isNotNull();
           for (final String field : new String[] {"parentExecutionId", "restartOf", "endTime"}) {
             assertThat(requiredNonNull(JSON.valueToTree(tool.outputSchema()), field))
-                .as("%s.%s must accept null", tool.name(), field)
+                .as("%s.%s must accept a run without it", tool.name(), field)
                 .isFalse();
           }
         }
@@ -82,10 +82,12 @@ class McpSurfaceE2eTest {
     }
   }
 
-  /** Whether some object in the schema has a property that does not allow null. */
+  /** Whether some object in the schema needs a property and does not allow null for it. */
   private static boolean requiredNonNull(final JsonNode schema, final String field) {
     final JsonNode property = schema.path("properties").path(field);
-    boolean found = !property.isMissingNode() && !property.toString().contains("null");
+    boolean found =
+        schema.path("required").toString().contains("\"" + field + "\"")
+            && !property.toString().contains("null");
     for (final JsonNode child : schema) {
       found = found || ((child.isObject() || child.isArray()) && requiredNonNull(child, field));
     }

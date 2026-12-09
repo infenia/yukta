@@ -10,7 +10,7 @@ test.describe('A VIEWER key', () => {
     await mockWorkflowApi(page, {
       progress: { ...defaultProgress, status: 'RUNNING' },
     });
-    await page.route('**/api/me', (route) =>
+    await page.route('**/api/v1/me', (route) =>
       route.fulfill({
         status: 200,
         contentType: 'application/json',
@@ -18,7 +18,7 @@ test.describe('A VIEWER key', () => {
           timestamp: '2026-07-26T14:23:23',
           status: 200,
           message: 'OK',
-          path: '/api/me',
+          path: '/api/v1/me',
           data: {
             authenticated: true,
             keyName: 'reader',
@@ -58,11 +58,11 @@ test.describe('A VIEWER key', () => {
   test('a 403 shows an error and never opens the key prompt', async ({
     page,
   }) => {
-    await page.route('**/api/sessions/summaries*', (route) =>
+    await page.route('**/api/v1/sessions/summaries*', (route) =>
       route.fulfill({
         status: 403,
         contentType: 'application/json',
-        body: '{"message":"no"}',
+        body: '{"detail":"no"}',
       })
     );
     await page.goto('/sessions');

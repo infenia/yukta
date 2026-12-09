@@ -5,7 +5,7 @@ package com.infenia.yukta.mcp.provider;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.infenia.yukta.plugin.control.ExecutionEvent;
-import com.infenia.yukta.plugin.control.TaskStatus;
+import com.infenia.yukta.plugin.control.RunStatus;
 import com.infenia.yukta.service.metrics.MetricsProperties;
 import com.infenia.yukta.service.metrics.MetricsSampler;
 import com.infenia.yukta.service.metrics.RunAnalytics;
@@ -46,9 +46,9 @@ class MetricsProviderTest {
     final Instant now = Instant.now();
     analytics.accept(
         new ExecutionEvent.WorkflowStatusChanged(
-            "e", "s1", "w1", TaskStatus.RUNNING, now.minusMillis(40)));
+            "e", "s1", "w1", RunStatus.RUNNING, now.minusMillis(40)));
     analytics.accept(
-        new ExecutionEvent.WorkflowStatusChanged("e", "s1", "w1", TaskStatus.SUCCESS, now));
+        new ExecutionEvent.WorkflowStatusChanged("e", "s1", "w1", RunStatus.SUCCEEDED, now));
   }
 
   @Test
@@ -74,8 +74,8 @@ class MetricsProviderTest {
     finishedRun();
 
     StepVerifier.create(provider.getMetricsSnapshot("workflow:w1"))
-        .assertNext(
-            s -> assertThat(s.values()).containsEntry("runs.SUCCESS", 1.0).doesNotContainKey(GAUGE))
+        .assertNext(s ->
+            assertThat(s.values()).containsEntry("runs.SUCCEEDED", 1.0).doesNotContainKey(GAUGE))
         .verifyComplete();
     StepVerifier.create(provider.getMetricsSnapshot("session:nope"))
         .assertNext(s -> assertThat(s.values()).isEmpty())

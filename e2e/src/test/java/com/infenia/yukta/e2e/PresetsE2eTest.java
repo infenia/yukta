@@ -89,7 +89,7 @@ class PresetsE2eTest {
             "projectPath",
             "/tmp",
             "workflows",
-            Map.of(WORKFLOW, workflow)));
+            List.of(workflow)));
   }
 
   /** A rule document holding one rule. */
@@ -119,13 +119,16 @@ class PresetsE2eTest {
     final Reply assigned =
         api.call(
             "PUT",
-            "/api/supervisors/" + id + "/assignments",
+            "/api/v1/supervisors/" + id + "/assignments",
             "[{\"target\":\"session:" + session + "\"}]");
     assertThat(assigned.status()).as(assigned.body()).isEqualTo(200);
   }
 
   private static void stop(final Api api, final String session) {
-    api.call("POST", "/api/workflow/" + session + "/" + WORKFLOW + "/stop?mode=CANCEL", null);
+    api.call(
+        "POST",
+        "/api/v1/sessions/" + session + "/workflows/" + WORKFLOW + "/executions/stop?mode=CANCEL",
+        null);
   }
 
   @Test
@@ -145,7 +148,7 @@ class PresetsE2eTest {
                     "event",
                     "NodeStatusChanged",
                     "status",
-                    "FAILURE",
+                    "FAILED",
                     "count",
                     1,
                     "withinSeconds",
@@ -164,7 +167,8 @@ class PresetsE2eTest {
     await()
         .atMost(WAIT)
         .untilAsserted(() ->
-            assertThat(api.call("GET", "/api/supervisors/decisions?supervisor=" + id, null).body())
+            assertThat(
+                    api.call("GET", "/api/v1/supervisors/decisions?supervisor=" + id, null).body())
                 .contains("run.pause", executionId));
     stop(api, session);
   }
@@ -189,9 +193,9 @@ class PresetsE2eTest {
     final String executionId = scenarios.startWorkflow(session, WORKFLOW, Map.of());
 
     // the owner lets people send a restart, and asks for approval before it runs
-    final Reply restart = api.call("POST", "/api/executions/" + executionId + "/restart", null);
+    final Reply restart = api.call("POST", "/api/v1/executions/" + executionId + "/restart", null);
     assertThat(restart.status()).as(restart.body()).isEqualTo(202);
-    assertThat(restart.body()).contains("requestId");
+    assertThat(restart.body()).contains("approvalRequestId", "AWAITING_APPROVAL");
     // a stop is never parked for a person
     stop(api, session);
   }
@@ -224,10 +228,14 @@ class PresetsE2eTest {
         .atMost(WAIT)
         .untilAsserted(() ->
             assertThat(
-                    api.data(api.client().get().uri("/api/executions/{id}", executionId).exchange())
+                    api.data(
+                            api.client()
+                                .get()
+                                .uri("/api/v1/executions/{id}", executionId)
+                                .exchange())
                         .path("controlState")
                         .asString())
-                .as(api.call("GET", "/api/supervisors/decisions?supervisor=" + id, null).body())
+                .as(api.call("GET", "/api/v1/supervisors/decisions?supervisor=" + id, null).body())
                 .isEqualTo("PAUSED"));
     stop(api, session);
   }

@@ -103,9 +103,9 @@ curl -X POST localhost:9858/hooks/example-12-alert-triage/alert \
 `HIGH`, which a supervisor can never answer. `session.json` stays a plain template; `run.sh` creates the supervisor first and adds the declaration:
 
 ```bash
-curl -X PUT localhost:9858/api/supervisors/example-12-ack-advice -H 'Content-Type: application/json' -d @supervisor.json
-curl -X POST localhost:9858/api/sessions -H 'Content-Type: application/json' \
-  -d "$(jq '.workflows.alert.assignments = [{supervisor: "example-12-ack-advice", nodes: ["wait-ack"]}]' session.json)"
+curl -X PUT localhost:9858/api/v1/supervisors/example-12-ack-advice -H 'Content-Type: application/json' -d @supervisor.json
+curl -X POST localhost:9858/api/v1/sessions -H 'Content-Type: application/json' \
+  -d "$(jq '(.workflows[] | select(.workflowId == "alert")).assignments = [{supervisor: "example-12-ack-advice", nodes: ["wait-ack"]}]' session.json)"
 ```
 
 `run.sh` checks the advice on the request of scenario 3 before it plays the on-call.
@@ -113,15 +113,15 @@ curl -X POST localhost:9858/api/sessions -H 'Content-Type: application/json' \
 ## Trigger
 
 ```bash
-curl -X POST localhost:9858/api/workflow/start -H 'Content-Type: application/json' \
-  -d '{"sessionId":"example-12-alert-triage","workflowId":"alert","payload":{"alertId":"A-1","service":"dead-db","severity":"critical"}}'
+curl -X POST localhost:9858/api/v1/sessions/example-12-alert-triage/workflows/alert/executions -H 'Content-Type: application/json' \
+  -d '{"payload":{"alertId":"A-1","service":"dead-db","severity":"critical"}}'
 ```
 
 Acknowledge as the on-call (the pending approval also shows in the UI):
 
 ```bash
-curl localhost:9858/api/sessions/example-12-alert-triage/inputs?state=OPEN
-curl -X POST "localhost:9858/api/executions/<executionId>/inputs/<requestId>/answer" \
+curl localhost:9858/api/v1/sessions/example-12-alert-triage/inputs?state=OPEN
+curl -X POST "localhost:9858/api/v1/executions/<executionId>/inputs/<requestId>/answer" \
   -H 'Content-Type: application/json' -d '{"decision":"approve"}'
 ```
 

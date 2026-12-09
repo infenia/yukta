@@ -52,18 +52,18 @@ A missing or unknown key is answered with `401` and a `WWW-Authenticate: Bearer`
 | Role | May call |
 |---|---|
 | `VIEWER` | Every `GET` request, including the event streams |
-| `OPERATOR` | Everything `VIEWER` can, plus every non-`GET` request under `/api/executions/`, `/api/workflow/` and `/api/conversations/`: start and stop workflows, pause, resume, restart, recover, change priority, per-node controls, breakpoints and signals |
-| `ADMIN` | Everything, including applying sessions (`POST /api/sessions`), validating drafts, rolling back versions, writing version notes, changing scheduler limits and sending control-bus node commands |
+| `OPERATOR` | Everything `VIEWER` can, plus every non-`GET` request under `/api/v1/executions/` and `/api/v1/conversations/`, plus starting a workflow and stopping its runs (`POST /api/v1/sessions/{sessionId}/workflows/{workflowId}/executions` and `/executions/stop`): start and stop workflows, pause, resume, restart, recover, change priority, per-node controls, breakpoints and signals |
+| `ADMIN` | Everything, including applying sessions (`POST /api/v1/sessions`), validating drafts, rolling back versions, writing version notes, changing scheduler limits and sending control-bus node commands |
 
 ### Who am I
 
-`GET /api/me` (any key, including a session-limited one) answers with the caller: `authenticated`, `keyName`, `role`, `sessions` (`null` for all), `authEnabled`, and `permissions`: `startRuns`, `controlRuns`, `editSessions`, `deleteSessions`, `changeLimits` and `sendCommands`, each `true` or `false`. With no key configured it answers `authEnabled: false` and the `ADMIN` role. It never returns the key or its hash. The CLI's `yukta-cli whoami` and the MCP `whoami` tool return the same.
+`GET /api/v1/me` (any key, including a session-limited one) answers with the caller: `authenticated`, `keyName`, `role`, `sessions` (`null` for all), `authEnabled`, and `permissions`: `startRuns`, `controlRuns`, `editSessions`, `deleteSessions`, `changeLimits` and `sendCommands`, each `true` or `false`. With no key configured it answers `authEnabled: false` and the `ADMIN` role. It never returns the key or its hash. The CLI's `yukta-cli whoami` and the MCP `whoami` tool return the same.
 
 Each endpoint page names the role it needs. When keys are configured, a request path that uses `..` segments, encoded separators or path parameters is refused with `400`, so no spelling of a path bypasses the check.
 
 ### Keys limited to sessions
 
-A key can be limited to a list of sessions. It then reaches only `/api/sessions/{sessionId}/...` and `/api/workflow/{sessionId}/...` for its own sessions, and `/api/executions/{executionId}/...` for runs of its sessions. Every other path answers `403`, except `GET /api/me`: the session listings, the plugin catalogue, the event stream and the control-bus views. `POST /api/workflow/start` names its session in the body rather than the path, so a session-limited key cannot call it. The MCP `start_workflow` tool accepts such a key.
+A key can be limited to a list of sessions. It then reaches only `/api/v1/sessions/{sessionId}/...` for its own sessions, and `/api/v1/executions/{executionId}/...` for runs of its sessions. Every other path answers `403`, except `GET /api/v1/me`: the session listings, the plugin catalogue, the event stream and the control-bus views. `POST /api/v1/sessions/{sessionId}/workflows/{workflowId}/executions` names its session in the body rather than the path, so a session-limited key cannot call it. The MCP `start_workflow` tool accepts such a key.
 
 With named keys, the control commands a request sends are recorded under the actor `key:<name>` in the [control audit](/api/control).
 
@@ -77,7 +77,7 @@ The server does not send CORS headers. A browser application must be served from
 
 - Request bodies are JSON with `Content-Type: application/json`.
 - Responses are JSON, except the [event streams](/api/streams), which use `text/event-stream`.
-- Unknown fields in a request body are rejected with `400` and the field name, so a misspelt option never passes silently.
+- Unknown fields in a request body are ignored, so a newer client can talk to an older server. Inside a workflow definition (workflow, nodes, edges and plugin `config`) they are rejected with `400` and the field name.
 - Timestamps are ISO-8601 strings without a zone offset for run times, and with `Z` for instants such as `savedAt`.
 - Identifiers in path segments must be URL-encoded.
 
@@ -105,58 +105,100 @@ Most endpoints wrap their result in one envelope.
 | `timestamp` | When the response was produced |
 | `status` | The HTTP status code |
 | `message` | A short human-readable summary |
-| `data` | The result. Absent when the call returns nothing, and on errors |
+| `data` | The result. Absent when the call returns nothing |
 
-Empty fields are left out. Error responses use the same envelope with `error`, `path` and, for validation problems, `errors` instead of `data`; see [Errors](/api/errors).
+Empty fields are left out. Errors do not use the envelope: they are `application/problem+json` with a stable `code`; see [Errors](/api/errors).
 
-Two kinds of response do not use the envelope: the event streams, and `GET /api/sessions/{sessionId}/executions/{executionId}/results`, which returns the results object directly.
+Two kinds of response do not use the envelope: the event streams, and `GET /api/v1/executions/{executionId}/results`, which returns the results object directly.
 
 ## Paging
 
-List endpoints that can grow large are paged with a cursor.
+List endpoints that can grow large are all paged the same way.
 
-| Parameter | Meaning | Default |
+| Parameter | Meaning |
+|---|---|
+| `limit` | Items per page. Each list has a default and a maximum |
+| `cursor` | The `nextCursor` of the previous page. Leave it out for the first page |
+
+`data` is one page:
+
+| Field | Meaning |
+|---|---|
+| `items` | The items of this page |
+| `nextCursor` | Send it as `cursor` to read the next page. Absent on the last page |
+| `total` | How many items the whole list has. Absent when that is not counted |
+
+A cursor is opaque: send it back as you got it. One that cannot be read is a `400`.
+
+| List | Default | Maximum |
 |---|---|---|
-| `limit` | Items per page. Values below 1 mean the default; the maximum is 1000 | 500 |
-| `cursor` | The id of the last item of the previous page | first page |
+| `GET /api/v1/sessions`, `/sessions/summaries`, `/sessions/{sessionId}/executions`, `/sessions/{sessionId}/workflows/{workflowId}/executions`, `/sessions/{sessionId}/inputs` | 500 | 1000 |
+| `GET /api/v1/executions`, `/inputs` | 100 | 1000 |
+| `GET /api/v1/conversations`, `/executions/{executionId}/conversations`, `/conversations/{id}/events` | 100 | 500 |
+| `GET /api/v1/control/audit` | 100 | 500 |
+| `GET /api/v1/events/history` | 100 | 500 |
+| `GET /api/v1/notifications` | 50 | 200 |
 
-When more items remain, the response carries an `X-Next-Cursor` header holding the cursor for the next page. When the header is absent, you have the last page. A cursor that matches no item returns the first page again.
-
-Paged endpoints: `GET /api/sessions`, `GET /api/sessions/summaries`, `GET /api/workflow/{sessionId}/history` and `GET /api/sessions/{sessionId}/workflows/{workflowId}/executions`. Two other lists take only a `limit` and no cursor: `GET /api/executions` (default 100, maximum 1000) and `GET /api/control/audit` (default 100, maximum 500).
+`GET /api/v1/supervisors/decisions` answers with the same `items`, in one page.
 
 ```http
-GET /api/sessions?limit=2
+GET /api/v1/sessions?limit=2
+```
+
+```json
+{ "status": 200, "data": { "items": ["build", "demo"], "nextCursor": "MjpkZW1v", "total": 5 } }
 ```
 
 ```http
-HTTP/1.1 200 OK
-X-Next-Cursor: build-b
-```
-
-```http
-GET /api/sessions?limit=2&cursor=build-b
+GET /api/v1/sessions?limit=2&cursor=MjpkZW1v
 ```
 
 ## Idempotent start
 
-`POST /api/workflow/start` accepts an optional `Idempotency-Key` header. A repeat of the request with the same key, for the same session and workflow, within the window returns the execution id of the first start instead of starting a second run. A start that failed is forgotten, so retrying it runs again.
+`POST /api/v1/sessions/{sessionId}/workflows/{workflowId}/executions` accepts an optional `Idempotency-Key` header. A repeat of the request with the same key, for the same session and workflow, within the window returns the execution id of the first start instead of starting a second run. A start that failed is forgotten, so retrying it runs again.
 
 ```http
-POST /api/workflow/start
+POST /api/v1/sessions/{sessionId}/workflows/{workflowId}/executions
 Idempotency-Key: nightly-2026-07-19
 Content-Type: application/json
 ```
 
 The window is `yukta.start.idempotency-ttl` (default `10m`) and the server remembers at most `yukta.start.idempotency-max-keys` keys (default `100000`). Keys survive a restart only when the execution log is kept in PostgreSQL.
 
+## Repeat a POST safely
+
+Every other `POST` under `/api/v1` and `/api/agent/v1` accepts `Idempotency-Key` too (at most 255 characters). A repeat with the same key, from the same caller to the same URL, gets the first answer and changes nothing.
+
+- The request body is not compared. Use a new key for a new request.
+- Only a successful answer is kept, in memory, for `yukta.start.idempotency-ttl`. After a restart the request runs again.
+- A repeat while the first request still runs answers `409` with the code `IDEMPOTENCY_IN_PROGRESS`. Try again shortly.
+- If the connection drops before the server has finished, a repeat runs the request again.
+- The model relay (`/api/v1/assistant/`), `/api/agent/v1/mcp` and `/api/v1/inputs/token-answer` ignore the header.
+
+## Change only what you read
+
+`GET` of a session's `/config`, of a workflow and of a supervisor answers with an `ETag`. Send it back as `If-Match` when you save or delete, and the server refuses the write with `412` and the code `PRECONDITION_FAILED` if someone changed it in between. Without `If-Match` the last write wins.
+
+| Read | Writes that check its `ETag` |
+|---|---|
+| `GET /api/v1/sessions/{sessionId}/config` | `POST /api/v1/sessions`, `DELETE /api/v1/sessions/{sessionId}` |
+| `GET /api/v1/sessions/{sessionId}/workflows/{workflowId}` | `PUT` and `DELETE` of the same path, `POST .../rollback` |
+| `GET /api/v1/supervisors/{id}` | `PUT` and `DELETE` of the same path, `PUT .../engine/rules`, `POST .../rollback` |
+
+```http
+PUT /api/v1/sessions/demo/workflows/greet
+If-Match: "3f0c9a4be1d25c7788aa01f2c4d5e6b7"
+Content-Type: application/json
+```
+
 ## Server-sent event streams
 
 Streams share these conventions; the [Streams](/api/streams) page has the details of each.
 
 - Each event has an `id` that counts from 0 within the stream.
-- A client that reconnects sends the last id it saw in the `Last-Event-ID` header. The stream then skips what the client already received.
+- A client that reconnects sends the last id it saw in the `Last-Event-ID` header. The stream then skips what the client already received. A stream of a run ends with `event: end`.
 - An idle stream sends a comment line (`: ping`) every 15 seconds so proxies keep the connection open.
-- Status, log and result streams end when the execution ends. The event feed (`/api/events/stream`) never ends on its own.
+- Status, log and result streams end when the execution ends. The event feed (`/api/v1/events/stream`) never ends on its own.
 
 ## Request size
 
@@ -164,9 +206,9 @@ The server reads request bodies up to `1MB`. A larger body is answered with `413
 
 ## Execution endpoints
 
-Execution endpoints live at `/api/executions/{executionId}/...`. The old `/api/workflow/{sessionId}/status/...`, `/api/workflow/executions/...` and `/api/workflow/{sessionId}/{executionId}/...` aliases were removed.
+Execution endpoints live at `/api/v1/executions/{executionId}/...`.
 
-The execution index behind `/api/executions/{executionId}` keeps a finished run for `yukta.tracker.cleanup-ttl` (default `10m`). To read an older run from the session history, add the session: `GET /api/executions/{executionId}?sessionId={sessionId}`. That form also checks that the run belongs to the session.
+The execution index behind `/api/v1/executions/{executionId}` keeps a finished run for `yukta.tracker.cleanup-ttl` (default `10m`). To read an older run from the session history, add the session: `GET /api/v1/executions/{executionId}?sessionId={sessionId}`. That form also checks that the run belongs to the session.
 
 ## Next steps
 

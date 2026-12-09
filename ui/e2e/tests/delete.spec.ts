@@ -12,7 +12,7 @@ test.describe('Deleting', () => {
   }) => {
     await mockSessionsApi(page, {});
     const deleted: string[] = [];
-    await page.route('**/api/sessions/session', (route) => {
+    await page.route('**/api/v1/sessions/session', (route) => {
       if (route.request().method() !== 'DELETE') return route.fallback();
       deleted.push(route.request().url());
       return route.fulfill({ status: 204 });
@@ -40,7 +40,7 @@ test.describe('Deleting', () => {
   }) => {
     await mockWorkflowApi(page);
     const calls: string[] = [];
-    await page.route('**/api/sessions/*/workflows/*', (route) => {
+    await page.route('**/api/v1/sessions/*/workflows/*', (route) => {
       if (route.request().method() !== 'DELETE') return route.fallback();
       const url = new URL(route.request().url());
       calls.push(url.search);
@@ -50,7 +50,7 @@ test.describe('Deleting', () => {
             status: 409,
             contentType: 'application/json',
             body: JSON.stringify({
-              message:
+              detail:
                 '1 run(s) are still active: exec-091-qp-55. Stop them first, or delete with force=true to cancel them.',
             }),
           });

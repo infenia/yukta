@@ -4,7 +4,7 @@ package com.infenia.yukta.model.execution;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.infenia.yukta.plugin.control.TaskStatus;
+import com.infenia.yukta.plugin.control.RunStatus;
 import com.infenia.yukta.testing.Fixtures;
 import java.time.Duration;
 import java.time.Instant;
@@ -53,19 +53,25 @@ class ProgressTimestampsTest {
   void workflowProgressTimesAreUtc() {
     final WorkflowProgress progress =
         Fixtures.workflowProgress(
-            "e", "s", "w", TaskStatus.SUCCESS, List.of(), START, START.plus(Duration.ofSeconds(5)));
+            "e",
+            "s",
+            "w",
+            RunStatus.SUCCEEDED,
+            List.of(),
+            START,
+            START.plus(Duration.ofSeconds(5)));
 
     final JsonNode node = json(progress);
 
     assertThat(node.get("startTime").asString()).isEqualTo("2026-10-15T22:56:14.183Z");
     assertThat(node.get("endTime").asString()).isEqualTo("2026-10-15T22:56:19.183Z");
-    assertThat(node.get("status").asString()).isEqualTo("SUCCESS");
+    assertThat(node.get("status").asString()).isEqualTo("SUCCEEDED");
   }
 
   @Test
   void missingEndTimeStaysNull() {
     final WorkflowProgress progress =
-        Fixtures.workflowProgress("e", "s", "w", TaskStatus.RUNNING, List.of(), START, null);
+        Fixtures.workflowProgress("e", "s", "w", RunStatus.RUNNING, List.of(), START, null);
 
     assertThat(json(progress).get("endTime").isNull()).isTrue();
   }
@@ -73,7 +79,7 @@ class ProgressTimestampsTest {
   @Test
   void taskProgressTimesAreUtc() {
     final TaskProgress task =
-        new TaskProgress("n", "MAPPER", TaskStatus.RUNNING, START, null, Map.of());
+        new TaskProgress("n", "MAPPER", RunStatus.RUNNING, START, null, Map.of());
 
     final JsonNode node = json(task);
 
@@ -84,7 +90,7 @@ class ProgressTimestampsTest {
   @Test
   void executionSummaryTimesAreUtc() {
     final WorkflowExecutionSummary summary =
-        Fixtures.summary("e", "w", TaskStatus.SUCCESS, START, START.plus(Duration.ofMinutes(1)));
+        Fixtures.summary("e", "w", RunStatus.SUCCEEDED, START, START.plus(Duration.ofMinutes(1)));
 
     final JsonNode node = json(summary);
 

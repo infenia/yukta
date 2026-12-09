@@ -24,7 +24,7 @@ const run = (n: number, over: Partial<Run> = {}): Run => ({
   sessionId: 'build',
   executionId: `${String(n).padStart(4, '0')}abcd-1111-2222-3333-444455556666`,
   workflowId: 'check',
-  status: 'SUCCESS',
+  status: 'SUCCEEDED',
   startTime: iso(2),
   endTime: iso(1.9),
   initiator: 'yk check',
@@ -54,7 +54,7 @@ const SESSIONS = [
 ];
 
 interface Mock {
-  /** Every GET /api/executions the page made, newest last. */
+  /** Every GET /api/v1/executions the page made, newest last. */
   searches: URL[];
   /** Replaces the runs the server holds, for the next searches. */
   set: (runs: Run[]) => void;
@@ -68,10 +68,10 @@ async function mockRuns(
 ): Promise<Mock> {
   let runs = initial;
   const searches: URL[] = [];
-  await page.route('**/api/sessions/summaries*', (route) =>
-    route.fulfill(envelope('/summaries', SESSIONS))
+  await page.route('**/api/v1/sessions/summaries*', (route) =>
+    route.fulfill(envelope('/summaries', { items: SESSIONS }))
   );
-  await page.route('**/api/sessions/build/workflows', (route) =>
+  await page.route('**/api/v1/sessions/build/workflows', (route) =>
     route.fulfill(
       envelope('/workflows', [
         {
@@ -91,10 +91,10 @@ async function mockRuns(
       ])
     )
   );
-  await page.route('**/api/executions/counts', (route) =>
+  await page.route('**/api/v1/executions/counts', (route) =>
     route.fulfill(envelope('/counts', counts))
   );
-  await page.route('**/api/executions?*', (route) => {
+  await page.route('**/api/v1/executions?*', (route) => {
     const url = new URL(route.request().url());
     searches.push(url);
     const q = url.searchParams;
@@ -111,14 +111,15 @@ async function mockRuns(
       .filter(
         (r) => !q.get('text') || r.executionId.includes(q.get('text') ?? '')
       );
-    const offset = Number(q.get('offset') ?? 0);
-    return route.fulfill({
-      ...envelope(
-        '/executions',
-        found.slice(offset, offset + Number(q.get('limit') ?? 100))
-      ),
-      headers: { 'X-Total-Count': String(found.length) },
-    });
+    const offset = Number(q.get('cursor') ?? 0);
+    const end = offset + Number(q.get('limit') ?? 100);
+    return route.fulfill(
+      envelope('/executions', {
+        items: found.slice(offset, end),
+        total: found.length,
+        nextCursor: end < found.length ? String(end) : undefined,
+      })
+    );
   });
   return { searches, set: (next) => (runs = next) };
 }
@@ -131,7 +132,7 @@ test.describe('Runs - the table', () => {
     await mockRuns(page, [
       run(1, {
         nodes: { done: 3, total: 5, failed: 'load' },
-        status: 'FAILURE',
+        status: 'FAILED',
       }),
     ]);
     await page.goto('/runs');
@@ -204,18 +205,18 @@ test.describe('Runs - the table', () => {
       page.getByText('Change the filters, or run a workflow.')
     ).toBeVisible();
 
-    await page.route('**/api/executions?*', (route) =>
+    await page.route('**/api/v1/executions?*', (route) =>
       route.fulfill({
         status: 500,
         contentType: 'application/json',
-        body: '{"message":"boom"}',
+        body: '{"detail":"boom"}',
       })
     );
     await page.reload();
     await expect(page.getByText('Failed to load runs')).toBeVisible();
 
-    await page.route('**/api/executions?*', (route) =>
-      route.fulfill(envelope('/executions', [run(7)]))
+    await page.route('**/api/v1/executions?*', (route) =>
+      route.fulfill(envelope('/executions', { items: [run(7)] }))
     );
     await page.getByRole('button', { name: 'Retry' }).click();
     await expect(page.getByRole('link', { name: '0007abcd' })).toBeVisible();
@@ -224,9 +225,9 @@ test.describe('Runs - the table', () => {
 
   test('shows a loading state while the runs load', async ({ page }) => {
     await mockRuns(page, [run(1)]);
-    await page.route('**/api/executions?*', async (route) => {
+    await page.route('**/api/v1/executions?*', async (route) => {
       await new Promise((resolve) => setTimeout(resolve, 800));
-      return route.fulfill(envelope('/executions', [run(1)]));
+      return route.fulfill(envelope('/executions', { items: [run(1)] }));
     });
     await page.goto('/runs');
 
@@ -315,7 +316,7 @@ test.describe('Runs - the count chips', () => {
     await expect(page).toHaveURL(/status=QUEUED/);
 
     await group.getByRole('button', { name: /failed in 24 h/ }).click();
-    await expect(page).toHaveURL(/status=FAILURE/);
+    await expect(page).toHaveURL(/status=FAILED/);
     await expect(page).toHaveURL(/range=24h/);
     await expect(page.getByLabel('Time range')).toHaveAttribute(
       'data-value',
@@ -382,8 +383,8 @@ test.describe('Runs - the filters', () => {
   }) => {
     const mock = await mockRuns(page, [
       run(1),
-      run(2, { status: 'FAILURE' }),
-      run(3, { status: 'ERROR' }),
+      run(2, { status: 'FAILED' }),
+      run(3, { status: 'TIMED_OUT' }),
     ]);
     await page.goto('/runs');
 
@@ -394,20 +395,18 @@ test.describe('Runs - the filters', () => {
     ).toContainText([
       'Running',
       'Queued',
-      'Paused',
       'Succeeded',
       'Failed',
-      'Failed (error)',
       'Timed out',
       'Stopped',
       'Interrupted',
     ]);
     await page.keyboard.press('Escape');
-    await toggleOptions(status, ['ERROR']);
+    await toggleOptions(status, ['TIMED_OUT']);
 
-    await expect(page).toHaveURL(/status=ERROR/);
+    await expect(page).toHaveURL(/status=TIMED_OUT/);
     await expect(rows(page)).toHaveCount(1);
-    expect(lastSearch(mock).searchParams.get('status')).toBe('ERROR');
+    expect(lastSearch(mock).searchParams.get('status')).toBe('TIMED_OUT');
   });
 
   test('the run ID filter is trimmed and sent as text', async ({ page }) => {
@@ -459,7 +458,7 @@ test.describe('Runs - the filters', () => {
   test('the filters of a shared link are applied on load', async ({ page }) => {
     const mock = await mockRuns(page, [run(1)]);
     await page.goto(
-      '/runs?session=build&workflow=check&status=SUCCESS&text=0001&range=7d'
+      '/runs?session=build&workflow=check&status=SUCCEEDED&text=0001&range=7d'
     );
 
     await expect(page.getByLabel('Session', { exact: true })).toHaveAttribute(
@@ -472,7 +471,7 @@ test.describe('Runs - the filters', () => {
     );
     await expect(page.getByLabel('Status', { exact: true })).toHaveAttribute(
       'data-value',
-      'SUCCESS'
+      'SUCCEEDED'
     );
     await expect(page.getByLabel('Search runs')).toHaveValue('0001');
     await expect(page.getByLabel('Time range')).toHaveAttribute(
@@ -486,7 +485,7 @@ test.describe('Runs - the filters', () => {
       q.get('workflowId'),
       q.get('status'),
       q.get('text'),
-    ]).toEqual(['build', 'check', 'SUCCESS', '0001']);
+    ]).toEqual(['build', 'check', 'SUCCEEDED', '0001']);
   });
 
   test('an unknown time range in the URL is ignored', async ({ page }) => {
@@ -503,9 +502,9 @@ test.describe('Runs - the filters', () => {
     page,
   }) => {
     await mockRuns(page, [run(1)]);
-    await page.goto('/history?status=SUCCESS&text=0001');
+    await page.goto('/history?status=SUCCEEDED&text=0001');
 
-    await expect(page).toHaveURL(/\/runs\?status=SUCCESS&text=0001/);
+    await expect(page).toHaveURL(/\/runs\?status=SUCCEEDED&text=0001/);
   });
 });
 
@@ -523,7 +522,7 @@ test.describe('Runs - paging', () => {
     await page.getByRole('button', { name: 'Next' }).click();
 
     await expect(page.getByText(/26–50 of 150 runs/)).toBeVisible();
-    expect(lastSearch(mock).searchParams.get('offset')).toBe('25');
+    expect(lastSearch(mock).searchParams.get('cursor')).toBe('25');
   });
 
   test('a new filter starts again from the first page', async ({ page }) => {
@@ -533,12 +532,12 @@ test.describe('Runs - paging', () => {
     await expect(page.getByText(/26–50 of 150 runs/)).toBeVisible();
 
     await toggleOptions(page.getByLabel('Status', { exact: true }), [
-      'SUCCESS',
+      'SUCCEEDED',
     ]);
 
     await expect
-      .poll(() => lastSearch(mock).searchParams.get('offset'))
-      .toBe('0');
+      .poll(() => lastSearch(mock).searchParams.get('cursor'))
+      .toBeNull();
   });
 
   test('a short list has no next page', async ({ page }) => {
@@ -572,7 +571,7 @@ test.describe('Runs - recovering an interrupted run', () => {
     await mockWorkflowApi(page);
     await mockRuns(page, [aborted]);
     let recovered = '';
-    await page.route('**/api/executions/*/recover', (route) => {
+    await page.route('**/api/v1/executions/*/recover', (route) => {
       recovered = new URL(route.request().url()).pathname;
       return route.fulfill(
         envelope('/recover', { executionId: 'exec-recovered-1' })
@@ -586,13 +585,13 @@ test.describe('Runs - recovering an interrupted run', () => {
     await dialog.getByRole('button', { name: 'Recover' }).click();
 
     await expect(page).toHaveURL(/\/workflow\/check\?exec=exec-recovered-1$/);
-    expect(recovered).toBe(`/api/executions/${aborted.executionId}/recover`);
+    expect(recovered).toBe(`/api/v1/executions/${aborted.executionId}/recover`);
   });
 
   test('Cancel closes the dialog and recovers nothing', async ({ page }) => {
     await mockRuns(page, [aborted]);
     let called = false;
-    await page.route('**/api/executions/*/recover', (route) => {
+    await page.route('**/api/v1/executions/*/recover', (route) => {
       called = true;
       return route.fallback();
     });
@@ -610,11 +609,11 @@ test.describe('Runs - recovering an interrupted run', () => {
 
   test('a refusal is shown under the button', async ({ page }) => {
     await mockRuns(page, [aborted]);
-    await page.route('**/api/executions/*/recover', (route) =>
+    await page.route('**/api/v1/executions/*/recover', (route) =>
       route.fulfill({
         status: 409,
         contentType: 'application/json',
-        body: '{"message":"This run cannot be recovered"}',
+        body: '{"detail":"This run cannot be recovered"}',
       })
     );
     await page.goto('/runs');
@@ -631,9 +630,9 @@ test.describe('Runs - recovering an interrupted run', () => {
 
   test('a VIEWER key cannot recover', async ({ page }) => {
     await mockRuns(page, [aborted]);
-    await page.route('**/api/me', (route) =>
+    await page.route('**/api/v1/me', (route) =>
       route.fulfill(
-        envelope('/api/me', {
+        envelope('/api/v1/me', {
           authenticated: true,
           keyName: 'reader',
           role: 'VIEWER',
@@ -669,10 +668,10 @@ test.describe('Runs - live updates and phones', () => {
       event: {
         executionId: '0002abcd-1111-2222-3333-444455556666',
         timestamp: iso(0),
-        status: 'SUCCESS',
+        status: 'SUCCEEDED',
       },
     })}\n\n`;
-    await page.route('**/api/events/stream*', async (route) => {
+    await page.route('**/api/v1/events/stream*', async (route) => {
       // the new run exists by the time the event arrives
       mock.set([run(1), run(2)]);
       return route.fulfill({

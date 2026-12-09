@@ -2,7 +2,6 @@
 // SPDX-FileCopyrightText: 2026 Infenia Private Limited
 package com.infenia.yukta.dto.response;
 
-import com.infenia.yukta.model.execution.WorkflowExecutionSummary;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.util.List;
 import lombok.With;
@@ -38,7 +37,7 @@ public record SessionListItem(
     @Schema(description = "Working directory", example = "/data/pipelines/main") String projectPath,
     @Schema(description = "Number of workflows", example = "24") int workflowCount,
     @Schema(description = "The session's newest run, null when it has none", nullable = true)
-        @Nullable WorkflowExecutionSummary lastRun) {
+        @Nullable ExecutionSummaryResponse lastRun) {
 
   /** Compact constructor for defensive copying. */
   public SessionListItem {

@@ -17,7 +17,7 @@ import { Diagram } from "/snippets/diagram.jsx";
 
 **Use this when** a step needs judgement that a rule cannot make ("is this a bug or a question?", "is this reply safe to send?") and the answer should come back in a shape you can route on. For open-ended writing use [`LLM_CALL`](/guides/ai/call-an-llm).
 
-**Prerequisites:** the `CLASSIFY` plugin is present (`GET /api/plugins/CLASSIFY` answers `200`). Pick a backend:
+**Prerequisites:** the `CLASSIFY` plugin is present (`GET /api/v1/plugins/CLASSIFY` answers `200`). Pick a backend:
 
 - `systemone` (default): a System One decision model on your own Ollama (`baseUrl` defaults to `http://localhost:11434`). Answers carry calibrated probabilities and cost no provider tokens.
 - `openai`, `anthropic`, `ollama`: a chat model of that provider, through the same access as `LLM_CALL`. Probabilities are the model's own estimates.
@@ -36,8 +36,8 @@ Add `-H "X-API-Key: $YUKTA_API_KEY"` if your server has keys.
     {
       "sessionId": "decide",
       "name": "Decide",
-      "workflows": {
-        "triage": {
+      "workflows": [
+        {
           "workflowId": "triage",
           "description": "Sort a message by kind",
           "nodes": [
@@ -70,16 +70,16 @@ Add `-H "X-API-Key: $YUKTA_API_KEY"` if your server has keys.
             { "source": "kind", "target": "unsure", "sourcePort": "uncertain" }
           ]
         }
-      }
+      ]
     }
     ```
 
     The model name `tev1:0.8b` is an example; use the decision model you pulled. `state` is what the model sees (default the whole payload, cut to 15,000 characters). To use a chat model instead, add `"backend": "anthropic", "apiKey": "decrypted:anthropic"` and its `model`.
 
     ```bash
-    curl -X POST localhost:9858/api/sessions -H 'Content-Type: application/json' -d @session.json
-    curl -X POST localhost:9858/api/workflow/start -H 'Content-Type: application/json' \
-      -d '{"sessionId":"decide","workflowId":"triage","payload":{"text":"The save button crashes the app"}}'
+    curl -X POST localhost:9858/api/v1/sessions -H 'Content-Type: application/json' -d @session.json
+    curl -X POST localhost:9858/api/v1/sessions/decide/workflows/triage/executions -H 'Content-Type: application/json' \
+      -d '{"payload":{"text":"The save button crashes the app"}}'
     ```
   </Step>
 
@@ -119,7 +119,7 @@ Add `-H "X-API-Key: $YUKTA_API_KEY"` if your server has keys.
 ## Verify it worked
 
 ```bash
-curl -s -H 'Accept: application/json' localhost:9858/api/sessions/decide/executions/$EXEC/results
+curl -s -H 'Accept: application/json' localhost:9858/api/v1/executions/$EXEC/results?sessionId=decide
 ```
 
 The result comes from the `bugs` terminal, and the message metadata holds the decision: `classification` with `choice`, `probability`, `probabilities`, `label` and `uncertain`. The payload is unchanged. Send `{"text":"hmm"}`: a vague message should land on `unsure`. If the run fails with a model error, the Ollama endpoint is unreachable or the model is not pulled: the node fails and the node's `engine` policy applies ([Handle failures](/guides/build/handle-failures)).

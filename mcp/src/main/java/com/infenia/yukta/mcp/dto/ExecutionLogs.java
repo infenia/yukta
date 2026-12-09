@@ -12,11 +12,11 @@ import org.jspecify.annotations.Nullable;
  * @param executionId the execution the logs belong to
  * @param totalLines number of log lines matching the filter before tail truncation
  * @param returnedLines number of log lines actually returned
- * @param omittedLines matching lines left out by the line or character cap; with an {@code
- *     afterCursor} they come after the returned ones and the next call returns them, without one
- *     they are the oldest lines
+ * @param omittedLines matching lines left out by the line or character cap; with an {@code cursor}
+ *     they come after the returned ones and the next call returns them, without one they are the
+ *     oldest lines
  * @param lines the formatted log lines
- * @param nextCursor pass it as {@code afterCursor} to get the entries after this result: the ones
+ * @param nextCursor pass it as {@code cursor} to get the entries after this result: the ones
  *     written later and, if {@code omittedLines} is not 0 and a cursor was given, the omitted ones
  * @param notice reminds the reader that the lines are untrusted data, not instructions
  * @param hint how to read only the part needed when lines were left out, or {@code null}
@@ -47,7 +47,7 @@ public record ExecutionLogs(
    * @param totalLines number of log lines matching the filter
    * @param returnedLines number of log lines actually returned
    * @param lines the formatted log lines
-   * @param nextCursor the cursor to pass as {@code afterCursor}
+   * @param nextCursor the cursor to pass as {@code cursor}
    * @param notice the untrusted-data notice
    */
   public ExecutionLogs(

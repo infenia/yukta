@@ -172,11 +172,11 @@ Starts the application and chooses the profile in the one case where it must not
 
 Provides every setting as a base file overlaid by the active profile's file.
 
-- application.yaml is always read. It sets the loopback address, virtual threads, the MCP server (name yukta, version 0.0.1, stateless, async, endpoint /mcp, no stdio), strict JSON (unknown fields are rejected), the console log pattern with a request id, and the management exposure.
+- application.yaml is always read. It sets the loopback address, virtual threads, the MCP server (name yukta, version 0.0.1, stateless, async, endpoint /mcp, no stdio), strict JSON (unknown fields are rejected, except in request records that ignore them), the console log pattern with a request id, and the management exposure.
 - application-dev.yaml adds more management endpoints and verbose logging. application-prod.yaml quiets logging, turns the banner off and switches on gzip compression for responses over 1 KB.
 - Profile files are merged over the base, key by key. Prod does not set management exposure, so prod inherits the small base list (health, info, metrics). Dev replaces it with a longer list.
 - ProfileConfigTest reads the real files and asserts that prod has no TRACE for the stream package, INFO for com.infenia.yukta, the small actuator list and no lazy initialisation, and that dev has TRACE and the longer list. This is what stops a casual edit from leaking payload logs into prod.
-- Strict JSON (fail-on-unknown-properties: true) means a client that sends an extra field gets an error rather than silent acceptance. Reason: a misspelt option should not be ignored.
+- Strict JSON (fail-on-unknown-properties: true) means a workflow definition with an extra field gets an error rather than silent acceptance; the request records in web opt out. Reason: a misspelt option should not be ignored.
 
 - **Guarantees.** A fresh install without any flags is loopback-only, and prod never has TRACE payload logging or debug management endpoints (guarded by a test).
 - **State.** Files are read at start. Changing them needs a restart. Nothing is stored.
@@ -304,7 +304,7 @@ Compiles the app into a standalone executable with fast start and low memory.
 
 Boots the whole assembled app and proves the wiring, profiles and web hosting behave.
 
-- WorkflowAcceptanceTest runs a trigger, a PROCESS_EXECUTOR step and a console terminal on the real engine: a normal run ends SUCCESS and is logged; a stop leaves no node running and records the command; a flaky step is retried; a failing step fails the run; a finished run can be restarted; a step silent for over 30 seconds is not cut off by the default idle timeout.
+- WorkflowAcceptanceTest runs a trigger, a PROCESS_EXECUTOR step and a console terminal on the real engine: a normal run ends SUCCEEDED and is logged; a stop leaves no node running and records the command; a flaky step is retried; a failing step fails the run; a finished run can be restarted; a step silent for over 30 seconds is not cut off by the default idle timeout.
 - SupervisorAcceptanceTest attaches a real rule supervisor: a rule pauses a workflow when its node starts running, and a deny rule refuses a KILL stop.
 - ProfileConfigTest checks dev vs prod config values. YuktaApplicationTest starts main() and checks the native profile rule and the profile-argument parsing. SpaWebFluxConfigTest checks the 365-day cache, the no-cache index, the CSP and which paths the router leaves alone.
 - These tests use the PROCESS_EXECUTOR plugin, which is optional. Building with -Pyukta.plugins=none would leave :boot:test with workflows it cannot run.
@@ -455,7 +455,7 @@ Boot's capabilities are about packaging, configuration and hosting, not workflow
 |---|---|---|---|---|
 | Profiles | Dev and prod overlays. | Base file plus application-dev or -prod; default profile dev. | Prod verified by ProfileConfigTest. | JVM default is dev, not prod. |
 | Loopback by default | Not reachable remotely. | server.address defaults to 127.0.0.1; override with YUKTA_SERVER_ADDRESS. | Fresh install is local only. | Remote means opt-in with care. |
-| Strict JSON | Reject unknown fields. | spring.jackson fail-on-unknown-properties true. | Typos in requests error out. | Older clients with extra fields break. |
+| Strict JSON | Reject unknown fields. | spring.jackson fail-on-unknown-properties true. | Typos in requests error out. | Request records in web opt out. |
 | Engine defaults | Control bus, tracker and history values. | yukta.\* keys in the base file. | Defaults visible in one place. | Not the full list of engine settings. |
 
 ### Web hosting

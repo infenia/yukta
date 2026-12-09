@@ -47,10 +47,10 @@ async function mockEditor(
 ): Promise<Calls> {
   const calls: Calls = { creates: [], replaces: [] };
   await mockSupervisorDetail(page);
-  await page.route('**/api/supervisor-engines', (r) =>
+  await page.route('**/api/v1/supervisor-engines', (r) =>
     r.fulfill(envelope('/engines', ENGINES))
   );
-  await page.route('**/api/supervisors', async (r) => {
+  await page.route('**/api/v1/supervisors', async (r) => {
     if (r.request().method() === 'POST') {
       calls.creates.push(r.request().postDataJSON());
       if (saveDelay)
@@ -61,7 +61,7 @@ async function mockEditor(
             status: saveStatus,
             contentType: 'application/json',
             body: JSON.stringify({
-              message: 'Validation failed',
+              detail: 'Validation failed',
               errors: [{ field: 'parents', message: 'would make a cycle' }],
             }),
           });
@@ -74,7 +74,7 @@ async function mockEditor(
       ])
     );
   });
-  await page.route('**/api/supervisors/release-guard', (r) => {
+  await page.route('**/api/v1/supervisors/release-guard', (r) => {
     if (r.request().method() === 'PUT') {
       calls.replaces.push(r.request().postDataJSON());
       return saveStatus === 200
@@ -84,7 +84,7 @@ async function mockEditor(
         : r.fulfill({
             status: saveStatus,
             contentType: 'application/json',
-            body: '{"message":"The supervisor changed meanwhile"}',
+            body: '{"detail":"The supervisor changed meanwhile"}',
           });
     }
     return r.fulfill(
@@ -382,11 +382,11 @@ test.describe('Supervisor editor - an existing supervisor', () => {
     page,
   }) => {
     await mockEditor(page);
-    await page.route('**/api/supervisors/gone', (r) =>
+    await page.route('**/api/v1/supervisors/gone', (r) =>
       r.fulfill({
         status: 404,
         contentType: 'application/json',
-        body: '{"message":"none"}',
+        body: '{"detail":"none"}',
       })
     );
     await page.goto('/supervisors/gone/edit');
@@ -397,7 +397,7 @@ test.describe('Supervisor editor - an existing supervisor', () => {
 
   test('shows a loading state while it loads', async ({ page }) => {
     await mockEditor(page);
-    await page.route('**/api/supervisors/release-guard', async (route) => {
+    await page.route('**/api/v1/supervisors/release-guard', async (route) => {
       await new Promise((resolve) => setTimeout(resolve, 800));
       return route.fulfill(envelope('/s', supervisor('release-guard')));
     });
@@ -411,9 +411,9 @@ test.describe('Supervisor editor - an existing supervisor', () => {
 test.describe('Supervisor editor - permissions and the drawer', () => {
   test('a VIEWER key cannot save', async ({ page }) => {
     await mockEditor(page);
-    await page.route('**/api/me', (r) =>
+    await page.route('**/api/v1/me', (r) =>
       r.fulfill(
-        envelope('/api/me', {
+        envelope('/api/v1/me', {
           authenticated: true,
           keyName: 'reader',
           role: 'VIEWER',
@@ -441,7 +441,7 @@ test.describe('Supervisor editor - permissions and the drawer', () => {
     page,
   }) => {
     await mockEditor(page);
-    await page.route('**/api/templates', (r) =>
+    await page.route('**/api/v1/templates', (r) =>
       r.fulfill(envelope('/templates', []))
     );
     await page.goto('/sessions/new');

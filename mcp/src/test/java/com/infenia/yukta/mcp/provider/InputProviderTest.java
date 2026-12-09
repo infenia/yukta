@@ -13,7 +13,7 @@ import static org.mockito.Mockito.when;
 import com.infenia.yukta.mcp.dto.ControlActionResult;
 import com.infenia.yukta.mcp.dto.PendingInputs;
 import com.infenia.yukta.plugin.control.Principal;
-import com.infenia.yukta.plugin.control.TaskStatus;
+import com.infenia.yukta.plugin.control.RunStatus;
 import com.infenia.yukta.plugin.input.Audience;
 import com.infenia.yukta.plugin.input.InputForbiddenException;
 import com.infenia.yukta.plugin.input.InputKind;
@@ -123,7 +123,7 @@ class InputProviderTest {
     when(controlBus.getProgress("s1", "e1"))
         .thenReturn(
             Fixtures.workflowProgress(
-                "e1", "s1", "wf", TaskStatus.RUNNING, List.of(), Instant.now(), null));
+                "e1", "s1", "wf", RunStatus.RUNNING, List.of(), Instant.now(), null));
     when(controlBus.answerInput(
             anyString(), anyString(), any(), anyString(), any(), any(), any(), any()))
         .thenReturn(Mono.empty());

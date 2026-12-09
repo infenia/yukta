@@ -18,10 +18,10 @@ import (
 // answerDone replies to the "has the execution ended?" check that follows a stream with a finished
 // execution, and returns true; any other request is left to the caller.
 func answerDone(w http.ResponseWriter, r *http.Request) bool {
-	if !strings.HasPrefix(r.URL.Path, "/api/executions/") || strings.HasSuffix(r.URL.Path, "/stream") {
+	if strings.Count(r.URL.Path, "/") != 4 {
 		return false
 	}
-	_, _ = w.Write([]byte(`{"data":{"status":"SUCCESS"}}`))
+	_, _ = w.Write([]byte(`{"data":{"status":"SUCCEEDED"}}`))
 	return true
 }
 
@@ -46,10 +46,10 @@ func TestLogs_reconnectWithLastEventID_untilTheExecutionIsDone(t *testing.T) {
 	var connections atomic.Int32
 	var sentIDs []string
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if strings.HasPrefix(r.URL.Path, "/api/executions/") {
+		if strings.Count(r.URL.Path, "/") == 4 {
 			status := "RUNNING"
 			if connections.Load() >= 2 {
-				status = "SUCCESS"
+				status = "SUCCEEDED"
 			}
 			fmt.Fprintf(w, `{"data":{"status":%q}}`, status)
 			return
@@ -80,7 +80,7 @@ func TestLogs_reconnectWithLastEventID_untilTheExecutionIsDone(t *testing.T) {
 
 func TestLogs_streamThatNeverFinishes_failsAfterTheReconnectBudget(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if strings.HasPrefix(r.URL.Path, "/api/executions/") {
+		if strings.Count(r.URL.Path, "/") == 4 {
 			_, _ = w.Write([]byte(`{"data":{"status":"RUNNING"}}`))
 			return
 		}
@@ -100,8 +100,8 @@ func TestLogs_streamThatNeverFinishes_failsAfterTheReconnectBudget(t *testing.T)
 func TestStream_silentConnectionIsDroppedAfterTheIdleTimeout(t *testing.T) {
 	var connections atomic.Int32
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if strings.HasPrefix(r.URL.Path, "/api/executions/") {
-			_, _ = w.Write([]byte(`{"data":{"status":"SUCCESS"}}`))
+		if strings.Count(r.URL.Path, "/") == 4 {
+			_, _ = w.Write([]byte(`{"data":{"status":"SUCCEEDED"}}`))
 			return
 		}
 		w.Header().Set("Content-Type", "text/event-stream")
@@ -178,7 +178,7 @@ func TestFollow_callbackErrorEndsTheStreamWithThatError(t *testing.T) {
 
 func TestFollow_cancelledContext_stopsReconnecting(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if strings.HasPrefix(r.URL.Path, "/api/executions/") {
+		if strings.Count(r.URL.Path, "/") == 4 {
 			_, _ = w.Write([]byte(`{"data":{"status":"RUNNING"}}`))
 			return
 		}
@@ -300,5 +300,25 @@ func TestFollow_reconnectHonoursRetryAfter(t *testing.T) {
 
 	if calls < 3 {
 		t.Errorf("calls=%d gap=%v", calls, gap)
+	}
+}
+
+func TestLogs_endEvent_finishesWithoutAskingForTheStatus(t *testing.T) {
+	requests := 0
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		requests++
+		w.Header().Set("Content-Type", "text/event-stream")
+		fmt.Fprint(w, "id: 1\ndata: one\n\nevent: end\ndata: {}\n\n")
+	}))
+	defer srv.Close()
+
+	var got []string
+	err := fastClient(srv.URL).followSSE(context.Background(), "/x", func() bool { return false }, func(e SSEEvent) error {
+		got = append(got, e.Data)
+		return nil
+	})
+
+	if err != nil || len(got) != 1 || requests != 1 {
+		t.Errorf("err=%v got=%v requests=%d", err, got, requests)
 	}
 }

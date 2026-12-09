@@ -24,6 +24,7 @@ import {
 import type { SessionDraft, ValidationResult } from '../../types';
 import { WorkflowEditorPage } from '../WorkflowEditorPage';
 import { toPreviewGraph } from '../WorkflowEditorPage.helpers';
+import { fromWire } from '../../api';
 
 vi.mock('@/features/workflow/components/WorkflowCanvas', () => ({
   WorkflowCanvas: ({
@@ -81,19 +82,19 @@ let saveFails = false;
 const saved: SessionDraft[] = [];
 
 const server = setupServer(
-  http.get('/api/sessions/:sid/config', () =>
+  http.get('/api/v1/sessions/:sid/config', () =>
     sessionFails
-      ? HttpResponse.json({ message: 'x' }, { status: failStatus })
+      ? HttpResponse.json({ detail: 'x' }, { status: failStatus })
       : ok(session())
   ),
-  http.get('/api/plugins', () =>
+  http.get('/api/v1/plugins', () =>
     ok([
       { type: 'API_TRIGGER', category: 'TRIGGER' },
       { type: 'BRANCH', category: 'PROCESSOR' },
       { type: 'CONSOLE_TERMINAL', category: 'TERMINAL' },
     ])
   ),
-  http.get('/api/plugins/:type', ({ params }) =>
+  http.get('/api/v1/plugins/:type', ({ params }) =>
     ok({
       type: params.type,
       category: 'PROCESSOR',
@@ -103,15 +104,15 @@ const server = setupServer(
       outputPorts: ['default'],
     })
   ),
-  http.post('/api/sessions/validate', () =>
+  http.post('/api/v1/sessions/validate', () =>
     validateFails
-      ? HttpResponse.json({ message: 'boom' }, { status: 500 })
+      ? HttpResponse.json({ detail: 'boom' }, { status: 500 })
       : ok(validation)
   ),
-  http.post('/api/sessions', async ({ request }) => {
+  http.post('/api/v1/sessions', async ({ request }) => {
     if (saveFails)
-      return HttpResponse.json({ message: 'disk full' }, { status: 500 });
-    saved.push((await request.json()) as SessionDraft);
+      return HttpResponse.json({ detail: 'disk full' }, { status: 500 });
+    saved.push(fromWire((await request.json()) as SessionDraft));
     return ok(null);
   })
 );
@@ -324,7 +325,7 @@ describe('WorkflowEditorPage', () => {
 
   it('searches steps by name and description, and Enter picks the first match', async () => {
     server.use(
-      http.get('/api/plugins', () =>
+      http.get('/api/v1/plugins', () =>
         ok([
           {
             type: 'API_TRIGGER',
@@ -359,7 +360,7 @@ describe('WorkflowEditorPage', () => {
   });
 
   it('says so when no plugin has loaded', async () => {
-    server.use(http.get('/api/plugins', () => ok([])));
+    server.use(http.get('/api/v1/plugins', () => ok([])));
     const user = userEvent.setup();
     renderEditor('other');
     await screen.findByRole('heading', { name: 'Edit other' });
@@ -655,7 +656,9 @@ describe('WorkflowEditorPage', () => {
   });
 
   it('shows a generic message for a non-Error failure', async () => {
-    server.use(http.post('/api/sessions/validate', () => HttpResponse.error()));
+    server.use(
+      http.post('/api/v1/sessions/validate', () => HttpResponse.error())
+    );
     const user = userEvent.setup();
     renderEditor();
     await screen.findByRole('region', { name: 'Node start' });

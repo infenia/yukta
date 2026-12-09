@@ -245,6 +245,16 @@ Dependabot PRs are skipped.
 
 ---
 
+### `contract-compat.yml` — Contract compatibility
+
+**Purpose**: Fail a PR that breaks a client of a frozen contract (E4 of `design/plans/beta-interface-freeze.md`).
+
+Runs on PRs that change `ui/openapi.json`, `mcp/tools.json` or the wire schemas in `plugin-spi`, and
+compares them with the PR's base branch: `oasdiff breaking` for the REST API, and
+`.github/scripts/contract-compat.py` for the plugin and supervisor JSON Schemas and the MCP tool schemas.
+Additions pass. A deliberate break needs the `api:breaking-approved` label, which skips the job, and a
+new major version served next to the old one (`docs/reference/compatibility.mdx`).
+
 ### `released.yml` — Release follow-up
 
 **Purpose**: Close the loop on fixed issues.
@@ -328,7 +338,7 @@ Issues, issue types and the **Yukta Roadmap** project are described in
 
 **Purpose**: Show what the Plus flavour (PostgreSQL stores, AGPL) is missing as a native image: R2DBC, Flyway and the PostgreSQL driver have no native-image metadata of their own yet.
 **Triggered on**: weekly schedule (Monday), manual.
-**Behavior**: builds the native server with `-Ob` and `YUKTA_BUILD_FLAGS="-Pyukta.persistence=postgres -Pyukta.workers=true"`, starts it on the `prod,postgres` profile against a `postgres:18-alpine` service, runs the Quickstart (`release/smoke-test.sh`), checks that `/api/edition` reports `PLUS` and the `postgres` feature, and that the `demo` session is still listed after a restart. It is not wired to the nightly issue: a failure shows in the run.
+**Behavior**: builds the native server with `-Ob` and `YUKTA_BUILD_FLAGS="-Pyukta.persistence=postgres -Pyukta.workers=true"`, starts it on the `prod,postgres` profile against a `postgres:18-alpine` service, runs the Quickstart (`release/smoke-test.sh`), checks that `/api/v1/edition` reports `PLUS` and the `postgres` feature, and that the `demo` session is still listed after a restart. It is not wired to the nightly issue: a failure shows in the run.
 
 ---
 

@@ -52,9 +52,9 @@ class ConsolePainterTest {
     final var runs =
         List.of(
             new ConsoleView.Run("a", "RUNNING", "10:00:00", "me"),
-            new ConsoleView.Run("b", "FAILURE", "10:00:01", "me"),
+            new ConsoleView.Run("b", "FAILED", "10:00:01", "me"),
             new ConsoleView.Run("c", "TIMED_OUT", "10:00:02", "me"),
-            new ConsoleView.Run("d", "SUCCESS", "10:00:03", "me"),
+            new ConsoleView.Run("d", "SUCCEEDED", "10:00:03", "me"),
             new ConsoleView.Run("e", "QUEUED", "10:00:04", "me"),
             new ConsoleView.Run("f", "CANCELLED", "10:00:05", "me"));
     final var snap = new ConsoleView.Snapshot("UP", 1, 1, 2, runs);

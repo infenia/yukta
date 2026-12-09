@@ -36,13 +36,13 @@ const supervisor = (id: string, extra: Record<string, unknown> = {}) => ({
 
 test.describe('Supervisor editor', () => {
   test.beforeEach(async ({ page }) => {
-    await page.route('**/api/supervisor-engines', (route) =>
-      route.fulfill(envelope('/api/supervisor-engines', ENGINES))
+    await page.route('**/api/v1/supervisor-engines', (route) =>
+      route.fulfill(envelope('/api/v1/supervisor-engines', ENGINES))
     );
-    await page.route('**/api/supervisors', (route) =>
+    await page.route('**/api/v1/supervisors', (route) =>
       route.request().method() === 'GET'
         ? route.fulfill(
-            envelope('/api/supervisors', [supervisor('release-guard')])
+            envelope('/api/v1/supervisors', [supervisor('release-guard')])
           )
         : route.fallback()
     );
@@ -50,11 +50,11 @@ test.describe('Supervisor editor', () => {
 
   test('creates a supervisor from the form', async ({ page }) => {
     let created: Record<string, unknown> | undefined;
-    await page.route('**/api/supervisors', (route) => {
+    await page.route('**/api/v1/supervisors', (route) => {
       if (route.request().method() !== 'POST') return route.fallback();
       created = route.request().postDataJSON();
       return route.fulfill(
-        envelope('/api/supervisors', supervisor('new-one'), 201)
+        envelope('/api/v1/supervisors', supervisor('new-one'), 201)
       );
     });
     const editor = new SupervisorEditorPage(page);
@@ -72,11 +72,11 @@ test.describe('Supervisor editor', () => {
   test('loads a supervisor to change it and saves the change', async ({
     page,
   }) => {
-    await page.route('**/api/supervisors/release-guard', (route) => {
+    await page.route('**/api/v1/supervisors/release-guard', (route) => {
       if (route.request().method() === 'GET') {
         return route.fulfill(
           envelope(
-            '/api/supervisors/release-guard',
+            '/api/v1/supervisors/release-guard',
             supervisor('release-guard')
           )
         );
@@ -84,11 +84,14 @@ test.describe('Supervisor editor', () => {
       return route.fallback();
     });
     let saved: Record<string, unknown> | undefined;
-    await page.route('**/api/supervisors/release-guard', (route) => {
+    await page.route('**/api/v1/supervisors/release-guard', (route) => {
       if (route.request().method() !== 'PUT') return route.fallback();
       saved = route.request().postDataJSON();
       return route.fulfill(
-        envelope('/api/supervisors/release-guard', supervisor('release-guard'))
+        envelope(
+          '/api/v1/supervisors/release-guard',
+          supervisor('release-guard')
+        )
       );
     });
     const editor = new SupervisorEditorPage(page);

@@ -148,12 +148,12 @@ function RunsView({ scope, range, live }: PanelProps) {
               from={now - RANGE_MS[range]}
               to={now}
               items={(marks.data ?? []).map((m) => ({
-                at: m.time,
+                at: m.timeEpochMs,
                 label: annotationLabel(m),
                 kind: m.applied ? 'attention' : 'danger',
               }))}
               onSelect={(item) =>
-                open((marks.data ?? []).find((m) => m.time === item.at))
+                open((marks.data ?? []).find((m) => m.timeEpochMs === item.at))
               }
             />
           </div>

@@ -222,9 +222,9 @@ import java.util.Set;
   /** Asks the server to refuse new runs; best effort, since SIGTERM follows regardless. */
   private void drain() throws InterruptedException {
     final HttpRequest.Builder b =
-        HttpRequest.newBuilder(URI.create(baseUrl() + "/api/admin/drain"))
+        HttpRequest.newBuilder(URI.create(baseUrl() + "/api/v1/admin/drain"))
             .timeout(Duration.ofSeconds(5))
-            .POST(HttpRequest.BodyPublishers.noBody());
+            .PUT(HttpRequest.BodyPublishers.noBody());
     final String key = env.get("YUKTA_API_KEYS_0_KEY");
     if (key != null && !key.isBlank()) {
       b.header("Authorization", "Bearer " + key);

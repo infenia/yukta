@@ -98,10 +98,10 @@ const items = [
 ];
 
 async function mockInbox(page: Page, list: unknown[] = items) {
-  await page.route('**/api/notifications/stream', (route) =>
+  await page.route('**/api/v1/notifications/stream', (route) =>
     route.fulfill({ status: 200, contentType: 'text/event-stream', body: '' })
   );
-  await page.route('**/api/notifications/preferences', (route) =>
+  await page.route('**/api/v1/notifications/preferences', (route) =>
     route.fulfill({
       status: 200,
       contentType: 'application/json',
@@ -112,11 +112,15 @@ async function mockInbox(page: Page, list: unknown[] = items) {
       }),
     })
   );
-  await page.route('**/api/notifications?*', (route) =>
+  await page.route('**/api/v1/notifications?*', (route) =>
     route.fulfill({
       status: 200,
       contentType: 'application/json',
-      body: JSON.stringify({ status: 200, message: 'OK', data: list }),
+      body: JSON.stringify({
+        status: 200,
+        message: 'OK',
+        data: { items: list },
+      }),
     })
   );
 }

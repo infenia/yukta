@@ -47,7 +47,7 @@ export const CATALOG = {
   chain10: {
     nodes: [T('t'), ...ids(10).map(MAP), OUT('c')], edges: chain('t', ...ids(10), 'c'),
   },
-  // Chaos: the run may end FAILURE or CANCELLED; the checks only require that it reaches a final status
+  // Chaos: the run may end FAILED or CANCELLED; the checks only require that it reaches a final status
   // (workflow_success counts that for these) so stuck_runs covers the error paths.
   // fails 30% of the runs
   'chaos-fail': { chaos: true, nodes: [API('t'), DIV('m'), OUT('c')], edges: chain('t', 'm', 'c'), payload: flaky },
@@ -89,6 +89,6 @@ export function sessionBody(name) {
   return {
     sessionId: sessionId(name), name: `k6-${name}`, description: 'k6 perf', initiator: 'k6',
     projectPath: '/tmp', tags: {},
-    workflows: { wf: { workflowId: 'wf', description: name, nodes: w.nodes, edges: w.edges } },
+    workflows: [{ workflowId: 'wf', description: name, nodes: w.nodes, edges: w.edges }],
   };
 }

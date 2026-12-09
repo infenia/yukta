@@ -5,7 +5,7 @@ package com.infenia.yukta.service.supervisor.agent;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.infenia.yukta.plugin.control.ExecutionControlCommand.PauseWorkflowCommand;
-import com.infenia.yukta.plugin.control.TaskStatus;
+import com.infenia.yukta.plugin.control.RunStatus;
 import com.infenia.yukta.plugin.control.engine.Cause;
 import com.infenia.yukta.plugin.control.engine.Directive;
 import com.infenia.yukta.plugin.control.engine.EngineConfig;
@@ -78,8 +78,8 @@ class HttpEngineTest {
   private static EngineReads reading(final String executionId) {
     return new EngineReads() {
       @Override
-      public Flux<RunView> executions(final TaskStatus status, final int limit) {
-        return Flux.just(new RunView("s", executionId, "w", TaskStatus.RUNNING, Instant.EPOCH));
+      public Flux<RunView> executions(final RunStatus status, final int limit) {
+        return Flux.just(new RunView("s", executionId, "w", RunStatus.RUNNING, Instant.EPOCH));
       }
 
       @Override

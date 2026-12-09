@@ -2,8 +2,11 @@
 // SPDX-FileCopyrightText: 2026 Infenia Private Limited
 package com.infenia.yukta.controller;
 
+import com.infenia.yukta.dto.response.ExecutionSummaryResponse;
 import com.infenia.yukta.model.api.ApiResponse;
+import com.infenia.yukta.model.api.Page;
 import com.infenia.yukta.model.execution.WorkflowExecutionSummary;
+import com.infenia.yukta.plugin.control.RunStatus;
 import com.infenia.yukta.service.control.gateway.ControlBusGateway;
 import com.infenia.yukta.service.session.SessionService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -18,7 +21,6 @@ import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
 import org.springframework.aot.hint.annotation.RegisterReflectionForBinding;
-import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -27,21 +29,15 @@ import reactor.core.publisher.Mono;
 
 /** Finds runs across all sessions. */
 @RestController
-@RequestMapping("/api")
+@RequestMapping("/api/v1")
 @RequiredArgsConstructor
 @Tag(name = "Execution Search API", description = "Find runs across sessions")
 // Query parameters bind to this record, which AOT cannot see from the method signature.
 @RegisterReflectionForBinding(HistoryFilter.class)
 public class ExecutionSearchController {
 
-  /** Most runs returned. */
-  private static final int MAX_LIMIT = 1000;
-
   /** Runs returned when no limit is given. */
   private static final int DEFAULT_LIMIT = 100;
-
-  /** Header with the number of runs that match, before paging. */
-  /* default */ static final String TOTAL_COUNT = "X-Total-Count";
 
   /** The sessions. */
   private final SessionService sessions;
@@ -65,10 +61,10 @@ public class ExecutionSearchController {
       String sessionId,
       String executionId,
       String workflowId,
-      String status,
+      RunStatus status,
       Instant startTime,
       Instant endTime,
-      @Schema(nullable = true) WorkflowExecutionSummary.@Nullable Nodes nodes,
+      @Schema(nullable = true) ExecutionSummaryResponse.@Nullable Nodes nodes,
       @Schema(nullable = true) @Nullable String initiator) {}
 
   /**
@@ -76,7 +72,7 @@ public class ExecutionSearchController {
    *
    * @param running runs running now
    * @param queued runs waiting for an execution slot
-   * @param failed runs with status FAILURE that started in the window
+   * @param failed runs with status FAILED that started in the window
    */
   public record Counts(int running, int queued, int failed) {}
 
@@ -85,7 +81,7 @@ public class ExecutionSearchController {
    *
    * @param sessionId only this session
    * @param limit most runs returned (default 100, at most 1000)
-   * @param offset how many matching runs to skip (default 0); the total is in X-Total-Count
+   * @param cursor {@code nextCursor} of the previous page
    * @param includeInternal true to include the runs of internal sessions (supervisor workflows)
    * @param filter narrows the runs by workflow, status, text, and start range
    * @return the matching runs
@@ -96,18 +92,17 @@ public class ExecutionSearchController {
       description =
           "Lists the runs of all sessions (or of sessionId), newest first, narrowed by workflowId,"
               + " status (one or several, comma separated), text (in the execution, workflow or"
-              + " session id) and since/until (start time, ISO date-time). Page with limit and"
-              + " offset; X-Total-Count has the number of matching runs. The history of each"
+              + " session id) and since/until (start time, ISO date-time). Paged with limit"
+              + " and cursor; total is the number of matching runs. The history of each"
               + " session is bounded by "
               + "yukta.execution-log.retained-runs.")
-  public Mono<ResponseEntity<ApiResponse<List<Hit>>>> search(
+  public Mono<ApiResponse<Page<Hit>>> search(
       @RequestParam(required = false) final String sessionId,
       @RequestParam(required = false) final Integer limit,
-      @RequestParam(required = false) final Integer offset,
+      @RequestParam(required = false) final String cursor,
       @RequestParam(defaultValue = "false") final boolean includeInternal,
       final HistoryFilter filter) {
-    final int max = limit == null ? DEFAULT_LIMIT : Math.clamp(limit, 1, MAX_LIMIT);
-    final int skip = offset == null ? 0 : Math.max(offset, 0);
+    final int size = Pagination.size(limit, DEFAULT_LIMIT, Pagination.MAX_LIMIT);
     final HistoryFilter base = filter.withoutText();
     final String rawText = filter.text();
     final String text = rawText == null ? null : rawText.toLowerCase(Locale.ROOT);
@@ -126,11 +121,8 @@ public class ExecutionSearchController {
         .sort(Comparator.comparing(Hit::startTime, Comparator.nullsLast(Comparator.reverseOrder())))
         .collectList()
         .map(hits ->
-            ResponseEntity.ok()
-                .header(TOTAL_COUNT, String.valueOf(hits.size()))
-                .body(
-                    ApiResponse.success(
-                        200, "Executions found", hits.stream().skip(skip).limit(max).toList())));
+            ApiResponse.success(
+                200, "Executions found", Pagination.page(hits, size, cursor, Hit::executionId)));
   }
 
   private static boolean contains(final Hit hit, final String lowerText) {
@@ -148,7 +140,7 @@ public class ExecutionSearchController {
   @Operation(
       summary = "Count runs that need attention",
       description =
-          "Across all sessions: runs RUNNING and QUEUED now, and runs with status FAILURE that"
+          "Across all sessions: runs RUNNING and QUEUED now, and runs with status FAILED that"
               + " started in the last `hours` (default 24)."
               + " The history of each session is bounded by yukta.execution-log.retained-runs.")
   public Mono<ApiResponse<Counts>> counts(@RequestParam(defaultValue = "24") final int hours) {
@@ -176,7 +168,7 @@ public class ExecutionSearchController {
       switch (run.status()) {
         case RUNNING -> running++;
         case QUEUED -> queued++;
-        case FAILURE -> {
+        case FAILED -> {
           if (run.startTime() != null && !run.startTime().isBefore(since)) {
             failed++;
           }
@@ -192,10 +184,10 @@ public class ExecutionSearchController {
         sessionId,
         run.executionId(),
         run.workflowId(),
-        run.status().name(),
+        run.status(),
         run.startTime(),
         run.endTime(),
-        run.nodes(),
+        ExecutionSummaryResponse.Nodes.from(run.nodes()),
         run.initiator());
   }
 }

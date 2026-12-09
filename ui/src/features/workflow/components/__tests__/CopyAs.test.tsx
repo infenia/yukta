@@ -120,7 +120,7 @@ describe('NodeControlsMenu copy as', () => {
     const user = await open('failed');
     await pickFromSubmenu(user, 'Copy as curl', 'Retry node');
     await waitFor(() => expect(written).toHaveLength(1));
-    expect(written[0]).toContain('/api/executions/e1/nodes/n1/retry');
+    expect(written[0]).toContain('/api/v1/executions/e1/nodes/n1/retry');
 
     await user.click(screen.getByRole('button', { name: 'Actions for n1' }));
     await pickFromSubmenu(user, 'Copy as MCP', 'Restart from here');
@@ -186,7 +186,7 @@ describe('RunControls copy as', () => {
   it.each([
     ['RUNNING', ['Pause run', 'Stop this run']],
     ['PAUSED', ['Resume run', 'Stop this run']],
-    ['COMPLETED', ['Restart run']],
+    ['SUCCEEDED', ['Restart run']],
   ])('offers the actions that fit a %s run', async (status, labels) => {
     const user = await setup(status);
     const items = await submenuItems(user, /^Copy as MCP/);
@@ -230,7 +230,7 @@ describe('RunControls copy as', () => {
     const user = await setup('RUNNING');
     await pickFromSubmenu(user, 'Copy as curl', 'Pause run');
     await waitFor(() => expect(written).toHaveLength(1));
-    expect(written[0]).toContain('/api/executions/e1/pause');
+    expect(written[0]).toContain('/api/v1/executions/e1/pause');
     expect(written[0]).toContain('$YUKTA_TOKEN');
   });
 });

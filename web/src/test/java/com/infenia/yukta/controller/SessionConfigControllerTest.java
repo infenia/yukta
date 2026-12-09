@@ -5,6 +5,7 @@ package com.infenia.yukta.controller;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -17,7 +18,7 @@ import com.infenia.yukta.model.session.SessionConfigData;
 import com.infenia.yukta.model.session.SessionConfigResponse;
 import com.infenia.yukta.model.workflow.UnsupportedSchemaVersionException;
 import com.infenia.yukta.model.workflow.WorkflowDefinition;
-import com.infenia.yukta.plugin.control.TaskStatus;
+import com.infenia.yukta.plugin.control.RunStatus;
 import com.infenia.yukta.service.NotFoundException;
 import com.infenia.yukta.service.control.gateway.ControlBusGateway;
 import com.infenia.yukta.service.plugin.PluginRegistry;
@@ -38,6 +39,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mapstruct.factory.Mappers;
 import org.mockito.ArgumentCaptor;
+import org.springframework.http.MediaType;
 import org.springframework.test.web.reactive.server.WebTestClient;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
@@ -53,7 +55,7 @@ import reactor.core.publisher.Mono;
 class SessionConfigControllerTest {
 
   /** The apply endpoint. */
-  private static final String SESSIONS_URI = "/api/sessions";
+  private static final String SESSIONS_URI = "/api/v1/sessions";
 
   /** The content type header. */
   private static final String CONTENT_TYPE = "Content-Type";
@@ -106,6 +108,26 @@ class SessionConfigControllerTest {
   }
 
   @Test
+  void oneWorkflowIsSaved_underTheIdOfThePath() {
+    when(sessionService.saveWorkflow(eq("s1"), any())).thenReturn(Mono.empty());
+    final String body =
+        "{\"workflowId\":\"wf\",\"description\":\"d\",\"edges\":[],"
+            + "\"nodes\":[{\"nodeId\":\"a\",\"type\":\"T\"}]}";
+
+    for (final Map.Entry<String, Integer> expected : Map.of("wf", 200, "other", 400).entrySet()) {
+      client
+          .put()
+          .uri("/api/v1/sessions/s1/workflows/" + expected.getKey())
+          .contentType(MediaType.APPLICATION_JSON)
+          .bodyValue(body)
+          .exchange()
+          .expectStatus()
+          .isEqualTo(expected.getValue());
+    }
+    verify(sessionService).saveWorkflow(eq("s1"), any());
+  }
+
+  @Test
   void literalSecretsAreMaskedInTheConfigAndTheWorkflow() {
     final WorkflowDefinition withSecrets =
         Fixtures.workflow(
@@ -130,18 +152,18 @@ class SessionConfigControllerTest {
 
     client
         .get()
-        .uri("/api/sessions/s1/config")
+        .uri("/api/v1/sessions/s1/config")
         .exchange()
         .expectBody()
-        .jsonPath("$.data.workflows.wf.nodes[0].config.headers.Authorization")
+        .jsonPath("$.data.workflows[0].nodes[0].config.headers.Authorization")
         .isEqualTo("******")
-        .jsonPath("$.data.workflows.wf.nodes[0].config.headers['X-Id']")
+        .jsonPath("$.data.workflows[0].nodes[0].config.headers['X-Id']")
         .isEqualTo("1")
-        .jsonPath("$.data.workflows.wf.nodes[0].config.url")
+        .jsonPath("$.data.workflows[0].nodes[0].config.url")
         .isEqualTo("http://x");
     client
         .get()
-        .uri("/api/sessions/s1/workflows/wf")
+        .uri("/api/v1/sessions/s1/workflows/wf")
         .exchange()
         .expectBody()
         .jsonPath("$.data.nodes[0].config.headers.Authorization")
@@ -155,14 +177,14 @@ class SessionConfigControllerTest {
 
     client
         .get()
-        .uri("/api/sessions/s1")
+        .uri("/api/v1/sessions/s1")
         .exchange()
         .expectStatus()
         .isOk()
         .expectBody()
         .jsonPath("$.data.sessionId")
         .isEqualTo("s1");
-    client.get().uri("/api/sessions/nope").exchange().expectStatus().isNotFound();
+    client.get().uri("/api/v1/sessions/nope").exchange().expectStatus().isNotFound();
   }
 
   @Test
@@ -172,23 +194,23 @@ class SessionConfigControllerTest {
 
     client
         .get()
-        .uri("/api/sessions?limit=2")
+        .uri("/api/v1/sessions?limit=2")
         .exchange()
         .expectStatus()
         .isOk()
-        .expectHeader()
-        .valueEquals("X-Next-Cursor", "b")
         .expectBody()
-        .jsonPath("$.data[0]")
+        .jsonPath("$.data.nextCursor")
+        .isEqualTo("Mjpi")
+        .jsonPath("$.data.items[0]")
         .isEqualTo("a")
-        .jsonPath("$.data.length()")
+        .jsonPath("$.data.items.length()")
         .isEqualTo(2);
     client
         .get()
-        .uri("/api/sessions?limit=2&cursor=b")
+        .uri("/api/v1/sessions?limit=2&cursor=Mjpi")
         .exchange()
         .expectBody()
-        .jsonPath("$.data[0]")
+        .jsonPath("$.data.items[0]")
         .isEqualTo("c");
   }
 
@@ -199,16 +221,16 @@ class SessionConfigControllerTest {
 
     client
         .get()
-        .uri("/api/sessions/summaries?limit=2")
+        .uri("/api/v1/sessions/summaries?limit=2")
         .exchange()
         .expectStatus()
         .isOk()
-        .expectHeader()
-        .valueEquals("X-Next-Cursor", "b")
         .expectBody()
-        .jsonPath("$.data.length()")
+        .jsonPath("$.data.nextCursor")
+        .isEqualTo("Mjpi")
+        .jsonPath("$.data.items.length()")
         .isEqualTo(2)
-        .jsonPath("$.data[1].workflowCount")
+        .jsonPath("$.data.items[1].workflowCount")
         .isEqualTo(1);
     // one read of the summaries: no session config and no definitions are loaded
     verify(sessionService, never()).getSessionConfig(anyString());
@@ -231,25 +253,25 @@ class SessionConfigControllerTest {
 
     client
         .get()
-        .uri("/api/sessions/summaries")
+        .uri("/api/v1/sessions/summaries")
         .exchange()
         .expectStatus()
         .isOk()
         .expectBody()
-        .jsonPath("$.data[0].lastRun.executionId")
+        .jsonPath("$.data.items[0].lastRun.executionId")
         .isEqualTo("new")
-        .jsonPath("$.data[0].lastRun.workflowId")
+        .jsonPath("$.data.items[0].lastRun.workflowId")
         .isEqualTo("wf")
-        .jsonPath("$.data[1].sessionId")
+        .jsonPath("$.data.items[1].sessionId")
         .isEqualTo("b")
-        .jsonPath("$.data[1].lastRun")
+        .jsonPath("$.data.items[1].lastRun")
         .doesNotExist()
-        .jsonPath("$.data[2].lastRun")
+        .jsonPath("$.data.items[2].lastRun")
         .doesNotExist();
   }
 
   private static WorkflowExecutionSummary run(final String id, final Instant start) {
-    return Fixtures.summary(id, "wf", TaskStatus.SUCCESS, start, null);
+    return Fixtures.summary(id, "wf", RunStatus.SUCCEEDED, start, null);
   }
 
   @Test
@@ -257,8 +279,8 @@ class SessionConfigControllerTest {
     when(sessionService.getSessionWorkflow("s1", "wf")).thenReturn(Mono.just(workflow("wf")));
     when(sessionService.getSessionWorkflow("s1", "no")).thenReturn(Mono.empty());
 
-    client.get().uri("/api/sessions/s1/workflows/wf").exchange().expectStatus().isOk();
-    client.get().uri("/api/sessions/s1/workflows/no").exchange().expectStatus().isNotFound();
+    client.get().uri("/api/v1/sessions/s1/workflows/wf").exchange().expectStatus().isOk();
+    client.get().uri("/api/v1/sessions/s1/workflows/no").exchange().expectStatus().isNotFound();
   }
 
   @Test
@@ -268,12 +290,12 @@ class SessionConfigControllerTest {
         .thenReturn(
             Mono.just(
                 Map.of(
-                    "wf", Fixtures.summary("e1", "wf", TaskStatus.SUCCESS, Instant.now(), null))));
+                    "wf", Fixtures.summary("e1", "wf", RunStatus.SUCCEEDED, Instant.now(), null))));
     when(sessionService.getSessionConfig(NOPE)).thenReturn(Mono.empty());
 
     client
         .get()
-        .uri("/api/sessions/s1/workflows")
+        .uri("/api/v1/sessions/s1/workflows")
         .exchange()
         .expectStatus()
         .isOk()
@@ -281,8 +303,8 @@ class SessionConfigControllerTest {
         .jsonPath("$.data[0].workflowId")
         .isEqualTo("wf")
         .jsonPath("$.data[0].status")
-        .isEqualTo("SUCCESS");
-    client.get().uri("/api/sessions/nope/workflows").exchange().expectStatus().isNotFound();
+        .isEqualTo("SUCCEEDED");
+    client.get().uri("/api/v1/sessions/nope/workflows").exchange().expectStatus().isNotFound();
   }
 
   @Test
@@ -304,11 +326,9 @@ class SessionConfigControllerTest {
         .expectStatus()
         .isBadRequest()
         .expectBody()
-        .jsonPath("$.message")
+        .jsonPath("$.detail")
         .value(m -> assertThat((String) m).contains("schemaVersion 99"))
-        .jsonPath("$.errors[0].field")
-        .isEqualTo("code")
-        .jsonPath("$.errors[0].message")
+        .jsonPath("$.code")
         .isEqualTo(UnsupportedSchemaVersionException.CODE);
     verify(sessionService, never()).applyConfig(any());
   }
@@ -340,9 +360,35 @@ class SessionConfigControllerTest {
         ArgumentCaptor.forClass(SessionConfigData.class);
     verify(sessionService).applyConfig(captor.capture());
     final WorkflowDefinition stored = captor.getValue().workflows().get("wf");
-    assertThat(stored.nodes().get(0).color()).isEqualTo("teal");
+    assertThat(stored.nodes().get(0).ui()).isEqualTo(new WorkflowDefinition.NodeUi("teal"));
     assertThat(stored.nodes().get(0).group()).isEqualTo("g");
-    assertThat(stored.groupColors()).containsEntry("g", "sky");
+    assertThat(stored.ui()).isEqualTo(new WorkflowDefinition.WorkflowUi(Map.of("g", "sky")));
+  }
+
+  @Test
+  void testApplyConfigAcceptsTheListFormWithUi() {
+    when(sessionService.applyConfig(any())).thenReturn(Mono.empty());
+    final String body =
+        sessionBody(",\"ui\":{\"color\":\"teal\"}", ",\"ui\":{\"groupColors\":{\"g\":\"sky\"}}")
+            .replace("{\"wf\":{\"workflowId\"", "[{\"workflowId\"")
+            .replace("}}}}}", "}}}]}");
+
+    postSession(body).expectStatus().isOk();
+
+    final ArgumentCaptor<SessionConfigData> captor =
+        ArgumentCaptor.forClass(SessionConfigData.class);
+    verify(sessionService).applyConfig(captor.capture());
+    final WorkflowDefinition stored = captor.getValue().workflows().get("wf");
+    assertThat(stored.nodes().get(0).ui()).isEqualTo(new WorkflowDefinition.NodeUi("teal"));
+    assertThat(stored.ui()).isEqualTo(new WorkflowDefinition.WorkflowUi(Map.of("g", "sky")));
+  }
+
+  @Test
+  void testApplyConfigRefusesKeyThatIsNotTheWorkflowId() {
+    postSession(sessionBody("", "").replace("{\"wf\":{", "{\"other\":{"))
+        .expectStatus()
+        .isBadRequest();
+    postSession("{\"sessionId\":\"s1\",\"workflows\":{\"wf\":null}}").expectStatus().isBadRequest();
   }
 
   @Test
@@ -355,9 +401,9 @@ class SessionConfigControllerTest {
         ArgumentCaptor.forClass(SessionConfigData.class);
     verify(sessionService).applyConfig(captor.capture());
     final WorkflowDefinition stored = captor.getValue().workflows().get("wf");
-    assertThat(stored.nodes().get(0).color()).isNull();
+    assertThat(stored.nodes().get(0).ui()).isNull();
     assertThat(stored.nodes().get(0).group()).isNull();
-    assertThat(stored.groupColors()).isEmpty();
+    assertThat(stored.ui()).isNull();
   }
 
   @ParameterizedTest
@@ -388,7 +434,7 @@ class SessionConfigControllerTest {
 
     client
         .get()
-        .uri("/api/sessions/s1/workflows")
+        .uri("/api/v1/sessions/s1/workflows")
         .exchange()
         .expectStatus()
         .isOk()
@@ -403,12 +449,13 @@ class SessionConfigControllerTest {
 
     client
         .get()
-        .uri("/api/sessions/summaries")
+        .uri("/api/v1/sessions/summaries")
         .exchange()
         .expectStatus()
         .isOk()
-        .expectHeader()
-        .doesNotExist("X-Next-Cursor");
+        .expectBody()
+        .jsonPath("$.data.nextCursor")
+        .doesNotExist();
   }
 
   @Test
@@ -418,16 +465,16 @@ class SessionConfigControllerTest {
 
     client
         .get()
-        .uri("/api/sessions/s1/config")
+        .uri("/api/v1/sessions/s1/config")
         .exchange()
         .expectStatus()
         .isOk()
         .expectBody()
         .jsonPath("$.data.tags.t")
         .isEqualTo("v")
-        .jsonPath("$.data.workflows.wf.workflowId")
+        .jsonPath("$.data.workflows[0].workflowId")
         .isEqualTo("wf");
-    client.get().uri("/api/sessions/nope/config").exchange().expectStatus().isNotFound();
+    client.get().uri("/api/v1/sessions/nope/config").exchange().expectStatus().isNotFound();
   }
 
   @Test
@@ -435,10 +482,10 @@ class SessionConfigControllerTest {
     when(sessionService.deleteSession("s1", false)).thenReturn(Mono.empty());
     when(sessionService.deleteWorkflow("s1", "wf", true)).thenReturn(Mono.empty());
 
-    client.delete().uri("/api/sessions/s1").exchange().expectStatus().isNoContent();
+    client.delete().uri("/api/v1/sessions/s1").exchange().expectStatus().isNoContent();
     client
         .delete()
-        .uri("/api/sessions/s1/workflows/wf?force=true")
+        .uri("/api/v1/sessions/s1/workflows/wf?force=true")
         .exchange()
         .expectStatus()
         .isNoContent();
@@ -453,15 +500,15 @@ class SessionConfigControllerTest {
     when(sessionService.deleteSession("busy", false))
         .thenReturn(Mono.error(new ActiveRunsException(List.of("e1", "e2"), false)));
 
-    client.delete().uri("/api/sessions/nope").exchange().expectStatus().isNotFound();
+    client.delete().uri("/api/v1/sessions/nope").exchange().expectStatus().isNotFound();
     client
         .delete()
-        .uri("/api/sessions/busy")
+        .uri("/api/v1/sessions/busy")
         .exchange()
         .expectStatus()
         .isEqualTo(409)
         .expectBody()
-        .jsonPath("$.message")
+        .jsonPath("$.detail")
         .value(message -> assertThat((String) message).contains("e1, e2"));
   }
 }

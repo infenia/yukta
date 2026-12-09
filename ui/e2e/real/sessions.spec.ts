@@ -25,7 +25,7 @@ test('a session is created from a template, edited and deleted', async ({
   await expect
     .poll(async () => {
       const body = (await (
-        await request.get(`/api/sessions/${id}`)
+        await request.get(`/api/v1/sessions/${id}`)
       ).json()) as {
         data: { description?: string };
       };
@@ -41,6 +41,6 @@ test('a session is created from a template, edited and deleted', async ({
   await dialog.getByRole('button', { name: 'Delete', exact: true }).click();
   await expect(dialog.getByText(`Deleted ${id}.`)).toBeVisible();
   await expect
-    .poll(async () => (await request.get(`/api/sessions/${id}`)).status())
+    .poll(async () => (await request.get(`/api/v1/sessions/${id}`)).status())
     .toBe(404);
 });

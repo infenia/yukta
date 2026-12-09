@@ -26,7 +26,7 @@ export interface SessionDetails {
 }
 
 export type WorkflowExecutionStatus =
-  'PENDING' | 'RUNNING' | 'SUCCESS' | 'FAILURE' | 'ERROR' | 'STOPPED';
+  'PENDING' | 'RUNNING' | 'SUCCEEDED' | 'FAILED' | 'CANCELLED';
 
 export interface WorkflowSummary {
   workflowId: string;

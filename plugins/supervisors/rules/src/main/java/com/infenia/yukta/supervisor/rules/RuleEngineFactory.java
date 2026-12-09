@@ -26,7 +26,7 @@ import org.springframework.stereotype.Component;
  *
  * <p>The rules are read with Jackson, which needs the record components of {@link RuleSet} and its
  * nested records; AOT cannot see that, so without the binding hint a native image answers every
- * {@code PUT /api/supervisors/{id}} of a rules supervisor with 500.
+ * {@code PUT /api/v1/supervisors/{id}} of a rules supervisor with 500.
  */
 @Component
 @RegisterReflectionForBinding(RuleSet.class)

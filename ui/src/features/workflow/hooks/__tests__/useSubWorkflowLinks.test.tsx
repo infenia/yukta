@@ -25,7 +25,7 @@ const run = (
 });
 let trees = 0;
 const server = setupServer(
-  http.get('/api/executions/:id/tree', () => {
+  http.get('/api/v1/executions/:id/tree', () => {
     trees++;
     return HttpResponse.json({
       timestamp: 't',

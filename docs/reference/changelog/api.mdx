@@ -1,0 +1,20 @@
+---
+title: "REST API changelog"
+sidebarTitle: "REST API"
+description: "Additions, deprecations and removals of the REST API (/api/v1) and the agent API, newest first."
+keywords: ["changelog", "REST", "API", "deprecation"]
+---
+
+# REST API changelog
+
+Each entry names the release, then what was **added**, **deprecated** (with its sunset date) or **removed**. Additions do not change the major version. A removal happens only in a major release, after the deprecation window in [Compatibility](/reference/compatibility).
+
+## Unreleased
+
+- **Added:** `contracts` in `GET /api/v1/meta`, the major versions of each contract the server accepts.
+- **Added:** `features` in `GET /api/v1/meta`, the MCP tool `whoami` and the agent API's `GET /self` now list the core feature names, such as `executions.cursor`.
+- **Added:** `v` in the envelope of `GET /api/v1/events/stream` and of the agent API's signals.
+
+## 0.1.0-alpha.6
+
+The first `/api/v1`. It replaces the unversioned `/api`, with no deprecation period, because it shipped before beta. See [Migrating to alpha 6](/reference/migration-alpha-6).

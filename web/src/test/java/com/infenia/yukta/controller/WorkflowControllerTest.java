@@ -12,8 +12,8 @@ import static org.mockito.Mockito.when;
 import com.infenia.yukta.exception.GlobalExceptionHandler;
 import com.infenia.yukta.model.execution.WorkflowExecutionSummary;
 import com.infenia.yukta.model.session.SessionConfigResponse;
+import com.infenia.yukta.plugin.control.RunStatus;
 import com.infenia.yukta.plugin.control.StopMode;
-import com.infenia.yukta.plugin.control.TaskStatus;
 import com.infenia.yukta.security.ApiKeys;
 import com.infenia.yukta.security.ApiRole;
 import com.infenia.yukta.security.CallerIdentity;
@@ -55,13 +55,15 @@ class WorkflowControllerTest {
   private static final ReplyWait REPLY_WAIT =
       new ReplyWait(new InMemoryReplyRegistry(), Duration.ofSeconds(30));
 
-  /** The request body that starts workflow wf of session s1. */
-  private static final String START_BODY = "{\"sessionId\":\"s1\",\"workflowId\":\"wf\"}";
+  /** The path that starts workflow wf of session s1. */
+  private static final String START = "/api/v1/sessions/s1/workflows/wf/executions";
+
+  /** A start request without a payload. */
+  private static final String START_BODY = "{}";
 
   /** The request body that starts wf with options and a reserved payload key. */
   private static final String OPTIONS_BODY =
-      "{\"sessionId\":\"s1\",\"workflowId\":\"wf\",\"payload\":{\"yukta.priority\":99},"
-          + "\"options\":{\"priority\":5,\"version\":\"v1\"}}";
+      "{\"payload\":{\"yukta.priority\":99}," + "\"options\":{\"priority\":5,\"version\":\"v1\"}}";
 
   /** The workflow service. */
   private WorkflowService workflowService;
@@ -98,7 +100,7 @@ class WorkflowControllerTest {
 
     client
         .post()
-        .uri("/api/workflow/start")
+        .uri(START)
         .bodyValue(START_BODY)
         .header("Content-Type", "application/json")
         .exchange()
@@ -110,6 +112,13 @@ class WorkflowControllerTest {
   }
 
   @Test
+  void testStartNeedsNoBody() {
+    when(workflowService.start(eq("s1"), eq("wf"), anyMap(), any())).thenReturn(Mono.just("e1"));
+
+    client.post().uri(START).exchange().expectStatus().isAccepted();
+  }
+
+  @Test
   void testStartRecordsTheInitiatorTheRequestNames() {
     final var payloads = org.mockito.ArgumentCaptor.forClass(Map.class);
     when(workflowService.start(eq("s1"), eq("wf"), payloads.capture(), any()))
@@ -117,10 +126,10 @@ class WorkflowControllerTest {
 
     client
         .post()
-        .uri("/api/workflow/start")
+        .uri(START)
         .header("Content-Type", "application/json")
         .bodyValue(
-            "{\"sessionId\":\"s1\",\"workflowId\":\"wf\",\"initiator\":\"  yk check \","
+            "{\"initiator\":\"  yk check \","
                 + "\"payload\":{\"a\":1,\"yukta.initiator\":\"forged\"}}")
         .exchange()
         .expectStatus()
@@ -139,11 +148,9 @@ class WorkflowControllerTest {
 
     client
         .post()
-        .uri("/api/workflow/start")
+        .uri(START)
         .header("Content-Type", "application/json")
-        .bodyValue(
-            "{\"sessionId\":\"s1\",\"workflowId\":\"wf\","
-                + "\"payload\":{\"yukta.initiator\":\"forged\"}}")
+        .bodyValue("{\"payload\":{\"yukta.initiator\":\"forged\"}}")
         .exchange()
         .expectStatus()
         .isAccepted();
@@ -180,7 +187,7 @@ class WorkflowControllerTest {
   void testStartOptionsNeedAdmin() {
     clientWithKey("op")
         .post()
-        .uri("/api/workflow/start")
+        .uri(START)
         .header("Content-Type", "application/json")
         .bodyValue(OPTIONS_BODY)
         .exchange()
@@ -194,15 +201,15 @@ class WorkflowControllerTest {
 
     clientWithKey("op")
         .post()
-        .uri("/api/workflow/start")
+        .uri(START)
         .header("Content-Type", "application/json")
-        .bodyValue("{\"sessionId\":\"s1\",\"workflowId\":\"wf\",\"options\":{}}")
+        .bodyValue("{\"options\":{}}")
         .exchange()
         .expectStatus()
         .isAccepted();
     client
         .post()
-        .uri("/api/workflow/start")
+        .uri(START)
         .header("Content-Type", "application/json")
         .bodyValue(OPTIONS_BODY)
         .exchange()
@@ -218,7 +225,7 @@ class WorkflowControllerTest {
 
     clientWithKey("root", ApiRole.ADMIN)
         .post()
-        .uri("/api/workflow/start")
+        .uri(START)
         .header("Content-Type", "application/json")
         .bodyValue(OPTIONS_BODY)
         .exchange()
@@ -238,7 +245,7 @@ class WorkflowControllerTest {
 
     clientWithKey("ci-bot")
         .post()
-        .uri("/api/workflow/start")
+        .uri(START)
         .header("Content-Type", "application/json")
         .bodyValue(START_BODY)
         .exchange()
@@ -256,9 +263,9 @@ class WorkflowControllerTest {
 
     clientWithKey("ci-bot")
         .post()
-        .uri("/api/workflow/start")
+        .uri(START)
         .header("Content-Type", "application/json")
-        .bodyValue("{\"sessionId\":\"s1\",\"workflowId\":\"wf\",\"initiator\":\"   \"}")
+        .bodyValue("{\"initiator\":\"   \"}")
         .exchange()
         .expectStatus()
         .isAccepted();
@@ -272,7 +279,7 @@ class WorkflowControllerTest {
 
     client
         .post()
-        .uri("/api/workflow/start")
+        .uri(START)
         .header("Content-Type", "application/json")
         .header("Idempotency-Key", "k1")
         .bodyValue(START_BODY)
@@ -291,7 +298,7 @@ class WorkflowControllerTest {
 
     client
         .post()
-        .uri("/api/workflow/start")
+        .uri(START)
         .header("Content-Type", "application/json")
         .bodyValue(START_BODY)
         .exchange()
@@ -306,7 +313,7 @@ class WorkflowControllerTest {
 
     client
         .post()
-        .uri("/api/workflow/start")
+        .uri(START)
         .header("Content-Type", "application/json")
         .bodyValue(START_BODY)
         .exchange()
@@ -321,7 +328,7 @@ class WorkflowControllerTest {
 
     client
         .post()
-        .uri("/api/workflow/start")
+        .uri(START)
         .header("Content-Type", "application/json")
         .bodyValue(START_BODY)
         .exchange()
@@ -338,7 +345,7 @@ class WorkflowControllerTest {
 
     client
         .post()
-        .uri("/api/workflow/s1/wf/stop")
+        .uri("/api/v1/sessions/s1/workflows/wf/executions/stop")
         .exchange()
         .expectStatus()
         .isOk()
@@ -354,7 +361,7 @@ class WorkflowControllerTest {
 
     client
         .post()
-        .uri("/api/workflow/s1/wf/stop?mode=KILL")
+        .uri("/api/v1/sessions/s1/workflows/wf/executions/stop?mode=KILL")
         .exchange()
         .expectStatus()
         .isOk()
@@ -365,7 +372,12 @@ class WorkflowControllerTest {
 
   @Test
   void testStopWorkflowRejectsAnUnknownMode() {
-    client.post().uri("/api/workflow/s1/wf/stop?mode=NOW").exchange().expectStatus().isBadRequest();
+    client
+        .post()
+        .uri("/api/v1/sessions/s1/workflows/wf/executions/stop?mode=NOW")
+        .exchange()
+        .expectStatus()
+        .isBadRequest();
   }
 
   private static SessionConfigResponse config() {
@@ -373,7 +385,7 @@ class WorkflowControllerTest {
   }
 
   private static WorkflowExecutionSummary run(final String id) {
-    return Fixtures.summary(id, "wf", TaskStatus.SUCCESS, Instant.now(), null);
+    return Fixtures.summary(id, "wf", RunStatus.SUCCEEDED, Instant.now(), null);
   }
 
   @Test
@@ -384,24 +396,24 @@ class WorkflowControllerTest {
 
     client
         .get()
-        .uri("/api/workflow/s1/history?limit=2")
+        .uri("/api/v1/sessions/s1/executions?limit=2")
         .exchange()
         .expectStatus()
         .isOk()
-        .expectHeader()
-        .valueEquals("X-Next-Cursor", "e2")
         .expectBody()
-        .jsonPath("$.data.length()")
+        .jsonPath("$.data.nextCursor")
+        .isEqualTo("MjplMg")
+        .jsonPath("$.data.items.length()")
         .isEqualTo(2);
 
     client
         .get()
-        .uri("/api/workflow/s1/history?limit=2&cursor=e2")
+        .uri("/api/v1/sessions/s1/executions?limit=2&cursor=MjplMg")
         .exchange()
-        .expectHeader()
-        .doesNotExist("X-Next-Cursor")
         .expectBody()
-        .jsonPath("$.data[0].executionId")
+        .jsonPath("$.data.nextCursor")
+        .doesNotExist()
+        .jsonPath("$.data.items[0].executionId")
         .isEqualTo("e3");
   }
 
@@ -409,40 +421,46 @@ class WorkflowControllerTest {
   void testHistoryCanBeNarrowedByWorkflowStatusTextAndTime() {
     final Instant t = LocalDateTime.of(2026, 1, 2, 12, 0).toInstant(ZoneOffset.UTC);
     final WorkflowExecutionSummary old =
-        Fixtures.summary("alpha-1", "wf", TaskStatus.SUCCESS, t.minus(Duration.ofDays(5)), null);
+        Fixtures.summary("alpha-1", "wf", RunStatus.SUCCEEDED, t.minus(Duration.ofDays(5)), null);
     final WorkflowExecutionSummary failed =
-        Fixtures.summary("beta-2", "wf", TaskStatus.FAILURE, t, null);
+        Fixtures.summary("beta-2", "wf", RunStatus.FAILED, t, null);
     final WorkflowExecutionSummary other =
-        Fixtures.summary("beta-3", "other", TaskStatus.SUCCESS, t, null);
+        Fixtures.summary("beta-3", "other", RunStatus.SUCCEEDED, t, null);
     final WorkflowExecutionSummary unstarted =
-        Fixtures.summary("gamma-4", "wf", TaskStatus.QUEUED, null, null);
+        Fixtures.summary("gamma-4", "wf", RunStatus.QUEUED, null, null);
     when(sessionService.getSessionConfig("s1")).thenReturn(Mono.just(config()));
     when(controlBus.getHistory("s1")).thenReturn(Mono.just(List.of(old, failed, other, unstarted)));
 
     for (final String[] query :
         new String[][] {
           {"workflowId=other", "beta-3"},
-          {"status=failure", "beta-2"},
+          {"status=failed", "beta-2"},
           {"text=ALPHA", "alpha-1"},
           {"since=2026-01-02T00:00:00Z", "beta-2"},
           {"until=2026-01-01T00:00:00Z", "alpha-1"},
         }) {
       client
           .get()
-          .uri("/api/workflow/s1/history?" + query[0])
+          .uri("/api/v1/sessions/s1/executions?" + query[0])
           .exchange()
           .expectBody()
-          .jsonPath("$.data.length()")
+          .jsonPath("$.data.items.length()")
           .isEqualTo(query[0].startsWith("since") ? 2 : 1)
-          .jsonPath("$.data[0].executionId")
+          .jsonPath("$.data.items[0].executionId")
           .isEqualTo(query[1]);
     }
     client
         .get()
-        .uri("/api/workflow/s1/history")
+        .uri("/api/v1/sessions/s1/executions?status=FAILURE")
+        .exchange()
+        .expectStatus()
+        .isBadRequest();
+    client
+        .get()
+        .uri("/api/v1/sessions/s1/executions")
         .exchange()
         .expectBody()
-        .jsonPath("$.data.length()")
+        .jsonPath("$.data.items.length()")
         .isEqualTo(4);
   }
 
@@ -450,6 +468,6 @@ class WorkflowControllerTest {
   void testHistoryOfUnknownSessionIs404() {
     when(sessionService.getSessionConfig("nope")).thenReturn(Mono.empty());
 
-    client.get().uri("/api/workflow/nope/history").exchange().expectStatus().isNotFound();
+    client.get().uri("/api/v1/sessions/nope/executions").exchange().expectStatus().isNotFound();
   }
 }

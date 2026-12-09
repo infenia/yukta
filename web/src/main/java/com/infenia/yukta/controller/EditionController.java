@@ -14,7 +14,7 @@ import reactor.core.publisher.Mono;
 
 /** Which edition of Yukta this server is. */
 @RestController
-@RequestMapping("/api")
+@RequestMapping("/api/v1")
 @RequiredArgsConstructor
 @Tag(name = "Edition API", description = "Edition, licence and features of this build")
 public class EditionController {

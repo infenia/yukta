@@ -4,6 +4,8 @@ package com.infenia.yukta.config;
 
 import com.infenia.yukta.message.DefaultMessage;
 import com.infenia.yukta.model.api.ApiResponse;
+import com.infenia.yukta.model.api.Page;
+import com.infenia.yukta.model.api.Problem;
 import com.infenia.yukta.security.ApiKeys;
 import java.util.List;
 import lombok.NoArgsConstructor;
@@ -127,12 +129,16 @@ public class MessageReflectionHints {
       // native binary reads no keys and the exposure guard refuses to start in a container.
       new BindingReflectionHintsRegistrar()
           .registerReflectionHints(hints.reflection(), ApiKeys.KeyEntry.class);
-      // Jackson builds the type of ApiResponse.errors through its array class; without the array
-      // registered every REST response fails in the native image ("Cannot reflectively instantiate
+      // Jackson builds the type of Problem.errors through its array class; without the array
+      // registered every error answer fails in the native image ("Cannot reflectively instantiate
       // the array class ...FieldError[]").
       new BindingReflectionHintsRegistrar()
           .registerReflectionHints(
-              hints.reflection(), ApiResponse.class, ApiResponse.FieldError.class);
+              hints.reflection(),
+              ApiResponse.class,
+              Page.class,
+              Problem.class,
+              Problem.FieldError.class);
       registerRecordArrays(hints);
       registerMetricsEndpoint(hints);
       // WireSchemas reads these from the classpath at startup; a native image drops resources it

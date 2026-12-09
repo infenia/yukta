@@ -18,15 +18,17 @@ import static org.mockito.Mockito.when;
 import com.infenia.yukta.plugin.control.ControlActor;
 import com.infenia.yukta.plugin.control.ExecutionControlCommand;
 import com.infenia.yukta.plugin.control.ExecutionEvent;
+import com.infenia.yukta.plugin.control.RunStatus;
 import com.infenia.yukta.plugin.control.Supervisor;
 import com.infenia.yukta.plugin.control.SupervisorAttachment;
 import com.infenia.yukta.plugin.control.SupervisorCategory;
 import com.infenia.yukta.plugin.control.SupervisorDescriptor;
 import com.infenia.yukta.plugin.control.SupervisorScope;
-import com.infenia.yukta.plugin.control.TaskStatus;
 import com.infenia.yukta.plugin.core.ConfigField;
+import com.infenia.yukta.service.ConditionalWrites;
 import com.infenia.yukta.service.ConflictException;
 import com.infenia.yukta.service.NotFoundException;
+import com.infenia.yukta.service.PreconditionFailedException;
 import com.infenia.yukta.service.leader.LeaderElection;
 import com.infenia.yukta.service.leader.NotLeaderException;
 import com.infenia.yukta.service.log.InMemoryExecutionLogStore;
@@ -1027,7 +1029,7 @@ class SupervisorServiceTest {
                 return events
                     .filter(e ->
                         e instanceof ExecutionEvent.WorkflowStatusChanged changed
-                            && changed.status() == TaskStatus.FAILURE)
+                            && changed.status() == RunStatus.FAILED)
                     .map(e ->
                         new com.infenia.yukta.plugin.control.engine.Directive.Command(
                             "k",
@@ -1047,7 +1049,7 @@ class SupervisorServiceTest {
     log.append(com.infenia.yukta.service.log.ExecutionLogEvent.started("run1", "s", "w", "v1"));
     log.append(
         com.infenia.yukta.service.log.ExecutionLogEvent.finished(
-            "run1", "s", "w", "FAILURE", Map.of("n1", "FAILURE")));
+            "run1", "s", "w", "FAILED", Map.of("n1", "FAILED")));
     return made;
   }
 
@@ -1089,7 +1091,7 @@ class SupervisorServiceTest {
         .verifyComplete();
     journal.accept(
         new ExecutionEvent.WorkflowStatusChanged(
-            "run1", "s", "w", TaskStatus.RUNNING, Instant.EPOCH));
+            "run1", "s", "w", RunStatus.RUNNING, Instant.EPOCH));
     StepVerifier.create(made.replay("r", null, "run1").map(List::size))
         .expectNext(1)
         .verifyComplete();
@@ -1339,5 +1341,24 @@ class SupervisorServiceTest {
         .expectNext(1)
         .verifyComplete();
     assertThat(closed).isTrue();
+  }
+
+  @Test
+  void saveThatNamesAnotherTagIsRefused() {
+    final Supervisor saved =
+        service.saveSupervisor(new Supervisor("tagged", TYPE, Map.of(), false)).block();
+    final String tag = service.etag(java.util.Objects.requireNonNull(saved));
+
+    StepVerifier.create(
+            service
+                .saveSupervisor(saved)
+                .contextWrite(Context.of(ConditionalWrites.CONTEXT_KEY, List.of("\"old\""))))
+        .verifyError(PreconditionFailedException.class);
+    StepVerifier.create(
+            service
+                .saveSupervisor(saved)
+                .contextWrite(Context.of(ConditionalWrites.CONTEXT_KEY, List.of(tag))))
+        .expectNextCount(1)
+        .verifyComplete();
   }
 }

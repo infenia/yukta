@@ -2,14 +2,12 @@
 // SPDX-FileCopyrightText: 2026 Infenia Private Limited
 package com.infenia.yukta.controller;
 
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.infenia.yukta.exception.GlobalExceptionHandler;
-import com.infenia.yukta.service.control.gateway.ControlBusGateway;
-import com.infenia.yukta.service.supervisor.DefinitionSupervisors;
+import com.infenia.yukta.service.session.SessionService;
 import com.infenia.yukta.service.workflow.store.WorkflowDefinitionStore;
 import java.util.Map;
 import lombok.NoArgsConstructor;
@@ -24,24 +22,20 @@ import reactor.core.publisher.Mono;
 class WorkflowVersionNoteControllerTest {
 
   private static final String VERSION_B = "0002-b";
-  private static final String BASE = "/api/sessions/s1/workflows/w1";
+  private static final String BASE = "/api/v1/sessions/s1/workflows/w1";
   private static final String NOTE_URI = BASE + "/versions/note";
   private static final String NOTE_KEY = "note";
   private static final String VERSION_KEY = "version";
   private static final String NOTE_WITH_SPACE = "why not";
 
   private final WorkflowDefinitionStore definitions = mock(WorkflowDefinitionStore.class);
-  private final ControlBusGateway controlBus = mock(ControlBusGateway.class);
-  private final DefinitionSupervisors declared = mock(DefinitionSupervisors.class);
   private WebTestClient client;
 
   @BeforeEach
   void setUp() {
-    when(declared.reconcile(any())).thenReturn(Mono.empty());
-    when(declared.require(any(), any())).thenReturn(Mono.empty());
     client =
         WebTestClient.bindToController(
-                new WorkflowVersionController(definitions, controlBus, declared))
+                new WorkflowVersionController(definitions, mock(SessionService.class)))
             .controllerAdvice(new GlobalExceptionHandler())
             .build();
   }

@@ -4,10 +4,10 @@
 import { api, fetchApi } from '@/lib/apiClient';
 import type { PluginDetails, PluginSummary } from '../types';
 
-export const getPlugins = () => fetchApi<PluginSummary[]>('/api/plugins');
+export const getPlugins = () => fetchApi<PluginSummary[]>('/api/v1/plugins');
 
 export const getPlugin = (type: string) =>
-  fetchApi<PluginDetails>(api`/api/plugins/${type}`);
+  fetchApi<PluginDetails>(api`/api/v1/plugins/${type}`);
 
 /** A workflow that uses a plugin, and how many of its nodes do. */
 export interface PluginUsage {
@@ -17,4 +17,4 @@ export interface PluginUsage {
 }
 
 export const getPluginUsage = (type: string) =>
-  fetchApi<PluginUsage[]>(api`/api/plugins/${type}/usage`);
+  fetchApi<PluginUsage[]>(api`/api/v1/plugins/${type}/usage`);

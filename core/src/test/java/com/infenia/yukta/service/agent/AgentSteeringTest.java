@@ -345,7 +345,6 @@ class AgentSteeringTest {
     assertThat(Reason.UNSUPPORTED.status()).isEqualTo(409);
     assertThat(Reason.TOO_LARGE.status()).isEqualTo(413);
     assertThat(Reason.RATE_LIMITED.status()).isEqualTo(429);
-    assertThat(Reason.NOT_LIVE.code()).isEqualTo("not_live");
   }
 
   private static AgentConversation conversation(

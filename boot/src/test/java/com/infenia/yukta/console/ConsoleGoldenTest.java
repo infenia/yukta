@@ -38,9 +38,9 @@ class ConsoleGoldenTest {
           run("lint-and-test", "RUNNING", "10:43:02", ME),
           run("data-sync", "QUEUED", "10:43:15", "cron"),
           run("quality-gate", "QUEUED", "10:43:20", "mcp"),
-          run("release-notes", "SUCCESS", "10:38:11", ME),
-          run("backup-db", "FAILURE", "10:30:00", "cron"),
-          run("docs-publish", "SUCCESS", "10:21:44", "ci-bot"),
+          run("release-notes", "SUCCEEDED", "10:38:11", ME),
+          run("backup-db", "FAILED", "10:30:00", "cron"),
+          run("docs-publish", "SUCCEEDED", "10:21:44", "ci-bot"),
           run("index-search", "PAUSED", "10:12:08", ME));
 
   // the sparkline history the mockup draws, oldest first; the last sample is the current count

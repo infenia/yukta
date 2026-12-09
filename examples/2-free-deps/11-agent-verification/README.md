@@ -44,8 +44,8 @@ because the guard script takes the project path as an argument.
 ## Trigger
 
 ```bash
-curl -X POST localhost:9858/api/workflow/start -H 'Content-Type: application/json' \
-  -d '{"sessionId":"example-11-agent-verification","workflowId":"verify-change","payload":{}}'
+curl -X POST localhost:9858/api/v1/sessions/example-11-agent-verification/workflows/verify-change/executions -H 'Content-Type: application/json' \
+  -d '{"payload":{}}'
 ```
 
 ## How to run

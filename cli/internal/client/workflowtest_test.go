@@ -12,16 +12,16 @@ import (
 
 func TestTestWorkflow(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.Method != http.MethodPost || r.URL.Path != "/api/sessions/s 1/workflows/w/test" {
+		if r.Method != http.MethodPost || r.URL.Path != "/api/v1/sessions/s 1/workflows/w/test" {
 			t.Errorf("request %s %q", r.Method, r.URL.Path)
 		}
-		_, _ = io.WriteString(w, `{"data":{"passed":false,"status":"FAILURE","assertions":[{"name":"status","passed":false,"detail":"FAILURE"}]}}`)
+		_, _ = io.WriteString(w, `{"data":{"passed":false,"status":"FAILED","assertions":[{"name":"status","passed":false,"detail":"FAILED"}]}}`)
 	}))
 	defer srv.Close()
 
 	report, err := NewClient(srv.URL).TestWorkflow("s 1", "w", map[string]any{"input": map[string]any{}})
 
-	if err != nil || report.Passed || report.Status != "FAILURE" || report.Assertions[0].Detail != "FAILURE" {
+	if err != nil || report.Passed || report.Status != "FAILED" || report.Assertions[0].Detail != "FAILED" {
 		t.Errorf("report %+v err %v", report, err)
 	}
 }

@@ -44,9 +44,9 @@ import { UiShot } from "/snippets/ui-shot.jsx";
     The **Capacity** panel on the dashboard shows running against the limit, the waiting queue, a draining notice and starts refused per reason, read-only. To change them, open **Configuration › Capacity**: the concurrent run limit (0 is unlimited) as a knob, **Edit limits** and the drain switch. A change the server refuses is put back. The same from the command line:
 
     ```bash
-    curl -X POST "localhost:9858/api/scheduler/limits?maxConcurrent=8&maxPerWorkflow=2"
-    curl -X POST localhost:9858/api/admin/drain      # refuse new starts; runs already going finish
-    curl -X DELETE localhost:9858/api/admin/drain    # accept starts again
+    curl -X POST "localhost:9858/api/v1/scheduler/limits?maxConcurrent=8&maxPerWorkflow=2"
+    curl -X PUT localhost:9858/api/v1/admin/drain      # refuse new starts; runs already going finish
+    curl -X DELETE localhost:9858/api/v1/admin/drain    # accept starts again
     ```
 
     Draining is how you swap the server without cutting runs off: [Deploy](/guides/operate/deploy).
@@ -57,11 +57,11 @@ import { UiShot } from "/snippets/ui-shot.jsx";
   </Step>
 
   <Step title="See who steered what">
-    The **Audit** tab (`/control?tab=audit`) lists every control command with who sent it (`key:<name>`, a supervisor id or the UI user) and whether it was applied or rejected. The **Activity** tab is the live event feed. The same data over REST is `GET /api/control/audit`.
+    The **Audit** tab (`/control?tab=audit`) lists every control command with who sent it (`key:<name>`, a supervisor id or the UI user) and whether it was applied or rejected. The **Activity** tab is the live event feed. The same data over REST is `GET /api/v1/control/audit`.
   </Step>
 
   <Step title="Check who owns what">
-    The overview has a **Supervisors** section: how many supervisors there are, how many assignments, how many workflows are under direct control (nobody owns them), and how many of the newest decisions were applied or refused. Under them a heat strip shows when the supervisors decided, and links open the busiest ones. **Open supervisors** goes to the Supervisors page, where supervisors are created, assigned and inspected ([Assign a supervisor](/guides/supervise/assign-a-supervisor)). The same counts: `GET /api/supervision/summary`.
+    The overview has a **Supervisors** section: how many supervisors there are, how many assignments, how many workflows are under direct control (nobody owns them), and how many of the newest decisions were applied or refused. Under them a heat strip shows when the supervisors decided, and links open the busiest ones. **Open supervisors** goes to the Supervisors page, where supervisors are created, assigned and inspected ([Assign a supervisor](/guides/supervise/assign-a-supervisor)). The same counts: `GET /api/v1/supervision/summary`.
 
     <UiShot name="supervisors-page" alt="The Supervisors page: the list of supervisors and the chosen one with its map and tabs" caption="The Supervisors page the section links to." />
   </Step>
@@ -74,14 +74,14 @@ import { UiShot } from "/snippets/ui-shot.jsx";
 ## Verify it worked
 
 - Start a few runs: the command strip's running count moves, **Live runs** lists them and the heat strip fills the current minute.
-- Set the concurrent limit to 1 under **Configuration › Capacity** and start two runs: the second waits, and the waiting count in the strip shows it. `GET /api/scheduler/limits` returns the same numbers: `maxConcurrent`, `maxPerWorkflow`, `running`, `queued`.
+- Set the concurrent limit to 1 under **Configuration › Capacity** and start two runs: the second waits, and the waiting count in the strip shows it. `GET /api/v1/scheduler/limits` returns the same numbers: `maxConcurrent`, `maxPerWorkflow`, `running`, `queued`.
 - Pause a run from its run page, open **Audit**, and the pause is there with your key name or `UI user`. **Live runs** only shows runs; its workflow name links to the run page.
 - Copy the address bar to a colleague: they see the same scope and range.
 
 ## Variations
 
 - **Prometheus.** The registry is on the class path but the endpoint is off by default. To scrape it, set `management.endpoints.web.exposure.include=health,info,metrics,prometheus` and point the scraper at `/actuator/prometheus`. The dashboard does not need it: [Observe runs](/guides/operate/observe-runs).
-- **Where the numbers come from.** `GET /api/metrics/series` and `GET /api/metrics/snapshot` (the same as the MCP tool `get_metrics_snapshot`). They are in-memory samples since startup.
+- **Where the numbers come from.** `GET /api/v1/metrics/series` and `GET /api/v1/metrics/snapshot` (the same as the MCP tool `get_metrics_snapshot`). They are in-memory samples since startup.
 - **Dashboard in an assistant.** `get_scheduler_limits`, `get_control_bus_status` and `get_metrics_snapshot` give an assistant the same picture: [Connect an assistant](/guides/ai/connect-an-assistant).
 
 ## Related

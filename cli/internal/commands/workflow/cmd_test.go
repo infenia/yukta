@@ -29,17 +29,17 @@ func TestExecutionCommands(t *testing.T) {
 		wantReq string
 		wantOut string
 	}{
-		{"pause", execOK, []string{"pause", "s", "e"}, "POST /api/executions/e/pause", "Execution paused: exec-1"},
-		{"resume", execOK, []string{"resume", "s", "e"}, "POST /api/executions/e/resume", "Execution resumed: exec-1"},
-		{"pause tree", execOK, []string{"pause", "s", "e", "--tree"}, "POST /api/executions/e/pause?tree=true", "Execution paused: exec-1"},
-		{"resume tree", execOK, []string{"resume", "s", "e", "--tree"}, "POST /api/executions/e/resume?tree=true", "Execution resumed: exec-1"},
+		{"pause", execOK, []string{"pause", "s", "e"}, "POST /api/v1/executions/e/pause", "Execution paused: exec-1"},
+		{"resume", execOK, []string{"resume", "s", "e"}, "POST /api/v1/executions/e/resume", "Execution resumed: exec-1"},
+		{"pause tree", execOK, []string{"pause", "s", "e", "--tree"}, "POST /api/v1/executions/e/pause?tree=true", "Execution paused: exec-1"},
+		{"resume tree", execOK, []string{"resume", "s", "e", "--tree"}, "POST /api/v1/executions/e/resume?tree=true", "Execution resumed: exec-1"},
 		{"tree", `{"data":[{"executionId":"e","workflowId":"w","status":"RUNNING"},{"executionId":"c","workflowId":"child","status":"PAUSED","parentExecutionId":"e"}]}`,
-			[]string{"tree", "e"}, "GET /api/executions/e/tree", "e w RUNNING parent=-\nc child PAUSED parent=e"},
-		{"stop", `{"data":{"executionIds":["a","b"]}}`, []string{"stop", "s", "w"}, "POST /api/workflow/s/w/stop", "Stopped 2 execution(s)\n  - a\n  - b"},
+			[]string{"tree", "e"}, "GET /api/v1/executions/e/tree", "e w RUNNING parent=-\nc child PAUSED parent=e"},
+		{"stop", `{"data":{"executionIds":["a","b"]}}`, []string{"stop", "s", "w"}, "POST /api/v1/sessions/s/workflows/w/executions/stop", "Stopped 2 execution(s)\n  - a\n  - b"},
 		{"status", `{"data":{"executionId":"exec-1","workflowId":"w","status":"RUNNING","tasks":[{}]}}`,
-			[]string{"status", "s", "e"}, "GET /api/executions/e", "Tasks:    1"},
-		{"history", `{"data":[{"executionId":"exec-1","workflowId":"w","status":"DONE"}]}`,
-			[]string{"history", "s"}, "GET /api/workflow/s/history", "Total Executions: 1"},
+			[]string{"status", "s", "e"}, "GET /api/v1/executions/e", "Tasks:    1"},
+		{"history", `{"data":{"items":[{"executionId":"exec-1","workflowId":"w","status":"DONE"}]}}`,
+			[]string{"history", "s"}, "GET /api/v1/sessions/s/executions", "Total Executions: 1"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -66,7 +66,7 @@ func TestExecutionCommands_jsonOutput(t *testing.T) {
 	for _, args := range [][]string{{"status", "s", "e"}, {"history", "s"}, {"start", "s", "w"}} {
 		c, _ := testutil.Server(t, 200, `{"data":{"executionId":"exec-1"}}`)
 		if args[0] == "history" {
-			c, _ = testutil.Server(t, 200, `{"data":[{"executionId":"exec-1"}]}`)
+			c, _ = testutil.Server(t, 200, `{"data":{"items":[{"executionId":"exec-1"}]}}`)
 		}
 		out, err := testutil.Run(t, WorkflowCmd(c), args...)
 		if err != nil || !strings.Contains(out, "exec-1") {
@@ -104,7 +104,7 @@ func TestStartCmd(t *testing.T) {
 	if err != nil || !strings.Contains(out, "Workflow started with execution ID: exec-1") {
 		t.Fatalf("out=%q err=%v", out, err)
 	}
-	if _, has := got["payload"]; has || got["sessionId"] != "s" || got["workflowId"] != "w" {
+	if len(got) != 0 {
 		t.Errorf("unexpected body %v", got)
 	}
 
@@ -136,13 +136,13 @@ func TestStartCmd_invalidPayload(t *testing.T) {
 	}
 }
 
-const progress = "data: {\"executionId\":\"exec-1\",\"status\":\"COMPLETED\"}\n\n"
+const progress = "data: {\"executionId\":\"exec-1\",\"status\":\"SUCCEEDED\"}\n\n"
 
 func TestStatusStreamCmd(t *testing.T) {
 	var query string
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if strings.HasPrefix(r.URL.Path, "/api/executions/") && !strings.HasSuffix(r.URL.Path, "/stream") {
-			_, _ = io.WriteString(w, `{"data":{"status":"SUCCESS"}}`) // the execution has ended
+		if strings.HasPrefix(r.URL.Path, "/api/v1/executions/") && !strings.HasSuffix(r.URL.Path, "/stream") {
+			_, _ = io.WriteString(w, `{"data":{"status":"SUCCEEDED"}}`) // the execution has ended
 			return
 		}
 		query = r.URL.RawQuery
@@ -152,7 +152,7 @@ func TestStatusStreamCmd(t *testing.T) {
 	defer srv.Close()
 
 	out, err := testutil.Run(t, WorkflowCmd(client.NewClient(srv.URL)), "status-stream", "s", "e", "--include-history")
-	if err != nil || !strings.Contains(out, "COMPLETED") {
+	if err != nil || !strings.Contains(out, "SUCCEEDED") {
 		t.Fatalf("out=%q err=%v", out, err)
 	}
 	if query != "includeHistory=true" {
@@ -180,7 +180,7 @@ func TestStatusStreamCmd_withoutCobraContext(t *testing.T) {
 	cmd := StatusStreamCmd(testutil.FinishedStream(t, progress))
 	var err error
 	out := testutil.Capture(t, func() { err = cmd.RunE(cmd, []string{"s", "e"}) })
-	if err != nil || !strings.Contains(out, "COMPLETED") {
+	if err != nil || !strings.Contains(out, "SUCCEEDED") {
 		t.Errorf("out=%q err=%v", out, err)
 	}
 }
@@ -213,7 +213,7 @@ func TestTreeCmd_jsonOutput_andError(t *testing.T) {
 		t.Fatalf("output %q: %v", out, err)
 	}
 
-	failing, _ := testutil.Server(t, 404, `{"message":"Execution not found"}`)
+	failing, _ := testutil.Server(t, 404, `{"detail":"Execution not found"}`)
 	if _, err := testutil.Run(t, WorkflowCmd(failing), "tree", "nope"); err == nil {
 		t.Error("an unknown execution must fail")
 	}

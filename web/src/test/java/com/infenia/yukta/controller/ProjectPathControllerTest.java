@@ -36,7 +36,7 @@ class ProjectPathControllerTest {
   private WebTestClient.ResponseSpec check(final String projectPath) {
     return client
         .post()
-        .uri("/api/sessions/validate/project-path")
+        .uri("/api/v1/sessions/validate/project-path")
         .contentType(MediaType.APPLICATION_JSON)
         .bodyValue(Map.of("projectPath", projectPath))
         .exchange();

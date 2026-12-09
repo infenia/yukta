@@ -20,7 +20,7 @@ import reactor.core.publisher.Mono;
 
 /** Runs a saved workflow against stubs and reports which assertions held. */
 @RestController
-@RequestMapping("/api/sessions/{sessionId}/workflows/{workflowId}/test")
+@RequestMapping("/api/v1/sessions/{sessionId}/workflows/{workflowId}/test")
 @RequiredArgsConstructor
 @Tag(name = "Workflow tests", description = "Run a workflow with stubbed nodes and assertions")
 public class WorkflowTestController {

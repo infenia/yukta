@@ -64,7 +64,7 @@ class DraftRunsTest {
     assertThat(def.nodes()).isEqualTo(DRAFT.nodes());
     assertThat(def.edges()).isEqualTo(DRAFT.edges());
     assertThat(def.supervisors()).isEmpty();
-    assertThat(def.groupColors()).containsEntry("g", "teal");
+    assertThat(def.ui().groupColors()).containsEntry("g", "teal");
   }
 
   @Test

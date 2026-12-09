@@ -20,11 +20,22 @@ import org.jspecify.annotations.Nullable;
  */
 @Schema(description = "How runs of this workflow are admitted, on top of the server's limits")
 public record WorkflowAdmission(
-    @Schema(description = "At most so many runs at once per key", nullable = true) @Valid
+    @Schema(
+            description = "At most so many runs at once per key",
+            nullable = true,
+            requiredMode = Schema.RequiredMode.NOT_REQUIRED)
+        @Valid
         @Nullable Concurrency concurrency,
-    @Schema(description = "At most so many starts per period per key", nullable = true) @Valid
+    @Schema(
+            description = "At most so many starts per period per key",
+            nullable = true,
+            requiredMode = Schema.RequiredMode.NOT_REQUIRED)
+        @Valid
         @Nullable Throttle throttle,
-    @Schema(description = "One run per key and period; later starts get its id", nullable = true)
+    @Schema(
+            description = "One run per key and period; later starts get its id",
+            nullable = true,
+            requiredMode = Schema.RequiredMode.NOT_REQUIRED)
         @Valid
         @Nullable Debounce debounce) {
 
@@ -43,7 +54,8 @@ public record WorkflowAdmission(
   public record Throttle(
       @Schema(
               description = "Expression over the start payload; none for the whole workflow",
-              nullable = true)
+              nullable = true,
+              requiredMode = Schema.RequiredMode.NOT_REQUIRED)
           @Size(max = 500, message = "admission.throttle.key is at most 500 characters")
           @Nullable String key,
       @Schema(description = "Starts with the same key per period", example = "10")
@@ -66,7 +78,8 @@ public record WorkflowAdmission(
   public record Debounce(
       @Schema(
               description = "Expression over the start payload; none for the whole workflow",
-              nullable = true)
+              nullable = true,
+              requiredMode = Schema.RequiredMode.NOT_REQUIRED)
           @Size(max = 500, message = "admission.debounce.key is at most 500 characters")
           @Nullable String key,
       @Schema(description = "The window in milliseconds", example = "5000")
@@ -97,7 +110,8 @@ public record WorkflowAdmission(
           int limit,
       @Schema(
               description = "What a start does when its key is at the limit (default QUEUE)",
-              nullable = true)
+              nullable = true,
+              requiredMode = Schema.RequiredMode.NOT_REQUIRED)
           @Nullable OnLimit overflow) {
 
     /** Fills in the default overflow. */

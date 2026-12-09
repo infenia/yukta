@@ -6,6 +6,7 @@ import com.infenia.yukta.dto.response.PluginDetails;
 import com.infenia.yukta.dto.response.PluginSummary;
 import com.infenia.yukta.model.api.ApiResponse;
 import com.infenia.yukta.plugin.core.NodeConfig;
+import com.infenia.yukta.service.NotFoundException;
 import com.infenia.yukta.service.plugin.PluginRegistry;
 import com.infenia.yukta.service.session.SessionService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -23,13 +24,12 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.server.ServerWebExchange;
 import reactor.core.publisher.Mono;
 
 /** Controller for plugin information. */
 @Validated
 @RestController
-@RequestMapping("/api/plugins")
+@RequestMapping("/api/v1/plugins")
 @RequiredArgsConstructor
 @Tag(name = "Plugin API", description = "Endpoints for discovering workflow plugins")
 public class PluginController {
@@ -104,7 +104,6 @@ public class PluginController {
    * Get details of a specific plugin.
    *
    * @param type the plugin type
-   * @param exchange implicit Spring parameter used to extract request path for error responses
    * @return plugin details
    */
   @GetMapping("/{type}")
@@ -127,8 +126,7 @@ public class PluginController {
       content = @Content(mediaType = APPLICATION_JSON))
   public Mono<ResponseEntity<ApiResponse<PluginDetails>>> getPluginDetails(
       @Parameter(description = "The unique identifier of the plugin type") @PathVariable
-          final String type,
-      final ServerWebExchange exchange) {
+          final String type) {
     return Mono.fromCallable(() -> registry.get(type))
         .flatMap(Mono::justOrEmpty)
         .map(p ->
@@ -146,21 +144,7 @@ public class PluginController {
                         p.getConfigSchema(),
                         p.getTier(),
                         p.isRestricted()))))
-        .switchIfEmpty(
-            Mono.fromSupplier(() -> {
-              final List<ApiResponse.FieldError> errors =
-                  List.of(new ApiResponse.FieldError("type", "Plugin not found: '" + type + "'"));
-              final var request = exchange.getRequest();
-              final String path = request.getPath().value();
-              return ResponseEntity.status(HttpStatus.NOT_FOUND)
-                  .body(
-                      ApiResponse.error(
-                          HttpStatus.NOT_FOUND.value(),
-                          "Not Found",
-                          "Plugin not found",
-                          path,
-                          errors));
-            }));
+        .switchIfEmpty(Mono.error(() -> new NotFoundException("Plugin not found: '" + type + "'")));
   }
 
   /**

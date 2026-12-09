@@ -14,10 +14,10 @@ import static org.mockito.Mockito.when;
 
 import com.infenia.yukta.plugin.control.ExecutionControlCommand.PauseWorkflowCommand;
 import com.infenia.yukta.plugin.control.ExecutionEvent;
+import com.infenia.yukta.plugin.control.RunStatus;
 import com.infenia.yukta.plugin.control.SupervisorAttachment;
 import com.infenia.yukta.plugin.control.SupervisorCapabilities;
 import com.infenia.yukta.plugin.control.SupervisorScope;
-import com.infenia.yukta.plugin.control.TaskStatus;
 import com.infenia.yukta.plugin.control.engine.Cause;
 import com.infenia.yukta.plugin.control.engine.Directive;
 import com.infenia.yukta.plugin.control.engine.Outcome;
@@ -300,7 +300,7 @@ class SupervisorHostDirectivesTest {
     beans.stop();
   }
 
-  private SupervisorQueries statusIs(final String status) {
+  private SupervisorQueries statusIs(final RunStatus status) {
     final SupervisorQueries queries = mock(SupervisorQueries.class);
     when(queries.statusOf("s", "e1")).thenReturn(Mono.just(status));
     @SuppressWarnings("unchecked")
@@ -313,22 +313,22 @@ class SupervisorHostDirectivesTest {
 
   @Test
   void commandWhoseIfStatusDoesNotMatchTheRunIsNotApplied() {
-    statusIs("PAUSED");
+    statusIs(RunStatus.QUEUED);
     attach(
         pausing(10),
         new Directive.Command(
-            "k", new PauseWorkflowCommand("e1"), Cause.event("e1"), null, "RUNNING"));
+            "k", new PauseWorkflowCommand("e1"), Cause.event("e1"), null, RunStatus.RUNNING));
     await().atMost(3, TimeUnit.SECONDS).until(() -> count("precondition-failed") == 1);
     assertThat(count("applied")).isZero();
   }
 
   @Test
   void commandWhoseIfStatusMatchesIsAppliedAndPausedRunsAreHeld() {
-    statusIs("running");
+    statusIs(RunStatus.RUNNING);
     attach(
         pausing(10),
         new Directive.Command(
-            "k", new PauseWorkflowCommand("e1"), Cause.event("e1"), null, "RUNNING"));
+            "k", new PauseWorkflowCommand("e1"), Cause.event("e1"), null, RunStatus.RUNNING));
     await().atMost(3, TimeUnit.SECONDS).until(() -> count("applied") == 1);
     assertThat(host.held("eng")).containsExactly("e1");
     assertThat(host.held("p")).containsExactly("e1");
@@ -359,7 +359,7 @@ class SupervisorHostDirectivesTest {
     // e2 ends
     feed.publish(
         new ExecutionEvent.WorkflowStatusChanged(
-            "e2", "s", "w", TaskStatus.CANCELLED, Instant.now()));
+            "e2", "s", "w", RunStatus.CANCELLED, Instant.now()));
     await().atMost(3, TimeUnit.SECONDS).until(() -> host.held("eng").isEmpty());
   }
 
@@ -368,13 +368,13 @@ class SupervisorHostDirectivesTest {
     attach(
         pausing(10),
         new Directive.Command(
-            "k", new PauseWorkflowCommand("e1"), Cause.event("e1"), null, "RUNNING"));
+            "k", new PauseWorkflowCommand("e1"), Cause.event("e1"), null, RunStatus.RUNNING));
     await().atMost(3, TimeUnit.SECONDS).until(() -> count("applied") == 1);
   }
 
   @Test
   void ifStatusIsNotCheckedForCommandOutsideAnySession() {
-    final SupervisorQueries queries = statusIs("PAUSED");
+    final SupervisorQueries queries = statusIs(RunStatus.QUEUED);
     when(dispatcher.dispatchOrdered(any())).thenReturn(Mono.empty());
     when(dispatcher.target(any())).thenReturn(Mono.just(new CommandTarget(null, "w", null)));
     final TestSupervisor supervisor =
@@ -389,7 +389,11 @@ class SupervisorHostDirectivesTest {
           public Flux<Directive.Command> directives(final Flux<ExecutionEvent> events) {
             return Flux.just(
                     new Directive.Command(
-                        "k", new PauseWorkflowCommand("e1"), Cause.event("e1"), null, "RUNNING"))
+                        "k",
+                        new PauseWorkflowCommand("e1"),
+                        Cause.event("e1"),
+                        null,
+                        RunStatus.RUNNING))
                 .concatWith(events.then(Mono.empty()));
           }
         };
@@ -499,8 +503,7 @@ class SupervisorHostDirectivesTest {
         new ExecutionEvent.ControlOutcome(
             "e1", "s", "w", "run.pause", "key:alice", true, null, Instant.now(), null, "OPERATOR"));
     feed.publish(
-        new ExecutionEvent.WorkflowStatusChanged(
-            "e1", "s", "w", TaskStatus.RUNNING, Instant.now()));
+        new ExecutionEvent.WorkflowStatusChanged("e1", "s", "w", RunStatus.RUNNING, Instant.now()));
     feed.publish(
         new ExecutionEvent.LogLine(
             "e1",

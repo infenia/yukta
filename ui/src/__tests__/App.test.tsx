@@ -33,7 +33,7 @@ describe('App', () => {
         </MemoryRouter>
       </QueryClientProvider>
     );
-    // the shell mounts once /api/me has answered
+    // the shell mounts once /api/v1/me has answered
     await act(async () => {});
     return view;
   };
@@ -103,7 +103,7 @@ describe('App', () => {
     expect(main.children.length).toBeGreaterThanOrEqual(0);
   });
 
-  it('shows nothing of the shell until /api/me answers, and only the key gate when a key is needed', async () => {
+  it('shows nothing of the shell until /api/v1/me answers, and only the key gate when a key is needed', async () => {
     render(
       <QueryClientProvider client={new QueryClient()}>
         <MemoryRouter>

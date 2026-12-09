@@ -8,7 +8,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.infenia.yukta.model.control.OnLimit;
-import com.infenia.yukta.plugin.control.TaskStatus;
+import com.infenia.yukta.plugin.control.RunStatus;
 import com.infenia.yukta.plugin.store.NodeCheckpointStore;
 import com.infenia.yukta.service.control.StartOptions;
 import com.infenia.yukta.service.log.ExecutionLogEvent;
@@ -58,7 +58,7 @@ class ExecutionRecoveryTest {
                 .singleElement()
                 .satisfies(run -> {
                   assertThat(run.executionId()).isEqualTo("crashed");
-                  assertThat(run.status()).isEqualTo(TaskStatus.ABORTED);
+                  assertThat(run.status()).isEqualTo(RunStatus.ABORTED);
                   assertThat(run.endTime()).isNotNull();
                 }))
         .verifyComplete();
@@ -67,11 +67,11 @@ class ExecutionRecoveryTest {
   @Test
   void runWithStatusThisVersionDoesNotKnow_isSkippedAndTheOthersAreRestored() {
     finishedRun("odd", "RENAMED_IN_A_NEWER_VERSION");
-    finishedRun("fine", "SUCCESS");
+    finishedRun("fine", "SUCCEEDED");
 
     ExecutionRecoveryFixture.create(store, tracker, 100).recover().block();
 
-    assertThat(tracker.getProgress("s1", "fine").status()).isEqualTo(TaskStatus.SUCCESS);
+    assertThat(tracker.getProgress("s1", "fine").status()).isEqualTo(RunStatus.SUCCEEDED);
     assertThat(store.readAll().collectList().block())
         .anyMatch(event -> "odd".equals(event.executionId()));
   }
@@ -111,7 +111,7 @@ class ExecutionRecoveryTest {
   @Test
   void startupRemovesTheDurableOutputOfRunsThatAreNoLongerInTheLog() {
     final NodeCheckpointStore outputs = sweepingStore();
-    finishedRun("done", "SUCCESS");
+    finishedRun("done", "SUCCEEDED");
     final ExecutionRecovery startup = new ExecutionRecovery(store, tracker, 100, outputs);
 
     startup.afterSingletonsInstantiated();
@@ -135,7 +135,7 @@ class ExecutionRecoveryTest {
   @Test
   void takeoverRecovery_alsoRemovesTheOutputOfRunsNoLongerInTheLog() {
     final NodeCheckpointStore outputs = sweepingStore();
-    finishedRun("done", "SUCCESS");
+    finishedRun("done", "SUCCEEDED");
 
     // a standby runs nothing, so on takeover every run without a log entry is gone
     new ExecutionRecovery(store, tracker, 100, outputs).recover().block();
@@ -146,15 +146,15 @@ class ExecutionRecoveryTest {
 
   @Test
   void finishedRuns_areRestoredWithTheirNodeStatuses() {
-    finishedRun("done", "FAILURE");
+    finishedRun("done", "FAILED");
 
     ExecutionRecoveryFixture.create(store, tracker, 100).recover().block();
 
     final var progress = tracker.getProgress("s1", "done");
-    assertThat(progress.status()).isEqualTo(TaskStatus.FAILURE);
+    assertThat(progress.status()).isEqualTo(RunStatus.FAILED);
     assertThat(progress.tasks())
         .singleElement()
-        .satisfies(t -> assertThat(t.status()).isEqualTo(TaskStatus.FAILURE));
+        .satisfies(t -> assertThat(t.status()).isEqualTo(RunStatus.FAILED));
     assertThat(progress.endTime()).isNotNull();
   }
 
@@ -164,9 +164,10 @@ class ExecutionRecoveryTest {
         ExecutionLogEvent.started(
             "mine", "s1", "w1", "v1", StartOptions.withInitiator(Map.of(), "schedule")));
     store.append(
-        ExecutionLogEvent.finished("mine", "s1", "w1", "SUCCESS", Map.of("n1", "SUCCESS")));
+        ExecutionLogEvent.finished("mine", "s1", "w1", "SUCCEEDED", Map.of("n1", "SUCCEEDED")));
     store.append(ExecutionLogEvent.started("old", "s1", "w1", "v1"));
-    store.append(ExecutionLogEvent.finished("old", "s1", "w1", "SUCCESS", Map.of("n1", "SUCCESS")));
+    store.append(
+        ExecutionLogEvent.finished("old", "s1", "w1", "SUCCEEDED", Map.of("n1", "SUCCEEDED")));
 
     ExecutionRecoveryFixture.create(store, tracker, 100).recover().block();
 
@@ -178,10 +179,10 @@ class ExecutionRecoveryTest {
   @Test
   void runThatEndedLast_isNewerThanOnesStartedAfterIt() {
     store.append(ExecutionLogEvent.started("long", "s1", "w1", "v1"));
-    finishedRun("r2", "SUCCESS");
-    finishedRun("r3", "SUCCESS");
+    finishedRun("r2", "SUCCEEDED");
+    finishedRun("r3", "SUCCEEDED");
     store.append(
-        ExecutionLogEvent.finished("long", "s1", "w1", "SUCCESS", Map.of("n1", "SUCCESS")));
+        ExecutionLogEvent.finished("long", "s1", "w1", "SUCCEEDED", Map.of("n1", "SUCCEEDED")));
 
     ExecutionRecoveryFixture.create(store, tracker, 2).recover().block();
 
@@ -192,9 +193,9 @@ class ExecutionRecoveryTest {
 
   @Test
   void retainedRunsFromSettings_keepTheMostRecentRuns() {
-    finishedRun("r1", "SUCCESS");
-    finishedRun("r2", "SUCCESS");
-    finishedRun("r3", "SUCCESS");
+    finishedRun("r1", "SUCCEEDED");
+    finishedRun("r2", "SUCCEEDED");
+    finishedRun("r3", "SUCCEEDED");
 
     new ExecutionRecovery(
             store,
@@ -211,9 +212,9 @@ class ExecutionRecoveryTest {
 
   @Test
   void onlyTheMostRecentRunsAreKept_andTheLogIsCompacted() {
-    finishedRun("r1", "SUCCESS");
-    finishedRun("r2", "SUCCESS");
-    finishedRun("r3", "SUCCESS");
+    finishedRun("r1", "SUCCEEDED");
+    finishedRun("r2", "SUCCEEDED");
+    finishedRun("r3", "SUCCEEDED");
 
     ExecutionRecoveryFixture.create(store, tracker, 2).recover().block();
 
@@ -237,7 +238,7 @@ class ExecutionRecoveryTest {
 
   @Test
   void finishEventWithoutStart_isKeptButNotRestored() {
-    store.append(ExecutionLogEvent.finished("orphan", "s1", "w1", "SUCCESS", Map.of()));
+    store.append(ExecutionLogEvent.finished("orphan", "s1", "w1", "SUCCEEDED", Map.of()));
 
     ExecutionRecoveryFixture.create(store, tracker, 100).recover().block();
 
@@ -257,7 +258,7 @@ class ExecutionRecoveryTest {
     live.init();
     StepVerifier.create(live.startWorkflow("e1", "s1", "w1", List.of("n1"))).verifyComplete();
 
-    live.emitWorkflowStatusEvent("e1", TaskStatus.SUCCESS);
+    live.emitWorkflowStatusEvent("e1", RunStatus.SUCCEEDED);
 
     org.awaitility.Awaitility.await()
         .atMost(5, java.util.concurrent.TimeUnit.SECONDS)
@@ -281,8 +282,8 @@ class ExecutionRecoveryTest {
             new io.micrometer.core.instrument.simple.SimpleMeterRegistry());
     live.init();
     StepVerifier.create(live.startWorkflow("e1", "s1", "w1", List.of("n1", "n2"))).verifyComplete();
-    live.emitTaskStatusEvent("e1", "n1", "m", TaskStatus.RUNNING, Map.of());
-    live.emitTaskStatusEvent("e1", "n1", "m", TaskStatus.SUCCESS, Map.of());
+    live.emitTaskStatusEvent("e1", "n1", "m", RunStatus.RUNNING, Map.of());
+    live.emitTaskStatusEvent("e1", "n1", "m", RunStatus.SUCCEEDED, Map.of());
 
     org.awaitility.Awaitility.await()
         .atMost(5, java.util.concurrent.TimeUnit.SECONDS)
@@ -300,7 +301,7 @@ class ExecutionRecoveryTest {
     assertThat(store.readAll().collectList().block())
         .filteredOn(e -> e.type() == ExecutionLogEvent.Type.RUN_ABORTED)
         .singleElement()
-        .satisfies(e -> assertThat(e.nodeStatuses()).containsEntry("n1", "SUCCESS"));
+        .satisfies(e -> assertThat(e.nodeStatuses()).containsEntry("n1", "SUCCEEDED"));
   }
 
   @Test
@@ -312,8 +313,8 @@ class ExecutionRecoveryTest {
             "n1",
             com.infenia.yukta.message.DefaultMessage.create(java.util.UUID.randomUUID(), "x"))
         .block();
-    finishedRun("r1", "SUCCESS");
-    finishedRun("r2", "SUCCESS");
+    finishedRun("r1", "SUCCEEDED");
+    finishedRun("r2", "SUCCEEDED");
 
     new ExecutionRecovery(store, tracker, 1, checkpoints).recover().block();
 
@@ -325,8 +326,8 @@ class ExecutionRecoveryTest {
     final NodeCheckpointStore checkpoints = mock(NodeCheckpointStore.class);
     when(checkpoints.clearAsync("r1"))
         .thenReturn(Mono.error(new IllegalStateException("database down")));
-    finishedRun("r1", "SUCCESS");
-    finishedRun("r2", "SUCCESS");
+    finishedRun("r1", "SUCCEEDED");
+    finishedRun("r2", "SUCCEEDED");
 
     new ExecutionRecovery(store, tracker, 1, checkpoints).recover().block();
 
@@ -342,7 +343,7 @@ class ExecutionRecoveryTest {
         ExecutionLogEvent.control(true, ExecutionLogEvent.SCHEDULER, "SetLimits(1)", null));
     store.append(
         ExecutionLogEvent.control(true, ExecutionLogEvent.SCHEDULER, "SetLimits(2)", null));
-    finishedRun("r1", "SUCCESS");
+    finishedRun("r1", "SUCCEEDED");
 
     ExecutionRecoveryFixture.create(store, tracker, 1).recover().block();
 
@@ -391,7 +392,7 @@ class ExecutionRecoveryTest {
   @Test
   void recover_returnsTheIdsOfTheRunsItAborted() {
     store.append(ExecutionLogEvent.started("crashed", "s1", "w1", "v1"));
-    finishedRun("done", "SUCCESS");
+    finishedRun("done", "SUCCEEDED");
 
     assertThat(ExecutionRecoveryFixture.create(store, tracker, 100).recover().block())
         .containsExactly("crashed");
@@ -445,7 +446,7 @@ class ExecutionRecoveryTest {
     store.append(
         ExecutionLogEvent.input(
             "crashed", "s1", "w1", "n1", Map.of("event", "INPUT_REQUESTED", "requestId", "q1")));
-    finishedRun("done", "SUCCESS");
+    finishedRun("done", "SUCCEEDED");
     store.append(
         ExecutionLogEvent.input(
             "done", "s1", "w1", "n1", Map.of("event", "INPUT_REQUESTED", "requestId", "q1")));
@@ -456,7 +457,7 @@ class ExecutionRecoveryTest {
         .filteredOn(e -> e.type() == ExecutionLogEvent.Type.RUN_ABORTED)
         .extracting(ExecutionLogEvent::executionId)
         .containsExactly("crashed");
-    assertThat(tracker.getProgress("s1", "done").status()).isEqualTo(TaskStatus.SUCCESS);
+    assertThat(tracker.getProgress("s1", "done").status()).isEqualTo(RunStatus.SUCCEEDED);
   }
 
   @Test

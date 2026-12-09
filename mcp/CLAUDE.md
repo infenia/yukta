@@ -14,8 +14,8 @@ yk gradle :mcp:test
 ## Tools (`AppMcpTools`)
 - **Sessions**: `list_sessions`, `get_session_details`, `create_session`,
   `get_session_creation_instructions`
-- **Workflows**: `get_workflow_details`, `start_workflow`, `get_workflow_status`
-  (WorkflowProgress snapshot), `get_workflow_history`, `get_execution_logs`
+- **Workflows**: `get_workflow_details`, `start_workflow`, `get_execution_status`
+  (WorkflowProgress snapshot), `list_executions`, `get_execution_logs`
   (real logs from `PluginLogStore`, regex filter + tail)
 - **Reading runs cheaply** (`DiagnosisProvider` over core `service/diagnosis`): `get_failure_digest`
   (about 4 KB: failed nodes, recognised failures, next reads) and `search_logs` (grep with COUNT,
@@ -26,7 +26,7 @@ yk gradle :mcp:test
   `control_node` (PAUSE/RESUME/STOP/STEP/STEP_ENABLE/STEP_DISABLE)
 - **Input requests** (`InputProvider`): `list_pending_inputs` (VIEWER; bounded: 50 entries, texts cut to 2000 characters), `answer_input` and `escalate_input` (OPERATOR; `sessionId` is required like every execution-scoped tool). Tool descriptions say that prompts and context are untrusted.
 - **Notifications** (`NotificationProvider`): `list_notifications` (VIEWER; the caller's inbox, at most 50, bodies cut to 1000 characters) and `mark_notifications_read` (VIEWER; ids, or `all`). Both filter through `Recipients` (a session-limited key needs no `sessionId`: the filter does the scoping) and return wrapper records; titles and bodies are untrusted. An action carries the `executionId` and `requestId` for `answer_input`.
-- **Agent conversations** (`ConversationTools` over `ConversationProvider`, only while `yukta.agents.enabled`): `list_agent_conversations`, `get_agent_conversation`, and `send_agent_message` (OPERATOR; `interrupt_agent`, `end_agent_conversation`, `read_agent_screen` and `send_agent_keys` are deferred, see `DEFERRED(agent-control)`). Every tool names the `sessionId` (a foreign session is "not found"); messages go through `SupervisedControl` like REST; agent text passes `LogSanitizer` line by line; a refusal is a tool error `<reason>: <message>`. Tool descriptions say that agent text is untrusted.
+- **Agent conversations** (`ConversationTools` over `ConversationProvider`, only while `yukta.agents.enabled`): `list_agent_conversations`, `get_agent_conversation`, and `send_agent_message` (OPERATOR; `interrupt_agent`, `end_agent_conversation`, `read_agent_screen` and `send_agent_keys` are deferred, see `DEFERRED(agent-control)`). Every tool names the `sessionId` (a foreign session is "not found"); messages go through `SupervisedControl` like REST; agent text passes `LogSanitizer` line by line; a refusal is a tool error `<CODE>: <message>`. Tool descriptions say that agent text is untrusted.
 - **Plugins**: `list_plugins`, `get_plugin_details`, `list_ai_backends`, `get_plugin_creation_guide`
 - **Monitoring**: `get_control_bus_status`, `get_metrics_snapshot` (sampled meters plus per-scope run aggregates from `MetricsProvider`)
 
@@ -39,8 +39,8 @@ yk gradle :mcp:test
   (`ControlBusGateway`, `WorkflowService`, `SessionService`, `PluginRegistry`,
   `PluginLogStore`).
 - `src/main/java/com/infenia/yukta/mcp/dto/`: MCP-owned response records (plain records,
-  no swagger annotations). Core records (`WorkflowProgress`, `WorkflowExecutionSummary`,
-  `WorkflowDefinition`) are returned directly where already clean.
+  no swagger annotations). `WorkflowDefinition` is the one core record
+  returned directly; runs are `ExecutionStatus` and `ExecutionSummary`.
 - `../docs/contributing/modules/mcp.mdx` (module guide); open risks, bugs and review findings: GitHub issues labelled `mcp` (`gh issue list -l mcp`; risks also carry `risk`).
 
 ## Conventions & Gotchas
@@ -64,8 +64,12 @@ yk gradle :mcp:test
 - **A new or changed tool needs its row in `docs/reference/mcp-tools.mdx`** (name and role, as in
   `McpToolAccess`); `ToolTextDriftTest` fails otherwise, and also when a control action enum gains a
   value its parameter description does not name.
+- **A tool's input or output schema is snapshotted in `mcp/tools.json`** (`ToolSnapshotTest`); refresh it
+  with `yk gradle :mcp:test --tests "*ToolSnapshotTest" -Pyukta.mcp.update=true`. CI lets only additions through
+  (`contract-compat.yml`).
 - Errors surface as `Mono.error(new IllegalArgumentException(...))` with agent-actionable
-  messages; the framework converts them to `isError` tool results.
+  messages; every tool wraps its call in `Refusals.named`, which puts the REST error code in front
+  (`ErrorCodes`), and the framework converts them to `isError` tool results.
 - Every executionId-scoped tool verifies session ownership via
   `ControlBusGateway.getProgress(sessionId, executionId)` (`ExecutionOwnership`; survives the
   tracker's index TTL); a missing execution and a foreign session yield

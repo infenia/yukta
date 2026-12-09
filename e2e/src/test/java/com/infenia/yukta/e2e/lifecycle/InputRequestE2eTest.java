@@ -38,7 +38,9 @@ class InputRequestE2eTest {
         .atMost(WAIT)
         .until(() -> {
           final JsonNode list =
-              admin.data(admin.client().get().uri("/api/sessions/{s}/inputs", session).exchange());
+              admin
+                  .data(admin.client().get().uri("/api/v1/sessions/{s}/inputs", session).exchange())
+                  .path("items");
           if (!list.isEmpty()) {
             found[0] = list.get(0);
           }
@@ -54,13 +56,13 @@ class InputRequestE2eTest {
     final String execution = scenarios.startWorkflow(session, "w", Map.of());
     final JsonNode request = awaitRequest(session);
     final String id = request.path("id").asString();
-    final String path = "/api/executions/" + execution + "/inputs/" + id;
+    final String path = "/api/v1/executions/" + execution + "/inputs/" + id;
 
     assertThat(request.path("state").asString()).isEqualTo("OPEN");
     assertThat(request.path("kind").asString()).isEqualTo("APPROVAL");
     assertThat(request.path("prompt").asString()).isEqualTo("ok?");
     assertThat(request.path("options").findValuesAsString("id")).contains("approve", "reject");
-    assertThat(admin.call("GET", "/api/inputs", null).body()).contains(id);
+    assertThat(admin.call("GET", "/api/v1/inputs", null).body()).contains(id);
     assertThat(admin.call("GET", path, null).status()).isEqualTo(200);
 
     assertThat(admin.call("POST", path + "/answer", "{}").status())
@@ -73,7 +75,7 @@ class InputRequestE2eTest {
             admin
                 .call(
                     "POST",
-                    "/api/executions/" + execution + "/inputs/e2e-nope/answer",
+                    "/api/v1/executions/" + execution + "/inputs/e2e-nope/answer",
                     "{\"decision\":\"approve\"}")
                 .status())
         .isEqualTo(404);
@@ -81,7 +83,7 @@ class InputRequestE2eTest {
     final Reply answered = admin.call("POST", path + "/answer", "{\"decision\":\"approve\"}");
     assertThat(answered.status()).as(answered.body()).isEqualTo(200);
     assertThat(scenarios.awaitTerminal(execution, WAIT).path("status").asString())
-        .isEqualTo("SUCCESS");
+        .isEqualTo("SUCCEEDED");
     assertThat(
             JSON.readTree(admin.call("GET", path, null).body())
                 .path("data")
@@ -103,13 +105,13 @@ class InputRequestE2eTest {
     final Reply rejected =
         admin.call(
             "POST",
-            "/api/executions/" + execution + "/inputs/" + id + "/answer",
+            "/api/v1/executions/" + execution + "/inputs/" + id + "/answer",
             "{\"decision\":\"reject\"}");
 
     assertThat(rejected.status()).as(rejected.body()).isEqualTo(200);
     assertThat(scenarios.awaitTerminal(execution, WAIT).path("status").asString())
-        .isEqualTo("SUCCESS");
-    assertThat(admin.call("GET", "/api/executions/" + execution + "/inputs/" + id, null).body())
+        .isEqualTo("SUCCEEDED");
+    assertThat(admin.call("GET", "/api/v1/executions/" + execution + "/inputs/" + id, null).body())
         .contains("reject");
   }
 
@@ -123,11 +125,12 @@ class InputRequestE2eTest {
     final Reply escalated =
         admin.call(
             "POST",
-            "/api/executions/" + execution + "/inputs/" + id + "/escalate",
+            "/api/v1/executions/" + execution + "/inputs/" + id + "/escalate",
             "{\"reason\":\"needs a person\"}");
 
     assertThat(escalated.status()).as(escalated.body()).isBetween(200, 299);
-    admin.call("POST", "/api/workflow/" + session + "/w/stop?mode=CANCEL", null);
+    admin.call(
+        "POST", "/api/v1/sessions/" + session + "/workflows/w/executions/stop?mode=CANCEL", null);
   }
 
   @Test
@@ -137,10 +140,11 @@ class InputRequestE2eTest {
 
     assertThat(
             admin
-                .call("GET", "/api/sessions/" + session + "/inputs?state=OPEN,ESCALATED", null)
+                .call("GET", "/api/v1/sessions/" + session + "/inputs?state=OPEN,ESCALATED", null)
                 .status())
         .isEqualTo(200);
-    assertThat(admin.call("GET", "/api/sessions/" + session + "/inputs?state=NOPE", null).status())
+    assertThat(
+            admin.call("GET", "/api/v1/sessions/" + session + "/inputs?state=NOPE", null).status())
         .isEqualTo(400);
   }
 
@@ -148,11 +152,11 @@ class InputRequestE2eTest {
   void tokenAnswerNeedsValidTokenAndNoKey() {
     final Api anonymous = Api.toServer(com.infenia.yukta.e2e.support.YuktaServer.baseUrl(), null);
 
-    assertThat(anonymous.call("POST", "/api/inputs/token-answer", "{}").status()).isEqualTo(400);
+    assertThat(anonymous.call("POST", "/api/v1/inputs/token-answer", "{}").status()).isEqualTo(400);
     final Reply forged =
         anonymous.call(
             "POST",
-            "/api/inputs/token-answer",
+            "/api/v1/inputs/token-answer",
             "{\"requestId\":\"e2e-nope\",\"tier\":\"default\",\"expires\":1,"
                 + "\"token\":\"forged\",\"decision\":\"approve\"}");
     assertThat(forged.status()).as(forged.body()).isEqualTo(403);

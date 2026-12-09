@@ -7,6 +7,7 @@ import com.github.benmanes.caffeine.cache.Caffeine;
 import com.github.benmanes.caffeine.cache.Expiry;
 import com.github.benmanes.caffeine.cache.Ticker;
 import com.infenia.yukta.config.YuktaProperties;
+import com.infenia.yukta.plugin.control.RunStatus;
 import com.infenia.yukta.service.redact.SecretScrubber;
 import java.time.Duration;
 import java.util.List;
@@ -112,7 +113,7 @@ public class ExecutionResultService {
    * @param nodeId the terminal node
    * @param status the node's final status
    */
-  public void nodeEnd(final String executionId, final String nodeId, final String status) {
+  public void nodeEnd(final String executionId, final String nodeId, final RunStatus status) {
     channel(executionId).emit(ResultEvent.Kind.NODE_END, nodeId, null, status);
   }
 
@@ -122,7 +123,7 @@ public class ExecutionResultService {
    * @param executionId the execution
    * @param status the execution's final status
    */
-  public void complete(final String executionId, final String status) {
+  public void complete(final String executionId, final RunStatus status) {
     final ResultChannel channel = channel(executionId);
     channel.finish(status);
     channels.put(executionId, channel); // re-weigh: now it counts toward the cap

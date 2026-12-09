@@ -6,7 +6,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.infenia.yukta.plugin.control.ExecutionControlCommand.PauseWorkflowCommand;
 import com.infenia.yukta.plugin.control.ExecutionEvent;
-import com.infenia.yukta.plugin.control.TaskStatus;
+import com.infenia.yukta.plugin.control.RunStatus;
 import com.infenia.yukta.plugin.control.engine.Cause;
 import com.infenia.yukta.plugin.control.engine.Cursor;
 import com.infenia.yukta.plugin.control.engine.Directive;
@@ -248,8 +248,8 @@ class AgentHubTest {
   private static EngineReads reading(final String executionId, final Instant started) {
     return new EngineReads() {
       @Override
-      public Flux<RunView> executions(final TaskStatus status, final int limit) {
-        return Flux.just(new RunView("s", executionId, "w", TaskStatus.RUNNING, started));
+      public Flux<RunView> executions(final RunStatus status, final int limit) {
+        return Flux.just(new RunView("s", executionId, "w", RunStatus.RUNNING, started));
       }
 
       @Override

@@ -29,7 +29,7 @@ func nodeFailure(node, reason string, problems ...map[string]any) client.Executi
 		metadata["problems"] = list
 	}
 	return client.ExecutionEvent{
-		Type: client.EventNodeStatusChanged, NodeID: node, Status: "FAILURE", Severity: "ERROR",
+		Type: client.EventNodeStatusChanged, NodeID: node, Status: "FAILED", Severity: "ERROR",
 		Metadata: metadata,
 	}
 }
@@ -45,7 +45,7 @@ func TestProblemFilter_reducesAFailureToTheLinesTheServerRated(t *testing.T) {
 		problem("ERROR", "See the report at: file:///x/index.html")))
 
 	want := []string{
-		"NODE style FAILURE",
+		"NODE style FAILED",
 		"ERROR style: Process failed with exit code 1",
 		"ERROR style: * What went wrong:",
 		"ERROR style: See the report at: file:///x/index.html",
@@ -58,7 +58,7 @@ func TestProblemFilter_reducesAFailureToTheLinesTheServerRated(t *testing.T) {
 func TestProblemFilter_reasonWithoutRatedLinesKeepsItsFirstLine(t *testing.T) {
 	got := newProblemFilter().render(nodeFailure("tests", "Process timed out after 3600s\nmore"))
 
-	want := []string{"NODE tests FAILURE", "ERROR tests: Process timed out after 3600s"}
+	want := []string{"NODE tests FAILED", "ERROR tests: Process timed out after 3600s"}
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("got %q, want %q", got, want)
 	}
@@ -69,7 +69,7 @@ func TestProblemFilter_aReasonLineWithoutALevelOrTextIsIgnored(t *testing.T) {
 		problem("INFO", "fine"), problem("ERROR", ""), problem("", "no level")))
 
 	// nothing usable among the rated lines, so the reason's first line stands in
-	want := []string{"NODE n FAILURE", "ERROR n: boom"}
+	want := []string{"NODE n FAILED", "ERROR n: boom"}
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("got %q, want %q", got, want)
 	}
@@ -83,7 +83,7 @@ func TestProblemFilter_statusWithoutReasonIsJustTheStatus(t *testing.T) {
 	if got := f.render(cancelled); !reflect.DeepEqual(got, []string{"NODE n CANCELLED"}) {
 		t.Errorf("cancelled: %q", got)
 	}
-	if got := f.render(blank); !reflect.DeepEqual(got, []string{"NODE n FAILURE"}) {
+	if got := f.render(blank); !reflect.DeepEqual(got, []string{"NODE n FAILED"}) {
 		t.Errorf("blank reason: %q", got)
 	}
 }
@@ -187,9 +187,9 @@ func TestIsWarnOrError(t *testing.T) {
 const problemsStream = "data: " + `{"type":"NodeStatusChanged","severity":"INFO","event":{"executionId":"e","nodeId":"spotless","status":"RUNNING"}}` + "\n\n" +
 	"data: " + `{"type":"LogLine","severity":"INFO","event":{"executionId":"e","nodeId":"spotless","line":"all good"}}` + "\n\n" +
 	"data: " + `{"type":"LogLine","severity":"WARN","event":{"executionId":"e","nodeId":"tests","line":"warning: [deprecation] foo()"}}` + "\n\n" +
-	"data: " + `{"type":"NodeStatusChanged","severity":"ERROR","event":{"executionId":"e","nodeId":"style","status":"FAILURE","metadata":{"error":"Process failed with exit code 1\n* What went wrong:\nExecution failed.\nSee the report at: file:///r","problems":[{"level":"ERROR","line":"Process failed with exit code 1"},{"level":"ERROR","line":"* What went wrong:"},{"level":"ERROR","line":"Execution failed."},{"level":"ERROR","line":"See the report at: file:///r"}]}}}` + "\n\n" +
+	"data: " + `{"type":"NodeStatusChanged","severity":"ERROR","event":{"executionId":"e","nodeId":"style","status":"FAILED","metadata":{"error":"Process failed with exit code 1\n* What went wrong:\nExecution failed.\nSee the report at: file:///r","problems":[{"level":"ERROR","line":"Process failed with exit code 1"},{"level":"ERROR","line":"* What went wrong:"},{"level":"ERROR","line":"Execution failed."},{"level":"ERROR","line":"See the report at: file:///r"}]}}}` + "\n\n" +
 	"data: " + `{"type":"ControlOutcome","severity":"WARN","event":{"executionId":"e","command":"Pause","applied":false,"reason":"denied"}}` + "\n\n" +
-	"data: " + `{"type":"WorkflowStatusChanged","event":{"executionId":"e","status":"FAILURE"}}` + "\n\n"
+	"data: " + `{"type":"WorkflowStatusChanged","event":{"executionId":"e","status":"FAILED"}}` + "\n\n"
 
 func TestWatchCmd_quietShowsProblemsWithTheirCauses(t *testing.T) {
 	out, err := testutil.Run(t, WatchCmd(testutil.Stream(t, problemsStream)), "--quiet")
@@ -197,13 +197,13 @@ func TestWatchCmd_quietShowsProblemsWithTheirCauses(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := "WARN tests: warning: [deprecation] foo()\n" +
-		"NODE style FAILURE\n" +
+		"NODE style FAILED\n" +
 		"ERROR style: Process failed with exit code 1\n" +
 		"ERROR style: * What went wrong:\n" +
 		"ERROR style: Execution failed.\n" +
 		"ERROR style: See the report at: file:///r\n" +
 		"CONTROL Pause applied=false denied\n" +
-		"WORKFLOW FAILURE\n"
+		"WORKFLOW FAILED\n"
 	if out != want {
 		t.Errorf("output:\n%s\nwant:\n%s", out, want)
 	}
@@ -227,14 +227,14 @@ func TestWatchCmd_quietWithJsonKeepsTheEventsAsTheyAre(t *testing.T) {
 func TestWatchCmd_quietAlwaysShowsAHealReport(t *testing.T) {
 	stream := "data: " + `{"type":"LogLine","severity":"INFO","event":{"executionId":"e","nodeId":"style-fix1","line":"  HEAL style attempt=1 mode=fresh fixed=true files=2 cost=$0.21 summary=removed the unused import"}}` + "\n\n" +
 		"data: " + `{"type":"LogLine","severity":"INFO","event":{"executionId":"e","nodeId":"style-fix1","line":"ordinary output"}}` + "\n\n" +
-		"data: " + `{"type":"WorkflowStatusChanged","event":{"executionId":"e","status":"SUCCESS"}}` + "\n\n"
+		"data: " + `{"type":"WorkflowStatusChanged","event":{"executionId":"e","status":"SUCCEEDED"}}` + "\n\n"
 
 	out, err := testutil.Run(t, WatchCmd(testutil.Stream(t, stream)), "--quiet")
 	if err != nil && !feedEnded(err) {
 		t.Fatal(err)
 	}
 	want := "HEAL style attempt=1 mode=fresh fixed=true files=2 cost=$0.21 summary=removed the unused import\n" +
-		"WORKFLOW SUCCESS\n"
+		"WORKFLOW SUCCEEDED\n"
 	if out != want {
 		t.Errorf("output:\n%s\nwant:\n%s", out, want)
 	}

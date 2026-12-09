@@ -14,7 +14,7 @@ const tool = (name: string, readOnlyHint?: boolean) => ({
 describe('isRead', () => {
   it.each([
     'list_sessions',
-    'get_workflow_status',
+    'get_execution_status',
     'diff_workflow_versions',
     'check_assignment',
     'read_agent_screen',

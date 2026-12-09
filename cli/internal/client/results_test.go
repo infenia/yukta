@@ -34,7 +34,7 @@ func TestStreamExecutionResults_deliversEventsAndEscapesTheNodeFilter(t *testing
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
-	if gotPath != "/api/sessions/s1/executions/e1/results" || gotQuery != "nodeId=term+1" {
+	if gotPath != "/api/v1/executions/e1/results" || gotQuery != "sessionId=s1&nodeId=term+1" {
 		t.Errorf("path %q query %q", gotPath, gotQuery)
 	}
 	if len(got) != 2 || got[1] != "{\"kind\":\"EXECUTION_END\"}" {
@@ -42,7 +42,7 @@ func TestStreamExecutionResults_deliversEventsAndEscapesTheNodeFilter(t *testing
 	}
 }
 
-func TestStreamExecutionResults_withoutNodeFilterSendsNoQuery(t *testing.T) {
+func TestStreamExecutionResults_withoutNodeFilterSendsTheSessionOnly(t *testing.T) {
 	var gotQuery string
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if answerDone(w, r) {
@@ -56,7 +56,7 @@ func TestStreamExecutionResults_withoutNodeFilterSendsNoQuery(t *testing.T) {
 	err := NewClient(server.URL).StreamExecutionResults(
 		context.Background(), "s1", "e1", "", func(string, string) error { return nil })
 
-	if err != nil || gotQuery != "" {
+	if err != nil || gotQuery != "sessionId=s1" {
 		t.Errorf("err=%v query=%q", err, gotQuery)
 	}
 }

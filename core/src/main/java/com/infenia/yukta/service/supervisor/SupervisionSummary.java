@@ -10,7 +10,7 @@ import reactor.core.publisher.Mono;
 
 /**
  * How much of the server nobody supervises: the workflows nobody owns. Shared by REST ({@code GET
- * /api/supervision/summary}), MCP and the CLI.
+ * /api/v1/supervision/summary}), MCP and the CLI.
  */
 @Component
 @RequiredArgsConstructor

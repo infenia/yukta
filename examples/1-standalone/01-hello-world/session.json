@@ -5,16 +5,16 @@
   "initiator": "examples",
   "projectPath": "/tmp",
   "tags": { "example": "01-hello-world" },
-  "workflows": {
-    "hello": {
+  "workflows": [
+    {
       "workflowId": "hello",
       "description": "Text in, default if empty, text to digit, even or odd branch, greeting out",
       "nodes": [
-        { "nodeId": "input", "type": "API_TRIGGER", "color": "sky", "config": {} },
+        { "nodeId": "input", "type": "API_TRIGGER", "ui": { "color": "sky" }, "config": {} },
         {
           "nodeId": "default-text",
           "type": "MAPPER",
-          "color": "sky",
+          "ui": { "color": "sky" },
           "config": {
             "mode": "PROJECTION",
             "mapping": {
@@ -25,7 +25,7 @@
         {
           "nodeId": "to-digit",
           "type": "MAPPER",
-          "color": "sky",
+          "ui": { "color": "sky" },
           "config": {
             "mode": "PROJECTION",
             "dropOriginal": false,
@@ -35,7 +35,7 @@
         {
           "nodeId": "even-or-odd",
           "type": "BRANCH",
-          "color": "violet",
+          "ui": { "color": "violet" },
           "config": {
             "mode": "EXPRESSION",
             "cases": { "payload.digit % 2 == 0": "even" },
@@ -45,7 +45,7 @@
         {
           "nodeId": "say-even",
           "type": "MAPPER",
-          "color": "sky",
+          "ui": { "color": "sky" },
           "config": {
             "mode": "PROJECTION",
             "mapping": { "greeting": "'Hello, ' + payload.text + '! Digit ' + payload.digit + ' is even.'" }
@@ -54,13 +54,13 @@
         {
           "nodeId": "say-odd",
           "type": "MAPPER",
-          "color": "sky",
+          "ui": { "color": "sky" },
           "config": {
             "mode": "PROJECTION",
             "mapping": { "greeting": "'Hello, ' + payload.text + '! Digit ' + payload.digit + ' is odd.'" }
           }
         },
-        { "nodeId": "print", "type": "CONSOLE_TERMINAL", "color": "stone", "config": {} }
+        { "nodeId": "print", "type": "CONSOLE_TERMINAL", "ui": { "color": "stone" }, "config": {} }
       ],
       "edges": [
         { "source": "input", "target": "default-text" },
@@ -72,5 +72,5 @@
         { "source": "say-odd", "target": "print" }
       ]
     }
-  }
+  ]
 }

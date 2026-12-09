@@ -27,7 +27,7 @@ import reactor.core.publisher.Mono;
  * MCP {@code get_failure_digest} and {@code search_logs} give.
  */
 @RestController
-@RequestMapping("/api")
+@RequestMapping("/api/v1")
 @RequiredArgsConstructor
 @Tag(name = "Run Diagnosis API", description = "Why a run failed, and a search over its logs")
 @SuppressWarnings("PMD.UseObjectForClearerAPI")

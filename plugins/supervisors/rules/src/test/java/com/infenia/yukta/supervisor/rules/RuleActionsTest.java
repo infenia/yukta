@@ -7,7 +7,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.infenia.yukta.plugin.control.ExecutionControlCommand;
 import com.infenia.yukta.plugin.control.ExecutionEvent;
-import com.infenia.yukta.plugin.control.TaskStatus;
+import com.infenia.yukta.plugin.control.RunStatus;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.Map;
@@ -24,7 +24,7 @@ class RuleActionsTest {
 
   private static final ExecutionEvent FAILED =
       new ExecutionEvent.NodeStatusChanged(
-          "e", "s", "w", "n", "m", TaskStatus.FAILURE, Map.of("code", 500), Instant.EPOCH);
+          "e", "s", "w", "n", "m", RunStatus.FAILED, Map.of("code", 500), Instant.EPOCH);
 
   private static RuleHarness rules(final String then) {
     return new RuleHarness(
@@ -55,9 +55,9 @@ class RuleActionsTest {
   @ValueSource(
       strings = {
         "metadata['code'] == 500",
-        "metadata.code + 1 > 500 and not (status == 'SUCCESS')",
+        "metadata.code + 1 > 500 and not (status == 'SUCCEEDED')",
         "status matches 'FAIL.*' or false",
-        "status == 'FAILURE' ? true : false"
+        "status == 'FAILED' ? true : false"
       })
   void conditionMayRead(final String condition) {
     assertThat(holds(condition)).isTrue();
@@ -66,12 +66,12 @@ class RuleActionsTest {
   @ParameterizedTest
   @ValueSource(
       strings = {
-        "status.equals('FAILURE')",
+        "status.equals('FAILED')",
         "status.length() > 0",
         "T(java.lang.Runtime) != null",
         "new String('x') == 'x'",
         "@bean == null",
-        "(status = 'SUCCESS') == 'SUCCESS'"
+        "(status = 'SUCCEEDED') == 'SUCCEEDED'"
       })
   void conditionMayNotCallCreateOrAssign(final String condition) {
     assertThatThrownBy(() -> holds(condition)).isInstanceOf(EvaluationException.class);

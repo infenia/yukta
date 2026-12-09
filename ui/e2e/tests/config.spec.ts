@@ -7,7 +7,7 @@ import { envelope } from '../api-envelope';
 test.describe('Configuration page', () => {
   // the page asks the server for the current values; most tests do not care what it answers
   test.beforeEach(async ({ page }) => {
-    await page.route('**/api/config?*', (route) =>
+    await page.route('**/api/v1/config?*', (route) =>
       route.fulfill(envelope('/config', []))
     );
   });
@@ -99,7 +99,7 @@ test.describe('Configuration page', () => {
   test('shows what this server uses and filters to what is set', async ({
     page,
   }) => {
-    await page.route('**/api/config?*', (route) => {
+    await page.route('**/api/v1/config?*', (route) => {
       const keys = new URL(route.request().url()).searchParams.getAll('key');
       return route.fulfill(
         envelope(
@@ -137,7 +137,7 @@ test.describe('Configuration page', () => {
   });
 
   test('warns when the current values cannot be loaded', async ({ page }) => {
-    await page.route('**/api/config?*', (route) =>
+    await page.route('**/api/v1/config?*', (route) =>
       route.fulfill({ status: 403, body: '{}' })
     );
     await page.goto('/config');

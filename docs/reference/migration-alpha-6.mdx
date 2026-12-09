@@ -1,0 +1,137 @@
+---
+title: "Migrate to alpha.6"
+sidebarTitle: "Migrate to alpha.6"
+description: "What breaks when you upgrade from alpha.5: every REST path is under /api/v1, some paths changed shape, errors have a new body, and two MCP tools have new names."
+keywords: ["migration", "upgrade", "breaking changes", "REST API", "api v1", "MCP"]
+---
+
+Before you start, take a copy of your configuration and read [Upgrade and roll back](/guides/operate/upgrade-and-roll-back). Upgrade `yukta-cli` together with the server.
+
+## REST paths are under `/api/v1`
+
+Put `/v1` after `/api` in every call. The old paths answer `404`; there are no aliases. `/api/agent/v1` and `/hooks` do not change.
+
+These paths also changed shape:
+
+| Before | Now |
+|---|---|
+| `POST /api/workflow/start` with `sessionId` and `workflowId` in the body | `POST /api/v1/sessions/{sessionId}/workflows/{workflowId}/executions`; the body is optional and takes `payload`, `initiator` and `options` |
+| `POST /api/workflow/{sessionId}/{workflowId}/stop` | `POST /api/v1/sessions/{sessionId}/workflows/{workflowId}/executions/stop` |
+| `GET /api/workflow/{sessionId}/history` | `GET /api/v1/sessions/{sessionId}/executions` |
+| `GET /api/sessions/{sessionId}/executions/{executionId}/logs`, `/logs/entries`, `/results` | `GET /api/v1/executions/{executionId}/logs`, `/logs/entries`, `/results`; add `?sessionId=` to read an older run |
+| `POST /api/control/workflows/{workflowId}/nodes/{nodeId}/command?sessionId=` | `POST /api/v1/sessions/{sessionId}/workflows/{workflowId}/nodes/{nodeId}/commands` |
+| `POST .../nodes/{nodeId}/skip?skip=true` and `?skip=false` | `PUT` and `DELETE .../nodes/{nodeId}/skip` |
+| `POST .../nodes/{nodeId}/step/enable` and `/step/disable` | `PUT` and `DELETE .../nodes/{nodeId}/step-mode` |
+| `POST .../nodes/{nodeId}/step` | `POST .../nodes/{nodeId}/steps` |
+| `POST /api/admin/drain` | `PUT /api/v1/admin/drain` |
+| `POST /api/notifications/read` | `POST /api/v1/notifications/reads` |
+| `POST /api/notifications/{id}/dismiss` | `DELETE /api/v1/notifications/{id}` |
+
+`GET /api/v1/meta` is new: it tells the server and API version and needs no key.
+
+## Errors have a new body
+
+Errors are `application/problem+json` ([RFC 9457](https://www.rfc-editor.org/rfc/rfc9457)). Successful answers do not change.
+
+| Before | Now |
+|---|---|
+| `message` | `detail` |
+| `error` | `title` |
+| `path` | `instance` |
+| `errors` with an entry `{"field": "code", "message": "CONTROL_REJECTED"}` | `code` at the top level, on every error |
+| Agent codes `not_live`, `unsupported`, `too_large`, `rate_limited`, `forbidden` | The same in upper case |
+
+A refusal by the key or host check now has this body too. An MCP tool error now starts with the same code. See [Errors](/api/errors#codes) for the list.
+
+## Lists are pages
+
+Every paged list takes `limit` and `cursor`, and `data` is `{"items": [...], "nextCursor": "...", "total": n}`. Scripts that read `.data[]` of these lists now read `.data.items[]`. See [Paging](/api/overview#paging) for the lists.
+
+| Before | Now |
+|---|---|
+| `X-Next-Cursor` header | `data.nextCursor` |
+| `X-Total-Count` header | `data.total` |
+| `offset` on `/executions` | `cursor` |
+| `page` and `size` on `/notifications` | `cursor` and `limit` |
+| `before` on `/control/audit` and `/events/history` | `cursor` |
+| `after` on `/conversations/{id}/events` | `cursor` |
+| `afterCursor` on `/executions/{executionId}/results` | `cursor` |
+| `afterCursor` of MCP `get_execution_logs` and `get_execution_result`, `afterSeq` of `get_agent_conversation` | `cursor` |
+| `next` in the answer of MCP `get_agent_conversation` | `nextCursor` |
+| `yukta-cli conversations show --after` | `--cursor` (JSON output: `next` is now `nextCursor`) |
+
+A cursor that cannot be read is a `400`; it returned the first page before. The [agent API](/reference/supervisors/engines) (`/api/agent/v1`) does not change.
+
+## Streams name their events and say when a run is over
+
+- The event feed, results, notifications and the agent API name each event in `event:`. A browser `EventSource` needs `addEventListener(name, …)` for these; `onmessage` no longer gets them.
+- The streams of a run send `event: end` with `data: {}` when the run is over. Stop there, and do not read it as a log line.
+- Every stream resumes with `Last-Event-ID`. Ids are opaque.
+
+See [Streams API](/api/streams).
+
+## Workflow JSON
+
+- `workflows` in a session is a list. The server always answers with the list.
+- Colors moved under `ui`: `ui.color` on a node, `ui.groupColors` on a workflow. `group` stays where it was.
+- REST, session files and stored definitions in the old form still load. The MCP tool `create_session` takes only the list.
+
+See [Workflow JSON reference](/reference/workflow-json).
+
+## Requests
+
+- Unknown fields in a request are ignored, except inside a workflow definition. A misspelt option such as `dryrun` no longer fails.
+- `If-Match` is now checked when you write a session, workflow or supervisor. `PUT /api/v1/sessions/{sessionId}/workflows/{workflowId}` saves one workflow.
+- `Idempotency-Key` works on nearly every `POST`.
+
+See [API overview](/api/overview#repeat-a-post-safely).
+
+## Keys limited to sessions can do more
+
+An `OPERATOR` key limited to sessions can now start workflows in its sessions. An `ADMIN` key limited to sessions can now send node commands in its sessions. Both were refused before.
+
+## Session ids
+
+A session you save needs an id of 1 to 128 letters, digits, `.`, `_` or `-`. It starts with a letter or digit, has no `..` and is not `summaries` or `validate`. A stored session with another id still runs and can be read and deleted. To change it, export it and save it under a new id.
+
+## Control commands say what happened
+
+Pause, resume, stop, restart, retry and the other run and node commands answer with `{executionId, state, approvalRequestId?}`. `state` is `APPLIED`, or `AWAITING_APPROVAL` with status `202` while a supervisor holds the command. Before, a held command answered `{status, requestId}`.
+
+## Run statuses
+
+| Before | Now |
+|---|---|
+| `SUCCESS` | `SUCCEEDED` |
+| `FAILURE` | `FAILED` |
+| `STOPPED` | `CANCELLED` |
+
+The new names are in the API, the streams, the CLI output, the MCP tools, the `status` tag of the metrics and the names of metric series such as `runs.SUCCEEDED`. Change scripts, dashboards, alerts and supervisor agents that compare a status.
+
+- **Filters:** a list filtered by an unknown status name, including the old ones, answers `400`. So does `ifStatus` of a directive.
+- **Stored data:** PostgreSQL is migrated at startup. The `status` of a rule's `when` may still have an old name.
+- **Change by hand:** a status inside an expression, such as `"if": "status == 'FAILURE'"` in a rule, `read.FAILURE`, or a workflow that compares the `status` a `SUB_WORKFLOW` returns.
+- **Not changed:** the outcomes of `OUTCOME_TERMINAL` (`SUCCESS`, `RETRY`, `ESCALATE`, `FAILED`).
+
+In the plugin SPI, `TaskStatus` is now `RunStatus`, and `ifStatus` of `Directive.Command` is a `RunStatus`.
+
+## Control states
+
+`controlState` of a run is now only about the run: `PAUSED`, `RESUMED` or `STOPPING`. What was done to one node is in `controlState` of that node in `tasks`, without the `NODE_` prefix: `NODE_PAUSED` of the run is now `PAUSED` of the node.
+
+## Metric times
+
+Times in epoch milliseconds say so in their name: `time` is now `timeEpochMs` in metric samples, series, heatmap cells and annotations, and `startedAt` of a live run is `startedAtEpochMs`.
+
+## MCP starts
+
+`start_workflow` without an `idempotencyKey` now always starts a new run. `reusedExecution` and the setting `yukta.mcp.start-dedupe-window` are gone. The new `waitSeconds` waits for the workflow's `REPLY`.
+
+## Renamed MCP tools
+
+| Before | Now |
+|---|---|
+| `get_workflow_status` | `get_execution_status` |
+| `get_workflow_history` | `list_executions` |
+
+Change the names in permission lists and prompts of your assistants.

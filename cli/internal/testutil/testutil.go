@@ -73,12 +73,12 @@ func Stream(t *testing.T, events string) *client.Client {
 }
 
 // FinishedStream is Stream for an execution that has ended: after the events, the status check a
-// followed stream makes reports SUCCESS, so the stream counts as complete.
+// followed stream makes reports SUCCEEDED, so the stream counts as complete.
 func FinishedStream(t *testing.T, events string) *client.Client {
 	t.Helper()
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if strings.HasPrefix(r.URL.Path, "/api/executions/") && !strings.HasSuffix(r.URL.Path, "/stream") {
-			_, _ = io.WriteString(w, `{"data":{"status":"SUCCESS"}}`)
+		if strings.Count(r.URL.Path, "/") == 4 {
+			_, _ = io.WriteString(w, `{"data":{"status":"SUCCEEDED"}}`)
 			return
 		}
 		w.Header().Set("Content-Type", "text/event-stream")

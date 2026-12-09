@@ -21,9 +21,9 @@ func TestRecoverPriorityAndSearchCommands(t *testing.T) {
 	}))
 	defer srv.Close()
 	for args, want := range map[string]string{
-		"recover e1":                   "POST /api/executions/e1/recover",
-		"priority e1 3":                "POST /api/executions/e1/priority?priority=3",
-		"search --session s --limit 4": "GET /api/executions?limit=4&sessionId=s",
+		"recover e1":                   "POST /api/v1/executions/e1/recover",
+		"priority e1 3":                "POST /api/v1/executions/e1/priority?priority=3",
+		"search --session s --limit 4": "GET /api/v1/executions?limit=4&sessionId=s",
 	} {
 		got = ""
 		if _, err := testutil.Run(t, ExecutionsCmd(client.NewClient(srv.URL)), strings.Fields(args)...); err != nil || got != want {

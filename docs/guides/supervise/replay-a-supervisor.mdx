@@ -17,7 +17,7 @@ import { Diagram } from "/snippets/diagram.jsx";
 
 **Use this when** you are about to change rules or a supervisor's settings and want evidence first, or you want to know why a supervisor did (or did not) react in an incident.
 
-**Prerequisites:** a saved supervisor, for example `ci-guard` from [Write a rules supervisor](/guides/supervise/write-a-rules-supervisor), and the id of a finished run (`GET /api/workflow/{sessionId}/history`). Add `-H "X-API-Key: $YUKTA_API_KEY"` if your server has keys.
+**Prerequisites:** a saved supervisor, for example `ci-guard` from [Write a rules supervisor](/guides/supervise/write-a-rules-supervisor), and the id of a finished run (`GET /api/v1/sessions/{sessionId}/executions`). Add `-H "X-API-Key: $YUKTA_API_KEY"` if your server has keys.
 
 A replay feeds the recorded **events** of the past run to the supervisor in **dry run**: nothing is sent to any run. You get what it would have sent, and whether the supervisor's shell (`allowedCommands`, ownership) would have let it through.
 
@@ -30,14 +30,14 @@ A replay feeds the recorded **events** of the past run to the supervisor in **dr
     Find a finished run in which a node failed, for example a run of the `sort` workflow from [Handle failures](/guides/build/handle-failures) with `onError` set to `FAIL`:
 
     ```bash
-    curl -s localhost:9858/api/workflow/failures/history
-    # EXEC=<the executionId of a run with a FAILURE node>
+    curl -s localhost:9858/api/v1/sessions/failures/executions
+    # EXEC=<the executionId of a run with a FAILED node>
     ```
   </Step>
 
   <Step title="Replay the stored supervisor">
     ```bash
-    curl -s -X POST localhost:9858/api/supervisors/ci-guard/replay \
+    curl -s -X POST localhost:9858/api/v1/supervisors/ci-guard/replay \
       -H 'Content-Type: application/json' -d "{\"executionId\":\"$EXEC\"}"
     ```
 
@@ -63,22 +63,22 @@ A replay feeds the recorded **events** of the past run to the supervisor in **dr
     To try new settings without saving them, pass a draft in `settings` (for a `rules` supervisor, the rules document). The stored shared settings (`allowedCommands`, `initiative`) still apply.
 
     ```bash
-    curl -s -X POST localhost:9858/api/supervisors/ci-guard/engine/rules/replay \
+    curl -s -X POST localhost:9858/api/v1/supervisors/ci-guard/engine/rules/replay \
       -H 'Content-Type: application/json' \
-      -d "{\"executionId\":\"$EXEC\",\"settings\":{\"schemaVersion\":1,\"rules\":[{\"id\":\"pause-on-failure\",\"when\":{\"event\":\"NodeStatusChanged\",\"status\":\"FAILURE\"},\"then\":{\"command\":\"run.pause\",\"reason\":\"a node failed\"}}]}}"
+      -d "{\"executionId\":\"$EXEC\",\"settings\":{\"schemaVersion\":1,\"rules\":[{\"id\":\"pause-on-failure\",\"when\":{\"event\":\"NodeStatusChanged\",\"status\":\"FAILED\"},\"then\":{\"command\":\"run.pause\",\"reason\":\"a node failed\"}}]}}"
     ```
 
-    CLI: `yukta-cli supervisors rules replay ci-guard --execution $EXEC -f draft.json` (without `-f` it replays the stored rules). MCP: `replay_rules` with `rules`. `POST /api/supervisors/{id}/replay` takes the same `settings` for any engine that supports it.
+    CLI: `yukta-cli supervisors rules replay ci-guard --execution $EXEC -f draft.json` (without `-f` it replays the stored rules). MCP: `replay_rules` with `rules`. `POST /api/v1/supervisors/{id}/replay` takes the same `settings` for any engine that supports it.
   </Step>
 
   <Step title="Change the draft until it does what you mean, then save it">
-    Adjust the rules and replay again, then save with `PUT /api/supervisors/ci-guard/engine/rules` (a new version) or roll back later with `yukta-cli supervisors rollback ci-guard --version N`.
+    Adjust the rules and replay again, then save with `PUT /api/v1/supervisors/ci-guard/engine/rules` (a new version) or roll back later with `yukta-cli supervisors rollback ci-guard --version N`.
   </Step>
 </Steps>
 
 ## Verify it worked
 
-The decisions list matches what you expect: the failing node produced a `run.pause` with your reason, a run with no failures produced none, and the live run you replayed is unchanged (`GET /api/executions/$EXEC` shows the same status as before). Nothing appears in `GET /api/supervisors/decisions` for a replay, because nothing was sent.
+The decisions list matches what you expect: the failing node produced a `run.pause` with your reason, a run with no failures produced none, and the live run you replayed is unchanged (`GET /api/v1/executions/$EXEC` shows the same status as before). Nothing appears in `GET /api/v1/supervisors/decisions` for a replay, because nothing was sent.
 
 ## Variations
 

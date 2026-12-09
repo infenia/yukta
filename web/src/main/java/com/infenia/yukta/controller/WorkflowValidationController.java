@@ -32,7 +32,7 @@ import reactor.core.publisher.Mono;
 /** Dry-run validation of a draft workflow, for editors that check before saving. */
 @Validated
 @RestController
-@RequestMapping("/api/sessions/validate")
+@RequestMapping("/api/v1/sessions/validate")
 @RequiredArgsConstructor
 @Tag(name = "Session API", description = "Validate a draft workflow without saving it")
 public class WorkflowValidationController {

@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.awaitility.Awaitility.await;
 
+import com.infenia.yukta.model.execution.RunControlState;
 import com.infenia.yukta.model.workflow.WorkflowDefinition.Edge;
 import com.infenia.yukta.model.workflow.WorkflowDefinition.Node;
 import com.infenia.yukta.plugin.control.ControlActor;
@@ -107,8 +108,10 @@ class SupervisorAcceptanceTest {
     // the rule pauses the run once the node is running
     await()
         .atMost(WAIT)
-        .until(() -> "PAUSED".equals(tracker.getProgressByExecutionId(executionId).controlState()));
-    assertThat(tracker.getProgressByExecutionId(executionId).controlState()).isEqualTo("PAUSED");
+        .until(() ->
+            RunControlState.PAUSED == tracker.getProgressByExecutionId(executionId).controlState());
+    assertThat(tracker.getProgressByExecutionId(executionId).controlState())
+        .isEqualTo(RunControlState.PAUSED);
     // the control log entry is written after the state flips, so wait for it too
     await()
         .atMost(WAIT)

@@ -4,25 +4,25 @@ package com.infenia.yukta.mcp.dto;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.infenia.yukta.model.execution.WorkflowExecutionSummary;
+import com.infenia.yukta.plugin.control.RunStatus;
 import java.time.Instant;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Locale;
 import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Execution history of a session returned by the {@code get_workflow_history} MCP tool. Wrapping
- * the list in a record keeps the tool's output schema generatable (bare {@code Mono<List<T>>}
- * return types break schema generation on the async stateless MCP stack).
+ * Execution history of a session returned by the {@code list_executions} MCP tool. Wrapping the
+ * list in a record keeps the tool's output schema generatable (bare {@code Mono<List<T>>} return
+ * types break schema generation on the async stateless MCP stack).
  *
  * @param executions the execution summaries, in the order the source gave them
  * @param omitted how many runs were left out by the status filter or the limit
  */
 @JsonInclude(JsonInclude.Include.NON_NULL)
-public record WorkflowHistory(List<WorkflowExecutionSummary> executions, int omitted) {
+public record WorkflowHistory(List<ExecutionSummary> executions, int omitted) {
 
   /** Runs listed when no limit is given. */
   public static final int DEFAULT_LIMIT = 50;
@@ -35,7 +35,7 @@ public record WorkflowHistory(List<WorkflowExecutionSummary> executions, int omi
    *
    * @param executions the execution summaries
    */
-  public WorkflowHistory(final List<WorkflowExecutionSummary> executions) {
+  public WorkflowHistory(final List<ExecutionSummary> executions) {
     this(executions, 0);
   }
 
@@ -61,11 +61,7 @@ public record WorkflowHistory(List<WorkflowExecutionSummary> executions, int omi
     final List<WorkflowExecutionSummary> matching =
         executions.stream()
             .filter(run ->
-                status == null
-                    || status.isBlank()
-                    || run.status()
-                        .name()
-                        .equalsIgnoreCase(status.strip().toUpperCase(Locale.ROOT)))
+                status == null || status.isBlank() || run.status() == RunStatus.named(status))
             .toList();
     final Set<WorkflowExecutionSummary> newest =
         matching.stream()
@@ -75,7 +71,8 @@ public record WorkflowHistory(List<WorkflowExecutionSummary> executions, int omi
                     .reversed())
             .limit(max)
             .collect(Collectors.toSet());
-    final List<WorkflowExecutionSummary> kept = matching.stream().filter(newest::contains).toList();
+    final List<ExecutionSummary> kept =
+        matching.stream().filter(newest::contains).map(ExecutionSummary::from).toList();
     return new WorkflowHistory(kept, executions.size() - kept.size());
   }
 }

@@ -5,17 +5,17 @@
   "initiator": "examples",
   "projectPath": "/tmp",
   "tags": { "example": "10-inbox-notification" },
-  "workflows": {
-    "report": {
+  "workflows": [
+    {
       "workflowId": "report",
       "description": "Run a command and tell the operators in the inbox",
       "nodes": [
-        { "nodeId": "start", "type": "CONSTANT_SOURCE", "color": "sky", "config": {} },
-        { "nodeId": "check", "type": "PROCESS_EXECUTOR", "color": "teal", "config": { "command": ["echo", "nightly report ready"] } },
+        { "nodeId": "start", "type": "CONSTANT_SOURCE", "ui": { "color": "sky" }, "config": {} },
+        { "nodeId": "check", "type": "PROCESS_EXECUTOR", "ui": { "color": "teal" }, "config": { "command": ["echo", "nightly report ready"] } },
         {
           "nodeId": "tell",
           "type": "NOTIFY_TERMINAL",
-          "color": "stone",
+          "ui": { "color": "stone" },
           "config": {
             "target": "inbox",
             "title": "Nightly report ready",
@@ -30,5 +30,5 @@
         { "source": "check", "target": "tell" }
       ]
     }
-  }
+  ]
 }

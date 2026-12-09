@@ -17,8 +17,8 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * {@code POST /api/workflow/start?wait=} holds the call until the run's {@code REPLY} terminal
- * answers, so a workflow can serve as a synchronous HTTP API.
+ * {@code POST .../executions?wait=} holds the call until the run's {@code REPLY} terminal answers,
+ * so a workflow can serve as a synchronous HTTP API.
  */
 @E2eTest
 @NoArgsConstructor
@@ -69,15 +69,14 @@ class ReplyE2eTest {
             "projectPath",
             "/tmp",
             "workflows",
-            Map.of("w", workflow)));
+            List.of(workflow)));
   }
 
   private Reply start(final String session, final String query) {
     return admin.call(
         "POST",
-        "/api/workflow/start" + query,
-        JSON.writeValueAsString(
-            Map.of("sessionId", session, "workflowId", "w", "payload", Map.of("name", "ada"))));
+        "/api/v1/sessions/" + session + "/workflows/w/executions" + query,
+        JSON.writeValueAsString(Map.of("payload", Map.of("name", "ada"))));
   }
 
   @Test

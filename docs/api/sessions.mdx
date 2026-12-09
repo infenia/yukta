@@ -15,21 +15,21 @@ Every response uses the [envelope](/api/overview#response-envelope).
 
 | Method and path | Purpose | Role |
 |---|---|---|
-| `POST /api/sessions` | Create or replace a session and its workflows | `ADMIN` |
-| `POST /api/sessions/validate` | Check a draft workflow without saving it | `ADMIN` |
-| `DELETE /api/sessions/{sessionId}` | Delete a session and its workflows | `ADMIN` |
-| `DELETE /api/sessions/{sessionId}/workflows/{workflowId}` | Delete one workflow | `ADMIN` |
-| `GET /api/sessions` | List session ids | `VIEWER` |
-| `GET /api/sessions/summaries` | List sessions as table rows | `VIEWER` |
-| `GET /api/sessions/{sessionId}` | Read session details | `VIEWER` |
-| `GET /api/sessions/{sessionId}/config` | Read the full configuration | `VIEWER` |
-| `GET /api/sessions/{sessionId}/workflows` | List workflows with run status | `VIEWER` |
+| `POST /api/v1/sessions` | Create or replace a session and its workflows | `ADMIN` |
+| `POST /api/v1/sessions/validate` | Check a draft workflow without saving it | `ADMIN` |
+| `DELETE /api/v1/sessions/{sessionId}` | Delete a session and its workflows | `ADMIN` |
+| `DELETE /api/v1/sessions/{sessionId}/workflows/{workflowId}` | Delete one workflow | `ADMIN` |
+| `GET /api/v1/sessions` | List session ids | `VIEWER` |
+| `GET /api/v1/sessions/summaries` | List sessions as table rows | `VIEWER` |
+| `GET /api/v1/sessions/{sessionId}` | Read session details | `VIEWER` |
+| `GET /api/v1/sessions/{sessionId}/config` | Read the full configuration | `VIEWER` |
+| `GET /api/v1/sessions/{sessionId}/workflows` | List workflows with run status | `VIEWER` |
 
 ## Apply a session
 
-`POST /api/sessions`
+`POST /api/v1/sessions`
 
-Creates a session, or replaces an existing one with the same `sessionId`. The call validates and prepares every workflow it contains. Workflows that the session had before and the request leaves out are removed, so always send the complete configuration. To edit a session, read it with `GET /api/sessions/{sessionId}/config`, change it and send it back.
+Creates a session, or replaces an existing one with the same `sessionId`. The call validates and prepares every workflow it contains. Workflows that the session had before and the request leaves out are removed, so always send the complete configuration. To edit a session, read it with `GET /api/v1/sessions/{sessionId}/config`, change it and send it back.
 
 Because workflows can run processes, scripts and SQL, applying a session needs the `ADMIN` role.
 
@@ -37,19 +37,19 @@ Because workflows can run processes, scripts and SQL, applying a session needs t
 
 | Field | Type | Required | Notes |
 |---|---|---|---|
-| `sessionId` | string | yes | Up to 256 characters. Must not contain `/`, `\` or `..` |
+| `sessionId` | string | yes | 1 to 128 letters, digits, `.`, `_` or `-`, starting with a letter or digit; no `..`; not `summaries` or `validate` |
 | `name` | string | yes | Up to 256 characters |
 | `description` | string | yes | Up to 256 characters |
 | `initiator` | string | yes | The person or system that applies the session |
 | `projectPath` | string | yes | Absolute path on the server, up to 1024 characters |
 | `tags` | object | no | String keys with string values. Empty when omitted |
-| `workflows` | object | yes | At least one entry. Keys are workflow ids; values are workflow definitions |
+| `workflows` | array | yes | At least one workflow definition. The older object form, keyed by workflow id, is accepted too |
 
 **Workflow definition**
 
 | Field | Type | Required | Notes |
 |---|---|---|---|
-| `workflowId` | string | yes | Use the same value as the key in `workflows` |
+| `workflowId` | string | yes | Unique within the session |
 | `description` | string | yes | Up to 256 characters |
 | `nodes` | array | yes | At least one node |
 | `nodes[].nodeId` | string | yes | Unique within the workflow |
@@ -65,7 +65,7 @@ Because workflows can run processes, scripts and SQL, applying a session needs t
 **Errors**: `400` for invalid fields or a workflow that fails validation, `403` for a role below `ADMIN`.
 
 ```http
-POST /api/sessions
+POST /api/v1/sessions
 Content-Type: application/json
 ```
 
@@ -77,8 +77,8 @@ Content-Type: application/json
   "initiator": "docs",
   "projectPath": "/tmp",
   "tags": { "team": "platform" },
-  "workflows": {
-    "greet": {
+  "workflows": [
+    {
       "workflowId": "greet",
       "description": "Build a greeting",
       "nodes": [
@@ -95,7 +95,7 @@ Content-Type: application/json
         { "source": "map", "target": "end" }
       ]
     }
-  }
+  ]
 }
 ```
 
@@ -107,9 +107,19 @@ Content-Type: application/json
 }
 ```
 
+## Save one workflow
+
+`PUT /api/v1/sessions/{sessionId}/workflows/{workflowId}` creates or replaces one workflow; the others stay as they are. Needs an `ADMIN` key.
+
+**Request body**: one workflow definition, whose `workflowId` is the one in the path.
+
+**Response** `200`: no `data`.
+
+**Errors**: `400` for an invalid workflow or another `workflowId`, `404` for an unknown session, `412` when `If-Match` no longer holds (see [Change only what you read](/api/overview#change-only-what-you-read)).
+
 ## Validate a draft workflow
 
-`POST /api/sessions/validate`
+`POST /api/v1/sessions/validate`
 
 Checks one workflow with the same rules that run before execution, and saves nothing. Editors use it to give feedback before a save. A draft that fails is still a `200` response, with `valid` set to `false`, so you can tell a rejected draft from a failed request. The result also lists each node's output ports for its current configuration, which tells an editor which `sourcePort` values are valid.
 
@@ -126,7 +136,7 @@ Checks one workflow with the same rules that run before execution, and saves not
 **Errors**: `400` when the body itself is malformed, `403` for a role below `ADMIN`.
 
 ```http
-POST /api/sessions/validate
+POST /api/v1/sessions/validate
 Content-Type: application/json
 ```
 
@@ -154,19 +164,19 @@ Content-Type: application/json
 
 ## List sessions
 
-`GET /api/sessions`
+`GET /api/v1/sessions`
 
 Returns session ids in alphabetical order.
 
 | Query parameter | Meaning |
 |---|---|
 | `limit` | Items per page, 1 to 1000. Default 500 |
-| `cursor` | The last session id of the previous page |
+| `cursor` | The `nextCursor` of the previous page |
 
-**Response `data`**: an array of session ids. When more remain, the `X-Next-Cursor` header holds the cursor for the next page.
+**Response `data`**: a [page](/api/overview#paging) of session ids.
 
 ```http
-GET /api/sessions?limit=2
+GET /api/v1/sessions?limit=2
 ```
 
 ```json
@@ -174,17 +184,17 @@ GET /api/sessions?limit=2
   "timestamp": "2026-07-19T10:15:30.123456",
   "status": 200,
   "message": "Sessions retrieved successfully",
-  "data": ["build", "demo"]
+  "data": { "items": ["build", "demo"], "nextCursor": "MjpkZW1v", "total": 5 }
 }
 ```
 
 ## List session summaries
 
-`GET /api/sessions/summaries`
+`GET /api/v1/sessions/summaries`
 
-Returns one lean row per session, ordered by session id, for tables. The rows come from one read of the session settings and workflow counts; the workflow definitions are not loaded. A session that cannot be read is skipped. It takes the same `limit` and `cursor` parameters and the same `X-Next-Cursor` header as the list above.
+Returns one lean row per session, ordered by session id, for tables. The rows come from one read of the session settings and workflow counts; the workflow definitions are not loaded. A session that cannot be read is skipped. It takes the same `limit` and `cursor` parameters as the list above.
 
-**Response `data`**: an array of rows.
+**Response `data`**: a page of rows.
 
 | Field | Type | Meaning |
 |---|---|---|
@@ -201,23 +211,25 @@ Returns one lean row per session, ordered by session id, for tables. The rows co
   "timestamp": "2026-07-19T10:15:30.123456",
   "status": 200,
   "message": "Session summaries retrieved",
-  "data": [
-    {
-      "sessionId": "demo",
-      "name": "Demo",
-      "description": "Greet a user",
-      "initiator": "docs",
-      "tags": ["team"],
-      "projectPath": "/tmp",
-      "workflowCount": 1
-    }
-  ]
+  "data": {
+    "items": [
+      {
+        "sessionId": "demo",
+        "name": "Demo",
+        "description": "Greet a user",
+        "initiator": "docs",
+        "tags": ["team"],
+        "projectPath": "/tmp",
+        "workflowCount": 1
+      }
+    ]
+  }
 }
 ```
 
 ## Get session details
 
-`GET /api/sessions/{sessionId}`
+`GET /api/v1/sessions/{sessionId}`
 
 Returns the session's metadata and the ids of its workflows.
 
@@ -230,7 +242,7 @@ Returns the session's metadata and the ids of its workflows.
 **Errors**: `404` if the session does not exist.
 
 ```http
-GET /api/sessions/demo
+GET /api/v1/sessions/demo
 ```
 
 ```json
@@ -252,9 +264,9 @@ GET /api/sessions/demo
 
 ## Get the full configuration
 
-`GET /api/sessions/{sessionId}/config`
+`GET /api/v1/sessions/{sessionId}/config`
 
-Returns the complete configuration in the shape that `POST /api/sessions` accepts: the metadata, the tags with their values, and every workflow definition. Read it, change it and send it back to edit a session. The web UI's editor works this way.
+Returns the complete configuration in the shape that `POST /api/v1/sessions` accepts: the metadata, the tags with their values, and every workflow definition. Read it, change it and send it back to edit a session. The web UI's editor works this way.
 
 **Response `data`**: the fields of the apply request (`sessionId`, `name`, `description`, `initiator`, `tags`, `projectPath`, `workflows`).
 
@@ -262,7 +274,7 @@ Returns the complete configuration in the shape that `POST /api/sessions` accept
 
 ## List a session's workflows
 
-`GET /api/sessions/{sessionId}/workflows`
+`GET /api/v1/sessions/{sessionId}/workflows`
 
 Returns one summary per workflow with its size and the status of its latest run.
 
@@ -284,14 +296,14 @@ Returns one summary per workflow with its size and the status of its latest run.
   "status": 200,
   "message": "Workflow summaries retrieved",
   "data": [
-    { "workflowId": "greet", "description": "Build a greeting", "nodeCount": 3, "edgeCount": 2, "status": "SUCCESS" }
+    { "workflowId": "greet", "description": "Build a greeting", "nodeCount": 3, "edgeCount": 2, "status": "SUCCEEDED" }
   ]
 }
 ```
 
 ## Delete a session or a workflow
 
-`DELETE /api/sessions/{sessionId}` and `DELETE /api/sessions/{sessionId}/workflows/{workflowId}`
+`DELETE /api/v1/sessions/{sessionId}` and `DELETE /api/v1/sessions/{sessionId}/workflows/{workflowId}`
 
 Removes the session (or the workflow) with its definition, its saved versions and the compiled copy. **The run history and the logs stay**: they are not purged and age out with the log retention, so a deleted workflow's runs can still be read. Pending approvals and triggers belong to running work and end with it.
 

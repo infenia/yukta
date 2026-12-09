@@ -35,19 +35,19 @@ test('a blank session is created with tags and opens its starter workflow editor
   );
 
   const body = (await (
-    await request.get(`/api/sessions/${id}/config`)
+    await request.get(`/api/v1/sessions/${id}/config`)
   ).json()) as {
     data: {
       description: string;
       initiator: string;
       tags: Record<string, string>;
-      workflows: Record<string, unknown>;
+      workflows: { workflowId: string }[];
     };
   };
   expect(body.data.description).toBe('created by the new-session e2e');
   expect(body.data.initiator).toBe('e2e-new');
   expect(body.data.tags).toEqual({ env: 'test', urgent: '' });
-  expect(Object.keys(body.data.workflows)).toEqual(['main']);
+  expect(body.data.workflows.map((w) => w.workflowId)).toEqual(['main']);
 });
 
 test('a working directory the server does not have is flagged', async ({
@@ -68,7 +68,7 @@ test('every bundled template is listed with a preview and its plugin types', asy
   page,
   request,
 }) => {
-  const templates = (await (await request.get('/api/templates')).json()) as {
+  const templates = (await (await request.get('/api/v1/templates')).json()) as {
     data: { id: string; title: string }[];
   };
   expect(templates.data.length).toBeGreaterThan(0);

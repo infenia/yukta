@@ -49,12 +49,17 @@ func (c *Client) followSSEFrom(
 	lastID *string,
 	onEvent func(SSEEvent) error,
 ) error {
+	ended := false
 	failures := 0
 	connected := false
 	for {
 		events, err := c.streamOnce(ctx, path, *lastID, func(e SSEEvent) error {
 			if e.ID != "" {
 				*lastID = e.ID
+			}
+			if e.Event == "end" { // the run is over and everything was sent
+				ended = true
+				return nil
 			}
 			return onEvent(e)
 		}, &connected)
@@ -64,6 +69,8 @@ func (c *Client) followSSEFrom(
 			return cb.err
 		case ctx.Err() != nil:
 			return ctx.Err()
+		case ended:
+			return nil
 		case !connected:
 			return err
 		case IsPermanent(err):

@@ -19,24 +19,31 @@ async function mockControlPage(page: Page) {
     'overhead.handoff.p95': 3,
   });
   const empty = [
-    '**/api/supervisors',
-    '**/api/supervisors/status',
-    '**/api/supervisors/assignments*',
-    '**/api/supervisors/decisions*',
-    '**/api/control/audit*',
-    '**/api/control/heartbeats',
-    '**/api/workers',
-    '**/api/metrics/heatmap*',
-    '**/api/metrics/modules*',
-    '**/api/metrics/annotations*',
-    '**/api/metrics/runs/live',
-    '**/api/sessions/summaries*',
+    '**/api/v1/supervisors',
+    '**/api/v1/supervisors/status',
+    '**/api/v1/supervisors/assignments*',
+    '**/api/v1/control/heartbeats',
+    '**/api/v1/workers',
+    '**/api/v1/metrics/heatmap*',
+    '**/api/v1/metrics/modules*',
+    '**/api/v1/metrics/annotations*',
+    '**/api/v1/metrics/runs/live',
+  ];
+  const emptyPages = [
+    '**/api/v1/supervisors/decisions*',
+    '**/api/v1/control/audit*',
+    '**/api/v1/sessions/summaries*',
   ];
   for (const pattern of empty) {
     await page.route(pattern, (route) => route.fulfill(envelope(pattern, [])));
   }
+  for (const pattern of emptyPages) {
+    await page.route(pattern, (route) =>
+      route.fulfill(envelope(pattern, { items: [] }))
+    );
+  }
   // the slowest nodes name the node, its workflow and its session
-  await page.route('**/api/metrics/nodes*', (route) =>
+  await page.route('**/api/v1/metrics/nodes*', (route) =>
     route.fulfill(
       envelope('/metrics/nodes', [
         {
@@ -64,10 +71,10 @@ async function mockControlPage(page: Page) {
       ])
     )
   );
-  await page.route('**/api/supervisor-engines', (route) =>
+  await page.route('**/api/v1/supervisor-engines', (route) =>
     route.fulfill(envelope('/types', [{ type: 'rule-supervisor' }]))
   );
-  await page.route('**/api/edition', (route) =>
+  await page.route('**/api/v1/edition', (route) =>
     route.fulfill(
       envelope('/edition', {
         edition: 'PLUS',
@@ -77,7 +84,7 @@ async function mockControlPage(page: Page) {
       })
     )
   );
-  await page.route('**/api/scheduler/limits*', (route) =>
+  await page.route('**/api/v1/scheduler/limits*', (route) =>
     route.fulfill(
       envelope('/scheduler/limits', {
         maxConcurrent: 4,

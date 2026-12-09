@@ -19,6 +19,7 @@ import { http, HttpResponse } from 'msw';
 import { renderWithProviders } from '@/test/utils/testUtils';
 import type { SessionDraft } from '../../types';
 import { WorkflowEditorPage } from '../WorkflowEditorPage';
+import { fromWire } from '../../api';
 
 vi.mock('@/features/workflow/components/WorkflowCanvas', () => ({
   WorkflowCanvas: () => <div data-testid="canvas" />,
@@ -55,9 +56,9 @@ let validation: unknown = { valid: true, message: null, outputPorts: {} };
 let refuse = false;
 const saved: SessionDraft[] = [];
 const server = setupServer(
-  http.get('/api/sessions/:sid/config', () => ok(session())),
-  http.get('/api/plugins', () => ok([{ type: 'X', category: 'PROCESSOR' }])),
-  http.get('/api/plugins/:type', () =>
+  http.get('/api/v1/sessions/:sid/config', () => ok(session())),
+  http.get('/api/v1/plugins', () => ok([{ type: 'X', category: 'PROCESSOR' }])),
+  http.get('/api/v1/plugins/:type', () =>
     ok({
       type: 'X',
       category: 'PROCESSOR',
@@ -67,14 +68,14 @@ const server = setupServer(
       outputPorts: [],
     })
   ),
-  http.get('/api/supervisors', () =>
+  http.get('/api/v1/supervisors', () =>
     ok([
       { id: 'guard', type: 't' },
       { id: 'watch', type: 't' },
     ])
   ),
-  http.post('/api/sessions/validate', () => ok(validation)),
-  http.post('/api/sessions', async ({ request }) => {
+  http.post('/api/v1/sessions/validate', () => ok(validation)),
+  http.post('/api/v1/sessions', async ({ request }) => {
     if (refuse) {
       return HttpResponse.json(
         {
@@ -91,7 +92,7 @@ const server = setupServer(
         { status: 400 }
       );
     }
-    saved.push((await request.json()) as SessionDraft);
+    saved.push(fromWire((await request.json()) as SessionDraft));
     return ok(null);
   })
 );

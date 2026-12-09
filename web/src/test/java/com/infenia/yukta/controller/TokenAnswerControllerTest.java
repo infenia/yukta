@@ -71,7 +71,7 @@ class TokenAnswerControllerTest {
 
   @Test
   void goodTokenAnswersWithoutAnApiKey() {
-    post(keyed, "/api/inputs/token-answer", BODY.formatted("r1")).expectStatus().isOk();
+    post(keyed, "/api/v1/inputs/token-answer", BODY.formatted("r1")).expectStatus().isOk();
 
     verify(service).answer(any());
   }
@@ -81,11 +81,11 @@ class TokenAnswerControllerTest {
     when(service.answer(any())).thenReturn(Mono.error(new InvalidAnswerTokenException()));
 
     for (final String id : new String[] {"unknown", "used", "expired"}) {
-      post(open, "/api/inputs/token-answer", BODY.formatted(id))
+      post(open, "/api/v1/inputs/token-answer", BODY.formatted(id))
           .expectStatus()
           .isForbidden()
           .expectBody()
-          .jsonPath("$.message")
+          .jsonPath("$.detail")
           .isEqualTo("Invalid or expired token");
     }
   }
@@ -95,7 +95,7 @@ class TokenAnswerControllerTest {
     when(service.answer(any()))
         .thenReturn(Mono.error(new com.infenia.yukta.service.leader.NotLeaderException()));
 
-    post(open, "/api/inputs/token-answer", BODY.formatted("r1"))
+    post(open, "/api/v1/inputs/token-answer", BODY.formatted("r1"))
         .expectStatus()
         .isEqualTo(503)
         .expectHeader()
@@ -104,17 +104,21 @@ class TokenAnswerControllerTest {
 
   @Test
   void bodyThatIsNotAnAnswerIsRefused() {
-    post(open, "/api/inputs/token-answer", "{\"requestId\":\"r1\"}").expectStatus().isBadRequest();
+    post(open, "/api/v1/inputs/token-answer", "{\"requestId\":\"r1\"}")
+        .expectStatus()
+        .isBadRequest();
   }
 
   @Test
   void oneRequestCannotBeHammered() {
     when(service.answer(any())).thenReturn(Mono.error(new InvalidAnswerTokenException()));
     for (int i = 0; i < 10; i++) {
-      post(open, "/api/inputs/token-answer", BODY.formatted("same")).expectStatus().isForbidden();
+      post(open, "/api/v1/inputs/token-answer", BODY.formatted("same"))
+          .expectStatus()
+          .isForbidden();
     }
 
-    post(open, "/api/inputs/token-answer", BODY.formatted("same"))
+    post(open, "/api/v1/inputs/token-answer", BODY.formatted("same"))
         .expectStatus()
         .isEqualTo(429)
         .expectHeader()
@@ -127,7 +131,7 @@ class TokenAnswerControllerTest {
     final TokenAnswerController controller = new TokenAnswerController(service);
     final org.springframework.mock.http.server.reactive.MockServerHttpRequest call =
         org.springframework.mock.http.server.reactive.MockServerHttpRequest.post(
-                "/api/inputs/token-answer")
+                "/api/v1/inputs/token-answer")
             .remoteAddress(new java.net.InetSocketAddress("10.1.2.3", 4000))
             .build();
     final var exchange = org.springframework.mock.web.server.MockServerWebExchange.from(call);
@@ -139,53 +143,55 @@ class TokenAnswerControllerTest {
       controller.answer(body, exchange).onErrorResume(_ -> Mono.empty()).block();
     }
 
-    org.assertj.core.api.Assertions.assertThat(
-            java.util.Objects.requireNonNull(controller.answer(body, exchange).block())
-                .getStatusCode()
-                .value())
-        .isEqualTo(429);
+    org.assertj.core.api.Assertions.assertThatThrownBy(
+            () -> controller.answer(body, exchange).block())
+        .hasMessageContaining("429");
   }
 
   @Test
   void oneAddressCannotTryManyRequests() {
     when(service.answer(any())).thenReturn(Mono.error(new InvalidAnswerTokenException()));
     for (int i = 0; i < 30; i++) {
-      post(open, "/api/inputs/token-answer", BODY.formatted("r" + i)).expectStatus().isForbidden();
+      post(open, "/api/v1/inputs/token-answer", BODY.formatted("r" + i))
+          .expectStatus()
+          .isForbidden();
     }
 
-    post(open, "/api/inputs/token-answer", BODY.formatted("another")).expectStatus().isEqualTo(429);
+    post(open, "/api/v1/inputs/token-answer", BODY.formatted("another"))
+        .expectStatus()
+        .isEqualTo(429);
   }
 
   @Test
   void goodAnswersFromOneAddressAreNotLimited() {
     // a reverse proxy puts every receiver behind one address; only refused calls use the allowance
     for (int i = 0; i < 60; i++) {
-      post(open, "/api/inputs/token-answer", BODY.formatted("r" + i)).expectStatus().isOk();
+      post(open, "/api/v1/inputs/token-answer", BODY.formatted("r" + i)).expectStatus().isOk();
     }
   }
 
   @Test
   void noOtherInputPathIsOpenWithoutKey() {
-    post(keyed, "/api/inputs/other", "{}").expectStatus().isUnauthorized();
-    post(keyed, "/api/inputs/token-answer/extra", "{}").expectStatus().isUnauthorized();
-    post(keyed, "/api/executions/e1/inputs/r1/answer", "{\"decision\":\"x\"}")
+    post(keyed, "/api/v1/inputs/other", "{}").expectStatus().isUnauthorized();
+    post(keyed, "/api/v1/inputs/token-answer/extra", "{}").expectStatus().isUnauthorized();
+    post(keyed, "/api/v1/executions/e1/inputs/r1/answer", "{\"decision\":\"x\"}")
         .expectStatus()
         .isUnauthorized();
-    post(keyed, "/api/sessions/s1/inputs", "{}").expectStatus().isUnauthorized();
-    keyed.get().uri("/api/inputs/token-answer").exchange().expectStatus().isUnauthorized();
-    keyed.put().uri("/api/inputs/token-answer").exchange().expectStatus().isUnauthorized();
+    post(keyed, "/api/v1/sessions/s1/inputs", "{}").expectStatus().isUnauthorized();
+    keyed.get().uri("/api/v1/inputs/token-answer").exchange().expectStatus().isUnauthorized();
+    keyed.put().uri("/api/v1/inputs/token-answer").exchange().expectStatus().isUnauthorized();
   }
 
   @Test
   void trickyPathDoesNotReachTheOpenEndpoint() {
     for (final String path :
         new String[] {
-          "/api/inputs/token-answer%2f",
-          "/api/inputs/token-answer%2F",
-          "/api/inputs%2ftoken-answer",
-          "/api/inputs/token-answer;x=1",
-          "/api/inputs/token-answer%00",
-          "/api/inputs/%2e%2e/inputs/token-answer"
+          "/api/v1/inputs/token-answer%2f",
+          "/api/v1/inputs/token-answer%2F",
+          "/api/v1/inputs%2ftoken-answer",
+          "/api/v1/inputs/token-answer;x=1",
+          "/api/v1/inputs/token-answer%00",
+          "/api/v1/inputs/%2e%2e/inputs/token-answer"
         }) {
       final int status =
           keyed

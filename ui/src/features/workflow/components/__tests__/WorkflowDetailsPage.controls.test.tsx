@@ -42,24 +42,26 @@ let breakpoint: { field: string; equals: string } | null = null;
 let skipped = false;
 
 const server = setupServer(
-  http.get('/api/sessions/:sid/inputs', () => ok([])),
-  http.get('/api/sessions/:sid/workflows/:wid/graph', () =>
+  http.get('/api/v1/sessions/:sid/inputs', () => ok({ items: [] })),
+  http.get('/api/v1/sessions/:sid/workflows/:wid/graph', () =>
     ok(createMockGraph())
   ),
-  http.get('/api/sessions/:sid/workflows/:wid/executions', () =>
-    ok([
-      createMockExecution(),
-      createMockExecution({ executionId: 'restarted' }),
-    ])
+  http.get('/api/v1/sessions/:sid/workflows/:wid/executions', () =>
+    ok({
+      items: [
+        createMockExecution(),
+        createMockExecution({ executionId: 'restarted' }),
+      ],
+    })
   ),
-  http.get('/api/executions/:eid', ({ params }) => {
+  http.get('/api/v1/executions/:eid', ({ params }) => {
     const progress = createMockProgress({
       executionId: String(params.eid),
       ...(skipped && {
         tasks: [
           createMockTask({
             nodeId: 'anomaly-detection',
-            status: 'NODE_SKIPPED',
+            status: 'SKIPPED',
           }),
         ],
       }),
@@ -71,18 +73,18 @@ const server = setupServer(
       ),
     });
   }),
-  http.post('/api/executions/:id/restart/:node', ({ params }) => {
+  http.post('/api/v1/executions/:id/restart/:node', ({ params }) => {
     calls.push(`restart-from ${params.node}`);
     return ok({ executionId: 'restarted' });
   }),
   http.post(
-    '/api/executions/:id/nodes/:node/breakpoint',
+    '/api/v1/executions/:id/nodes/:node/breakpoint',
     ({ params, request }) => {
       const url = new URL(request.url);
       calls.push(`breakpoint ${params.node}${url.search}`);
       if (nodeFails)
         return HttpResponse.json(
-          { message: 'Core rejected it' },
+          { detail: 'Core rejected it' },
           { status: 409 }
         );
       breakpoint = {
@@ -92,23 +94,24 @@ const server = setupServer(
       return ok({ executionId: 'exec-091-qp-55' });
     }
   ),
-  http.delete('/api/executions/:id/nodes/:node/breakpoint', ({ params }) => {
+  http.delete('/api/v1/executions/:id/nodes/:node/skip', ({ params }) => {
+    calls.push(`unskip ${params.node}`);
+    return ok({ executionId: 'exec-1' });
+  }),
+  http.delete('/api/v1/executions/:id/nodes/:node/breakpoint', ({ params }) => {
     calls.push(`clear-breakpoint ${params.node}`);
     if (nodeFails)
-      return HttpResponse.json(
-        { message: 'Core rejected it' },
-        { status: 409 }
-      );
+      return HttpResponse.json({ detail: 'Core rejected it' }, { status: 409 });
     breakpoint = null;
     return ok({ executionId: 'exec-091-qp-55' });
   }),
   http.post(
-    '/api/executions/:id/nodes/:node/:action',
+    '/api/v1/executions/:id/nodes/:node/:action',
     ({ params, request }) => {
       const url = new URL(request.url);
       calls.push(`${params.action} ${params.node}${url.search}`);
       return nodeFails
-        ? HttpResponse.json({ message: 'Core rejected it' }, { status: 409 })
+        ? HttpResponse.json({ detail: 'Core rejected it' }, { status: 409 })
         : ok({ executionId: 'exec-091-qp-55' });
     }
   )
@@ -262,9 +265,7 @@ describe('WorkflowDetailsPage controls', () => {
     await user.click(
       await screen.findByRole('menuitem', { name: 'Unskip node' })
     );
-    await waitFor(() =>
-      expect(calls).toEqual(['skip anomaly-detection?skip=false'])
-    );
+    await waitFor(() => expect(calls).toEqual(['unskip anomaly-detection']));
   });
 
   it('sets a breakpoint, shows the marker from the snapshot, and clears it', async () => {

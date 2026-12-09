@@ -33,16 +33,18 @@ const ok = (data: unknown) =>
 const runQueries: string[] = [];
 
 const server = setupServer(
-  http.get('/api/supervisors', () =>
+  http.get('/api/v1/supervisors', () =>
     ok([
       { id: 'release-guard', description: 'Guards the release' },
       { id: 'bare', description: null },
     ])
   ),
-  http.get('/api/sessions/summaries', () =>
-    ok([createMockSession({ sessionId: 'dogfood', name: 'dogfood' })])
+  http.get('/api/v1/sessions/summaries', () =>
+    ok({
+      items: [createMockSession({ sessionId: 'dogfood', name: 'dogfood' })],
+    })
   ),
-  http.get('/api/sessions/dogfood/workflows', () =>
+  http.get('/api/v1/sessions/dogfood/workflows', () =>
     ok([
       {
         workflowId: 'check',
@@ -60,18 +62,20 @@ const server = setupServer(
       },
     ])
   ),
-  http.get('/api/executions', ({ request }) => {
+  http.get('/api/v1/executions', ({ request }) => {
     runQueries.push(new URL(request.url).searchParams.get('text') ?? '');
-    return ok([
-      {
-        sessionId: 'dogfood',
-        executionId: 'a3f19c02-0000-4000-8000-000000000000',
-        workflowId: 'check',
-        status: 'SUCCESS',
-        startTime: null,
-        endTime: null,
-      },
-    ]);
+    return ok({
+      items: [
+        {
+          sessionId: 'dogfood',
+          executionId: 'a3f19c02-0000-4000-8000-000000000000',
+          workflowId: 'check',
+          status: 'SUCCEEDED',
+          startTime: null,
+          endTime: null,
+        },
+      ],
+    });
   })
 );
 
@@ -210,7 +214,7 @@ describe('CommandPalette', () => {
 
   it('says so when nothing matches', async () => {
     const user = userEvent.setup();
-    server.use(http.get('/api/executions', () => ok([])));
+    server.use(http.get('/api/v1/executions', () => ok({ items: [] })));
     renderPalette();
     act(() => openCommandPalette());
 
@@ -281,10 +285,10 @@ describe('CommandPalette', () => {
 
   it('names a session without a name by its ID', async () => {
     server.use(
-      http.get('/api/sessions/summaries', () =>
-        ok([createMockSession({ sessionId: 'nameless', name: '' })])
+      http.get('/api/v1/sessions/summaries', () =>
+        ok({ items: [createMockSession({ sessionId: 'nameless', name: '' })] })
       ),
-      http.get('/api/sessions/nameless/workflows', () => ok([]))
+      http.get('/api/v1/sessions/nameless/workflows', () => ok([]))
     );
     renderPalette();
     act(() => openCommandPalette());
@@ -295,7 +299,7 @@ describe('CommandPalette', () => {
 
   it('keeps the arrow keys and Enter harmless when nothing matches', async () => {
     const user = userEvent.setup();
-    server.use(http.get('/api/executions', () => ok([])));
+    server.use(http.get('/api/v1/executions', () => ok({ items: [] })));
     renderPalette();
     act(() => openCommandPalette());
     await user.type(input(), 'zzzz');

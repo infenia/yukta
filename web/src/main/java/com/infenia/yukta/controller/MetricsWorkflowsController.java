@@ -4,6 +4,7 @@ package com.infenia.yukta.controller;
 
 import static com.infenia.yukta.controller.MetricsRanges.withRange;
 
+import com.infenia.yukta.dto.response.MetricsRows;
 import com.infenia.yukta.model.api.ApiResponse;
 import com.infenia.yukta.service.metrics.RunAnalytics;
 import io.swagger.v3.oas.annotations.Operation;
@@ -19,10 +20,10 @@ import reactor.core.publisher.Mono;
 
 /** How long each workflow takes, for the Control dashboard. */
 @RestController
-@RequestMapping("/api/metrics")
+@RequestMapping("/api/v1/metrics")
 @RequiredArgsConstructor
 @Tag(name = "Metrics API", description = "Recent history of server metrics")
-@RegisterReflectionForBinding({RunAnalytics.WorkflowRow.class})
+@RegisterReflectionForBinding({MetricsRows.WorkflowRow.class})
 public class MetricsWorkflowsController {
 
   /** The per-session and per-workflow aggregates. */
@@ -39,12 +40,15 @@ public class MetricsWorkflowsController {
   @Operation(
       summary = "Workflow durations",
       description = "Runs, failures and run-duration percentiles per workflow")
-  public Mono<ApiResponse<List<RunAnalytics.WorkflowRow>>> workflows(
+  public Mono<ApiResponse<List<MetricsRows.WorkflowRow>>> workflows(
       @RequestParam(defaultValue = "1h") final String range,
       @RequestParam(defaultValue = "20") final int limit) {
     return withRange(
         range,
-        duration -> analytics.workflows(duration, Math.clamp(limit, 1, 100)),
+        duration ->
+            analytics.workflows(duration, Math.clamp(limit, 1, 100)).stream()
+                .map(MetricsRows.WorkflowRow::from)
+                .toList(),
         "Workflow stats retrieved");
   }
 }

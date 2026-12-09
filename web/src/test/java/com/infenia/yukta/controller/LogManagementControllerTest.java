@@ -12,7 +12,7 @@ import com.infenia.yukta.logging.api.PluginLogEntry;
 import com.infenia.yukta.logging.api.PluginLogStore;
 import com.infenia.yukta.mapper.WorkflowMapper;
 import com.infenia.yukta.model.execution.WorkflowProgress;
-import com.infenia.yukta.plugin.control.TaskStatus;
+import com.infenia.yukta.plugin.control.RunStatus;
 import com.infenia.yukta.plugin.core.LogLevel;
 import com.infenia.yukta.service.control.gateway.ControlBusGateway;
 import com.infenia.yukta.service.orchestrator.tracker.DefaultTaskTrackerService;
@@ -54,7 +54,7 @@ class LogManagementControllerTest {
         "e1", "s1", "p1", "Plugin", LogStream.STDOUT, message, LogLevel.INFO, at, null, Map.of());
   }
 
-  private static WorkflowProgress progress(final TaskStatus status) {
+  private static WorkflowProgress progress(final RunStatus status) {
     return Fixtures.workflowProgress(
         "e1", "s1", "wf", status, List.of(), Instant.now(), null, null);
   }
@@ -93,18 +93,18 @@ class LogManagementControllerTest {
 
   @Test
   void testFinishedExecutionStreamsStoredHistoryWithIds() {
-    when(controlBus.getProgress("s1", "e1")).thenReturn(progress(TaskStatus.SUCCESS));
+    when(controlBus.getProgress("s1", "e1")).thenReturn(progress(RunStatus.SUCCEEDED));
     final Instant now = Instant.now();
     when(logStore.readExecution("e1")).thenReturn(Flux.just(entry("one", now), entry("two", now)));
 
-    final String body = lines("/api/sessions/s1/executions/e1/logs");
+    final String body = lines("/api/v1/executions/e1/logs?sessionId=s1");
 
     assertThat(body).contains("one").contains("two");
   }
 
   @Test
   void testLastEventIdResumesAfterTheLastSeenLine() {
-    when(controlBus.getProgress("s1", "e1")).thenReturn(progress(TaskStatus.SUCCESS));
+    when(controlBus.getProgress("s1", "e1")).thenReturn(progress(RunStatus.SUCCEEDED));
     final Instant now = Instant.now();
     when(logStore.readExecution("e1"))
         .thenReturn(Flux.just(entry("one", now), entry("two", now), entry("three", now)));
@@ -114,7 +114,7 @@ class LogManagementControllerTest {
             "\n",
             client
                 .get()
-                .uri("/api/sessions/s1/executions/e1/logs")
+                .uri("/api/v1/executions/e1/logs?sessionId=s1")
                 .header("Last-Event-ID", "1")
                 .exchange()
                 .expectStatus()
@@ -129,7 +129,7 @@ class LogManagementControllerTest {
 
   @Test
   void testRunningExecutionGetsHistoryThenLiveWithoutDuplicatesOrGaps() {
-    when(controlBus.getProgress("s1", "e1")).thenReturn(progress(TaskStatus.RUNNING));
+    when(controlBus.getProgress("s1", "e1")).thenReturn(progress(RunStatus.RUNNING));
     final Sinks.Many<PluginLogEntry> live = Sinks.many().multicast().directBestEffort();
     when(tracker.getLogFlux()).thenReturn(live.asFlux());
     final Sinks.Many<WorkflowProgress> status = Sinks.many().multicast().directBestEffort();
@@ -147,7 +147,7 @@ class LogManagementControllerTest {
     final var result =
         client
             .get()
-            .uri("/api/sessions/s1/executions/e1/logs")
+            .uri("/api/v1/executions/e1/logs?sessionId=s1")
             .exchange()
             .expectStatus()
             .isOk()
@@ -155,11 +155,11 @@ class LogManagementControllerTest {
             .getResponseBody();
     final var collected = result.collectList().toFuture();
     live.tryEmitNext(entry("fresh", Instant.now().plusSeconds(5)));
-    status.tryEmitNext(progress(TaskStatus.RUNNING));
-    status.tryEmitNext(progress(TaskStatus.SUCCESS));
+    status.tryEmitNext(progress(RunStatus.RUNNING));
+    status.tryEmitNext(progress(RunStatus.SUCCEEDED));
     status.tryEmitNext(
         Fixtures.workflowProgress(
-            "e1", "s1", "wf", TaskStatus.SUCCESS, List.of(), Instant.now(), Instant.now(), null));
+            "e1", "s1", "wf", RunStatus.SUCCEEDED, List.of(), Instant.now(), Instant.now(), null));
 
     final String body = String.join("\n", collected.join());
     assertThat(body).contains("old").contains("fresh");
@@ -168,7 +168,7 @@ class LogManagementControllerTest {
 
   private String logsWithLiveEntries(
       final java.util.function.Consumer<Sinks.Many<PluginLogEntry>> afterSubscribe) {
-    when(controlBus.getProgress("s1", "e1")).thenReturn(progress(TaskStatus.RUNNING));
+    when(controlBus.getProgress("s1", "e1")).thenReturn(progress(RunStatus.RUNNING));
     final Sinks.Many<PluginLogEntry> live = Sinks.many().multicast().directBestEffort();
     when(tracker.getLogFlux()).thenReturn(live.asFlux());
     final Sinks.Many<WorkflowProgress> status = Sinks.many().multicast().directBestEffort();
@@ -179,7 +179,7 @@ class LogManagementControllerTest {
     final var collected =
         client
             .get()
-            .uri("/api/sessions/s1/executions/e1/logs")
+            .uri("/api/v1/executions/e1/logs?sessionId=s1")
             .exchange()
             .expectStatus()
             .isOk()
@@ -190,7 +190,7 @@ class LogManagementControllerTest {
     afterSubscribe.accept(live);
     status.tryEmitNext(
         Fixtures.workflowProgress(
-            "e1", "s1", "wf", TaskStatus.SUCCESS, List.of(), Instant.now(), Instant.now(), null));
+            "e1", "s1", "wf", RunStatus.SUCCEEDED, List.of(), Instant.now(), Instant.now(), null));
     return String.join("\n", collected.join());
   }
 
@@ -217,13 +217,13 @@ class LogManagementControllerTest {
   void testForeignOrUnknownExecutionIs404() {
     client
         .get()
-        .uri("/api/sessions/s1/executions/ghost/logs")
+        .uri("/api/v1/executions/ghost/logs?sessionId=s1")
         .exchange()
         .expectStatus()
         .isNotFound();
     client
         .get()
-        .uri("/api/sessions/s1/executions/ghost/logs/entries")
+        .uri("/api/v1/executions/ghost/logs/entries?sessionId=s1")
         .exchange()
         .expectStatus()
         .isNotFound();
@@ -231,15 +231,15 @@ class LogManagementControllerTest {
 
   @Test
   void testStructuredEntries() {
-    when(controlBus.getProgress("s1", "e1")).thenReturn(progress(TaskStatus.FAILURE));
+    when(controlBus.getProgress("s1", "e1")).thenReturn(progress(RunStatus.FAILED));
     when(logStore.readExecution("e1")).thenReturn(Flux.just(entry("boom", Instant.now())));
 
-    assertThat(lines("/api/sessions/s1/executions/e1/logs/entries")).contains("boom");
+    assertThat(lines("/api/v1/executions/e1/logs/entries?sessionId=s1")).contains("boom");
   }
 
   @Test
   void testRepeatedLineAfterTheSnapshotIsNotSuppressedAndCancelDisposesLiveFeed() {
-    when(controlBus.getProgress("s1", "e1")).thenReturn(progress(TaskStatus.RUNNING));
+    when(controlBus.getProgress("s1", "e1")).thenReturn(progress(RunStatus.RUNNING));
     final Sinks.Many<PluginLogEntry> live = Sinks.many().replay().all();
     when(tracker.getLogFlux()).thenReturn(live.asFlux());
     when(controlBus.watchExecution("e1", true)).thenReturn(Flux.never());
@@ -250,7 +250,7 @@ class LogManagementControllerTest {
     final var lines =
         client
             .get()
-            .uri("/api/sessions/s1/executions/e1/logs")
+            .uri("/api/v1/executions/e1/logs?sessionId=s1")
             .exchange()
             .expectStatus()
             .isOk()

@@ -188,4 +188,17 @@ describe('useEventSourceJson', () => {
     );
     expect(handler).toHaveBeenCalledWith({ n: 1 });
   });
+
+  it('closes for good at the end event', () => {
+    const handler = vi.fn();
+    const { result } = renderHook(() =>
+      useEventSourceJson('/api/stream', handler)
+    );
+    act(() => MockEventSource.latest().open());
+    act(() => MockEventSource.latest().emitNamed('end', {}));
+
+    expect(result.current.status).toBe('idle');
+    expect(MockEventSource.latest().readyState).toBe(MockEventSource.CLOSED);
+    expect(handler).not.toHaveBeenCalled();
+  });
 });

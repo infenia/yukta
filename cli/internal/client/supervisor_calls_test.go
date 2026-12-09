@@ -42,29 +42,29 @@ func TestSupervisorCallsUseTheirPathsAndMethods(t *testing.T) {
 		want string
 		call func() (any, error)
 	}{
-		{"GET /api/supervisor-engines/rules/presets", func() (any, error) { return c.GetSupervisorPresets("rules") }},
-		{"GET /api/supervisors/p/credential", func() (any, error) { return c.GetAgentCredential("p") }},
-		{"GET /api/supervisors/p/versions", func() (any, error) { return c.GetSupervisorVersions("p") }},
-		{"POST /api/supervisors/p/rollback?version=2", func() (any, error) { return c.RollbackSupervisor("p", 2) }},
-		{"GET /api/supervisors/p/engine/rules", func() (any, error) { return c.GetRules("p") }},
-		{"PUT /api/supervisors/p/engine/rules", func() (any, error) { return c.SaveRules("p", []byte(`{"rules":[]}`)) }},
-		{"POST /api/supervisors/p/engine/rules/replay", func() (any, error) { return c.ReplayRules("p", "e", nil) }},
-		{"POST /api/supervisors/p/credential", func() (any, error) { return c.IssueAgentCredential("p", 0) }},
-		{"POST /api/supervisors/p/credential?ttlHours=24", func() (any, error) { return c.IssueAgentCredential("p", 24) }},
-		{"DELETE /api/supervisors/p/credential", func() (any, error) { return c.RevokeAgentCredential("p") }},
-		{"GET /api/supervision", func() (any, error) { return c.GetSupervision("", "", "", "") }},
-		{"GET /api/supervision?execution=e&node=n&session=s&workflow=w", func() (any, error) { return c.GetSupervision("s", "w", "e", "n") }},
-		{"GET /api/supervision/ownership?session=s&workflow=w", func() (any, error) { return c.GetOwnership("s", "w") }},
-		{"GET /api/supervision/summary", func() (any, error) { return c.GetSupervisionSummary() }},
-		{"GET /api/supervisor-contract", c.GetSupervisorContract},
-		{"GET /api/supervisors/decisions", func() (any, error) { return c.GetSupervisorDecisions("", 0) }},
-		{"GET /api/supervisors/decisions?limit=5&supervisor=sup", func() (any, error) { return c.GetSupervisorDecisions("sup", 5) }},
-		{"PUT /api/supervisors/p", func() (any, error) { return c.SaveSupervisor([]byte(`{"id":"p"}`)) }},
-		{"POST /api/supervisors/validate", func() (any, error) { return c.ValidateSupervisor([]byte(`{}`)) }},
-		{"DELETE /api/supervisors/p", func() (any, error) { return c.DeleteSupervisor("p") }},
-		{"PUT /api/supervisors/p/assignments", func() (any, error) { return c.SetAssignmentsBody("p", []byte(`[]`), false) }},
-		{"PUT /api/supervisors/p/assignments?unlock=true", func() (any, error) { return c.SetAssignmentsBody("p", []byte(`[]`), true) }},
-		{"PUT /api/supervisors/p/assignments", func() (any, error) {
+		{"GET /api/v1/supervisor-engines/rules/presets", func() (any, error) { return c.GetSupervisorPresets("rules") }},
+		{"GET /api/v1/supervisors/p/credential", func() (any, error) { return c.GetAgentCredential("p") }},
+		{"GET /api/v1/supervisors/p/versions", func() (any, error) { return c.GetSupervisorVersions("p") }},
+		{"POST /api/v1/supervisors/p/rollback?version=2", func() (any, error) { return c.RollbackSupervisor("p", 2) }},
+		{"GET /api/v1/supervisors/p/engine/rules", func() (any, error) { return c.GetRules("p") }},
+		{"PUT /api/v1/supervisors/p/engine/rules", func() (any, error) { return c.SaveRules("p", []byte(`{"rules":[]}`)) }},
+		{"POST /api/v1/supervisors/p/engine/rules/replay", func() (any, error) { return c.ReplayRules("p", "e", nil) }},
+		{"POST /api/v1/supervisors/p/credential", func() (any, error) { return c.IssueAgentCredential("p", 0) }},
+		{"POST /api/v1/supervisors/p/credential?ttlHours=24", func() (any, error) { return c.IssueAgentCredential("p", 24) }},
+		{"DELETE /api/v1/supervisors/p/credential", func() (any, error) { return c.RevokeAgentCredential("p") }},
+		{"GET /api/v1/supervision", func() (any, error) { return c.GetSupervision("", "", "", "") }},
+		{"GET /api/v1/supervision?execution=e&node=n&session=s&workflow=w", func() (any, error) { return c.GetSupervision("s", "w", "e", "n") }},
+		{"GET /api/v1/supervision/ownership?session=s&workflow=w", func() (any, error) { return c.GetOwnership("s", "w") }},
+		{"GET /api/v1/supervision/summary", func() (any, error) { return c.GetSupervisionSummary() }},
+		{"GET /api/v1/supervisor-contract", c.GetSupervisorContract},
+		{"GET /api/v1/supervisors/decisions", func() (any, error) { return c.GetSupervisorDecisions("", 0) }},
+		{"GET /api/v1/supervisors/decisions?limit=5&supervisor=sup", func() (any, error) { return c.GetSupervisorDecisions("sup", 5) }},
+		{"PUT /api/v1/supervisors/p", func() (any, error) { return c.SaveSupervisor([]byte(`{"id":"p"}`)) }},
+		{"POST /api/v1/supervisors/validate", func() (any, error) { return c.ValidateSupervisor([]byte(`{}`)) }},
+		{"DELETE /api/v1/supervisors/p", func() (any, error) { return c.DeleteSupervisor("p") }},
+		{"PUT /api/v1/supervisors/p/assignments", func() (any, error) { return c.SetAssignmentsBody("p", []byte(`[]`), false) }},
+		{"PUT /api/v1/supervisors/p/assignments?unlock=true", func() (any, error) { return c.SetAssignmentsBody("p", []byte(`[]`), true) }},
+		{"PUT /api/v1/supervisors/p/assignments", func() (any, error) {
 			return c.SetAssignments("p", []Assignment{{Target: "server", Enabled: true}}, false)
 		}},
 	}
@@ -97,7 +97,7 @@ func TestSupervisorCallsRefuseWhatCannotBeSent(t *testing.T) {
 			t.Errorf("a supervisor file %q needs an id", body)
 		}
 	}
-	if err := c.AgentSend("/api/supervisors", []byte(`{}`)); err == nil {
+	if err := c.AgentSend("/api/v1/supervisors", []byte(`{}`)); err == nil {
 		t.Error("only paths of the agent API may be posted to")
 	}
 }
@@ -107,7 +107,7 @@ func TestReplayCarriesTheExecutionAndTheDraftSettings(t *testing.T) {
 	if _, err := c.ReplaySupervisor("p", "e1", ""); err != nil {
 		t.Fatal(err)
 	}
-	if r.method != "POST" || r.uri != "/api/supervisors/p/replay" || !strings.Contains(r.body, `"executionId":"e1"`) || strings.Contains(r.body, "settings") {
+	if r.method != "POST" || r.uri != "/api/v1/supervisors/p/replay" || !strings.Contains(r.body, `"executionId":"e1"`) || strings.Contains(r.body, "settings") {
 		t.Errorf("unexpected replay: %s %s %s", r.method, r.uri, r.body)
 	}
 	if _, err := c.ReplayRules("p", "e1", []byte(`{"rules":[1]}`)); err != nil || !strings.Contains(r.body, `"settings":{"rules":[1]}`) {
@@ -141,7 +141,7 @@ func TestAssignmentsAreChangedOnlyForTheOnesMadeByHand(t *testing.T) {
 	if _, err := c.Unassign("p", "run:s/x", true); err != nil {
 		t.Fatal(err)
 	}
-	if r.uri != "/api/supervisors/p/assignments?unlock=true" || strings.Contains(r.body, "run:s/x") {
+	if r.uri != "/api/v1/supervisors/p/assignments?unlock=true" || strings.Contains(r.body, "run:s/x") {
 		t.Errorf("unexpected unassign: %s %s", r.uri, r.body)
 	}
 	if _, err := c.Unassign("p", "server", false); err == nil || !strings.Contains(err.Error(), "does not own") {
@@ -151,7 +151,7 @@ func TestAssignmentsAreChangedOnlyForTheOnesMadeByHand(t *testing.T) {
 	if _, err := c.CheckAssign("p", []string{"server"}); err != nil {
 		t.Fatal(err)
 	}
-	if r.method != "POST" || r.uri != "/api/supervisors/p/assignments/check" || !strings.Contains(r.body, `"target":"server","enabled":true`) {
+	if r.method != "POST" || r.uri != "/api/v1/supervisors/p/assignments/check" || !strings.Contains(r.body, `"target":"server","enabled":true`) {
 		t.Errorf("unexpected check: %s %s %s", r.method, r.uri, r.body)
 	}
 }
@@ -162,7 +162,7 @@ func TestParentsAreSetAndTheDelegationModesAreKeptOrChanged(t *testing.T) {
 	if _, err := c.SetParents("p", []string{"boss"}, map[string]string{"approval": "first"}); err != nil {
 		t.Fatal(err)
 	}
-	if r.method != "PUT" || r.uri != "/api/supervisors/p" {
+	if r.method != "PUT" || r.uri != "/api/v1/supervisors/p" {
 		t.Errorf("unexpected call: %s %s", r.method, r.uri)
 	}
 	for _, want := range []string{`"parents":["boss"]`, `"APPROVAL":{"mode":"FIRST"}`, `"INPUT":{"mode":"UNANIMOUS"}`, `"type":"rules"`} {
@@ -173,20 +173,20 @@ func TestParentsAreSetAndTheDelegationModesAreKeptOrChanged(t *testing.T) {
 }
 
 func TestAnErrorAnswerFailsTheCallAndARefusalIsRecognised(t *testing.T) {
-	r, c := newLastCall(t, `{"errors":[{"field":"code","message":"CONTROLLED_BY_SUPERVISOR"}]}`)
+	r, c := newLastCall(t, `{"code":"CONTROLLED_BY_SUPERVISOR"}`)
 	r.status = http.StatusConflict
 	_, err := c.GetAgentCredential("p")
 	if err == nil || !IsRefusal(err) {
 		t.Errorf("a 409 CONTROLLED_BY_SUPERVISOR must be a refusal: %v", err)
 	}
 
-	r.answer = `{"errors":[{"field":"code","message":"CONTROL_REJECTED"}]}`
+	r.answer = `{"code":"CONTROL_REJECTED"}`
 	r.status = http.StatusForbidden
 	if _, err = c.GetAgentCredential("p"); !IsRefusal(err) {
 		t.Errorf("a 403 CONTROL_REJECTED must be a refusal: %v", err)
 	}
 
-	r.answer = `{"errors":[{"field":"name","message":"taken"}]}`
+	r.answer = `{"code":"CONFLICT","errors":[{"field":"name","message":"taken"}]}`
 	r.status = http.StatusConflict
 	if _, err = c.GetAgentCredential("p"); IsRefusal(err) {
 		t.Error("another conflict is not a refusal")

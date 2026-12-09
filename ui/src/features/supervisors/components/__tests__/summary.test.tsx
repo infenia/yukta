@@ -32,12 +32,12 @@ afterEach(() => server.resetHandlers());
 afterAll(() => server.close());
 
 const handlers = (decisions: unknown[], unowned = 3) => [
-  http.get('/api/supervisors/assignments', () =>
+  http.get('/api/v1/supervisors/assignments', () =>
     ok([{ id: 'a1' }, { id: 'a2' }, { id: 'a3' }])
   ),
-  http.get('/api/supervisors', () => ok([{ id: 'ops' }, { id: 'ci' }])),
-  http.get('/api/supervisors/decisions', () => ok(decisions)),
-  http.get('/api/supervision/summary', () =>
+  http.get('/api/v1/supervisors', () => ok([{ id: 'ops' }, { id: 'ci' }])),
+  http.get('/api/v1/supervisors/decisions', () => ok({ items: decisions })),
+  http.get('/api/v1/supervision/summary', () =>
     ok({ unowned, unownedWorkflows: [] })
   ),
 ];

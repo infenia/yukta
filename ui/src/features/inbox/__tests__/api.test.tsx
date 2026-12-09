@@ -16,6 +16,7 @@ import { useNotifications } from '../NotificationsContext';
 vi.mock('@/lib/apiClient', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/apiClient')>()),
   fetchApi: vi.fn(),
+  fetchItems: vi.fn(),
 }));
 
 describe('notifications api', () => {
@@ -26,8 +27,8 @@ describe('notifications api', () => {
 
   it('reads the inbox with a page of 200', async () => {
     await listNotifications();
-    expect(apiClient.fetchApi).toHaveBeenCalledWith(
-      '/api/notifications?size=200'
+    expect(apiClient.fetchItems).toHaveBeenCalledWith(
+      '/api/v1/notifications?limit=200'
     );
   });
 
@@ -37,7 +38,7 @@ describe('notifications api', () => {
 
     expect(apiClient.fetchApi).toHaveBeenNthCalledWith(
       1,
-      '/api/notifications/read',
+      '/api/v1/notifications/reads',
       {
         method: 'POST',
         body: JSON.stringify({ ids: ['a', 'b'] }),
@@ -45,7 +46,7 @@ describe('notifications api', () => {
     );
     expect(apiClient.fetchApi).toHaveBeenNthCalledWith(
       2,
-      '/api/notifications/read',
+      '/api/v1/notifications/reads',
       {
         method: 'POST',
         body: JSON.stringify({ all: true }),
@@ -53,11 +54,11 @@ describe('notifications api', () => {
     );
   });
 
-  it('dismisses one item with an empty body', async () => {
+  it('dismisses one item', async () => {
     await dismissNotification('a b');
     expect(apiClient.fetchApi).toHaveBeenCalledWith(
-      '/api/notifications/a%20b/dismiss',
-      { method: 'POST', body: '{}' }
+      '/api/v1/notifications/a%20b',
+      { method: 'DELETE' }
     );
   });
 
@@ -67,11 +68,11 @@ describe('notifications api', () => {
     await savePreferences(prefs);
     expect(apiClient.fetchApi).toHaveBeenNthCalledWith(
       1,
-      '/api/notifications/preferences'
+      '/api/v1/notifications/preferences'
     );
     expect(apiClient.fetchApi).toHaveBeenNthCalledWith(
       2,
-      '/api/notifications/preferences',
+      '/api/v1/notifications/preferences',
       { method: 'PUT', body: JSON.stringify(prefs) }
     );
   });

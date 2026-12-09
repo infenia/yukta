@@ -17,7 +17,7 @@ A rule has an `id` and exactly one of: `when` with `then` (a reaction), `deny` (
   "schemaVersion": 1,
   "rules": [
     { "id": "pause-on-repeated-http-failure",
-      "when": { "event": "NodeStatusChanged", "status": "FAILURE", "module": "HTTP_REQUEST",
+      "when": { "event": "NodeStatusChanged", "status": "FAILED", "module": "HTTP_REQUEST",
                 "count": 3, "withinSeconds": 60 },
       "then": [{ "command": "run.pause" }] },
     { "id": "no-kill",
@@ -60,7 +60,7 @@ Every field that is set must match; an omitted field matches any value.
 - **Type:** string
 - **Default:** none
 - **Required:** no
-- **Description:** Status of a status event, for example `FAILURE`.
+- **Description:** Status of a status event, for example `FAILED`.
 
 ### `module`
 - **Type:** string
@@ -233,7 +233,7 @@ The `prompt` and `context` of a request were written by the asking step, often a
 
 ## Presets
 
-Complete rule documents, from `GET /api/supervisor-engines/rules/presets` and `list_supervisor_presets`.
+Complete rule documents, from `GET /api/v1/supervisor-engines/rules/presets` and `list_supervisor_presets`.
 
 | Preset | Behaviour |
 |---|---|
@@ -246,9 +246,9 @@ Complete rule documents, from `GET /api/supervisor-engines/rules/presets` and `l
 
 | Source | Notes |
 |---|---|
-| The `settings` of a `rules` supervisor | `PUT /api/supervisors/{id}`; the document alone with `PUT /api/supervisors/{id}/engine/rules`, `save_rules`, `supervisors rules set`. The shared settings stay. |
+| The `settings` of a `rules` supervisor | `PUT /api/v1/supervisors/{id}`; the document alone with `PUT /api/v1/supervisors/{id}/engine/rules`, `save_rules`, `supervisors rules set`. The shared settings stay. |
 
-Try a draft on a past run in dry run with `replay_rules`, `supervisors rules replay` or `POST /api/supervisors/{id}/engine/rules/replay`.
+Try a draft on a past run in dry run with `replay_rules`, `supervisors rules replay` or `POST /api/v1/supervisors/{id}/engine/rules/replay`.
 
 ## Related
 

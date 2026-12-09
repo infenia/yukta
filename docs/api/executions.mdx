@@ -13,42 +13,43 @@ An execution is one run of a workflow, identified by the `executionId` that the 
 
 | Method and path | Purpose | Role |
 |---|---|---|
-| `GET /api/executions` | Search runs across sessions | `VIEWER` |
-| `GET /api/executions/counts` | Count the runs that need attention | `VIEWER` |
-| `GET /api/executions/{executionId}` | Read the status of a run | `VIEWER` |
-| `GET /api/sessions/{sessionId}/executions/{executionId}/results` | Read what reached the terminal nodes | `VIEWER` |
-| `POST /api/executions/{executionId}/stop` | Stop one run (`?tree=true`: with the runs it started) | `OPERATOR` |
-| `GET /api/executions/{executionId}/tree` | The run and every run it started as a sub-workflow | `VIEWER` |
-| `GET /api/executions/{executionId}/nodes/{nodeId}/output` | A slice of what one node wrote: tail, head, a page or the matching lines | `VIEWER` |
-| `GET /api/executions/{executionId}/digest` | Why a run failed, in a few kilobytes | `VIEWER` |
-| `GET /api/executions/{executionId}/logs/search` | Search the logs of a run like grep | `VIEWER` |
-| `POST /api/executions/{executionId}/restart` | Restart a run from the beginning | `OPERATOR` |
-| `POST /api/executions/{executionId}/restart/{fromNodeId}` | Restart from one node | `OPERATOR` |
-| `POST /api/executions/{executionId}/recover` | Continue a run that a server restart aborted | `OPERATOR` |
-| `POST /api/executions/{executionId}/priority` | Change the priority of a queued run | `OPERATOR` |
-| `GET /api/scheduler/limits` | Read the execution limits and how many runs execute and wait | `VIEWER` |
-| `POST /api/scheduler/limits` | Change the execution limits | `ADMIN` |
-| `GET`, `POST`, `DELETE /api/admin/drain` | Read, start or end a drain of the server | `ADMIN` |
+| `GET /api/v1/executions` | Search runs across sessions | `VIEWER` |
+| `GET /api/v1/executions/counts` | Count the runs that need attention | `VIEWER` |
+| `GET /api/v1/executions/{executionId}` | Read the status of a run | `VIEWER` |
+| `GET /api/v1/executions/{executionId}/results` | Read what reached the terminal nodes | `VIEWER` |
+| `POST /api/v1/executions/{executionId}/stop` | Stop one run (`?tree=true`: with the runs it started) | `OPERATOR` |
+| `GET /api/v1/executions/{executionId}/tree` | The run and every run it started as a sub-workflow | `VIEWER` |
+| `GET /api/v1/executions/{executionId}/nodes/{nodeId}/output` | A slice of what one node wrote: tail, head, a page or the matching lines | `VIEWER` |
+| `GET /api/v1/executions/{executionId}/digest` | Why a run failed, in a few kilobytes | `VIEWER` |
+| `GET /api/v1/executions/{executionId}/logs/search` | Search the logs of a run like grep | `VIEWER` |
+| `POST /api/v1/executions/{executionId}/restart` | Restart a run from the beginning | `OPERATOR` |
+| `POST /api/v1/executions/{executionId}/restart/{fromNodeId}` | Restart from one node | `OPERATOR` |
+| `POST /api/v1/executions/{executionId}/recover` | Continue a run that a server restart aborted | `OPERATOR` |
+| `POST /api/v1/executions/{executionId}/priority` | Change the priority of a queued run | `OPERATOR` |
+| `GET /api/v1/scheduler/limits` | Read the execution limits and how many runs execute and wait | `VIEWER` |
+| `POST /api/v1/scheduler/limits` | Change the execution limits | `ADMIN` |
+| `GET`, `PUT`, `DELETE /api/v1/admin/drain` | Read, start or end a drain of the server | `ADMIN` |
 
 Responses use the [envelope](/api/overview#response-envelope), except the results read, which returns its object directly. For an unknown execution, or one that belongs to another session, every call answers `404`.
 
 ## Search runs
 
-`GET /api/executions`
+`GET /api/v1/executions`
 
 Finds runs across all sessions, or in one session, newest first.
 
 | Query parameter | Meaning |
 |---|---|
 | `sessionId` | Only this session |
-| `limit` | Most runs returned, 1 to 1000. Default 100. There is no cursor |
+| `limit` | Runs per page, 1 to 1000. Default 100 |
+| `cursor` | The `nextCursor` of the previous page |
 | `includeInternal` | `true` also searches the internal sessions of supervisors. Default `false` |
 | `workflowId` | Only runs of this workflow |
 | `status` | Only runs with this one status, not case sensitive |
 | `text` | Only runs whose id contains this text, not case sensitive |
 | `since`, `until` | Only runs that started within this range, as ISO-8601 instants in UTC such as `2026-07-19T00:00:00Z` |
 
-**Response `data`**: an array of hits.
+**Response `data`**: a [page](/api/overview#paging) of hits; `total` counts every run that matches.
 
 | Field | Type | Meaning |
 |---|---|---|
@@ -64,7 +65,7 @@ Finds runs across all sessions, or in one session, newest first.
 The search reads each session's history, which keeps the newest `yukta.execution-log.retained-runs` runs (default `500`).
 
 ```http
-GET /api/executions?status=FAILURE&since=2026-07-19T00:00:00Z&limit=10
+GET /api/v1/executions?status=FAILED&since=2026-07-19T00:00:00Z&limit=10
 ```
 
 ```json
@@ -72,24 +73,27 @@ GET /api/executions?status=FAILURE&since=2026-07-19T00:00:00Z&limit=10
   "timestamp": "2026-07-19T10:15:30.123456",
   "status": 200,
   "message": "Executions found",
-  "data": [
-    {
-      "sessionId": "demo",
-      "executionId": "550e8400-e29b-41d4-a716-446655440000",
-      "workflowId": "greet",
-      "status": "FAILURE",
-      "startTime": "2026-07-19T09:40:01.512Z",
-      "endTime": "2026-07-19T09:40:03.870Z"
-    }
-  ]
+  "data": {
+    "items": [
+      {
+        "sessionId": "demo",
+        "executionId": "550e8400-e29b-41d4-a716-446655440000",
+        "workflowId": "greet",
+        "status": "FAILED",
+        "startTime": "2026-07-19T09:40:01.512Z",
+        "endTime": "2026-07-19T09:40:03.870Z"
+      }
+    ],
+    "total": 1
+  }
 }
 ```
 
 ## Count the runs that need attention
 
-`GET /api/executions/counts?hours={n}`
+`GET /api/v1/executions/counts?hours={n}`
 
-Counts runs across all sessions: those `RUNNING` and `QUEUED` now, and those with status `FAILURE` that started in the last `hours` (default `24`). Each session's history is bounded by `yukta.execution-log.retained-runs`.
+Counts runs across all sessions: those `RUNNING` and `QUEUED` now, and those with status `FAILED` that started in the last `hours` (default `24`). Each session's history is bounded by `yukta.execution-log.retained-runs`.
 
 **Response `data`**: `running`, `queued` and `failed`.
 
@@ -99,7 +103,7 @@ Counts runs across all sessions: those `RUNNING` and `QUEUED` now, and those wit
 
 ## Get the status of a run
 
-`GET /api/executions/{executionId}`
+`GET /api/v1/executions/{executionId}`
 
 Returns a snapshot of the run: its status and a status for every node.
 
@@ -122,10 +126,10 @@ Returns a snapshot of the run: its status and a status for every node.
 | `rootExecutionId` | string | The top of this run's tree of runs: the run itself when it has no parent |
 | `restartOf` | string | The run this one restarts (a restart from a node is a new run), or `null`. Runs in the session history carry the same three fields |
 
-`GET /api/executions/{executionId}` resolves a run from the execution index, which keeps a finished run for 10 minutes (`yukta.tracker.cleanup-ttl`). To read an older run that is still in its session's history, add the session: `GET /api/executions/{executionId}?sessionId={sessionId}`, which also checks that the run belongs to that session.
+`GET /api/v1/executions/{executionId}` resolves a run from the execution index, which keeps a finished run for 10 minutes (`yukta.tracker.cleanup-ttl`). To read an older run that is still in its session's history, add the session: `GET /api/v1/executions/{executionId}?sessionId={sessionId}`, which also checks that the run belongs to that session.
 
 ```http
-GET /api/executions/550e8400-e29b-41d4-a716-446655440000
+GET /api/v1/executions/550e8400-e29b-41d4-a716-446655440000
 ```
 
 ```json
@@ -137,10 +141,10 @@ GET /api/executions/550e8400-e29b-41d4-a716-446655440000
     "executionId": "550e8400-e29b-41d4-a716-446655440000",
     "sessionId": "demo",
     "workflowId": "greet",
-    "status": "SUCCESS",
+    "status": "SUCCEEDED",
     "tasks": [
-      { "nodeId": "trigger", "module": "API_TRIGGER", "status": "SUCCESS", "startTime": "2026-07-19T10:15:29.001Z", "endTime": "2026-07-19T10:15:29.040Z", "metadata": {} },
-      { "nodeId": "end", "module": "CONSOLE_TERMINAL", "status": "SUCCESS", "startTime": "2026-07-19T10:15:29.002Z", "endTime": "2026-07-19T10:15:29.100Z", "metadata": {} }
+      { "nodeId": "trigger", "module": "API_TRIGGER", "status": "SUCCEEDED", "startTime": "2026-07-19T10:15:29.001Z", "endTime": "2026-07-19T10:15:29.040Z", "metadata": {} },
+      { "nodeId": "end", "module": "CONSOLE_TERMINAL", "status": "SUCCEEDED", "startTime": "2026-07-19T10:15:29.002Z", "endTime": "2026-07-19T10:15:29.100Z", "metadata": {} }
     ],
     "startTime": "2026-07-19T10:15:29.000Z",
     "endTime": "2026-07-19T10:15:29.101Z",
@@ -152,13 +156,13 @@ GET /api/executions/550e8400-e29b-41d4-a716-446655440000
 
 ## Read the result of a run
 
-`GET /api/sessions/{sessionId}/executions/{executionId}/results`
+`GET /api/v1/executions/{executionId}/results`
 
 Returns what the terminal nodes of the run have received so far. Use it when you want the outcome of a run without holding a stream open. To follow a run live, use the [results stream](/api/streams#stream-the-results-of-a-run).
 
 | Query parameter | Default | Meaning |
 |---|---|---|
-| `afterCursor` | `0` | The `nextCursor` of an earlier read. Only newer events are returned |
+| `cursor` | `0` | The `nextCursor` of an earlier read. Only newer events are returned |
 
 This endpoint returns the object below directly, without the envelope.
 
@@ -168,7 +172,7 @@ This endpoint returns the object below directly, without the envelope.
 | `complete` | boolean | `true` once the run ended, so no more events will come |
 | `status` | string | The final run status. Absent while it runs |
 | `truncated` | boolean | `true` if the replay buffer dropped earlier events |
-| `nextCursor` | integer | Pass it as `afterCursor` on the next read |
+| `nextCursor` | integer | Pass it as `cursor` on the next read |
 | `events` | array | The events, oldest first |
 
 Each event has a `kind`: `RESULT` when a message reached a terminal node (with the message in `payload`), `NODE_END` when a terminal node finished, and `EXECUTION_END` as the last event. It also carries `nodeId` (absent on `EXECUTION_END`), `sequence` (position in the run's stream from 0), `status` (on the end events), `truncated` (on the end events) and `timestamp`.
@@ -176,20 +180,20 @@ Each event has a `kind`: `RESULT` when a message reached a terminal node (with t
 Results are kept per run for `yukta.results.retention` (default `1h`), up to `yukta.results.retained-events` events per run (default `1000`) and `yukta.results.max-executions` runs (default `200`).
 
 ```http
-GET /api/sessions/demo/executions/550e8400-e29b-41d4-a716-446655440000/results
+GET /api/v1/executions/550e8400-e29b-41d4-a716-446655440000/results?sessionId=demo
 ```
 
 ```json
 {
   "executionId": "550e8400-e29b-41d4-a716-446655440000",
   "complete": true,
-  "status": "SUCCESS",
+  "status": "SUCCEEDED",
   "truncated": false,
   "nextCursor": 3,
   "events": [
     { "kind": "RESULT", "nodeId": "end", "sequence": 0, "payload": { "greeting": "Hello, Ada" }, "truncated": false, "timestamp": "2026-07-19T10:15:29.090Z" },
-    { "kind": "NODE_END", "nodeId": "end", "sequence": 1, "status": "SUCCESS", "truncated": false, "timestamp": "2026-07-19T10:15:29.095Z" },
-    { "kind": "EXECUTION_END", "sequence": 2, "status": "SUCCESS", "truncated": false, "timestamp": "2026-07-19T10:15:29.101Z" }
+    { "kind": "NODE_END", "nodeId": "end", "sequence": 1, "status": "SUCCEEDED", "truncated": false, "timestamp": "2026-07-19T10:15:29.095Z" },
+    { "kind": "EXECUTION_END", "sequence": 2, "status": "SUCCEEDED", "truncated": false, "timestamp": "2026-07-19T10:15:29.101Z" }
   ]
 }
 ```
@@ -197,19 +201,19 @@ GET /api/sessions/demo/executions/550e8400-e29b-41d4-a716-446655440000/results
 
 ## List the runs a run started
 
-`GET /api/executions/{executionId}/tree`
+`GET /api/v1/executions/{executionId}/tree`
 
 The run and every run it started as a [sub-workflow](/concepts/sub-workflows), at any depth, oldest first. Each entry is a history entry: `executionId`, `workflowId`, `status`, `startTime`, `endTime`, `parentExecutionId`, `rootExecutionId` and `restartOf`. Answers `404` for an unknown run.
 
 ## Read what a run was started with
 
-`GET /api/executions/{executionId}/start-payload`
+`GET /api/v1/executions/{executionId}/start-payload`
 
 The start payload that `${start.…}` in a node's config reads, taken from the run's start in the execution log: `{"payload": {...}}`. Text under a key whose name says it holds a secret (password, token, API key and the like), at any depth, is replaced by `******`, and the engine's own `yukta.*` entries are left out. `payload` is `null` once the log no longer holds the run (`yukta.execution-log.retained-runs`). Answers `404` for an unknown run. The web UI uses it to show, under a node's config, what each `${start.…}` resolved to.
 
 ## Read part of a node's output
 
-`GET /api/executions/{executionId}/nodes/{nodeId}/output`
+`GET /api/v1/executions/{executionId}/nodes/{nodeId}/output`
 
 Returns numbered lines of what one node wrote, so a client does not have to stream the whole log. Query parameters:
 
@@ -226,13 +230,13 @@ Returns numbered lines of what one node wrote, so a client does not have to stre
 
 ## Why a run failed
 
-`GET /api/executions/{executionId}/digest`
+`GET /api/v1/executions/{executionId}/digest`
 
-Read this before any log. The answer holds the run's `status`, whether it has `complete`d (a running run gets what failed so far), `runsSearched` (the run and its failed sub-runs), `failedNodes` (at most 10, each with `executionId`, `nodeId`, `module`, `status` of `FAILURE` or `TIMED_OUT`, `error` cut at 300 characters, `lines` and `errorLines`), `findings` (the failures recognised in their output: tests, compile errors, lint violations and tasks, each with `kind`, `executionId`, `nodeId`, `name`, `location` as `file:line`, `message` and `line`, its first line in the node's output; `findingsOmitted` counts those left out to keep the answer small) and `next`, the reads that show more. Each `next` entry has a `kind` (`NODE_OUTPUT`, read a node near `offset`, or `SEARCH`, search the logs), the run, the node, and `why`. Answers `404` for an unknown run. The same answer is available as `yukta-cli digest <execution-id>` and as the MCP tool `get_failure_digest`.
+Read this before any log. The answer holds the run's `status`, whether it has `complete`d (a running run gets what failed so far), `runsSearched` (the run and its failed sub-runs), `failedNodes` (at most 10, each with `executionId`, `nodeId`, `module`, `status` of `FAILED` or `TIMED_OUT`, `error` cut at 300 characters, `lines` and `errorLines`), `findings` (the failures recognised in their output: tests, compile errors, lint violations and tasks, each with `kind`, `executionId`, `nodeId`, `name`, `location` as `file:line`, `message` and `line`, its first line in the node's output; `findingsOmitted` counts those left out to keep the answer small) and `next`, the reads that show more. Each `next` entry has a `kind` (`NODE_OUTPUT`, read a node near `offset`, or `SEARCH`, search the logs), the run, the node, and `why`. Answers `404` for an unknown run. The same answer is available as `yukta-cli digest <execution-id>` and as the MCP tool `get_failure_digest`.
 
 ## Search the logs of a run
 
-`GET /api/executions/{executionId}/logs/search`
+`GET /api/v1/executions/{executionId}/logs/search`
 
 Searches the logs of one run, and of the runs it started with `includeChildren=true`. Query parameters:
 
@@ -251,19 +255,19 @@ Searches the logs of one run, and of the runs it started with `includeChildren=t
 
 ## Stop a run
 
-`POST /api/executions/{executionId}/stop`
+`POST /api/v1/executions/{executionId}/stop`
 
-Stops one run; with `?tree=true` also every unfinished run it started as a [sub-workflow](/concepts/sub-workflows), at any depth. `?mode=DRAIN` (default), `CANCEL` or `KILL` picks how it ends, as for [stopping a workflow](/guides/build/control-a-run). To stop every active run of a workflow, use [`POST /api/workflow/{sessionId}/{workflowId}/stop`](/api/workflows#stop-all-runs-of-a-workflow).
+Stops one run; with `?tree=true` also every unfinished run it started as a [sub-workflow](/concepts/sub-workflows), at any depth. `?mode=DRAIN` (default), `CANCEL` or `KILL` picks how it ends, as for [stopping a workflow](/guides/build/control-a-run). To stop every active run of a workflow, use [`POST /api/v1/sessions/{sessionId}/workflows/{workflowId}/executions/stop`](/api/workflows#stop-all-runs-of-a-workflow).
 
 **Response `data`**: `executionId` of the stopped run.
 
 ```http
-POST /api/executions/550e8400-e29b-41d4-a716-446655440000/stop
+POST /api/v1/executions/550e8400-e29b-41d4-a716-446655440000/stop
 ```
 
 ## Restart a run
 
-`POST /api/executions/{executionId}/restart`
+`POST /api/v1/executions/{executionId}/restart`
 
 Stops the run if it is still active and starts the workflow again with the original trigger payload. The new run gets a new id.
 
@@ -274,13 +278,13 @@ Stops the run if it is still active and starts the workflow again with the origi
   "timestamp": "2026-07-19T10:15:30.123456",
   "status": 200,
   "message": "Workflow restart accepted",
-  "data": { "executionId": "7c9e6679-7425-40de-944b-e07fc1f90ae7" }
+  "data": { "executionId": "7c9e6679-7425-40de-944b-e07fc1f90ae7", "state": "APPLIED" }
 }
 ```
 
 ## Restart from a node
 
-`POST /api/executions/{executionId}/restart/{fromNodeId}`
+`POST /api/v1/executions/{executionId}/restart/{fromNodeId}`
 
 Starts a new run from one node. The nodes before it replay their last recorded output; the node and everything behind it run again. The response is the same as for a full restart.
 
@@ -292,7 +296,7 @@ Starts a new run from one node. The nodes before it replay their last recorded o
 
 ## Recover an aborted run
 
-`POST /api/executions/{executionId}/recover`
+`POST /api/v1/executions/{executionId}/recover`
 
 Continues a run that a server restart aborted, as a new run. Nodes that finished are replayed from their recorded output and the rest run again. It needs the execution log and checkpoints to be kept in PostgreSQL; see [Checkpoints and resume](/concepts/durability-and-high-availability).
 
@@ -302,7 +306,7 @@ Continues a run that a server restart aborted, as a new run. Nodes that finished
 
 ## Change the priority of a queued run
 
-`POST /api/executions/{executionId}/priority?priority={n}`
+`POST /api/v1/executions/{executionId}/priority?priority={n}`
 
 Changes the priority of a run that waits for an execution slot. Higher values are admitted first; the run moves behind the queued runs of equal or higher priority.
 
@@ -316,13 +320,13 @@ Changes the priority of a run that waits for an execution slot. Higher values ar
 
 ## Read the execution limits
 
-`GET /api/scheduler/limits`
+`GET /api/v1/scheduler/limits`
 
 **Response `data`**: `maxConcurrent` and `maxPerWorkflow` as in force (`0` means no limit, whether set at startup or by the last `POST`), `running` (runs holding a slot now), `queued` (starts waiting for a slot now) and `queueCapacity` (how many starts may wait).
 
 ## Change the execution limits
 
-`POST /api/scheduler/limits?maxConcurrent={n}&maxPerWorkflow={n}`
+`POST /api/v1/scheduler/limits?maxConcurrent={n}&maxPerWorkflow={n}`
 
 Changes how many runs may execute at once on the running server. Raising a limit admits waiting starts immediately. Lowering it lets running runs finish and holds new starts back. The `yukta.execution.*` settings themselves are not changed. See [Admission and limits](/guides/operate/tune-capacity-and-limits).
 
@@ -334,7 +338,7 @@ Changes how many runs may execute at once on the running server. Raising a limit
 **Response `data`**: `maxConcurrent` and `maxPerWorkflow` as set. A supervisor that refuses the command makes the call answer `403`.
 
 ```http
-POST /api/scheduler/limits?maxConcurrent=8&maxPerWorkflow=2
+POST /api/v1/scheduler/limits?maxConcurrent=8&maxPerWorkflow=2
 ```
 
 ```json
@@ -352,9 +356,9 @@ Use a drain to swap the server without cutting off runs. While it is on, new sta
 
 | Call | Effect |
 |---|---|
-| `POST /api/admin/drain` | Start draining |
-| `GET /api/admin/drain` | Read the state |
-| `DELETE /api/admin/drain` | Admit starts again |
+| `PUT /api/v1/admin/drain` | Start draining |
+| `GET /api/v1/admin/drain` | Read the state |
+| `DELETE /api/v1/admin/drain` | Admit starts again |
 
 **Response `data`**: `draining`, `running`, `queued` and `idle`, which is `true` once nothing runs or waits. Poll `GET` until `idle` is `true`, then swap the server.
 

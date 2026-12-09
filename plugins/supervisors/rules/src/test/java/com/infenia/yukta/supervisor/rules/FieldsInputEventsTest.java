@@ -6,7 +6,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.infenia.yukta.plugin.control.ExecutionEvent;
 import com.infenia.yukta.plugin.control.Principal;
-import com.infenia.yukta.plugin.control.TaskStatus;
+import com.infenia.yukta.plugin.control.RunStatus;
 import com.infenia.yukta.plugin.input.Audience;
 import com.infenia.yukta.plugin.input.InputKind;
 import com.infenia.yukta.plugin.input.InputRequest;
@@ -157,8 +157,7 @@ class FieldsInputEventsTest {
   void otherEventsCarryTheirSession() {
     assertThat(
             Fields.eventFields(
-                new ExecutionEvent.WorkflowStatusChanged(
-                    "e1", "s9", "wf", TaskStatus.RUNNING, NOW)))
+                new ExecutionEvent.WorkflowStatusChanged("e1", "s9", "wf", RunStatus.RUNNING, NOW)))
         .containsEntry("sessionId", "s9");
   }
 }

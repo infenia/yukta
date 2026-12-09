@@ -20,7 +20,7 @@ const envelope = (data: unknown) => ({
 });
 
 const server = setupServer(
-  http.get('/api/plugins', () =>
+  http.get('/api/v1/plugins', () =>
     HttpResponse.json(
       envelope([
         { type: 'OneShotTrigger', category: 'TRIGGER' },
@@ -28,7 +28,7 @@ const server = setupServer(
       ])
     )
   ),
-  http.get('/api/plugins/:type', ({ params }) =>
+  http.get('/api/v1/plugins/:type', ({ params }) =>
     HttpResponse.json(
       envelope({
         type: params.type,

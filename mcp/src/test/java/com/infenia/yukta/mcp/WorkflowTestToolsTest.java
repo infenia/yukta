@@ -10,7 +10,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.infenia.yukta.model.workflow.WorkflowDefinition;
-import com.infenia.yukta.service.NotFoundException;
+import com.infenia.yukta.plugin.control.RunStatus;
 import com.infenia.yukta.service.testing.TestReport;
 import com.infenia.yukta.service.testing.WorkflowTestRunner;
 import com.infenia.yukta.service.testing.WorkflowTestSpec;
@@ -37,7 +37,8 @@ class WorkflowTestToolsTest {
     final WorkflowDefinition definition =
         new WorkflowDefinition("w", "d", List.of(), List.of(), List.of(), Map.of());
     final TestReport report =
-        new TestReport(true, "SUCCESS", List.of(new TestReport.Check("status", true, null)));
+        new TestReport(
+            true, RunStatus.SUCCEEDED, List.of(new TestReport.Check("status", true, null)));
     when(definitions.find("s", "w")).thenReturn(Mono.just(definition));
     when(runner.run(eq("s"), eq(definition), any())).thenReturn(Mono.just(report));
 
@@ -47,7 +48,7 @@ class WorkflowTestToolsTest {
                 "w",
                 Map.of("env", "prod"),
                 Map.of("build", List.of(Map.of("payload", Map.of("exitCode", 0), "port", "ok"))),
-                Map.of("status", "SUCCESS", "reached", List.of("notify")),
+                Map.of("status", "SUCCEEDED", "reached", List.of("notify")),
                 List.of("map"),
                 30))
         .expectNext(report)
@@ -67,7 +68,6 @@ class WorkflowTestToolsTest {
     when(definitions.find("s", "gone")).thenReturn(Mono.empty());
 
     StepVerifier.create(tools.runWorkflowTest("s", "gone", null, null, null, null, null))
-        .expectError(NotFoundException.class)
-        .verify();
+        .verifyErrorMessage("NOT_FOUND: Workflow not found: gone");
   }
 }

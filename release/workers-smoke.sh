@@ -4,7 +4,7 @@
 
 # Remote workers between two native binaries: a control plane and a worker, each built as its role
 # (-Pyukta.workers=true -Pyukta.workers.native=control-plane|worker). Checks that the worker registers
-# (GET /api/workers lists it) and that a placed node runs on it: the Quickstart workflow with its MAPPER
+# (GET /api/v1/workers lists it) and that a placed node runs on it: the Quickstart workflow with its MAPPER
 # node placed in the default pool must succeed, so the worker and node frames cross in both directions.
 # Usage: [WORKERS_SMOKE_PORT=9858] release/workers-smoke.sh <control-plane-binary> <worker-binary>
 # (the control plane serves HTTP on that port, the worker on the next one, RSocket on 7000)
@@ -42,30 +42,30 @@ trap finish EXIT
 
 workers=""
 for _ in $(seq 1 90); do
-  workers="$(curl -fsS "$base/api/workers" 2>/dev/null || true)"
+  workers="$(curl -fsS "$base/api/v1/workers" 2>/dev/null || true)"
   grep -q '"native-w1"' <<<"$workers" && break
   sleep 2
 done
 grep -q '"native-w1"' <<<"$workers" || die "workers smoke: the worker never registered: $workers"
 log "the worker registered with the control plane"
 
-jq '.sessionId = "placed" | .workflows.greet.nodes[1].config.engine = {placement: {pool: "default"}}' \
+jq '.sessionId = "placed" | (.workflows[] | select(.workflowId == "greet")).nodes[1].config.engine = {placement: {pool: "default"}}' \
   "$RELEASE_DIR/smoke-session.json" |
-  curl -fsS -X POST "$base/api/sessions" -H "Content-Type: application/json" -d @- >/dev/null ||
+  curl -fsS -X POST "$base/api/v1/sessions" -H "Content-Type: application/json" -d @- >/dev/null ||
   die "workers smoke: could not apply the session with a placed node"
-started="$(curl -fsS -X POST "$base/api/workflow/start" -H "Content-Type: application/json" \
-  -d '{"sessionId":"placed","workflowId":"greet","payload":{"name":"Ada"}}')" ||
+started="$(curl -fsS -X POST "$base/api/v1/sessions/placed/workflows/greet/executions" -H "Content-Type: application/json" \
+  -d '{"payload":{"name":"Ada"}}')" ||
   die "workers smoke: could not start the workflow"
 execution="$(sed -n 's/.*"executionId":"\([^"]*\)".*/\1/p' <<<"$started")"
 [[ -n "$execution" ]] || die "workers smoke: no executionId in: $started"
 
 status=""
 for _ in $(seq 1 60); do
-  run="$(curl -fsS "$base/api/executions/$execution" || true)"
+  run="$(curl -fsS "$base/api/v1/executions/$execution" || true)"
   status=""
   [[ "$run" =~ \"status\":\"([A-Z_]+)\" ]] && status="${BASH_REMATCH[1]}"
   case "$status" in RUNNING | PENDING | STARTING | QUEUED | "") sleep 1 ;; *) break ;; esac
 done
-[[ "$status" == "SUCCESS" ]] ||
-  die "workers smoke: the run with a placed node ended as '$status', not SUCCESS (execution $execution)"
+[[ "$status" == "SUCCEEDED" ]] ||
+  die "workers smoke: the run with a placed node ended as '$status', not SUCCEEDED (execution $execution)"
 log "workers smoke passed: a placed node ran on the worker"

@@ -23,7 +23,7 @@ const mockWorkflows: WorkflowSummary[] = [
     description: 'First Workflow',
     nodeCount: 5,
     edgeCount: 4,
-    status: 'SUCCESS',
+    status: 'SUCCEEDED',
   },
   {
     workflowId: 'wf2',
@@ -237,10 +237,12 @@ const ok = (data: unknown) =>
   });
 
 const server = setupServer(
-  http.get('/api/sessions/:sid/workflows/:wid', () =>
+  http.get('/api/v1/sessions/:sid/workflows/:wid', () =>
     ok({ workflowId: 'wf1', nodes: [{ nodeId: 'n', type: 't', config: {} }] })
   ),
-  http.post('/api/workflow/start', () => ok({ executionId: 'new-run' }))
+  http.post('/api/v1/sessions/:sid/workflows/:wid/executions', () =>
+    ok({ executionId: 'new-run' })
+  )
 );
 
 beforeAll(() => server.listen());

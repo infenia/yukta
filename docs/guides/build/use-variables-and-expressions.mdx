@@ -71,7 +71,7 @@ import { ReaderState } from "/snippets/reader-state.jsx";
 
 ## Verify it worked
 
-Start a run with `{"build":"42","status":"passed"}` and open the run log: the node's request body reads `Build 42 finished with passed`, and the token appears nowhere in the stored workflow (`GET /api/sessions/{id}/config`). A placeholder that finds nothing gives an empty value; a configuration that cannot be resolved at all, or a missing secret, fails that message like any plugin failure, so retries and error routing apply.
+Start a run with `{"build":"42","status":"passed"}` and open the run log: the node's request body reads `Build 42 finished with passed`, and the token appears nowhere in the stored workflow (`GET /api/v1/sessions/{id}/config`). A placeholder that finds nothing gives an empty value; a configuration that cannot be resolved at all, or a missing secret, fails that message like any plugin failure, so retries and error routing apply.
 
 ## Variations
 

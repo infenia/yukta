@@ -31,16 +31,16 @@ const stored = {
 };
 
 const server = setupServer(
-  http.get('/api/supervisors', () => ok([stored])),
+  http.get('/api/v1/supervisors', () => ok([stored])),
   http.get(
-    '/api/supervisor-engines/failure-guard',
+    '/api/v1/supervisor-engines/failure-guard',
     () => new Promise(() => {})
   ),
-  http.get('/api/supervisors/assignments', () => ok([])),
-  http.get('/api/supervisors/:id/assignments', () => ok([])),
-  http.get('/api/supervisors/decisions', () => ok([])),
-  http.get('/api/supervisor-engines', () => ok([])),
-  http.get('/api/supervisors/:id/versions', () => ok([]))
+  http.get('/api/v1/supervisors/assignments', () => ok([])),
+  http.get('/api/v1/supervisors/:id/assignments', () => ok([])),
+  http.get('/api/v1/supervisors/decisions', () => ok({ items: [] })),
+  http.get('/api/v1/supervisor-engines', () => ok([])),
+  http.get('/api/v1/supervisors/:id/versions', () => ok([]))
 );
 
 beforeAll(() => server.listen());

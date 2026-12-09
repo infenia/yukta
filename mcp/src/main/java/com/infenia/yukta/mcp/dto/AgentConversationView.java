@@ -12,11 +12,11 @@ import org.jspecify.annotations.Nullable;
  *
  * @param conversation the conversation
  * @param items what happened, oldest first
- * @param next pass as {@code afterSeq} for the next page, or null on the last
+ * @param nextCursor pass as {@code cursor} for the next page, or null on the last
  */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public record AgentConversationView(
-    AgentConversationList.Summary conversation, List<Item> items, @Nullable Long next) {
+    AgentConversationList.Summary conversation, List<Item> items, @Nullable Long nextCursor) {
 
   /** Copies the list. */
   public AgentConversationView {

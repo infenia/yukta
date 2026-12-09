@@ -5,7 +5,7 @@ package com.infenia.yukta.model.execution;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.infenia.yukta.plugin.control.TaskStatus;
+import com.infenia.yukta.plugin.control.RunStatus;
 import java.time.Instant;
 import java.util.HashMap;
 import java.util.Map;
@@ -22,7 +22,7 @@ class TaskProgressTest {
     // Given
     final String nodeId = "node-1";
     final String module = "processor";
-    final TaskStatus status = TaskStatus.RUNNING;
+    final RunStatus status = RunStatus.RUNNING;
     final Instant startTime = Instant.parse("2026-06-25T10:00:00Z");
     final Instant endTime = Instant.parse("2026-06-25T11:00:00Z");
     final Map<String, Object> metadata = Map.of("key1", "value1");
@@ -44,7 +44,7 @@ class TaskProgressTest {
     // Given
     final String nodeId = "node-1";
     final String module = "processor";
-    final TaskStatus status = TaskStatus.SUCCESS;
+    final RunStatus status = RunStatus.SUCCEEDED;
     final Instant startTime = Instant.parse("2026-06-25T10:00:00Z");
     final Instant endTime = Instant.parse("2026-06-25T11:00:00Z");
 
@@ -65,7 +65,7 @@ class TaskProgressTest {
 
     // When
     final TaskProgress progress =
-        new TaskProgress(nodeId, "processor", TaskStatus.RUNNING, now, now, metadata);
+        new TaskProgress(nodeId, "processor", RunStatus.RUNNING, now, now, metadata);
 
     // Then
     assertThat(progress.metadata()).containsEntry("key1", "value1").containsEntry("key2", 42);
@@ -80,7 +80,7 @@ class TaskProgressTest {
     originalMetadata.put("key1", "value1");
     final Instant now = Instant.now();
     final TaskProgress progress =
-        new TaskProgress(nodeId, "processor", TaskStatus.RUNNING, now, now, originalMetadata);
+        new TaskProgress(nodeId, "processor", RunStatus.RUNNING, now, now, originalMetadata);
 
     // When
     originalMetadata.put("key2", "value2");
@@ -99,7 +99,7 @@ class TaskProgressTest {
 
     // When
     final TaskProgress progress =
-        new TaskProgress(nodeId, "processor", TaskStatus.RUNNING, now, now, metadata);
+        new TaskProgress(nodeId, "processor", RunStatus.RUNNING, now, now, metadata);
 
     // Then
     assertThat(progress.metadata()).isEmpty();
@@ -110,7 +110,7 @@ class TaskProgressTest {
     // Given
     final String nodeId = "test-node";
     final String module = "test-module";
-    final TaskStatus status = TaskStatus.SUCCESS;
+    final RunStatus status = RunStatus.SUCCEEDED;
     final Instant startTime = Instant.parse("2026-06-25T09:00:00Z");
     final Instant endTime = Instant.parse("2026-06-25T10:00:00Z");
     final Map<String, Object> metadata = Map.of("result", "success");
@@ -133,9 +133,9 @@ class TaskProgressTest {
     final Instant endTime = Instant.parse("2026-06-25T11:00:00Z");
     final Map<String, Object> metadata = Map.of("key1", "value1");
     final TaskProgress progress1 =
-        new TaskProgress("node-1", "processor", TaskStatus.RUNNING, startTime, endTime, metadata);
+        new TaskProgress("node-1", "processor", RunStatus.RUNNING, startTime, endTime, metadata);
     final TaskProgress progress2 =
-        new TaskProgress("node-1", "processor", TaskStatus.RUNNING, startTime, endTime, metadata);
+        new TaskProgress("node-1", "processor", RunStatus.RUNNING, startTime, endTime, metadata);
 
     // When & Then
     assertThat(progress1).isEqualTo(progress2);
@@ -148,9 +148,9 @@ class TaskProgressTest {
     final Instant endTime = Instant.parse("2026-06-25T11:00:00Z");
     final Map<String, Object> metadata = Map.of("key1", "value1");
     final TaskProgress progress1 =
-        new TaskProgress("node-1", "processor", TaskStatus.RUNNING, startTime, endTime, metadata);
+        new TaskProgress("node-1", "processor", RunStatus.RUNNING, startTime, endTime, metadata);
     final TaskProgress progress2 =
-        new TaskProgress("node-2", "processor", TaskStatus.RUNNING, startTime, endTime, metadata);
+        new TaskProgress("node-2", "processor", RunStatus.RUNNING, startTime, endTime, metadata);
 
     // When & Then
     assertThat(progress1).isNotEqualTo(progress2);
@@ -163,9 +163,9 @@ class TaskProgressTest {
     final Instant endTime = Instant.parse("2026-06-25T11:00:00Z");
     final Map<String, Object> metadata = Map.of("key1", "value1");
     final TaskProgress progress1 =
-        new TaskProgress("node-1", "processor", TaskStatus.RUNNING, startTime, endTime, metadata);
+        new TaskProgress("node-1", "processor", RunStatus.RUNNING, startTime, endTime, metadata);
     final TaskProgress progress2 =
-        new TaskProgress("node-1", "processor", TaskStatus.RUNNING, startTime, endTime, metadata);
+        new TaskProgress("node-1", "processor", RunStatus.RUNNING, startTime, endTime, metadata);
 
     // When & Then
     assertThat(progress1.hashCode()).isEqualTo(progress2.hashCode());
@@ -178,7 +178,7 @@ class TaskProgressTest {
     final Instant startTime = Instant.parse("2026-06-25T10:00:00Z");
     final Instant endTime = Instant.parse("2026-06-25T11:00:00Z");
     final TaskProgress progress =
-        new TaskProgress("node-1", "processor", TaskStatus.RUNNING, startTime, endTime, Map.of());
+        new TaskProgress("node-1", "processor", RunStatus.RUNNING, startTime, endTime, Map.of());
 
     // When
     final String result = progress.toString();
@@ -193,7 +193,7 @@ class TaskProgressTest {
     final Instant now = Instant.now();
     final TaskProgress progress =
         new TaskProgress(
-            "node-1", "processor", TaskStatus.RUNNING, now, now, Map.of("key", "value"));
+            "node-1", "processor", RunStatus.RUNNING, now, now, Map.of("key", "value"));
 
     // When & Then
     assertThatThrownBy(() -> progress.metadata().put("newKey", "newValue"))
@@ -204,16 +204,17 @@ class TaskProgressTest {
   void json_omitsTheBreakpointWhenNull_andShowsItWhenSet() {
     final tools.jackson.databind.json.JsonMapper mapper =
         tools.jackson.databind.json.JsonMapper.builder().build();
-    final TaskProgress none = new TaskProgress("n", "m", TaskStatus.RUNNING, null, null, Map.of());
+    final TaskProgress none = new TaskProgress("n", "m", RunStatus.RUNNING, null, null, Map.of());
     final TaskProgress set =
         new TaskProgress(
             "n",
             "m",
-            TaskStatus.RUNNING,
+            RunStatus.RUNNING,
             null,
             null,
             Map.of(),
-            new TaskProgress.Breakpoint("payload", "x"));
+            new TaskProgress.Breakpoint("payload", "x"),
+            null);
 
     assertThat(mapper.writeValueAsString(none)).doesNotContain("breakpoint");
     assertThat(mapper.writeValueAsString(set))

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // SPDX-FileCopyrightText: 2026 Infenia Private Limited
 
-import { api, fetchApi } from '@/lib/apiClient';
+import { api, fetchApi, fetchItems } from '@/lib/apiClient';
 import type { InputRequest } from '@/features/workflow/api/inputs';
 
 export type NotificationKind = 'INFO' | 'ACTION';
@@ -33,7 +33,7 @@ export interface AppNotification {
   input: InputRequest | null;
 }
 
-/** One frame of /api/notifications/stream; the type is in the data. */
+/** One frame of /api/v1/notifications/stream; the type is in the data. */
 export interface NotificationEvent {
   type: 'created' | 'updated' | 'resolved' | 'receipt' | 'reset';
   notification: AppNotification | null;
@@ -42,24 +42,29 @@ export interface NotificationEvent {
   dismissedAt: string | null;
 }
 
-export const NOTIFICATIONS_STREAM = '/api/notifications/stream';
+export const NOTIFICATIONS_STREAM = '/api/v1/notifications/stream';
+/** The server names each event of the stream after its type. */
+export const NOTIFICATION_EVENTS = [
+  'created',
+  'updated',
+  'resolved',
+  'receipt',
+  'reset',
+];
 
 export const listNotifications = () =>
-  fetchApi<AppNotification[]>('/api/notifications?size=200');
+  fetchItems<AppNotification>('/api/v1/notifications?limit=200');
 
 /** Marks the given notifications read, or every one when no ids are given. */
 export const markNotificationsRead = (ids?: string[]) =>
-  fetchApi<{ marked: number }>('/api/notifications/read', {
+  fetchApi<{ marked: number }>('/api/v1/notifications/reads', {
     method: 'POST',
     body: JSON.stringify(ids ? { ids } : { all: true }),
   });
 
 /** Hides an alert, or a question that has ended, for the caller. */
 export const dismissNotification = (id: string) =>
-  fetchApi<null>(api`/api/notifications/${id}/dismiss`, {
-    method: 'POST',
-    body: '{}',
-  });
+  fetchApi<null>(api`/api/v1/notifications/${id}`, { method: 'DELETE' });
 
 export type NotificationLevel = 'OFF' | 'INBOX' | 'DESKTOP';
 
@@ -80,10 +85,10 @@ export interface NotificationPreferences {
 }
 
 export const getPreferences = () =>
-  fetchApi<NotificationPreferences>('/api/notifications/preferences');
+  fetchApi<NotificationPreferences>('/api/v1/notifications/preferences');
 
 export const savePreferences = (preferences: NotificationPreferences) =>
-  fetchApi<NotificationPreferences>('/api/notifications/preferences', {
+  fetchApi<NotificationPreferences>('/api/v1/notifications/preferences', {
     method: 'PUT',
     body: JSON.stringify(preferences),
   });

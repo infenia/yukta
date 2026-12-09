@@ -14,7 +14,7 @@ import {
 import type { WorkflowGraph } from '../../types/workflow';
 
 const failedFix = {
-  'lint.fix': createMockTask({ nodeId: 'lint.fix', status: 'FAILURE' }),
+  'lint.fix': createMockTask({ nodeId: 'lint.fix', status: 'FAILED' }),
 };
 
 function setup(url: string, graph: WorkflowGraph | undefined, tasks = {}) {

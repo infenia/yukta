@@ -13,7 +13,7 @@ import (
 
 func TestDeprecatedEndpoint_warnsOncePerPath(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path == "/api/plugins" {
+		if r.URL.Path == "/api/v1/plugins" {
 			w.Header().Set("Deprecation", "@1796515200")
 			w.Header().Set("Sunset", "Sat, 5 Jun 2027 00:00:00 GMT")
 			w.Header().Add("Link", `</docs>; rel="deprecation", </api/v2/new>; rel="successor-version"`)
@@ -25,14 +25,14 @@ func TestDeprecatedEndpoint_warnsOncePerPath(t *testing.T) {
 	var out bytes.Buffer
 	c := NewClient(server.URL)
 	c.Warnings = &out
-	for _, path := range []string{"/api/plugins", "/api/plugins", "/api/sessions"} {
+	for _, path := range []string{"/api/v1/plugins", "/api/v1/plugins", "/api/v1/sessions"} {
 		req, _ := c.newRequest("GET", path)
 		if _, err := c.doRequest(req); err != nil {
 			t.Fatal(err)
 		}
 	}
 
-	want := "warning: GET /api/plugins is deprecated, removed after Sat, 5 Jun 2027 00:00:00 GMT;" +
+	want := "warning: GET /api/v1/plugins is deprecated, removed after Sat, 5 Jun 2027 00:00:00 GMT;" +
 		" the server names /api/v2/new as its successor; upgrade yukta-cli\n"
 	if out.String() != want {
 		t.Fatalf("got %q, want %q", out.String(), want)

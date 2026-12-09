@@ -3,6 +3,7 @@
 package com.infenia.yukta.mcp.provider;
 
 import com.infenia.yukta.model.execution.WorkflowProgress;
+import com.infenia.yukta.service.NotFoundException;
 import com.infenia.yukta.service.control.gateway.ControlBusGateway;
 import lombok.experimental.UtilityClass;
 import reactor.core.publisher.Mono;
@@ -22,9 +23,9 @@ class ExecutionOwnership {
     return Mono.defer(() -> Mono.justOrEmpty(controlBus.getProgress(sessionId, executionId)))
         .switchIfEmpty(
             Mono.error(() ->
-                new IllegalArgumentException(
+                new NotFoundException(
                     "Execution not found: "
                         + executionId
-                        + ". Use get_workflow_history to list executions.")));
+                        + ". Use list_executions to list executions.")));
   }
 }

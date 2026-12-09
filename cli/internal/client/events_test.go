@@ -16,7 +16,7 @@ import (
 func eventServer(t *testing.T, wantQuery string, frames ...string) *httptest.Server {
 	t.Helper()
 	return httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path != "/api/events/stream" {
+		if r.URL.Path != "/api/v1/events/stream" {
 			t.Errorf("unexpected path %s", r.URL.Path)
 		}
 		if r.URL.RawQuery != wantQuery {
@@ -32,7 +32,7 @@ func eventServer(t *testing.T, wantQuery string, frames ...string) *httptest.Ser
 func TestStreamEvents_parsesEveryEventType(t *testing.T) {
 	server := eventServer(t, "executionId=e1&type=LogLine",
 		`{"type":"NodeStatusChanged","event":{"executionId":"e1","workflowId":"w","nodeId":"n1","module":"M","status":"RUNNING","metadata":{}}}`,
-		`{"type":"WorkflowStatusChanged","event":{"executionId":"e1","workflowId":"w","status":"SUCCESS"}}`,
+		`{"type":"WorkflowStatusChanged","event":{"executionId":"e1","workflowId":"w","status":"SUCCEEDED"}}`,
 		`{"type":"ControlOutcome","event":{"executionId":"e1","command":"Pause","actor":"key:ops","applied":false,"reason":"nope"}}`,
 		`{"type":"LogLine","event":{"executionId":"e1","nodeId":"n1","line":"hello"}}`)
 	defer server.Close()
@@ -51,7 +51,7 @@ func TestStreamEvents_parsesEveryEventType(t *testing.T) {
 	if got[0].Type != EventNodeStatusChanged || got[0].NodeID != "n1" || got[0].Status != "RUNNING" {
 		t.Errorf("node event = %+v", got[0])
 	}
-	if got[1].Type != EventWorkflowStatusChanged || got[1].Status != "SUCCESS" {
+	if got[1].Type != EventWorkflowStatusChanged || got[1].Status != "SUCCEEDED" {
 		t.Errorf("workflow event = %+v", got[1])
 	}
 	if got[2].Type != EventControlOutcome || got[2].Applied == nil || *got[2].Applied ||
@@ -65,7 +65,7 @@ func TestStreamEvents_parsesEveryEventType(t *testing.T) {
 
 func TestStreamEvents_severityFilterAndEnvelopeFields(t *testing.T) {
 	server := eventServer(t, "severity=WARN",
-		`{"type":"NodeStatusChanged","severity":"ERROR","event":{"executionId":"e1","nodeId":"style","status":"FAILURE","metadata":{"error":"Process failed"}}}`)
+		`{"type":"NodeStatusChanged","severity":"ERROR","event":{"executionId":"e1","nodeId":"style","status":"FAILED","metadata":{"error":"Process failed"}}}`)
 	defer server.Close()
 
 	var got []ExecutionEvent
@@ -142,7 +142,7 @@ func TestStreamEvents_apiError(t *testing.T) {
 func TestIsTerminalStatus(t *testing.T) {
 	for status, want := range map[string]bool{
 		"": false, "PENDING": false, "QUEUED": false, "RUNNING": false,
-		"SUCCESS": true, "FAILURE": true, "ERROR": true, "STOPPED": true, "CANCELLED": true,
+		"SUCCEEDED": true, "FAILED": true, "CANCELLED": true,
 		"TIMED_OUT": true, "SKIPPED": true, "UPSTREAM_FAILED": true, "ABORTED": true,
 	} {
 		if got := IsTerminalStatus(status); got != want {
@@ -153,7 +153,7 @@ func TestIsTerminalStatus(t *testing.T) {
 
 func TestStreamTreeEvents_asksForTheRunsTheExecutionStarted(t *testing.T) {
 	server := eventServer(t, "executionId=e1&tree=true",
-		`{"type":"WorkflowStatusChanged","event":{"executionId":"child","workflowId":"w","status":"SUCCESS"}}`)
+		`{"type":"WorkflowStatusChanged","event":{"executionId":"child","workflowId":"w","status":"SUCCEEDED"}}`)
 	defer server.Close()
 
 	var got []ExecutionEvent

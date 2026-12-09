@@ -420,7 +420,7 @@ The rules are in the settings of a `rules` supervisor. Saving one with an unknow
 Core feeds the supervisor every execution event: node status changes, workflow status changes, log lines and command outcomes. Each is turned into a few fields (status, module, nodeId, metadata...) that rules match on.
 </Step>
 <Step title="A counting rule fires">
-The rule 'pause-on-repeated-http-failure' wants 3 FAILURE statuses from module HTTP_REQUEST within 60 s. The supervisor keeps a list of timestamps per rule and run. On the third failure the list is cleared and a PauseWorkflow command is returned.
+The rule 'pause-on-repeated-http-failure' wants 3 FAILED statuses from module HTTP_REQUEST within 60 s. The supervisor keeps a list of timestamps per rule and run. On the third failure the list is cleared and a PauseWorkflow command is returned.
 </Step>
 <Step title="The host applies it">
 Core's host sends the command with the supervisor's id as the actor, within the rate limit (20 per second by default) and not at all if dry-run is on. The pause is logged as 'PauseWorkflowCommand [by rules]'.

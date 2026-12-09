@@ -38,8 +38,8 @@ import { ReaderState } from "/snippets/reader-state.jsx";
     ```
 
     ```bash
-    curl -s -X POST localhost:9858/api/supervisors -H 'Content-Type: application/json' -d @cpu-guard.json
-    curl -s -X PUT localhost:9858/api/supervisors/cpu-guard/assignments \
+    curl -s -X POST localhost:9858/api/v1/supervisors -H 'Content-Type: application/json' -d @cpu-guard.json
+    curl -s -X PUT localhost:9858/api/v1/supervisors/cpu-guard/assignments \
       -H 'Content-Type: application/json' -d '[{"target":"session:steer"}]'
     ```
 
@@ -48,7 +48,7 @@ import { ReaderState } from "/snippets/reader-state.jsx";
 
   <Step title="Issue its credential">
     ```bash
-    curl -s -X POST "localhost:9858/api/supervisors/cpu-guard/credential?ttlHours=24" | jq -r .data.token > cpu-guard.token
+    curl -s -X POST "localhost:9858/api/v1/supervisors/cpu-guard/credential?ttlHours=24" | jq -r .data.token > cpu-guard.token
     # or: yukta-cli supervisors credential create cpu-guard --ttl-hours 24
     ```
 
@@ -106,8 +106,8 @@ import { ReaderState } from "/snippets/reader-state.jsx";
 Start a run in `steer`, then:
 
 ```bash
-curl -s "localhost:9858/api/supervisors/decisions?supervisor=cpu-guard"
-curl -s localhost:9858/api/supervisors/status
+curl -s "localhost:9858/api/v1/supervisors/decisions?supervisor=cpu-guard"
+curl -s localhost:9858/api/v1/supervisors/status
 ```
 
 When the program sends a directive, a decision appears with an outcome. `applied` means the command ran. A command outside `allowedCommands` is `not-allowed`, one for a run the supervisor does not own is `not-owned`, an initiative without a reason or beyond the per-minute limit is `initiative-not-allowed` or `rate-limited`, and a failed `ifStatus` is `precondition-failed`. Lower `LIMIT` (for example `LIMIT=0.01`) to force a pause, and watch the run's status. Check the credential with `yukta-cli supervisors credential show cpu-guard`: it shows when it was issued and last used, never the secret.

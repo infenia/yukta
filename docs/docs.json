@@ -243,6 +243,15 @@
               "reference/metrics",
               "reference/status-values",
               "reference/compatibility",
+              {
+                "group": "Contract changelogs",
+                "pages": [
+                  "reference/changelog/api",
+                  "reference/changelog/plugin-wire",
+                  "reference/changelog/spi",
+                  "reference/changelog/supervisor"
+                ]
+              },
               "reference/glossary",
               "reference/licensing"
             ]
@@ -291,7 +300,8 @@
               "reference/whats-new-alpha-5",
               "reference/whats-new-alpha-4",
               "reference/migration-alpha-4",
-              "reference/migration-alpha-5"
+              "reference/migration-alpha-5",
+              "reference/migration-alpha-6"
             ]
           }
         ]

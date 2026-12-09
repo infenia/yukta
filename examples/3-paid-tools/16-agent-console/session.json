@@ -1,38 +1,38 @@
 {
   "sessionId": "example-16-agent-console",
   "name": "Agent console",
-  "description": "Two scripted agents in a row. Each opens a conversation: watch them in the Agents tab, with yukta-cli attach, or at GET /api/conversations.",
+  "description": "Two scripted agents in a row. Each opens a conversation: watch them in the Agents tab, with yukta-cli attach, or at GET /api/v1/conversations.",
   "initiator": "examples",
   "projectPath": "/tmp",
   "tags": { "example": "16-agent-console" },
-  "workflows": {
-    "chain": {
+  "workflows": [
+    {
       "workflowId": "chain",
       "description": "review then fix, each run by an agent",
       "nodes": [
-        { "nodeId": "trigger", "type": "API_TRIGGER", "color": "sky", "config": {} },
+        { "nodeId": "trigger", "type": "API_TRIGGER", "ui": { "color": "sky" }, "config": {} },
         {
           "nodeId": "review",
           "type": "AGENT_SESSION",
-          "color": "teal",
+          "ui": { "color": "teal" },
           "config": { "harness": "fake-agent", "prompt": "the diff", "timeout": 60 }
         },
         {
           "nodeId": "fix",
           "type": "AGENT_SESSION",
-          "color": "teal",
+          "ui": { "color": "teal" },
           "config": { "harness": "fake-agent", "prompt": "the review", "timeout": 60 }
         },
         {
           "nodeId": "done",
           "type": "OUTCOME_TERMINAL",
-          "color": "stone",
+          "ui": { "color": "stone" },
           "config": { "outcome": "SUCCESS", "reason": "both agents finished" }
         },
         {
           "nodeId": "failed",
           "type": "OUTCOME_TERMINAL",
-          "color": "stone",
+          "ui": { "color": "stone" },
           "config": { "outcome": "ESCALATE", "reason": "an agent failed" }
         }
       ],
@@ -44,5 +44,5 @@
         { "source": "fix", "target": "failed", "sourcePort": "failure" }
       ]
     }
-  }
+  ]
 }

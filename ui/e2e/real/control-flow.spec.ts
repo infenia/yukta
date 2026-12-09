@@ -45,7 +45,7 @@ test('a run started while the activity tab is open shows in the feed and links t
   await page.getByLabel('Run, workflow or node').fill(run.slice(0, 8));
   await expect(page).toHaveURL(new RegExp(`q=${run.slice(0, 8)}`));
   await expect(list.locator('tbody tr').first()).toContainText(
-    /RUNNING|SUCCESS|input|events/
+    /RUNNING|SUCCEEDED|input|events/
   );
 });
 
@@ -58,7 +58,7 @@ test('a command sent to a run is recorded in the audit with its result', async (
     sessionJson(unique('ctl-aud'), 'sleeps', shell('p', 'sleep 20'))
   );
   const run = await api.startWorkflow(id);
-  await api.post(`/api/executions/${run}/pause`);
+  await api.post(`/api/v1/executions/${run}/pause`);
 
   await page.goto(`/control?tab=audit&execution=${run}`);
 
@@ -72,5 +72,5 @@ test('a command sent to a run is recorded in the audit with its result', async (
   await page.getByRole('button', { name: 'Show all' }).click();
   await expect(page).not.toHaveURL(/execution=/);
   // clean up the sleeping run
-  await request.post(`/api/executions/${run}/stop?mode=KILL`);
+  await request.post(`/api/v1/executions/${run}/stop?mode=KILL`);
 });

@@ -49,7 +49,7 @@ func TestConversationCallsRefuseAnEmptyID(t *testing.T) {
 	c := NewClient("http://localhost:9858")
 	calls := map[string]func() error{
 		"get":       func() error { _, err := c.GetConversation(""); return err },
-		"events":    func() error { _, err := c.ConversationEvents("", 0, 0); return err },
+		"events":    func() error { _, err := c.ConversationEvents("", "", 0); return err },
 		"send":      func() error { _, err := c.SendConversationMessage("", "x", false); return err },
 		"interrupt": func() error { return c.InterruptConversation("") },
 		"end":       func() error { return c.EndConversation("", "", "") },
@@ -68,14 +68,14 @@ func TestConversationCallsRefuseAnEmptyID(t *testing.T) {
 
 func TestListConversationsSendsTheFilter(t *testing.T) {
 	s := &conversationServer{}
-	c := s.start(t, 200, `{"data":[{"id":"c1"},{"id":"c2"}]}`)
+	c := s.start(t, 200, `{"data":{"items":[{"id":"c1"},{"id":"c2"}]}}`)
 
 	got, err := c.ListConversations(ConversationListOptions{SessionID: "s", ExecutionID: "e", State: "RUNNING,IDLE", Limit: 5})
 
 	if err != nil || len(got) != 2 {
 		t.Fatalf("got %v, %v", got, err)
 	}
-	if s.path != "/api/conversations" || s.query != "executionId=e&limit=5&sessionId=s&state=RUNNING%2CIDLE" {
+	if s.path != "/api/v1/conversations" || s.query != "executionId=e&limit=5&sessionId=s&state=RUNNING%2CIDLE" {
 		t.Errorf("request = %s?%s", s.path, s.query)
 	}
 	if _, err := c.ListConversations(ConversationListOptions{}); err != nil || s.query != "" {
@@ -84,7 +84,7 @@ func TestListConversationsSendsTheFilter(t *testing.T) {
 }
 
 func TestListConversationsReportsAFailure(t *testing.T) {
-	c := (&conversationServer{}).start(t, 500, `{"message":"down"}`)
+	c := (&conversationServer{}).start(t, 500, `{"detail":"down"}`)
 	if _, err := c.ListConversations(ConversationListOptions{}); err == nil {
 		t.Error("expected an error")
 	}
@@ -99,7 +99,7 @@ func TestGetConversationReadsTheData(t *testing.T) {
 	if err != nil || got.ID != "c1" || !got.Can("terminal") {
 		t.Fatalf("got %+v, %v", got, err)
 	}
-	if s.path != "/api/conversations/c%201" {
+	if s.path != "/api/v1/conversations/c%201" {
 		t.Errorf("path = %s", s.path)
 	}
 }
@@ -109,7 +109,7 @@ func TestConversationCallsReportWhatTheServerAnswersWrongly(t *testing.T) {
 		status int
 		body   string
 	}{
-		"a refusal":      {403, `{"message":"no"}`},
+		"a refusal":      {403, `{"detail":"no"}`},
 		"not json":       {200, `nope`},
 		"data of a kind": {200, `{"data":"a string"}`},
 	}
@@ -136,36 +136,32 @@ func TestConversationCallsReportWhatTheServerAnswersWrongly(t *testing.T) {
 
 func TestConversationEventsReturnsThePageAndWhereTheNextStarts(t *testing.T) {
 	s := &conversationServer{}
-	c := s.start(t, 200, `{"data":[{"seq":5,"conversationId":"c1","kind":"MESSAGE","data":{"text":"hi"}}]}`, nextCursorHeader, "9")
+	c := s.start(t, 200, `{"data":{"items":[{"seq":5,"conversationId":"c1","kind":"MESSAGE","data":{"text":"hi"}}],"nextCursor":"OQ"}}`)
 
-	page, err := c.ConversationEvents("c1", 4, 50)
+	page, err := c.ConversationEvents("c1", "NA", 50)
 
-	if err != nil || len(page.Events) != 1 || page.Events[0].Data["text"] != "hi" || page.Next != 9 {
+	if err != nil || len(page.Events) != 1 || page.Events[0].Data["text"] != "hi" || page.Next != "OQ" {
 		t.Fatalf("page %+v, %v", page, err)
 	}
-	if s.query != "after=4&limit=50" {
+	if s.query != "cursor=NA&limit=50" {
 		t.Errorf("query = %s", s.query)
 	}
-	c = s.start(t, 200, `{"data":[]}`)
-	page, err = c.ConversationEvents("c1", 0, 0)
-	if err != nil || page.Next != 0 || s.query != "after=0" {
+	c = s.start(t, 200, `{"data":{"items":[]}}`)
+	page, err = c.ConversationEvents("c1", "", 0)
+	if err != nil || page.Next != "" || s.query != "" {
 		t.Errorf("last page: %+v, %v, query %s", page, err, s.query)
 	}
 }
 
 func TestConversationEventsReportsWhatIsWrong(t *testing.T) {
-	if _, err := (&conversationServer{}).start(t, 404, `{}`).ConversationEvents("c1", 0, 0); err == nil {
+	if _, err := (&conversationServer{}).start(t, 404, `{}`).ConversationEvents("c1", "", 0); err == nil {
 		t.Error("a 404 must be an error")
 	}
-	if _, err := (&conversationServer{}).start(t, 200, `nope`).ConversationEvents("c1", 0, 0); err == nil {
+	if _, err := (&conversationServer{}).start(t, 200, `nope`).ConversationEvents("c1", "", 0); err == nil {
 		t.Error("bad JSON must be an error")
 	}
-	bad := (&conversationServer{}).start(t, 200, `{"data":[]}`, nextCursorHeader, "soon")
-	if _, err := bad.ConversationEvents("c1", 0, 0); err == nil || !strings.Contains(err.Error(), nextCursorHeader) {
-		t.Errorf("bad cursor: %v", err)
-	}
 	broken := NewClient("http://[::1")
-	if _, err := broken.ConversationEvents("c1", 0, 0); err == nil {
+	if _, err := broken.ConversationEvents("c1", "", 0); err == nil {
 		t.Error("a bad server address must be an error")
 	}
 	if err := broken.InterruptConversation("c1"); err == nil {
@@ -178,16 +174,16 @@ func TestSendInterruptEndAndTerminalCallsPostTheirBody(t *testing.T) {
 	c := s.start(t, 202, `{"data":{"queued":true}}`)
 
 	queued, err := c.SendConversationMessage("c1", "go on", true)
-	if err != nil || !queued || s.method != "POST" || s.path != "/api/conversations/c1/messages" || s.body != `{"text":"go on","interrupt":true}` {
+	if err != nil || !queued || s.method != "POST" || s.path != "/api/v1/conversations/c1/messages" || s.body != `{"text":"go on","interrupt":true}` {
 		t.Errorf("send: %v %v %s %s %s", queued, err, s.method, s.path, s.body)
 	}
-	if err := c.InterruptConversation("c1"); err != nil || s.path != "/api/conversations/c1/interrupt" {
+	if err := c.InterruptConversation("c1"); err != nil || s.path != "/api/v1/conversations/c1/interrupt" {
 		t.Errorf("interrupt: %v %s", err, s.path)
 	}
 	if err := c.EndConversation("c1", "failure", "slow"); err != nil || s.body != `{"outcome":"failure","reason":"slow"}` {
 		t.Errorf("end: %v %s", err, s.body)
 	}
-	if err := c.TerminalInput("c1", []byte("ls\r")); err != nil || s.path != "/api/conversations/c1/terminal/input" || s.body != `{"data":"bHMN"}` {
+	if err := c.TerminalInput("c1", []byte("ls\r")); err != nil || s.path != "/api/v1/conversations/c1/terminal/input" || s.body != `{"data":"bHMN"}` {
 		t.Errorf("input: %v %s %s", err, s.path, s.body)
 	}
 	if err := c.ResizeTerminal("c1", 100, 30); err != nil || s.body != `{"cols":100,"rows":30}` {
@@ -196,7 +192,7 @@ func TestSendInterruptEndAndTerminalCallsPostTheirBody(t *testing.T) {
 }
 
 func TestSendInterruptEndAndTerminalCallsReportARefusal(t *testing.T) {
-	c := (&conversationServer{}).start(t, 403, `{"message":"not in the steer audience"}`)
+	c := (&conversationServer{}).start(t, 403, `{"detail":"not in the steer audience"}`)
 	if _, err := c.SendConversationMessage("c1", "x", false); err == nil {
 		t.Error("send: expected an error")
 	}
@@ -214,8 +210,8 @@ func TestSendInterruptEndAndTerminalCallsReportARefusal(t *testing.T) {
 func TestStreamConversationsDeliversBothKindsAndResumes(t *testing.T) {
 	var lastID, query string
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if strings.HasPrefix(r.URL.Path, "/api/executions/e1") && !strings.HasSuffix(r.URL.Path, "/stream") {
-			_, _ = io.WriteString(w, `{"data":{"status":"SUCCESS"}}`)
+		if strings.HasPrefix(r.URL.Path, "/api/v1/executions/e1") && !strings.HasSuffix(r.URL.Path, "/stream") {
+			_, _ = io.WriteString(w, `{"data":{"status":"SUCCEEDED"}}`)
 			return
 		}
 		lastID, query = r.Header.Get("Last-Event-ID"), r.URL.RawQuery

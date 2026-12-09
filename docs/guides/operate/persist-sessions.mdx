@@ -36,15 +36,15 @@ How the stores work and what each keeps is in [How durability and high availabil
 
 <Steps>
   <Step title="Write your sessions as files">
-    A session file is the body of `POST /api/sessions`, one session per `*.json` file. Keep the folder in git.
+    A session file is the body of `POST /api/v1/sessions`, one session per `*.json` file. Keep the folder in git.
 
     ```json hello.json
     {
       "sessionId": "hello",
       "name": "Hello",
       "projectPath": "/tmp",
-      "workflows": {
-        "greet": {
+      "workflows": [
+        {
           "workflowId": "greet",
           "nodes": [
             { "nodeId": "start", "type": "CONSTANT_SOURCE", "config": {} },
@@ -52,7 +52,7 @@ How the stores work and what each keeps is in [How durability and high availabil
           ],
           "edges": [{ "source": "start", "target": "end" }]
         }
-      }
+      ]
     }
     ```
 
@@ -140,7 +140,7 @@ The `postgres` profile resumes them on its own. To resume one by hand (with `yuk
 yukta-cli workflow executions recover <execution-id>
 ```
 
-In the web UI, open the aborted run and select **Recover**. Over REST, call `POST /api/executions/{id}/recover`; the answer holds the new execution id.
+In the web UI, open the aborted run and select **Recover**. Over REST, call `POST /api/v1/executions/{id}/recover`; the answer holds the new execution id.
 
 With auto-resume, each recovery resumes the interrupted runs one after another, and a run that cannot be resumed is logged and skipped.
 
@@ -164,7 +164,7 @@ With option 1 the session is back and the history is empty. With option 2 the hi
 ## Variations that matter
 
 - **Trim what the log keeps.** The log keeps the newest `yukta.execution-log.retained-runs` runs and checkpoints the newest `yukta.restart.retained-executions`. Set `yukta.execution-log.max-age` (for example `90d`) to also remove runs by age, so a busy server and a quiet one keep the same span of history. The defaults and the other bounds are in [Configuration reference](/reference/configuration).
-- **Delete a session.** A session stays until you delete it: `yukta-cli session delete <session-id>` (needs `ADMIN`), the **Delete** action in the web UI, or `DELETE /api/sessions/{id}`.
+- **Delete a session.** A session stays until you delete it: `yukta-cli session delete <session-id>` (needs `ADMIN`), the **Delete** action in the web UI, or `DELETE /api/v1/sessions/{id}`.
 - **Share state between servers.** That is [high availability](/guides/operate/run-highly-available), and it needs PostgreSQL.
 - **Back up.** Back up every table together: the log, the checkpoints and the definitions refer to each other.
 

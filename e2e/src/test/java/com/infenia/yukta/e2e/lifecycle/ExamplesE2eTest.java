@@ -126,7 +126,7 @@ class ExamplesE2eTest {
       final Scenarios scenarios, final String session, final String execution) {
     scenarios.awaitTerminal(execution, WAIT);
     return Api.eventsUntilEnd(
-        admin.client().get().uri("/api/sessions/{s}/executions/{e}/logs", session, execution),
+        admin.client().get().uri("/api/v1/executions/{e}/logs?sessionId={s}", execution, session),
         WAIT);
   }
 
@@ -144,8 +144,9 @@ class ExamplesE2eTest {
         .atMost(WAIT)
         .until(() -> {
           for (final JsonNode r :
-              admin.data(
-                  admin.client().get().uri("/api/sessions/{s}/inputs", session).exchange())) {
+              admin
+                  .data(admin.client().get().uri("/api/v1/sessions/{s}/inputs", session).exchange())
+                  .path("items")) {
             if (execution.equals(r.path("executionId").asString())
                 && node.equals(r.path("nodeId").asString())) {
               request[0] = r;
@@ -156,7 +157,7 @@ class ExamplesE2eTest {
     final Api.Reply answered =
         admin.call(
             "POST",
-            "/api/executions/"
+            "/api/v1/executions/"
                 + execution
                 + "/inputs/"
                 + request[0].path("id").asString()
@@ -192,25 +193,25 @@ class ExamplesE2eTest {
     final String example = "01-hello-world";
     final String session = scenarios.applySession(session(example));
 
-    assertThat(run(scenarios, session, "hello", Map.of(), "SUCCESS"))
+    assertThat(run(scenarios, session, "hello", Map.of(), "SUCCEEDED"))
         .contains("Hello, Yukta! Digit 5 is odd.");
-    assertThat(run(scenarios, session, "hello", payload(example, "odd.json"), "SUCCESS"))
+    assertThat(run(scenarios, session, "hello", payload(example, "odd.json"), "SUCCEEDED"))
         .contains("Hello, Grace! Digit 5 is odd.");
-    assertThat(run(scenarios, session, "hello", payload(example, "even.json"), "SUCCESS"))
+    assertThat(run(scenarios, session, "hello", payload(example, "even.json"), "SUCCEEDED"))
         .contains("Hello, Lovelace! Digit 8 is even.");
-    assertThat(run(scenarios, session, "hello", Map.of("text", ""), "SUCCESS"))
+    assertThat(run(scenarios, session, "hello", Map.of("text", ""), "SUCCEEDED"))
         .contains("Hello, Yukta!");
   }
 
   private void inboxNotification(final Scenarios scenarios) throws IOException {
     final String session = scenarios.applySession(session("10-inbox-notification"));
 
-    assertThat(run(scenarios, session, "report", Map.of(), "SUCCESS"))
+    assertThat(run(scenarios, session, "report", Map.of(), "SUCCEEDED"))
         .contains("nightly report ready");
     await()
         .atMost(WAIT)
         .untilAsserted(() ->
-            assertThat(admin.call("GET", "/api/notifications?kind=INFO", null).body())
+            assertThat(admin.call("GET", "/api/v1/notifications?kind=INFO", null).body())
                 .contains("Nightly report ready"));
   }
 
@@ -219,12 +220,12 @@ class ExamplesE2eTest {
     final String example = "03-pr-risk-gate";
     final String session = scenarios.applySession(session(example));
 
-    assertThat(run(scenarios, session, "pr", payload(example, "low-risk.json"), "SUCCESS"))
+    assertThat(run(scenarios, session, "pr", payload(example, "low-risk.json"), "SUCCEEDED"))
         .contains("decision=MERGED", "decidedBy=rules", "PR PR-1001: MERGED by rules");
-    assertThat(run(scenarios, session, "pr", payload(example, "high-risk.json"), "SUCCESS"))
+    assertThat(run(scenarios, session, "pr", payload(example, "high-risk.json"), "SUCCEEDED"))
         .contains("decision=BLOCKED", "decidedBy=rules", "PR PR-1002: BLOCKED by rules");
     final String invalid =
-        run(scenarios, session, "pr", payload(example, "invalid.json"), "SUCCESS");
+        run(scenarios, session, "pr", payload(example, "invalid.json"), "SUCCEEDED");
     assertThat(invalid).contains("decision=NEEDS_INFO", "PR PR-1004: NEEDS_INFO by validator");
     assertThat(invalid).doesNotContain("score=");
     assertThat(
@@ -252,7 +253,7 @@ class ExamplesE2eTest {
     final String example = "04-dependency-updates";
     final String session = scenarios.applySession(session(example));
 
-    assertThat(run(scenarios, session, "updates", payload(example, "invalid.json"), "SUCCESS"))
+    assertThat(run(scenarios, session, "updates", payload(example, "invalid.json"), "SUCCEEDED"))
         .contains("decision=NEEDS_INFO");
     assertThat(
             runWithAnswer(

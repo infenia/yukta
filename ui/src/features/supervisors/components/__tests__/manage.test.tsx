@@ -51,7 +51,7 @@ let decisions: unknown[] = [];
 let writes: string[] = [];
 
 const server = setupServer(
-  http.get('/api/supervisor-engines', () =>
+  http.get('/api/v1/supervisor-engines', () =>
     envelope([
       {
         type: 'failure-guard',
@@ -61,7 +61,7 @@ const server = setupServer(
       },
     ])
   ),
-  http.get('/api/supervisor-engines/:type', ({ params }) =>
+  http.get('/api/v1/supervisor-engines/:type', ({ params }) =>
     envelope({
       type: params.type,
       displayName: 'Failure guard',
@@ -74,9 +74,11 @@ const server = setupServer(
       exampleSettings: {},
     })
   ),
-  http.get('/api/supervisors', () => envelope(supervisors)),
-  http.get('/api/supervisors/decisions', () => envelope(decisions)),
-  http.get('/api/supervisors/assignments', ({ request }) => {
+  http.get('/api/v1/supervisors', () => envelope(supervisors)),
+  http.get('/api/v1/supervisors/decisions', () =>
+    envelope({ items: decisions })
+  ),
+  http.get('/api/v1/supervisors/assignments', ({ request }) => {
     const source = new URL(request.url).searchParams.get('source');
     return envelope(
       source
@@ -86,37 +88,42 @@ const server = setupServer(
         : attachments
     );
   }),
-  http.get('/api/supervisors/:id/assignments', () => envelope(attachments)),
-  http.put('/api/supervisors/:id/assignments', async ({ params, request }) => {
-    writes.push(`assign ${String(params.id)} ${await request.text()}`);
-    return envelope([]);
-  }),
-  http.post('/api/supervisors', async ({ request }) => {
+  http.get('/api/v1/supervisors/:id/assignments', () => envelope(attachments)),
+  http.put(
+    '/api/v1/supervisors/:id/assignments',
+    async ({ params, request }) => {
+      writes.push(`assign ${String(params.id)} ${await request.text()}`);
+      return envelope([]);
+    }
+  ),
+  http.post('/api/v1/supervisors', async ({ request }) => {
     writes.push(`create ${await request.text()}`);
     return envelope({}, 201);
   }),
-  http.get('/api/supervisors/:id', ({ params }) =>
+  http.get('/api/v1/supervisors/:id', ({ params }) =>
     params.id === 'rules'
       ? envelope(system)
       : params.id === 'plain'
         ? envelope({ ...guard, id: 'plain', description: null })
         : envelope(guard)
   ),
-  http.put('/api/supervisors/:id', async ({ request }) => {
+  http.put('/api/v1/supervisors/:id', async ({ request }) => {
     writes.push(`replace ${await request.text()}`);
     return envelope({});
   }),
-  http.delete('/api/supervisors/:id', ({ params }) => {
+  http.delete('/api/v1/supervisors/:id', ({ params }) => {
     writes.push(`delete ${String(params.id)}`);
     return envelope(null);
   }),
-  http.get('/api/sessions/summaries', () =>
-    envelope([
-      { sessionId: 's1', name: 'Alpha' },
-      { sessionId: 's2', name: '' },
-    ])
+  http.get('/api/v1/sessions/summaries', () =>
+    envelope({
+      items: [
+        { sessionId: 's1', name: 'Alpha' },
+        { sessionId: 's2', name: '' },
+      ],
+    })
   ),
-  http.get('/api/sessions/:id/workflows', () =>
+  http.get('/api/v1/sessions/:id/workflows', () =>
     envelope([
       {
         workflowId: 'w1',
@@ -127,7 +134,7 @@ const server = setupServer(
       },
     ])
   ),
-  http.get('/api/sessions/:id/workflows/:w', () =>
+  http.get('/api/v1/sessions/:id/workflows/:w', () =>
     envelope({
       nodes: [{ nodeId: 'build.a' }, { nodeId: 'build.b' }, { nodeId: 'end' }],
     })
@@ -248,7 +255,7 @@ describe('the edit form', () => {
     admin();
     const user = userEvent.setup();
     server.use(
-      http.get('/api/supervisors/:id', () =>
+      http.get('/api/v1/supervisors/:id', () =>
         envelope({ ...guard, parents: ['gone'] })
       )
     );
@@ -289,12 +296,12 @@ describe('the edit form', () => {
   it('shows the server error with its field errors', async () => {
     admin();
     server.use(
-      http.put('/api/supervisors/:id', () =>
+      http.put('/api/v1/supervisors/:id', () =>
         HttpResponse.json(
           {
             timestamp: 't',
             status: 400,
-            message: 'Invalid settings',
+            detail: 'Invalid settings',
             path: '/',
             errors: [
               { field: 'settings.failures', message: 'must be 1 or more' },
@@ -319,9 +326,9 @@ describe('the edit form', () => {
   it('shows an error that comes without a field list', async () => {
     admin();
     server.use(
-      http.put('/api/supervisors/:id', () =>
+      http.put('/api/v1/supervisors/:id', () =>
         HttpResponse.json(
-          { timestamp: 't', status: 500, message: 'Store is down', path: '/' },
+          { timestamp: 't', status: 500, detail: 'Store is down', path: '/' },
           { status: 500 }
         )
       )
@@ -342,7 +349,7 @@ describe('the edit form', () => {
       release = resolve;
     });
     server.use(
-      http.put('/api/supervisors/:id', async () => {
+      http.put('/api/v1/supervisors/:id', async () => {
         await sent;
         return envelope({});
       })
@@ -364,8 +371,8 @@ describe('the edit form', () => {
 
   it('says when the supervisor cannot be loaded', async () => {
     server.use(
-      http.get('/api/supervisors/:id', () =>
-        HttpResponse.json({ status: 404, message: 'no' }, { status: 404 })
+      http.get('/api/v1/supervisors/:id', () =>
+        HttpResponse.json({ status: 404, detail: 'no' }, { status: 404 })
       )
     );
     renderAt('/supervisors/gone/edit');
@@ -396,7 +403,7 @@ describe('small cases', () => {
   it('asks for attachments of a session and workflow by source', async () => {
     let asked = '';
     server.use(
-      http.get('/api/supervisors/assignments', ({ request }) => {
+      http.get('/api/v1/supervisors/assignments', ({ request }) => {
         asked = new URL(request.url).search;
         return envelope([]);
       })

@@ -33,10 +33,10 @@ const details: Record<string, object> = {
 };
 
 async function mockPluginsApi(page: Page) {
-  await page.route('**/api/plugins', (route) =>
+  await page.route('**/api/v1/plugins', (route) =>
     route.fulfill(
       envelope(
-        '/api/plugins',
+        '/api/v1/plugins',
         Object.values(details).map((d) => ({
           type: (d as { type: string }).type,
           category: (d as { category: string }).category,
@@ -44,11 +44,11 @@ async function mockPluginsApi(page: Page) {
       )
     )
   );
-  await page.route('**/api/plugins/*', (route) => {
+  await page.route('**/api/v1/plugins/*', (route) => {
     const type = decodeURIComponent(
       new URL(route.request().url()).pathname.split('/').pop() ?? ''
     );
-    return route.fulfill(envelope(`/api/plugins/${type}`, details[type]));
+    return route.fulfill(envelope(`/api/v1/plugins/${type}`, details[type]));
   });
 }
 
@@ -128,11 +128,11 @@ test.describe('Plugins page', () => {
   });
 
   test('shows an error when the plugin list fails', async ({ page }) => {
-    await page.route('**/api/plugins', (route) =>
+    await page.route('**/api/v1/plugins', (route) =>
       route.fulfill({
         status: 500,
         contentType: 'application/json',
-        body: '{"message":"boom"}',
+        body: '{"detail":"boom"}',
       })
     );
     await page.goto('/plugins');

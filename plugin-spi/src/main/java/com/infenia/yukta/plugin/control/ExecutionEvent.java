@@ -61,6 +61,28 @@ public sealed interface ExecutionEvent {
   Instant timestamp();
 
   /**
+   * The name of this kind of event on the wire: in streams, rules and supervisor signals. Fixed, so
+   * renaming a class does not change it.
+   *
+   * @return the name
+   */
+  default String typeName() {
+    return switch (this) {
+      case NodeStatusChanged _ -> "NodeStatusChanged";
+      case WorkflowStatusChanged _ -> "WorkflowStatusChanged";
+      case ControlOutcome _ -> "ControlOutcome";
+      case LogLine _ -> "LogLine";
+      case EventsMissed _ -> "EventsMissed";
+      case InputRequested _ -> "InputRequested";
+      case InputEscalated _ -> "InputEscalated";
+      case InputAnswered _ -> "InputAnswered";
+      case InputExpired _ -> "InputExpired";
+      case InputCancelled _ -> "InputCancelled";
+      case AgentConversationChanged _ -> "AgentConversationChanged";
+    };
+  }
+
+  /**
    * A node changed status.
    *
    * @param executionId the execution
@@ -81,7 +103,7 @@ public sealed interface ExecutionEvent {
       String workflowId,
       String nodeId,
       String module,
-      TaskStatus status,
+      RunStatus status,
       Map<String, Object> metadata,
       Instant timestamp)
       implements ExecutionEvent {
@@ -104,7 +126,7 @@ public sealed interface ExecutionEvent {
    * @param timestamp when it happened
    */
   record WorkflowStatusChanged(
-      String executionId, String sessionId, String workflowId, TaskStatus status, Instant timestamp)
+      String executionId, String sessionId, String workflowId, RunStatus status, Instant timestamp)
       implements ExecutionEvent {}
 
   /**

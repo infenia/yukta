@@ -9,7 +9,7 @@ import { createMockExecution } from '@/test/factories/workflowFactory';
 
 const executions = [
   createMockExecution(),
-  createMockExecution({ executionId: 'exec-old-1', status: 'SUCCESS' }),
+  createMockExecution({ executionId: 'exec-old-1', status: 'SUCCEEDED' }),
 ];
 
 describe('RunHistoryDropdown', () => {
@@ -42,7 +42,7 @@ describe('RunHistoryDropdown', () => {
   it('shows the run status as an icon only, labelled for assistive tech', () => {
     render(
       <RunHistoryDropdown
-        executions={[createMockExecution({ status: 'SUCCESS' })]}
+        executions={[createMockExecution({ status: 'SUCCEEDED' })]}
         selectedExecutionId={createMockExecution().executionId}
         onSelect={vi.fn()}
       />
@@ -106,7 +106,7 @@ describe('RunHistoryDropdown', () => {
     const user = userEvent.setup();
     const onViewAll = vi.fn();
     const finished = Array.from({ length: 30 }, (_, n) =>
-      createMockExecution({ executionId: `done-${n}`, status: 'SUCCESS' })
+      createMockExecution({ executionId: `done-${n}`, status: 'SUCCEEDED' })
     );
     // the running run is oldest, at the end of a newest-first list
     const runs = [

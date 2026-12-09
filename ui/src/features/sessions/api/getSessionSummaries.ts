@@ -15,7 +15,7 @@ const MAX_PAGES = 50;
  */
 export async function getSessionSummaries(): Promise<SessionListItem[]> {
   return fetchAllPages<SessionListItem>(
-    '/api/sessions/summaries?includeInternal=true',
+    '/api/v1/sessions/summaries?includeInternal=true',
     PAGE_SIZE,
     MAX_PAGES
   );

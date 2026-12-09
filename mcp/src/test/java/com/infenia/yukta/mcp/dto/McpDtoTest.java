@@ -5,6 +5,7 @@ package com.infenia.yukta.mcp.dto;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.infenia.yukta.plugin.control.RunStatus;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
@@ -103,7 +104,7 @@ class McpDtoTest {
             List.of(new SessionExecutionInfo("s1", 1, 2)),
             List.of(new PluginRegistryEntry("t", "PROCESSOR", "ACTIVE")),
             new SystemHealthMetrics("1 MB", "2 MB", "1s"),
-            List.of(new ExecutionRecord("s1", "e1", "RUNNING", "running")),
+            List.of(new ExecutionRecord("s1", "e1", RunStatus.RUNNING, "running")),
             0);
     assertThat(filled.activeSessions()).hasSize(1);
     assertThat(filled.pluginRegistry()).hasSize(1);
@@ -115,12 +116,12 @@ class McpDtoTest {
     final java.time.Instant t0 = java.time.Instant.parse("2026-01-01T00:00:00Z");
     final List<com.infenia.yukta.model.execution.WorkflowExecutionSummary> runs =
         java.util.stream.IntStream.range(0, 60)
-            .mapToObj(i -> run("r" + i, i % 2 == 0 ? "FAILURE" : "SUCCESS", t0.plusSeconds(i)))
+            .mapToObj(i -> run("r" + i, i % 2 == 0 ? "FAILED" : "SUCCEEDED", t0.plusSeconds(i)))
             .toList();
 
-    final WorkflowHistory failed = WorkflowHistory.select(runs, " failure ", 5);
+    final WorkflowHistory failed = WorkflowHistory.select(runs, " failed ", 5);
     assertThat(failed.executions())
-        .extracting(com.infenia.yukta.model.execution.WorkflowExecutionSummary::executionId)
+        .extracting(ExecutionSummary::executionId)
         .containsExactly("r50", "r52", "r54", "r56", "r58");
     assertThat(failed.omitted()).isEqualTo(55);
 
@@ -139,7 +140,7 @@ class McpDtoTest {
         org.mockito.Mockito.mock(com.infenia.yukta.model.execution.WorkflowExecutionSummary.class);
     org.mockito.Mockito.when(summary.executionId()).thenReturn(id);
     org.mockito.Mockito.when(summary.status())
-        .thenReturn(com.infenia.yukta.plugin.control.TaskStatus.valueOf(status));
+        .thenReturn(com.infenia.yukta.plugin.control.RunStatus.valueOf(status));
     org.mockito.Mockito.when(summary.startTime()).thenReturn(start);
     return summary;
   }
@@ -174,5 +175,16 @@ class McpDtoTest {
                     "c", "s", "e", "n", "h", "JSONL", null, "RUNNING", null, 0, 0, null)
                 .capabilities())
         .isEmpty();
+  }
+
+  @Test
+  void runSummaryCarriesItsNodeCounts() {
+    final var run = run("r1", "FAILED", null);
+    org.mockito.Mockito.when(run.nodes())
+        .thenReturn(
+            new com.infenia.yukta.model.execution.WorkflowExecutionSummary.Nodes(1, 2, "n1"));
+
+    assertThat(ExecutionSummary.from(run).nodes())
+        .isEqualTo(new ExecutionSummary.Nodes(1, 2, "n1"));
   }
 }

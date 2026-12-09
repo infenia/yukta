@@ -56,11 +56,11 @@ Use `decision=deny` to decline an update and still notify.
 ## Trigger
 
 ```bash
-curl -X POST localhost:9858/api/workflow/start -H 'Content-Type: application/json' \
-  -d "{\"sessionId\":\"example-04-dependency-updates\",\"workflowId\":\"updates\",\"payload\":$(cat major-bump.json)}"
+curl -X POST localhost:9858/api/v1/sessions/example-04-dependency-updates/workflows/updates/executions -H 'Content-Type: application/json' \
+  -d "{\"payload\":$(cat major-bump.json)}"
 
-curl localhost:9858/api/sessions/example-04-dependency-updates/inputs?state=OPEN
-curl -X POST "localhost:9858/api/executions/<executionId>/inputs/<requestId>/answer" \
+curl localhost:9858/api/v1/sessions/example-04-dependency-updates/inputs?state=OPEN
+curl -X POST "localhost:9858/api/v1/executions/<executionId>/inputs/<requestId>/answer" \
   -H 'Content-Type: application/json' -d '{"decision":"approve"}'
 ```
 

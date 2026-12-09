@@ -8,7 +8,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.infenia.yukta.model.execution.WorkflowExecutionSummary;
-import com.infenia.yukta.plugin.control.TaskStatus;
+import com.infenia.yukta.plugin.control.RunStatus;
 import com.infenia.yukta.service.control.gateway.ControlBusGateway;
 import com.infenia.yukta.service.session.SessionService;
 import com.infenia.yukta.testing.Fixtures;
@@ -40,25 +40,25 @@ class ExecutionSearchControllerTest {
         .thenReturn(
             Mono.just(
                 List.of(
-                    Fixtures.summary("a1", "wf", TaskStatus.SUCCESS, NOON, null),
+                    Fixtures.summary("a1", "wf", RunStatus.SUCCEEDED, NOON, null),
                     Fixtures.summary(
-                        "a2", "wf", TaskStatus.FAILURE, NOON.minus(Duration.ofDays(1)), null))));
+                        "a2", "wf", RunStatus.FAILED, NOON.minus(Duration.ofDays(1)), null))));
     when(controlBus.getHistory("s2"))
         .thenReturn(
             Mono.just(
                 List.of(
                     Fixtures.summary(
-                        "b1", "other", TaskStatus.SUCCESS, NOON.plus(Duration.ofHours(1)), null),
-                    Fixtures.summary("b2", "wf", TaskStatus.QUEUED, null, null))));
+                        "b1", "other", RunStatus.SUCCEEDED, NOON.plus(Duration.ofHours(1)), null),
+                    Fixtures.summary("b2", "wf", RunStatus.QUEUED, null, null))));
   }
 
   @Test
   void internalSessionsAreLeftOutUnlessAsked() {
     history();
 
-    client.get().uri("/api/executions").exchange().expectStatus().isOk();
+    client.get().uri("/api/v1/executions").exchange().expectStatus().isOk();
     verify(sessions).getSessionIds(false);
-    client.get().uri("/api/executions?includeInternal=true").exchange().expectStatus().isOk();
+    client.get().uri("/api/v1/executions?includeInternal=true").exchange().expectStatus().isOk();
     verify(sessions).getSessionIds(true);
   }
 
@@ -68,16 +68,16 @@ class ExecutionSearchControllerTest {
 
     client
         .get()
-        .uri("/api/executions")
+        .uri("/api/v1/executions")
         .exchange()
         .expectBody()
-        .jsonPath("$.data.length()")
+        .jsonPath("$.data.items.length()")
         .isEqualTo(4)
-        .jsonPath("$.data[0].executionId")
+        .jsonPath("$.data.items[0].executionId")
         .isEqualTo("b1")
-        .jsonPath("$.data[0].sessionId")
+        .jsonPath("$.data.items[0].sessionId")
         .isEqualTo("s2")
-        .jsonPath("$.data[3].executionId")
+        .jsonPath("$.data.items[3].executionId")
         .isEqualTo("b2");
   }
 
@@ -87,53 +87,53 @@ class ExecutionSearchControllerTest {
 
     client
         .get()
-        .uri("/api/executions?sessionId=s1&status=failure")
+        .uri("/api/v1/executions?sessionId=s1&status=failed")
         .exchange()
         .expectBody()
-        .jsonPath("$.data.length()")
+        .jsonPath("$.data.items.length()")
         .isEqualTo(1)
-        .jsonPath("$.data[0].executionId")
+        .jsonPath("$.data.items[0].executionId")
         .isEqualTo("a2");
     client
         .get()
-        .uri("/api/executions?limit=2")
+        .uri("/api/v1/executions?limit=2")
         .exchange()
         .expectBody()
-        .jsonPath("$.data.length()")
+        .jsonPath("$.data.items.length()")
         .isEqualTo(2);
     // each session gives at most limit runs, and the newest of all still wins
     client
         .get()
-        .uri("/api/executions?limit=1")
+        .uri("/api/v1/executions?limit=1")
         .exchange()
         .expectBody()
-        .jsonPath("$.data.length()")
+        .jsonPath("$.data.items.length()")
         .isEqualTo(1)
-        .jsonPath("$.data[0].executionId")
+        .jsonPath("$.data.items[0].executionId")
         .isEqualTo("b1");
     client
         .get()
-        .uri("/api/executions?limit=0")
+        .uri("/api/v1/executions?limit=0")
         .exchange()
         .expectBody()
-        .jsonPath("$.data.length()")
-        .isEqualTo(1);
+        .jsonPath("$.data.items.length()")
+        .isEqualTo(4);
   }
 
   @Test
-  void offsetPagesTheRunsAndTheTotalIsInHeader() {
+  void cursorPagesTheRunsAndTheTotalIsInThePage() {
     history();
 
     client
         .get()
-        .uri("/api/executions?limit=2&offset=2")
+        .uri("/api/v1/executions?limit=2&cursor=MjphMQ")
         .exchange()
-        .expectHeader()
-        .valueEquals("X-Total-Count", "4")
         .expectBody()
-        .jsonPath("$.data.length()")
+        .jsonPath("$.data.total")
+        .isEqualTo(4)
+        .jsonPath("$.data.items.length()")
         .isEqualTo(2)
-        .jsonPath("$.data[0].executionId")
+        .jsonPath("$.data.items[0].executionId")
         .isEqualTo("a2");
   }
 
@@ -143,26 +143,26 @@ class ExecutionSearchControllerTest {
 
     client
         .get()
-        .uri("/api/executions?text=OTHER")
+        .uri("/api/v1/executions?text=OTHER")
         .exchange()
         .expectBody()
-        .jsonPath("$.data.length()")
+        .jsonPath("$.data.items.length()")
         .isEqualTo(1)
-        .jsonPath("$.data[0].executionId")
+        .jsonPath("$.data.items[0].executionId")
         .isEqualTo("b1");
     client
         .get()
-        .uri("/api/executions?text=s1")
+        .uri("/api/v1/executions?text=s1")
         .exchange()
         .expectBody()
-        .jsonPath("$.data.length()")
+        .jsonPath("$.data.items.length()")
         .isEqualTo(2);
     client
         .get()
-        .uri("/api/executions?status=failure,queued")
+        .uri("/api/v1/executions?status=failed,queued")
         .exchange()
         .expectBody()
-        .jsonPath("$.data.length()")
+        .jsonPath("$.data.items.length()")
         .isEqualTo(2);
   }
 
@@ -171,16 +171,16 @@ class ExecutionSearchControllerTest {
     when(sessions.getSessionIds(anyBoolean())).thenReturn(Flux.just("s1"));
     when(controlBus.getHistory("s1", "wf"))
         .thenReturn(
-            Mono.just(List.of(Fixtures.summary("a1", "wf", TaskStatus.SUCCESS, NOON, null))));
+            Mono.just(List.of(Fixtures.summary("a1", "wf", RunStatus.SUCCEEDED, NOON, null))));
 
     client
         .get()
-        .uri("/api/executions?workflowId=wf")
+        .uri("/api/v1/executions?workflowId=wf")
         .exchange()
         .expectBody()
-        .jsonPath("$.data.length()")
+        .jsonPath("$.data.items.length()")
         .isEqualTo(1)
-        .jsonPath("$.data[0].executionId")
+        .jsonPath("$.data.items[0].executionId")
         .isEqualTo("a1");
   }
 
@@ -194,7 +194,7 @@ class ExecutionSearchControllerTest {
                     new WorkflowExecutionSummary(
                         "a1",
                         "wf",
-                        TaskStatus.SUCCESS,
+                        RunStatus.SUCCEEDED,
                         NOON,
                         null,
                         null,
@@ -205,7 +205,7 @@ class ExecutionSearchControllerTest {
                     Fixtures.summary(
                         "a2",
                         "wf",
-                        TaskStatus.SUCCESS,
+                        RunStatus.SUCCEEDED,
                         NOON.minus(Duration.ofMinutes(1)),
                         null,
                         null,
@@ -215,12 +215,12 @@ class ExecutionSearchControllerTest {
 
     client
         .get()
-        .uri("/api/executions")
+        .uri("/api/v1/executions")
         .exchange()
         .expectBody()
-        .jsonPath("$.data[0].initiator")
+        .jsonPath("$.data.items[0].initiator")
         .isEqualTo("yk check")
-        .jsonPath("$.data[1].initiator")
+        .jsonPath("$.data.items[1].initiator")
         .isEmpty();
   }
 
@@ -234,7 +234,7 @@ class ExecutionSearchControllerTest {
                     Fixtures.summary(
                         "a1",
                         "wf",
-                        TaskStatus.FAILURE,
+                        RunStatus.FAILED,
                         NOON,
                         null,
                         null,
@@ -244,14 +244,14 @@ class ExecutionSearchControllerTest {
 
     client
         .get()
-        .uri("/api/executions")
+        .uri("/api/v1/executions")
         .exchange()
         .expectBody()
-        .jsonPath("$.data[0].nodes.done")
+        .jsonPath("$.data.items[0].nodes.done")
         .isEqualTo(11)
-        .jsonPath("$.data[0].nodes.total")
+        .jsonPath("$.data.items[0].nodes.total")
         .isEqualTo(100)
-        .jsonPath("$.data[0].nodes.failed")
+        .jsonPath("$.data.items[0].nodes.failed")
         .isEqualTo("spotbugs");
   }
 
@@ -263,23 +263,23 @@ class ExecutionSearchControllerTest {
         .thenReturn(
             Mono.just(
                 List.of(
-                    Fixtures.summary("r1", "wf", TaskStatus.RUNNING, now, null),
+                    Fixtures.summary("r1", "wf", RunStatus.RUNNING, now, null),
                     Fixtures.summary(
-                        "f1", "wf", TaskStatus.FAILURE, now.minus(Duration.ofHours(1)), null),
+                        "f1", "wf", RunStatus.FAILED, now.minus(Duration.ofHours(1)), null),
                     Fixtures.summary(
-                        "f2", "wf", TaskStatus.FAILURE, now.minus(Duration.ofHours(30)), null),
-                    Fixtures.summary("f3", "wf", TaskStatus.FAILURE, null, null))));
+                        "f2", "wf", RunStatus.FAILED, now.minus(Duration.ofHours(30)), null),
+                    Fixtures.summary("f3", "wf", RunStatus.FAILED, null, null))));
     when(controlBus.getHistory("s2"))
         .thenReturn(
             Mono.just(
                 List.of(
-                    Fixtures.summary("q1", "wf", TaskStatus.QUEUED, null, null),
+                    Fixtures.summary("q1", "wf", RunStatus.QUEUED, null, null),
                     Fixtures.summary("n1", "wf", null, now, null),
-                    Fixtures.summary("e1", "wf", TaskStatus.SUCCESS, now, null))));
+                    Fixtures.summary("e1", "wf", RunStatus.SUCCEEDED, now, null))));
 
     client
         .get()
-        .uri("/api/executions/counts")
+        .uri("/api/v1/executions/counts")
         .exchange()
         .expectBody()
         .jsonPath("$.data.running")
@@ -290,7 +290,7 @@ class ExecutionSearchControllerTest {
         .isEqualTo(1);
     client
         .get()
-        .uri("/api/executions/counts?hours=48")
+        .uri("/api/v1/executions/counts?hours=48")
         .exchange()
         .expectBody()
         .jsonPath("$.data.failed")

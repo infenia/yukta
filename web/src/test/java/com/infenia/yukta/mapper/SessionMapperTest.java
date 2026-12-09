@@ -19,7 +19,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import lombok.NoArgsConstructor;
-import org.jspecify.annotations.NonNull;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mapstruct.factory.Mappers;
@@ -51,10 +50,6 @@ class SessionMapperTest {
   /** Terminal plugin type for testing. */
   private static final String TERMINAL_PLUGIN = "TerminalPlugin";
 
-  /** Method name for workflow definition request map conversion. */
-  private static final String METHOD_NAME_WF_DEF_MAP =
-      "stringWorkflowDefinitionRequestMapToStringWorkflowDefinitionMap";
-
   /** Method name for node list conversion. */
   private static final String METHOD_NAME_NODE_LIST = "nodeRequestListToNodeList";
 
@@ -63,9 +58,6 @@ class SessionMapperTest {
 
   /** Method name for node request conversion. */
   private static final String METHOD_NAME_NODE_REQUEST = "nodeRequestToNode";
-
-  /** SuppressWarnings annotation value for unchecked casts. */
-  private static final String SUPPRESSION_UNCHECKED = "unchecked";
 
   /** Source node identifier for edge testing. */
   private static final String SOURCE_NODE = "source-node";
@@ -91,13 +83,17 @@ class SessionMapperTest {
             "initiator",
             Map.of("env", "test"),
             "/home/user/project",
-            Map.of(
-                WORKFLOW_ID_1,
-                new WorkflowDefinitionRequest(
-                    WORKFLOW_ID_1,
-                    "Test Workflow",
-                    List.of(new NodeRequest(NODE_ID_1, PROCESSOR_PLUGIN, Map.of("param", "value"))),
-                    List.of(new EdgeRequest(NODE_ID_1, NODE_ID_1, null)))));
+            List.copyOf(
+                Map.of(
+                        WORKFLOW_ID_1,
+                        new WorkflowDefinitionRequest(
+                            WORKFLOW_ID_1,
+                            "Test Workflow",
+                            List.of(
+                                new NodeRequest(
+                                    NODE_ID_1, PROCESSOR_PLUGIN, Map.of("param", "value"))),
+                            List.of(new EdgeRequest(NODE_ID_1, NODE_ID_1, null))))
+                    .values()));
 
     final SessionConfigData result = mapper.configRequestToSessionConfigData(request);
 
@@ -161,7 +157,7 @@ class SessionMapperTest {
             "initiator",
             null,
             "/home/user/project2",
-            Map.of());
+            List.of());
 
     final SessionConfigData result = mapper.configRequestToSessionConfigData(request);
 
@@ -221,7 +217,7 @@ class SessionMapperTest {
             "initiator",
             Map.of("key1", "val1", "key2", "val2"),
             "/home/user/project",
-            workflows);
+            List.copyOf(workflows.values()));
 
     final SessionConfigData result = mapper.configRequestToSessionConfigData(request);
 
@@ -269,20 +265,6 @@ class SessionMapperTest {
   }
 
   @Test
-  void testStringWorkflowDefinitionRequestMapToStringWorkflowDefinitionMapWithNull()
-      throws NoSuchMethodException,
-          IllegalAccessException,
-          java.lang.reflect.InvocationTargetException {
-    final java.lang.reflect.Method method =
-        SessionMapperImpl.class.getDeclaredMethod(METHOD_NAME_WF_DEF_MAP, Map.class);
-    method.setAccessible(true);
-
-    final Object result = method.invoke(mapper, (Object) null);
-
-    assertThat(result).isNull();
-  }
-
-  @Test
   void testNodeRequestListToNodeListWithNull()
       throws NoSuchMethodException,
           IllegalAccessException,
@@ -323,32 +305,6 @@ class SessionMapperTest {
     final Object result = method.invoke(mapper, (Object) null);
 
     assertThat(result).isNull();
-  }
-
-  @Test
-  void testStringWorkflowDefinitionRequestMapToStringWorkflowDefinitionMapWithNonNullValue()
-      throws NoSuchMethodException,
-          IllegalAccessException,
-          java.lang.reflect.InvocationTargetException {
-    final java.lang.reflect.Method method =
-        SessionMapperImpl.class.getDeclaredMethod(METHOD_NAME_WF_DEF_MAP, Map.class);
-    method.setAccessible(true);
-
-    final Map<String, WorkflowDefinitionRequest> input =
-        Map.of(
-            WORKFLOW_ID_1,
-            new WorkflowDefinitionRequest(
-                WORKFLOW_ID_1,
-                "Test Workflow",
-                List.of(new NodeRequest(NODE_ID_1, PROCESSOR_PLUGIN, Map.of())),
-                List.of()));
-
-    final Object result = method.invoke(mapper, input);
-
-    assertThat(result).isNotNull().isInstanceOf(Map.class);
-    @SuppressWarnings(SUPPRESSION_UNCHECKED)
-    final Map<String, WorkflowDefinition> mapResult = (Map<String, WorkflowDefinition>) result;
-    assertThat(mapResult).hasSize(1).containsKey(WORKFLOW_ID_1);
   }
 
   @Test
@@ -414,45 +370,6 @@ class SessionMapperTest {
   }
 
   @Test
-  void testStringWorkflowDefinitionRequestMapToStringWorkflowDefinitionMapWithMultipleEntries()
-      throws NoSuchMethodException,
-          IllegalAccessException,
-          java.lang.reflect.InvocationTargetException {
-    final java.lang.reflect.Method method =
-        SessionMapperImpl.class.getDeclaredMethod(METHOD_NAME_WF_DEF_MAP, Map.class);
-    method.setAccessible(true);
-
-    final var input = getStringWorkflowDefinitionRequestMap();
-
-    final Object result = method.invoke(mapper, input);
-
-    assertThat(result).isNotNull().isInstanceOf(Map.class);
-    @SuppressWarnings(SUPPRESSION_UNCHECKED)
-    final Map<String, WorkflowDefinition> mapResult = (Map<String, WorkflowDefinition>) result;
-    assertThat(mapResult).hasSize(2).containsKeys("w1", "w2");
-  }
-
-  private static @NonNull Map<String, WorkflowDefinitionRequest>
-      getStringWorkflowDefinitionRequestMap() {
-    final Map<String, WorkflowDefinitionRequest> input = new ConcurrentHashMap<>();
-    input.put(
-        "w1",
-        new WorkflowDefinitionRequest(
-            "w1",
-            "Workflow 1",
-            List.of(new NodeRequest("n1", PROCESSOR_PLUGIN, Map.of())),
-            List.of()));
-    input.put(
-        "w2",
-        new WorkflowDefinitionRequest(
-            "w2",
-            "Workflow 2",
-            List.of(new NodeRequest("n2", PROCESSOR_PLUGIN, Map.of())),
-            List.of()));
-    return input;
-  }
-
-  @Test
   void testNodeRequestListToNodeListWithMultipleNodes()
       throws NoSuchMethodException,
           IllegalAccessException,
@@ -494,25 +411,6 @@ class SessionMapperTest {
     assertThat(result).isNotNull().isInstanceOf(List.class);
     final List<?> listResult = (List<?>) result;
     assertThat(listResult).hasSize(3);
-  }
-
-  @Test
-  void testStringWorkflowDefinitionRequestMapToStringWorkflowDefinitionMapWithEmptyMap()
-      throws NoSuchMethodException,
-          IllegalAccessException,
-          java.lang.reflect.InvocationTargetException {
-    final java.lang.reflect.Method method =
-        SessionMapperImpl.class.getDeclaredMethod(METHOD_NAME_WF_DEF_MAP, Map.class);
-    method.setAccessible(true);
-
-    final Map<String, WorkflowDefinitionRequest> input = new ConcurrentHashMap<>();
-
-    final Object result = method.invoke(mapper, input);
-
-    assertThat(result).isNotNull().isInstanceOf(Map.class);
-    @SuppressWarnings(SUPPRESSION_UNCHECKED)
-    final Map<String, WorkflowDefinition> mapResult = (Map<String, WorkflowDefinition>) result;
-    assertThat(mapResult).isEmpty();
   }
 
   @Test
@@ -570,32 +468,6 @@ class SessionMapperTest {
     assertThat(nodeResult.nodeId()).isEqualTo(NODE_ID_1);
     assertThat(nodeResult.type()).isEqualTo(PROCESSOR_PLUGIN);
     assertThat(nodeResult.config()).isNotNull();
-  }
-
-  @Test
-  void testStringWorkflowDefinitionRequestMapToStringWorkflowDefinitionMapWithSingleEntry()
-      throws NoSuchMethodException,
-          IllegalAccessException,
-          java.lang.reflect.InvocationTargetException {
-    final java.lang.reflect.Method method =
-        SessionMapperImpl.class.getDeclaredMethod(METHOD_NAME_WF_DEF_MAP, Map.class);
-    method.setAccessible(true);
-
-    final Map<String, WorkflowDefinitionRequest> input = new ConcurrentHashMap<>();
-    input.put(
-        "only-one",
-        new WorkflowDefinitionRequest(
-            "only-one",
-            "Only Workflow",
-            List.of(new NodeRequest("only-node", PROCESSOR_PLUGIN, Map.of())),
-            List.of()));
-
-    final Object result = method.invoke(mapper, input);
-
-    assertThat(result).isNotNull().isInstanceOf(Map.class);
-    @SuppressWarnings(SUPPRESSION_UNCHECKED)
-    final Map<String, WorkflowDefinition> mapResult = (Map<String, WorkflowDefinition>) result;
-    assertThat(mapResult).hasSize(1).containsKey("only-one");
   }
 
   @Test
@@ -835,5 +707,35 @@ class SessionMapperTest {
     final SessionDetails result = mapper.sessionConfigResponseToSessionDetails(null);
 
     assertThat(result).isNull();
+  }
+
+  @Test
+  void storedSessionMapsBackToRequest() {
+    final WorkflowDefinition workflow =
+        Fixtures.workflow(
+            "wf",
+            "d",
+            List.of(Fixtures.node(NODE_ID_1, PROCESSOR_PLUGIN, Map.of("a", 1))),
+            List.of(new WorkflowDefinition.Edge(NODE_ID_1, NODE_ID_2, "out")));
+
+    final ConfigRequest config =
+        mapper.toConfig(
+            new SessionConfigResponse("s", "n", "d", "i", null, "/p", Map.of("wf", workflow)));
+
+    assertThat(config.workflows()).containsExactly(mapper.toWorkflow(workflow));
+    assertThat(config.workflows().getFirst().edges())
+        .containsExactly(new EdgeRequest(NODE_ID_1, NODE_ID_2, "out"));
+  }
+
+  @Test
+  void nothingMapsBackToNothing() {
+    final SessionMapperImpl generated = new SessionMapperImpl();
+
+    assertThat(generated.toConfig(null)).isNull();
+    assertThat(generated.toWorkflow(null)).isNull();
+    assertThat(generated.nodeToNodeRequest(null)).isNull();
+    assertThat(generated.nodeListToNodeRequestList(null)).isNull();
+    assertThat(generated.edgeToEdgeRequest(null)).isNull();
+    assertThat(generated.edgeListToEdgeRequestList(null)).isNull();
   }
 }

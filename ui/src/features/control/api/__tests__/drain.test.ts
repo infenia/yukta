@@ -14,9 +14,9 @@ const answer = (request: Request) => {
 };
 
 const server = setupServer(
-  http.get('/api/admin/drain', ({ request }) => answer(request)),
-  http.post('/api/admin/drain', ({ request }) => answer(request)),
-  http.delete('/api/admin/drain', ({ request }) => answer(request))
+  http.get('/api/v1/admin/drain', ({ request }) => answer(request)),
+  http.put('/api/v1/admin/drain', ({ request }) => answer(request)),
+  http.delete('/api/v1/admin/drain', ({ request }) => answer(request))
 );
 
 beforeAll(() => server.listen());
@@ -27,11 +27,11 @@ afterEach(() => {
 afterAll(() => server.close());
 
 describe('drain', () => {
-  it('reads the state, starts with POST and ends with DELETE', async () => {
+  it('reads the state, starts with PUT and ends with DELETE', async () => {
     expect(await getDrain()).toEqual(state);
     await setDrain(true);
     await setDrain(false);
 
-    expect(methods).toEqual(['GET', 'POST', 'DELETE']);
+    expect(methods).toEqual(['GET', 'PUT', 'DELETE']);
   });
 });

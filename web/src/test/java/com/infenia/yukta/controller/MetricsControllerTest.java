@@ -10,7 +10,7 @@ import static org.mockito.Mockito.when;
 import com.infenia.yukta.model.execution.TaskProgress;
 import com.infenia.yukta.model.execution.WorkflowProgress;
 import com.infenia.yukta.plugin.control.ExecutionEvent;
-import com.infenia.yukta.plugin.control.TaskStatus;
+import com.infenia.yukta.plugin.control.RunStatus;
 import com.infenia.yukta.service.metrics.MetricsProperties;
 import com.infenia.yukta.service.metrics.MetricsSampler;
 import com.infenia.yukta.service.metrics.RunAnalytics;
@@ -61,10 +61,10 @@ class MetricsControllerTest {
     final Instant now = Instant.now();
     analytics.accept(
         new ExecutionEvent.WorkflowStatusChanged(
-            "e-" + session, session, workflow, TaskStatus.RUNNING, now.minusMillis(500)));
+            "e-" + session, session, workflow, RunStatus.RUNNING, now.minusMillis(500)));
     analytics.accept(
         new ExecutionEvent.WorkflowStatusChanged(
-            "e-" + session, session, workflow, TaskStatus.valueOf(status), now));
+            "e-" + session, session, workflow, RunStatus.valueOf(status), now));
   }
 
   @Test
@@ -92,7 +92,7 @@ class MetricsControllerTest {
 
   @Test
   void globalSeriesAndSnapshotCarryTheRunAggregatesToo() {
-    finishedRun("s1", "w1", "SUCCESS");
+    finishedRun("s1", "w1", "SUCCEEDED");
 
     StepVerifier.create(controller.series(List.of("runs."), ONE_HOUR, RunAnalytics.GLOBAL))
         .assertNext(s -> assertThat(s.data().series()).containsKey("runs.finished"))
@@ -106,19 +106,19 @@ class MetricsControllerTest {
   void scopeShowsOnlyItsRunsAndUnknownScopeNothing() {
     registry.gauge(GAUGE, 7);
     sampler.sample(System.currentTimeMillis());
-    finishedRun("s1", "w1", "SUCCESS");
-    finishedRun("s2", "w2", "FAILURE");
+    finishedRun("s1", "w1", "SUCCEEDED");
+    finishedRun("s2", "w2", "FAILED");
 
     StepVerifier.create(controller.snapshot("session:s2"))
         .assertNext(s ->
             assertThat(s.data().values())
-                .containsEntry("runs.FAILURE", 1.0)
-                .doesNotContainKey("runs.SUCCESS")
+                .containsEntry("runs.FAILED", 1.0)
+                .doesNotContainKey("runs.SUCCEEDED")
                 .doesNotContainKey(GAUGE))
         .verifyComplete();
     StepVerifier.create(controller.series(List.of(GAUGE, "runs."), ONE_HOUR, "workflow:w1"))
-        .assertNext(
-            s -> assertThat(s.data().series()).containsKey("runs.SUCCESS").doesNotContainKey(GAUGE))
+        .assertNext(s ->
+            assertThat(s.data().series()).containsKey("runs.SUCCEEDED").doesNotContainKey(GAUGE))
         .verifyComplete();
     StepVerifier.create(controller.series(List.of("runs."), ONE_HOUR, "session:nope"))
         .assertNext(s -> assertThat(s.data().series()).isEmpty())
@@ -127,24 +127,28 @@ class MetricsControllerTest {
 
   @Test
   void heatmapModulesAnnotationsAndLiveRunsAreServed() {
-    finishedRun("s1", "w1", "FAILURE");
+    finishedRun("s1", "w1", "FAILED");
     analytics.accept(
         new ExecutionEvent.NodeStatusChanged(
-            "e-s1", "s1", "w1", "n", "echo", TaskStatus.SUCCESS, Map.of(), Instant.now()));
+            "e-s1", "s1", "w1", "n", "echo", RunStatus.SUCCEEDED, Map.of(), Instant.now()));
     analytics.accept(
         new ExecutionEvent.ControlOutcome(
             "e-s1", "s1", "w1", "PauseWorkflowCommand", null, true, null, Instant.now()));
     analytics.accept(
         new ExecutionEvent.WorkflowStatusChanged(
-            "live", "s1", "w1", TaskStatus.RUNNING, Instant.now().minusSeconds(5)));
+            "live", "s1", "w1", RunStatus.RUNNING, Instant.now().minusSeconds(5)));
 
     StepVerifier.create(controller.heatmap("24h", RunAnalytics.GLOBAL))
-        .assertNext(
-            r -> assertThat(r.data()).extracting(RunAnalytics.HeatCell::failed).containsExactly(1))
+        .assertNext(r ->
+            assertThat(r.data())
+                .extracting(com.infenia.yukta.dto.response.MetricsRows.HeatCell::failed)
+                .containsExactly(1))
         .verifyComplete();
     StepVerifier.create(controller.modules(ONE_HOUR, RunAnalytics.GLOBAL))
         .assertNext(r ->
-            assertThat(r.data()).extracting(RunAnalytics.ModuleRow::module).containsExactly("echo"))
+            assertThat(r.data())
+                .extracting(com.infenia.yukta.dto.response.MetricsRows.ModuleRow::module)
+                .containsExactly("echo"))
         .verifyComplete();
     StepVerifier.create(controller.nodes(ONE_HOUR, RunAnalytics.GLOBAL, 5000))
         .assertNext(r ->
@@ -174,13 +178,13 @@ class MetricsControllerTest {
     StepVerifier.create(controller.annotations(ONE_HOUR, RunAnalytics.GLOBAL))
         .assertNext(r ->
             assertThat(r.data())
-                .extracting(RunAnalytics.Annotation::command)
+                .extracting(com.infenia.yukta.dto.response.MetricsRows.Annotation::command)
                 .containsExactly("PauseWorkflowCommand"))
         .verifyComplete();
     StepVerifier.create(controller.liveRuns())
         .assertNext(r ->
             assertThat(r.data())
-                .extracting(RunAnalytics.LiveRun::nodesTotal)
+                .extracting(com.infenia.yukta.dto.response.MetricsRows.LiveRun::nodesTotal)
                 .containsExactly((Integer) null))
         .verifyComplete();
     final var progress = mock(WorkflowProgress.class);
@@ -189,7 +193,9 @@ class MetricsControllerTest {
     StepVerifier.create(controller.liveRuns())
         .assertNext(r ->
             assertThat(r.data())
-                .extracting(RunAnalytics.LiveRun::executionId, RunAnalytics.LiveRun::nodesTotal)
+                .extracting(
+                    com.infenia.yukta.dto.response.MetricsRows.LiveRun::executionId,
+                    com.infenia.yukta.dto.response.MetricsRows.LiveRun::nodesTotal)
                 .containsExactly(tuple("live", 2)))
         .verifyComplete();
   }
@@ -212,7 +218,7 @@ class MetricsControllerTest {
     sampler.sample(1L);
 
     StepVerifier.create(controller.stream(null).take(1))
-        .assertNext(e -> assertThat(e.data().time()).isEqualTo(1L))
+        .assertNext(e -> assertThat(e.data().timeEpochMs()).isEqualTo(1L))
         .verifyComplete();
   }
 }

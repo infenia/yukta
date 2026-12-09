@@ -50,13 +50,13 @@ import { Diagram } from "/snippets/diagram.jsx";
     Draining refuses new starts with `429` and lets running ones finish.
 
     ```bash
-    curl -fsS -X POST -H "Authorization: Bearer $YUKTA_TOKEN" "$YUKTA_SERVER_URL/api/admin/drain"
+    curl -fsS -X PUT -H "Authorization: Bearer $YUKTA_TOKEN" "$YUKTA_SERVER_URL/api/v1/admin/drain"
     ```
 
     Poll until nothing runs or waits:
 
     ```bash
-    curl -fsS -H "Authorization: Bearer $YUKTA_TOKEN" "$YUKTA_SERVER_URL/api/admin/drain"
+    curl -fsS -H "Authorization: Bearer $YUKTA_TOKEN" "$YUKTA_SERVER_URL/api/v1/admin/drain"
     ```
 
     The answer has `draining`, `running`, `queued` and `idle`. Continue when `idle` is `true`. A client that tries to start a run meanwhile gets `429` with "The server is draining for a restart; try again once it is back". The drain flag lives in memory, so the restarted server accepts starts again.
@@ -106,7 +106,7 @@ yukta-cli --version
 yukta-cli session list
 ```
 
-`/actuator/info` reports the server version (it needs an `ADMIN` key when a key is set). `session list` shows your sessions, which proves that the bootstrap folder or your durable store came back. Start one workflow and read its result before you tell people the server is open again. After a restart, `GET /api/admin/drain` reports `"draining": false`.
+`/actuator/info` reports the server version (it needs an `ADMIN` key when a key is set). `session list` shows your sessions, which proves that the bootstrap folder or your durable store came back. Start one workflow and read its result before you tell people the server is open again. After a restart, `GET /api/v1/admin/drain` reports `"draining": false`.
 
 ## Roll back
 

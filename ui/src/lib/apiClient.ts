@@ -20,8 +20,13 @@ export interface ApiResponse<T> {
   status: number;
   message: string;
   data: T;
-  error?: string;
-  path: string;
+}
+
+/** An error answer (RFC 9457 problem details). */
+interface Problem {
+  detail?: string;
+  /** What went wrong, for a program: a code keeps its meaning. */
+  code?: string;
   errors?: FieldError[];
 }
 
@@ -40,7 +45,7 @@ export class ApiError extends Error {
 /** How long a read may wait for the server's answer. */
 export const READ_TIMEOUT_MS = 30_000;
 
-/** Tagged template that URL-encodes every interpolated value: api`/api/sessions/${id}`. */
+/** Tagged template that URL-encodes every interpolated value: api`/api/v1/sessions/${id}`. */
 export function api(
   strings: TemplateStringsArray,
   ...values: unknown[]
@@ -54,26 +59,23 @@ export function api(
   );
 }
 
+/** One page of a list. */
+export interface Page<T> {
+  items: T[];
+  /** Pass it as `cursor` to read the next page; absent on the last page. */
+  nextCursor?: string;
+  /** How many items the whole list has, when the server counts them. */
+  total?: number;
+}
+
+/** The items of one page of a list. */
+export const fetchItems = async <T>(path: string): Promise<T[]> =>
+  (await fetchApi<Page<T>>(path)).items;
+
 export async function fetchApi<T>(
   path: string,
   options?: RequestInit
 ): Promise<T> {
-  return (await fetchApiPage<T>(path, options)).data;
-}
-
-/** One page of a list, and the cursor of the next page when the server announced one. */
-export interface Page<T> {
-  data: T;
-  nextCursor: string | null;
-  /** The X-Total-Count header (matches before paging), when the server sent one. */
-  total: number | null;
-}
-
-/** Like fetchApi, but also returns the X-Next-Cursor header of a paged list. */
-export async function fetchApiPage<T>(
-  path: string,
-  options?: RequestInit
-): Promise<Page<T>> {
   let response: Response;
   // a read that gets no answer fails instead of spinning forever; writes may take their time
   const read = !options?.method || options.method === 'GET';
@@ -110,13 +112,12 @@ export async function fetchApiPage<T>(
   }
 
   // Error bodies from proxies (502 pages) are not JSON; fall back to the status text.
-  const json = (await response
-    .json()
-    .catch(() => null)) as ApiResponse<T> | null;
+  const json = (await response.json().catch(() => null)) as
+    (ApiResponse<T> & Problem) | null;
 
   // A gateway that could not reach the server (502, 504), or a proxy's own error page (a 5xx
-  // without the server's JSON envelope, as the dev server answers while Yukta is stopped). A 503
-  // with the envelope is the server's own answer (a standby server) and is shown as it is.
+  // without the server's JSON, as the dev server answers while Yukta is stopped). A 503
+  // with it is the server's own answer (a standby server) and is shown as it is.
   if (
     [502, 504].includes(response.status) ||
     (response.status >= 500 && json === null)
@@ -136,7 +137,7 @@ export async function fetchApiPage<T>(
     apiKeyRefused();
   }
   // the server's lockout after too many wrong keys (not the per-key "slow down" limit)
-  if (response.status === 429 && json?.message === 'Too many failed attempts') {
+  if (response.status === 429 && json?.code === 'LOCKED_OUT') {
     apiKeyLockedOut(response.headers.get('Retry-After'));
   }
   if (!response.ok) {
@@ -144,7 +145,7 @@ export async function fetchApiPage<T>(
       response.status,
       response.status === 403
         ? forbiddenMessage()
-        : json?.message || response.statusText,
+        : json?.detail || response.statusText,
       json?.errors,
       response.status === 403 ? 'forbidden' : undefined
     );
@@ -152,19 +153,13 @@ export async function fetchApiPage<T>(
   if (json === null && response.status !== 204) {
     throw new ApiError(response.status, 'Failed to parse JSON response');
   }
-  return {
-    data: json?.data as T,
-    nextCursor: response.headers.get('X-Next-Cursor'),
-    total: response.headers.has('X-Total-Count')
-      ? Number(response.headers.get('X-Total-Count'))
-      : null,
-  };
+  return json?.data as T;
 }
 
 /**
- * Every item of a paged list: follows X-Next-Cursor until the server stops announcing one, or
- * `maxPages` pages have been read (then the rest is left out rather than the browser kept busy).
- * `path` may already carry a query string.
+ * Every item of a paged list: follows nextCursor until the last page, or `maxPages` pages have been
+ * read (then the rest is left out rather than the browser kept busy). `path` may already carry a
+ * query string.
  */
 export async function fetchAllPages<T>(
   path: string,
@@ -173,14 +168,15 @@ export async function fetchAllPages<T>(
 ): Promise<T[]> {
   const items: T[] = [];
   const separator = path.includes('?') ? '&' : '?';
-  let cursor: string | null = null;
-  for (let page = 0; page < maxPages; page += 1) {
-    const url: string = `${path}${separator}limit=${pageSize}${
-      cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''
-    }`;
-    const result: Page<T[]> = await fetchApiPage<T[]>(url);
-    items.push(...result.data);
-    cursor = result.nextCursor;
+  let cursor: string | undefined;
+  for (let n = 0; n < maxPages; n += 1) {
+    const page: Page<T> = await fetchApi<Page<T>>(
+      `${path}${separator}limit=${pageSize}${
+        cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''
+      }`
+    );
+    items.push(...page.items);
+    cursor = page.nextCursor;
     if (!cursor) break;
   }
   return items;

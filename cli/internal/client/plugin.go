@@ -44,7 +44,7 @@ type PluginDetails struct {
 
 // ListPlugins retrieves all registered workflow plugins.
 func (c *Client) ListPlugins() ([]PluginSummary, error) {
-	req, err := c.newRequest("GET", "/api/plugins")
+	req, err := c.newRequest("GET", "/api/v1/plugins")
 	if err != nil {
 		return nil, err
 	}
@@ -72,7 +72,7 @@ func (c *Client) GetPluginDetails(pluginType string) (PluginDetails, error) {
 		return PluginDetails{}, fmt.Errorf("pluginType cannot be empty")
 	}
 
-	path := apiPath("/api/plugins/%s", pluginType)
+	path := apiPath("/api/v1/plugins/%s", pluginType)
 	req, err := c.newRequest("GET", path)
 	if err != nil {
 		return PluginDetails{}, err

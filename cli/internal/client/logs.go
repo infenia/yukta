@@ -6,6 +6,7 @@ package client
 import (
 	"context"
 	"fmt"
+	"net/url"
 )
 
 // StreamExecutionLogs streams execution logs for a given session and execution.
@@ -27,7 +28,7 @@ func (c *Client) StreamExecutionLogs(
 		return fmt.Errorf("onLine callback cannot be nil")
 	}
 
-	return c.streamLogs(ctx, executionID, apiPath("/api/sessions/%s/executions/%s/logs", sessionID, executionID), onLine)
+	return c.streamLogs(ctx, executionID, apiPath("/api/v1/executions/%s/logs", executionID)+"?sessionId="+url.QueryEscape(sessionID), onLine)
 }
 
 // StreamExecutionLogEntries is like StreamExecutionLogs but emits each structured
@@ -44,7 +45,7 @@ func (c *Client) StreamExecutionLogEntries(
 	if onLine == nil {
 		return fmt.Errorf("onLine callback cannot be nil")
 	}
-	return c.streamLogs(ctx, executionID, apiPath("/api/sessions/%s/executions/%s/logs/entries", sessionID, executionID), onLine)
+	return c.streamLogs(ctx, executionID, apiPath("/api/v1/executions/%s/logs/entries", executionID)+"?sessionId="+url.QueryEscape(sessionID), onLine)
 }
 
 func (c *Client) streamLogs(ctx context.Context, executionID, path string, onLine func(line string) error) error {

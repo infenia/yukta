@@ -20,49 +20,49 @@ cp patch-guard.sh "$BASE/"
 # (default: echo, which a server that refuses commands, or has no shell, cannot run)
 require_process() {
   local cmd=${1:-'["echo","ok"]'} msg=${2:-"the server does not run commands (set yukta.process.allowed-commands=sh,echo or YUKTA_PROCESS_ALLOW_ANY=true)"}
-  local probe='{"sessionId":"example-uc-probe","name":"probe","description":"probe","initiator":"examples","projectPath":"/tmp","workflows":{"p":{"workflowId":"p","description":"p","nodes":[{"nodeId":"t","type":"CONSTANT_SOURCE","config":{}},{"nodeId":"e","type":"PROCESS_EXECUTOR","config":{"command":__CMD__}},{"nodeId":"x","type":"CONSOLE_TERMINAL","config":{}}],"edges":[{"source":"t","target":"e"},{"source":"e","target":"x"}]}}}'
+  local probe='{"sessionId":"example-uc-probe","name":"probe","description":"probe","initiator":"examples","projectPath":"/tmp","workflows":[{"workflowId":"p","description":"p","nodes":[{"nodeId":"t","type":"CONSTANT_SOURCE","config":{}},{"nodeId":"e","type":"PROCESS_EXECUTOR","config":{"command":__CMD__}},{"nodeId":"x","type":"CONSOLE_TERMINAL","config":{}}],"edges":[{"source":"t","target":"e"},{"source":"e","target":"x"}]}]}'
   probe=${probe/__CMD__/$cmd}
   local eid st i
-  api POST /api/sessions "$probe" >/dev/null
-  eid=$(api POST /api/workflow/start '{"sessionId":"example-uc-probe","workflowId":"p"}' | jq -r .data.executionId)
+  api POST /api/v1/sessions "$probe" >/dev/null
+  eid=$(api POST /api/v1/sessions/example-uc-probe/workflows/p/executions '{}' | jq -r .data.executionId)
   for ((i = 0; i < 20; i++)); do
-    st=$(api GET "/api/executions/$eid" 2>/dev/null | jq -r .data.status || true)
+    st=$(api GET "/api/v1/executions/$eid" 2>/dev/null | jq -r .data.status || true)
     [[ $st =~ $TERMINAL_STATUSES ]] && break; sleep 1
   done
-  api DELETE /api/sessions/example-uc-probe >/dev/null 2>&1 || true
-  if [[ $st != SUCCESS ]]; then
+  api DELETE /api/v1/sessions/example-uc-probe >/dev/null 2>&1 || true
+  if [[ $st != SUCCEEDED ]]; then
     echo "SKIP: $msg"
     exit 3
   fi
 }
 start_run() {  # -> EID
-  EID=$(api POST /api/workflow/start "$(jq -n --arg s "$SID" '{sessionId:$s,workflowId:"verify-change",payload:{}}')" | jq -r .data.executionId)
+  EID=$(api POST "/api/v1/sessions/$SID/workflows/verify-change/executions" "$(jq -n '{payload:{}}')" | jq -r .data.executionId)
 }
 wait_done() {  # [SECONDS] -> STATUS, LOGS
   local i
   for ((i = 0; i < ${1:-90}; i++)); do
-    STATUS=$(api GET "/api/executions/$EID" 2>/dev/null | jq -r .data.status || true)
+    STATUS=$(api GET "/api/v1/executions/$EID" 2>/dev/null | jq -r .data.status || true)
     [[ $STATUS =~ $TERMINAL_STATUSES ]] && break
     sleep 1
   done
-  LOGS=$(curl -s -m 15 ${YUKTA_API_KEY:+-H "X-API-Key: $YUKTA_API_KEY"} "$YUKTA_URL/api/sessions/$SID/executions/$EID/logs" | sed -n 's/^data://p' || true)
+  LOGS=$(curl -s -m 15 ${YUKTA_API_KEY:+-H "X-API-Key: $YUKTA_API_KEY"} "$YUKTA_URL/api/v1/executions/$EID/logs?sessionId=$SID" | sed -n 's/^data://p' || true)
 }
 outcome_of() {  # NODE: the outcome the parent terminal NODE reported, or nothing when it was not reached
-  api GET "/api/executions/$EID" | jq -r --arg n "$1" '.data.tasks[] | select(.nodeId == $n and .metadata.reached == true) | .metadata.outcome'
+  api GET "/api/v1/executions/$EID" | jq -r --arg n "$1" '.data.tasks[] | select(.nodeId == $n and .metadata.reached == true) | .metadata.outcome'
 }
 # children: sets CHILDREN to the ids of the attempt runs started by this run, oldest first
 children() {
   local c
   CHILDREN=()
-  for c in $(api GET /api/executions | jq -r --arg s "$SID" '[.data[] | select(.sessionId == $s and .workflowId == "attempt")] | sort_by(.startTime) | .[].executionId'); do
-    curl -s -m 10 ${YUKTA_API_KEY:+-H "X-API-Key: $YUKTA_API_KEY"} "$YUKTA_URL/api/sessions/$SID/executions/$c/logs" | grep -qF "yukta.parentExecutionId=$EID" && CHILDREN+=("$c")
+  for c in $(api GET /api/v1/executions | jq -r --arg s "$SID" '[.data.items[] | select(.sessionId == $s and .workflowId == "attempt")] | sort_by(.startTime) | .[].executionId'); do
+    curl -s -m 10 ${YUKTA_API_KEY:+-H "X-API-Key: $YUKTA_API_KEY"} "$YUKTA_URL/api/v1/executions/$c/logs?sessionId=$SID" | grep -qF "yukta.parentExecutionId=$EID" && CHILDREN+=("$c")
   done
 }
 ran() {  # CHILD NODE: true when NODE ran in that attempt (a node that was not taken is SKIPPED)
-  api GET "/api/executions/$1" | jq -e --arg n "$2" '.data.tasks[] | select(.nodeId == $n and .status == "SUCCESS")' >/dev/null
+  api GET "/api/v1/executions/$1" | jq -e --arg n "$2" '.data.tasks[] | select(.nodeId == $n and .status == "SUCCEEDED")' >/dev/null
 }
 reached() {  # CHILD NODE: true when the terminal NODE received a message in that attempt
-  api GET "/api/executions/$1" | jq -e --arg n "$2" '.data.tasks[] | select(.nodeId == $n and .metadata.reached == true)' >/dev/null
+  api GET "/api/v1/executions/$1" | jq -e --arg n "$2" '.data.tasks[] | select(.nodeId == $n and .metadata.reached == true)' >/dev/null
 }
 check() {  # NAME CONDITION...: run the condition, fail the example if it is false
   local name=$1 neg=0; shift
@@ -70,11 +70,11 @@ check() {  # NAME CONDITION...: run the condition, fail the example if it is fal
   if "$@"; then (( neg == 0 )) || { echo "    FAIL $name: expected false: $*"; exit 1; }
   else (( neg == 1 )) || { echo "    FAIL $name: $*"; sed 's/^/      /' <<<"$LOGS"; exit 1; }; fi
 }
-# finish NAME PARENT_NODE OUTCOME N_ATTEMPTS: the run ended SUCCESS, the parent terminal reported OUTCOME, N attempts ran
+# finish NAME PARENT_NODE OUTCOME N_ATTEMPTS: the run ended SUCCEEDED, the parent terminal reported OUTCOME, N attempts ran
 finish() {
   local got
   got=$(outcome_of "$2"); children
-  [[ $STATUS == SUCCESS && $got == "$3" && ${#CHILDREN[@]} == "$4" ]] || {
+  [[ $STATUS == SUCCEEDED && $got == "$3" && ${#CHILDREN[@]} == "$4" ]] || {
     echo "    FAIL $1: status=$STATUS, $2 outcome='$got' (want $3), attempts=${#CHILDREN[@]} (want $4)"; sed 's/^/      /' <<<"$LOGS"; exit 1; }
   echo "    PASS $1: $2 reached with outcome $3 after ${#CHILDREN[@]} attempt(s)"
 }

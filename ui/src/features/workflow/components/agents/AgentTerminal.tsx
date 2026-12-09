@@ -117,7 +117,7 @@ export function AgentTerminal({
     }
   }, []);
 
-  const url = api`/api/executions/${conversation.executionId}/conversations/stream?tree=true&terminal=true&kinds=TERMINAL&conversationId=${id}`;
+  const url = api`/api/v1/executions/${conversation.executionId}/conversations/stream?tree=true&terminal=true&kinds=TERMINAL&conversationId=${id}`;
   useEventSourceJson<ConversationEvent>(
     url,
     onEvent,

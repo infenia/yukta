@@ -22,7 +22,7 @@ import reactor.core.publisher.Mono;
 
 /** REST controller for control bus operations and execution observability. */
 @RestController
-@RequestMapping("/api")
+@RequestMapping("/api/v1")
 @RequiredArgsConstructor
 @Tag(
     name = "Monitoring API",
@@ -35,22 +35,22 @@ public class ControlBusController {
   /**
    * Send a command to a specific node in a workflow.
    *
+   * @param sessionId the session that owns the workflow
    * @param workflowId the workflow identifier
    * @param nodeId the target node identifier
-   * @param sessionId the session that owns the workflow
    * @param executionId the run; may be left out when the session has one live run of the workflow
    * @param request the command payload
    * @return a Mono of the response API response
    */
-  @PostMapping("/control/workflows/{workflowId}/nodes/{nodeId}/command")
+  @PostMapping("/sessions/{sessionId}/workflows/{workflowId}/nodes/{nodeId}/commands")
   @Operation(
       summary = "Send command to node in workflow",
       description = "Sends an administrative command to a specific node in a workflow")
   @SuppressWarnings("PMD.UseObjectForClearerAPI")
   public Mono<ApiResponse<NodeCommandResponse>> sendCommand(
+      @PathVariable final String sessionId,
       @PathVariable final String workflowId,
       @PathVariable final String nodeId,
-      @RequestParam final String sessionId,
       @RequestParam(required = false) final String executionId,
       @Valid @RequestBody final NodeCommandRequest request) {
     final Message<?> command =

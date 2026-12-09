@@ -9,16 +9,16 @@ const KEY = 'test-secret-key';
 const unauthorized = {
   status: 401,
   contentType: 'application/json',
-  body: '{"message":"unauthorized"}',
+  body: '{"detail":"unauthorized"}',
 };
 
 test.describe('The API key gate', () => {
   test.beforeEach(async ({ page }) => {
     // The server answers 401 until a request carries the right Bearer key.
-    await page.route('**/api/me', (route) =>
+    await page.route('**/api/v1/me', (route) =>
       route.request().headers()['authorization'] === `Bearer ${KEY}`
         ? route.fulfill(
-            envelope('/api/me', {
+            envelope('/api/v1/me', {
               authenticated: true,
               keyName: 'dev',
               role: 'ADMIN',
@@ -29,12 +29,14 @@ test.describe('The API key gate', () => {
           )
         : route.fulfill(unauthorized)
     );
-    await page.route('**/api/sessions/summaries*', (route) =>
+    await page.route('**/api/v1/sessions/summaries*', (route) =>
       route.request().headers()['authorization'] === `Bearer ${KEY}`
         ? route.fulfill({
             status: 200,
             contentType: 'application/json',
-            body: JSON.stringify(envelope('/api/sessions/summaries', [])),
+            body: JSON.stringify(
+              envelope('/api/v1/sessions/summaries', { items: [] })
+            ),
           })
         : route.fulfill(unauthorized)
     );
@@ -46,7 +48,7 @@ test.describe('The API key gate', () => {
     const pageCalls: string[] = [];
     page.on('request', (request) => {
       const { pathname } = new URL(request.url());
-      if (pathname.startsWith('/api/') && pathname !== '/api/me') {
+      if (pathname.startsWith('/api/') && pathname !== '/api/v1/me') {
         pageCalls.push(request.url());
       }
     });
@@ -80,7 +82,7 @@ test.describe('The API key gate', () => {
     await gate.getByLabel('API key').fill(`  ${KEY}  `);
     const loaded = page.waitForRequest(
       (request) =>
-        request.url().includes('/api/sessions/summaries') &&
+        request.url().includes('/api/v1/sessions/summaries') &&
         request.headers()['authorization'] === `Bearer ${KEY}`
     );
     await submit.click();
@@ -95,12 +97,12 @@ test.describe('The API key gate', () => {
 
   test('a locked-out address is told how long to wait', async ({ page }) => {
     await page.goto('/sessions');
-    await page.route('**/api/me', (route) =>
+    await page.route('**/api/v1/me', (route) =>
       route.fulfill({
         status: 429,
         headers: { 'Retry-After': '60' },
         contentType: 'application/json',
-        body: '{"message":"Too many failed attempts"}',
+        body: '{"code":"LOCKED_OUT"}',
       })
     );
     const gate = page.getByRole('dialog', { name: 'Enter your API key' });
@@ -114,18 +116,18 @@ test.describe('The API key gate', () => {
   test('an address locked out at load gets the gate with the wait, not a dashboard of errors', async ({
     page,
   }) => {
-    await page.route('**/api/me', (route) =>
+    await page.route('**/api/v1/me', (route) =>
       route.fulfill({
         status: 429,
         headers: { 'Retry-After': '45' },
         contentType: 'application/json',
-        body: '{"message":"Too many failed attempts"}',
+        body: '{"code":"LOCKED_OUT"}',
       })
     );
     const pageCalls: string[] = [];
     page.on('request', (request) => {
       const { pathname } = new URL(request.url());
-      if (pathname.startsWith('/api/') && pathname !== '/api/me') {
+      if (pathname.startsWith('/api/') && pathname !== '/api/v1/me') {
         pageCalls.push(pathname);
       }
     });

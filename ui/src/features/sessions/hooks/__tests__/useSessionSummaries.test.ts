@@ -26,13 +26,13 @@ import {
 const mockSessions = createMockSessions(1);
 
 const server = setupServer(
-  http.get('/api/sessions/summaries', () => {
+  http.get('/api/v1/sessions/summaries', () => {
     return HttpResponse.json({
       timestamp: new Date().toISOString(),
       status: 200,
       message: 'Session summaries retrieved successfully',
-      data: mockSessions,
-      path: '/api/sessions/summaries',
+      data: { items: mockSessions },
+      path: '/api/v1/sessions/summaries',
     });
   })
 );
@@ -106,13 +106,13 @@ describe('useSessionSummaries', () => {
     const multipleSessions = createMockSessions(2);
 
     server.use(
-      http.get('/api/sessions/summaries', () => {
+      http.get('/api/v1/sessions/summaries', () => {
         return HttpResponse.json({
           timestamp: new Date().toISOString(),
           status: 200,
           message: 'Session summaries retrieved successfully',
-          data: multipleSessions,
-          path: '/api/sessions/summaries',
+          data: { items: multipleSessions },
+          path: '/api/v1/sessions/summaries',
         });
       })
     );

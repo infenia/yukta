@@ -35,6 +35,12 @@ const session = (main = workflow(['a', 'z'], [['a', 'z']])) => ({
   workflows: { main },
 });
 
+/** Saved sessions list their workflows; the pasted ones here still have them by id. */
+const onTheWire = (s: ReturnType<typeof session>) => ({
+  ...s,
+  workflows: Object.values(s.workflows),
+});
+
 interface Options {
   /** The session already on the server; none when omitted (404). */
   existing?: ReturnType<typeof session>;
@@ -51,7 +57,7 @@ async function mockImport(
 ): Promise<{ saves: unknown[]; validated: unknown[] }> {
   const saves: unknown[] = [];
   const validated: unknown[] = [];
-  await page.route('**/api/sessions/validate', (route) => {
+  await page.route('**/api/v1/sessions/validate', (route) => {
     validated.push(route.request().postDataJSON());
     return route.fulfill(
       envelope('/validate', {
@@ -61,18 +67,18 @@ async function mockImport(
       })
     );
   });
-  await page.route('**/api/sessions/imported/config', (route) =>
+  await page.route('**/api/v1/sessions/imported/config', (route) =>
     configStatus
       ? route.fulfill({
           status: configStatus,
           contentType: 'application/json',
-          body: '{"message":"config store is down"}',
+          body: '{"detail":"config store is down"}',
         })
       : existing
         ? route.fulfill(envelope('/config', existing))
-        : route.fulfill({ status: 404, body: '{"message":"none"}' })
+        : route.fulfill({ status: 404, body: '{"detail":"none"}' })
   );
-  await page.route('**/api/sessions', (route) => {
+  await page.route('**/api/v1/sessions', (route) => {
     if (route.request().method() !== 'POST') return route.fallback();
     saves.push(route.request().postDataJSON());
     return saveStatus === 200
@@ -80,7 +86,7 @@ async function mockImport(
       : route.fulfill({
           status: saveStatus,
           contentType: 'application/json',
-          body: '{"message":"cannot save right now"}',
+          body: '{"detail":"cannot save right now"}',
         });
   });
   return { saves, validated };
@@ -202,7 +208,7 @@ test.describe('Session import - checking', () => {
     await page.getByRole('button', { name: 'Import session' }).click();
 
     await expect(page).toHaveURL(/\/sessions\/imported$/);
-    expect(saves).toEqual([session()]);
+    expect(saves).toEqual([onTheWire(session())]);
   });
 
   test('every workflow is checked by the server, and the ones it refuses are listed', async ({
@@ -222,11 +228,11 @@ test.describe('Session import - checking', () => {
   test('a failing check call is reported against its workflow', async ({
     page,
   }) => {
-    await page.route('**/api/sessions/validate', (route) =>
+    await page.route('**/api/v1/sessions/validate', (route) =>
       route.fulfill({
         status: 500,
         contentType: 'application/json',
-        body: '{"message":"validator crashed"}',
+        body: '{"detail":"validator crashed"}',
       })
     );
     await page.goto('/sessions/import');
@@ -382,6 +388,6 @@ test.describe('Session import - replacing an existing session', () => {
     await page.getByRole('button', { name: 'Replace session' }).click();
 
     await expect(page).toHaveURL(/\/sessions\/imported$/);
-    expect(saves).toEqual([incoming]);
+    expect(saves).toEqual([onTheWire(incoming)]);
   });
 });

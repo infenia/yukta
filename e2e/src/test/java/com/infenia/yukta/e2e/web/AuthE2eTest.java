@@ -36,32 +36,33 @@ class AuthE2eTest {
   private static final JsonMapper JSON = JsonMapper.builder().build();
   private static final String READ_RULE = "GET, HEAD and OPTIONS are open to every role";
   private static final String OPERATOR_RULE =
-      "OPERATOR also writes under /api/executions/, /api/workflow/ and /api/conversations/";
+      "OPERATOR also writes under /api/v1/executions/ and /api/v1/conversations/, and starts and"
+          + " stops the runs of a workflow";
   private static final String ADMIN_RULE = "every other write needs ADMIN";
   private static final String ACTUATOR_RULE = "the actuator (but its health) needs an ADMIN key";
   private static final String DOCS_RULE = "the OpenAPI document and Swagger UI answer GET only";
-  private static final String INBOX_RULE = "any role writes its own inbox, /api/notifications/";
+  private static final String INBOX_RULE = "any role writes its own inbox, /api/v1/notifications/";
 
   /** One request, the lowest role that may send it (null: none) and the rule that says so. */
   private record Row(String rule, String method, String path, String body, ApiRole lowest) {}
 
   private static Stream<Arguments> table() {
     final Row[] rows = {
-      new Row(READ_RULE, "GET", "/api/sessions", null, ApiRole.VIEWER),
-      new Row(READ_RULE, "GET", "/api/plugins", null, ApiRole.VIEWER),
-      new Row(READ_RULE, "GET", "/api/executions/e2e-nope", null, ApiRole.VIEWER),
-      new Row(READ_RULE, "GET", "/api/supervisors", null, ApiRole.VIEWER),
-      new Row(OPERATOR_RULE, "POST", "/api/executions/e2e-nope/stop", null, ApiRole.OPERATOR),
+      new Row(READ_RULE, "GET", "/api/v1/sessions", null, ApiRole.VIEWER),
+      new Row(READ_RULE, "GET", "/api/v1/plugins", null, ApiRole.VIEWER),
+      new Row(READ_RULE, "GET", "/api/v1/executions/e2e-nope", null, ApiRole.VIEWER),
+      new Row(READ_RULE, "GET", "/api/v1/supervisors", null, ApiRole.VIEWER),
+      new Row(OPERATOR_RULE, "POST", "/api/v1/executions/e2e-nope/stop", null, ApiRole.OPERATOR),
       new Row(
           OPERATOR_RULE,
           "POST",
-          "/api/workflow/start",
-          "{\"sessionId\":\"e2e-nope\",\"workflowId\":\"w\"}",
+          "/api/v1/sessions/e2e-nope/workflows/w/executions",
+          "{}",
           ApiRole.OPERATOR),
-      new Row(ADMIN_RULE, "POST", "/api/sessions/validate", "{}", ApiRole.ADMIN),
-      new Row(ADMIN_RULE, "DELETE", "/api/sessions/e2e-nope", null, ApiRole.ADMIN),
-      new Row(ADMIN_RULE, "PUT", "/api/supervisors/e2e-nope/assignments", "[]", ApiRole.ADMIN),
-      new Row(INBOX_RULE, "POST", "/api/notifications/read", "{}", ApiRole.VIEWER),
+      new Row(ADMIN_RULE, "POST", "/api/v1/sessions/validate", "{}", ApiRole.ADMIN),
+      new Row(ADMIN_RULE, "DELETE", "/api/v1/sessions/e2e-nope", null, ApiRole.ADMIN),
+      new Row(ADMIN_RULE, "PUT", "/api/v1/supervisors/e2e-nope/assignments", "[]", ApiRole.ADMIN),
+      new Row(INBOX_RULE, "POST", "/api/v1/notifications/reads", "{}", ApiRole.VIEWER),
       new Row(ACTUATOR_RULE, "GET", "/actuator/info", null, ApiRole.ADMIN),
       new Row(DOCS_RULE, "GET", "/v3/api-docs", null, ApiRole.VIEWER),
       new Row(DOCS_RULE, "POST", "/v3/api-docs", "{}", null),
@@ -91,14 +92,14 @@ class AuthE2eTest {
           .as("%s %s as %s (%s): %s", row.method(), row.path(), role, row.rule(), reply.body())
           .isEqualTo(403);
       assertThat(JSON.readTree(reply.body()).path("status").asInt()).isEqualTo(403);
-      assertThat(JSON.readTree(reply.body()).path("message").asString()).isNotBlank();
+      assertThat(JSON.readTree(reply.body()).path("code").asString()).isNotBlank();
     }
   }
 
   @Test
   void requestWithoutKeyIs401() {
     final Reply reply =
-        send(Api.toServer(YuktaServer.baseUrl(), null), "GET", "/api/sessions", null);
+        send(Api.toServer(YuktaServer.baseUrl(), null), "GET", "/api/v1/sessions", null);
 
     assertThat(reply.status()).isEqualTo(401);
     assertThat(JSON.readTree(reply.body()).path("status").asInt()).isEqualTo(401);
@@ -107,7 +108,7 @@ class AuthE2eTest {
   @Test
   void wrongKeyIs401() {
     final Reply reply =
-        send(Api.toServer(YuktaServer.baseUrl(), "e2e-not-a-key"), "GET", "/api/sessions", null);
+        send(Api.toServer(YuktaServer.baseUrl(), "e2e-not-a-key"), "GET", "/api/v1/sessions", null);
 
     assertThat(reply.status()).isEqualTo(401);
   }
@@ -129,11 +130,11 @@ class AuthE2eTest {
         Api.reply(
             bare.client()
                 .get()
-                .uri("/api/sessions")
+                .uri("/api/v1/sessions")
                 .header("Authorization", "Bearer " + key)
                 .exchange());
     final Reply header =
-        send(Api.toServer(YuktaServer.baseUrl(), key), "GET", "/api/sessions", null);
+        send(Api.toServer(YuktaServer.baseUrl(), key), "GET", "/api/v1/sessions", null);
 
     assertThat(bearer.status()).as(bearer.body()).isEqualTo(200);
     assertThat(header.status()).as(header.body()).isEqualTo(200);
@@ -143,13 +144,13 @@ class AuthE2eTest {
   @InJvmOnly
   void sessionScopedKeyIsRefusedOutsideItsSession() {
     final Api scoped = Api.toServer(YuktaServer.baseUrl(), YuktaServer.scopedKey());
-    final String own = "/api/sessions/" + DedicatedServer.SCOPED_SESSION + "/config";
+    final String own = "/api/v1/sessions/" + DedicatedServer.SCOPED_SESSION + "/config";
 
     assertThat(send(scoped, "GET", own, null).status()).as("its own session").isNotIn(401, 403);
-    assertThat(send(scoped, "GET", "/api/sessions/e2e-scope-b/config", null).status())
+    assertThat(send(scoped, "GET", "/api/v1/sessions/e2e-scope-b/config", null).status())
         .as("another session")
         .isEqualTo(403);
-    assertThat(send(scoped, "POST", "/api/executions/e2e-nope/stop", null).status())
+    assertThat(send(scoped, "POST", "/api/v1/executions/e2e-nope/stop", null).status())
         .as("an execution it does not own")
         .isEqualTo(403);
   }

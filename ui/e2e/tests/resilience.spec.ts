@@ -84,18 +84,18 @@ test.describe('Resilience', () => {
     mockSessionsApi,
   }) => {
     await mockSessionsApi(page, {});
-    await page.route('**/api/sessions/gone*', (route) =>
+    await page.route('**/api/v1/sessions/gone*', (route) =>
       route.fulfill({
         status: 404,
         contentType: 'application/json',
-        body: JSON.stringify({ message: 'Session not found: gone' }),
+        body: JSON.stringify({ detail: 'Session not found: gone' }),
       })
     );
-    await page.route('**/api/sessions/gone/**', (route) =>
+    await page.route('**/api/v1/sessions/gone/**', (route) =>
       route.fulfill({
         status: 404,
         contentType: 'application/json',
-        body: JSON.stringify({ message: 'Session not found: gone' }),
+        body: JSON.stringify({ detail: 'Session not found: gone' }),
       })
     );
     await page.goto('/sessions/gone');

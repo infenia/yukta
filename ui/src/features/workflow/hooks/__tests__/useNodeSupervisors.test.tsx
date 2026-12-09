@@ -12,7 +12,7 @@ import { useNodeSupervisors } from '../useNodeSupervisors';
 
 let run = 'default';
 const server = setupServer(
-  http.get('/api/supervision/ownership', () =>
+  http.get('/api/v1/supervision/ownership', () =>
     HttpResponse.json({
       timestamp: 't',
       status: 200,

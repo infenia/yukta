@@ -5,7 +5,7 @@ import { useSyncExternalStore } from 'react';
 
 export type Role = 'VIEWER' | 'OPERATOR' | 'ADMIN';
 
-/** What the caller may do, as GET /api/me reports it. */
+/** What the caller may do, as GET /api/v1/me reports it. */
 export interface Permissions {
   startRuns: boolean;
   controlRuns: boolean;
@@ -38,7 +38,7 @@ export const REQUIRED_ROLE: Record<Permission, Role> = {
 
 /*
  * The caller's identity lives in a small store, not in a query, so any component can read it
- * without a provider. Until it is known (or when the server does not answer /api/me) nothing is
+ * without a provider. Until it is known (or when the server does not answer /api/v1/me) nothing is
  * gated: the server still refuses what is not allowed.
  */
 let current: Me | null = null;

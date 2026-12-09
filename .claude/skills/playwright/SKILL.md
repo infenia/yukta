@@ -22,7 +22,7 @@ import { envelope } from '../api-envelope';
 ```
 
 - **`e2e/fixtures.ts`** extends `test`. Its `page` fixture fails the test on any `/api` call that no route mocked (it answers 501 and lists the calls), and answers a few endpoints every page asks for (identity, notifications). A route you register later wins.
-- **`mockSessionsApi(page, { status?, sessions? })`** mocks the session list (`/api/sessions/summaries`). `mockSessions` is its default data.
+- **`mockSessionsApi(page, { status?, sessions? })`** mocks the session list (`/api/v1/sessions/summaries`). `mockSessions` is its default data.
 - **`mockWorkflowApi(page, { graph?, executions?, progress?, logs? })`** mocks the workflow details page: graph, runs, progress and the SSE logs (`sseBody(frames)` builds an event stream body).
 - **`envelope(path, data, status?)`** (`e2e/api-envelope.ts`) is the one `{timestamp,status,message,path,data}` response helper. Use it in every `route.fulfill`; do not write a local copy.
 - Register routes **before** `page.goto`.
@@ -45,7 +45,7 @@ yk tool -C ui npx --no-install playwright test --grep "pattern"
 
 Drives the UI of a running server, no mocks. `e2e/real/api.ts` (`RealApi`) seeds and cleans up through REST (apply a session, start a workflow, create a supervisor, assign, delete); setup never goes through clicks. `e2e/real/fixtures.ts` gives every test an `api` fixture that deletes what it made, and puts the API key in the tab's sessionStorage.
 
-Specs: `sessions` (create from a template, edit, delete), `run` (logs live over SSE, then SUCCESS), `inbox` (answer an input), `supervisors` (create, edit, assign), `control` (pause and resume), `runs` (history shows the run), `roles` (a VIEWER key is refused writes), `examples` (every bundled template, examples run from the UI).
+Specs: `sessions` (create from a template, edit, delete), `run` (logs live over SSE, then SUCCEEDED), `inbox` (answer an input), `supervisors` (create, edit, assign), `control` (pause and resume), `runs` (history shows the run), `roles` (a VIEWER key is refused writes), `examples` (every bundled template, examples run from the UI).
 
 Run it locally:
 

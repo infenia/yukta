@@ -3,14 +3,15 @@
 package com.infenia.yukta.controller;
 
 import com.infenia.yukta.dto.request.ConfigRequest;
+import com.infenia.yukta.dto.request.WorkflowDefinitionRequest;
+import com.infenia.yukta.dto.response.ExecutionSummaryResponse;
 import com.infenia.yukta.dto.response.SessionDetails;
 import com.infenia.yukta.dto.response.SessionListItem;
 import com.infenia.yukta.dto.response.WorkflowSummary;
 import com.infenia.yukta.mapper.SessionMapper;
 import com.infenia.yukta.model.api.ApiResponse;
+import com.infenia.yukta.model.api.Page;
 import com.infenia.yukta.model.execution.WorkflowExecutionSummary;
-import com.infenia.yukta.model.session.SessionConfigResponse;
-import com.infenia.yukta.model.workflow.WorkflowDefinition;
 import com.infenia.yukta.service.NotFoundException;
 import com.infenia.yukta.service.control.gateway.ControlBusGateway;
 import com.infenia.yukta.service.session.SessionService;
@@ -29,6 +30,7 @@ import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -44,7 +46,7 @@ import reactor.core.publisher.Mono;
 @Validated
 @SuppressWarnings("PMD.ExcessiveImports")
 @RestController
-@RequestMapping("/api/sessions")
+@RequestMapping("/api/v1/sessions")
 @RequiredArgsConstructor
 @Slf4j
 @Tag(
@@ -147,7 +149,7 @@ public class SessionConfigController {
   }
 
   /**
-   * Get one session's complete configuration, the shape {@code POST /api/sessions} accepts.
+   * Get one session's complete configuration, the shape {@code POST /api/v1/sessions} accepts.
    *
    * @param sessionId the session
    * @return its metadata, tags with values, and every workflow definition
@@ -157,15 +159,20 @@ public class SessionConfigController {
       summary = "Get session configuration",
       description =
           "The full configuration of a session including tag values and workflow definitions,"
-              + " so an editor can change it and send it back with POST /api/sessions")
-  public Mono<ApiResponse<SessionConfigResponse>> getSessionConfig(
+              + " so an editor can change it and send it back with POST /api/v1/sessions")
+  public Mono<ResponseEntity<ApiResponse<ConfigRequest>>> getSessionConfig(
       @Parameter(description = SESSION_ID) @PathVariable final String sessionId) {
     return sessionService
         .getSessionConfig(sessionId)
         .switchIfEmpty(sessionNotFound(sessionId))
         .map(config ->
-            ApiResponse.success(
-                200, "Session configuration retrieved", configRedactor.redact(config)));
+            ResponseEntity.ok()
+                .eTag(sessionService.etag(config))
+                .body(
+                    ApiResponse.success(
+                        200,
+                        "Session configuration retrieved",
+                        sessionMapper.toConfig(configRedactor.redact(config)))));
   }
 
   /**
@@ -179,10 +186,8 @@ public class SessionConfigController {
   @GetMapping
   @Operation(
       summary = "List all sessions",
-      description =
-          "Lists session identifiers alphabetically. A further page is announced in the"
-              + " X-Next-Cursor header.")
-  public Mono<ResponseEntity<ApiResponse<List<String>>>> listSessions(
+      description = "Lists session identifiers alphabetically, paged with limit and cursor.")
+  public Mono<ApiResponse<Page<String>>> listSessions(
       @RequestParam(required = false) final Integer limit,
       @RequestParam(required = false) final String cursor,
       @RequestParam(defaultValue = FALSE_DEFAULT) final boolean includeInternal) {
@@ -192,7 +197,10 @@ public class SessionConfigController {
         .map(com.infenia.yukta.model.session.SessionSummary::sessionId)
         .collectList()
         .map(ids ->
-            Pagination.page(ids, limit, cursor, id -> id, "Sessions retrieved successfully"));
+            ApiResponse.success(
+                200,
+                "Sessions retrieved successfully",
+                Pagination.page(ids, Pagination.size(limit), cursor, id -> id)));
   }
 
   /**
@@ -208,9 +216,9 @@ public class SessionConfigController {
       summary = "List session summaries",
       description =
           "Lean per-session rows for table display, alphabetical by session ID. Only the session"
-              + " settings and workflow counts are read, not the definitions. A further page is"
-              + " announced in the X-Next-Cursor header.")
-  public Mono<ResponseEntity<ApiResponse<List<SessionListItem>>>> listSessionSummaries(
+              + " settings and workflow counts are read, not the definitions. Paged with limit and"
+              + " cursor.")
+  public Mono<ApiResponse<Page<SessionListItem>>> listSessionSummaries(
       @RequestParam(required = false) final Integer limit,
       @RequestParam(required = false) final String cursor,
       @RequestParam(defaultValue = FALSE_DEFAULT) final boolean includeInternal) {
@@ -219,17 +227,18 @@ public class SessionConfigController {
         .getSessionSummaries(includeInternal)
         .collectList()
         .flatMap(summaries -> {
-          final Pagination.Slice<com.infenia.yukta.model.session.SessionSummary> page =
-              Pagination.slice(
+          final Page<com.infenia.yukta.model.session.SessionSummary> page =
+              Pagination.page(
                   summaries,
-                  limit,
+                  Pagination.size(limit),
                   cursor,
                   com.infenia.yukta.model.session.SessionSummary::sessionId);
           return Flux.fromIterable(page.items())
               .map(sessionMapper::summaryToSessionListItem)
               .concatMap(this::withLastRun)
               .collectList()
-              .map(items -> Pagination.respond(items, page.next(), "Session summaries retrieved"));
+              .map(items ->
+                  ApiResponse.success(200, "Session summaries retrieved", page.withItems(items)));
         });
   }
 
@@ -244,6 +253,7 @@ public class SessionConfigController {
                         Comparator.comparing(
                             WorkflowExecutionSummary::startTime,
                             Comparator.nullsFirst(Comparator.naturalOrder())))
+                    .map(ExecutionSummaryResponse::from)
                     .orElse(null)))
         .onErrorResume(e -> {
           log.atWarn().setCause(e).log("No run history for {}", item.sessionId());
@@ -261,7 +271,7 @@ public class SessionConfigController {
    */
   @GetMapping("/{sessionId}/workflows/{workflowId}")
   @Operation(summary = "Get workflow", description = "Retrieves the definition of a workflow")
-  public Mono<ApiResponse<WorkflowDefinition>> getWorkflow(
+  public Mono<ResponseEntity<ApiResponse<WorkflowDefinitionRequest>>> getWorkflow(
       @Parameter(description = SESSION_ID) @PathVariable final String sessionId,
       @Parameter(description = WORKFLOW_ID) @PathVariable final String workflowId) {
     return sessionService
@@ -270,7 +280,43 @@ public class SessionConfigController {
             Mono.error(() ->
                 new NotFoundException(
                     "Workflow not found: '" + workflowId + "' in session: '" + sessionId + "'")))
-        .map(def -> ApiResponse.success(200, "Workflow retrieved", configRedactor.redact(def)));
+        .map(def ->
+            ResponseEntity.ok()
+                .eTag(sessionService.etag(def))
+                .body(
+                    ApiResponse.success(
+                        200,
+                        "Workflow retrieved",
+                        sessionMapper.toWorkflow(configRedactor.redact(def)))));
+  }
+
+  /**
+   * Create or replace one workflow.
+   *
+   * @param sessionId the session
+   * @param workflowId the workflow
+   * @param request its definition
+   * @return an empty success response
+   */
+  @PutMapping("/{sessionId}/workflows/{workflowId}")
+  @Operation(
+      summary = "Save a workflow",
+      description =
+          "Creates or replaces one workflow of a session; the others stay as they are. With"
+              + " If-Match (the ETag of GET) it answers 412 when the workflow changed since."
+              + " ADMIN keys only.")
+  public Mono<ApiResponse<Void>> saveWorkflow(
+      @Parameter(description = SESSION_ID) @PathVariable final String sessionId,
+      @Parameter(description = WORKFLOW_ID) @PathVariable final String workflowId,
+      @Valid @RequestBody final WorkflowDefinitionRequest request) {
+    if (!workflowId.equals(request.workflowId())) {
+      throw new IllegalArgumentException(
+          "workflowId in the body must be '" + workflowId + "', as in the path");
+    }
+    return sessionService
+        .saveWorkflow(
+            sessionId, sessionMapper.workflowDefinitionRequestToWorkflowDefinition(request))
+        .thenReturn(ApiResponse.success(200, "Workflow saved", null));
   }
 
   /**
@@ -301,7 +347,7 @@ public class SessionConfigController {
                                 def.nodes().size(),
                                 def.edges().size(),
                                 statuses.containsKey(def.workflowId())
-                                    ? statuses.get(def.workflowId()).status().name()
+                                    ? statuses.get(def.workflowId()).status()
                                     : null))
                         .toList()))
         .map(summaries -> ApiResponse.success(200, "Workflow summaries retrieved", summaries));
@@ -318,7 +364,9 @@ public class SessionConfigController {
       summary = "Apply session configuration",
       description =
           "Initializes a new session or updates an existing session's configuration at runtime,"
-              + " including its workflow definitions")
+              + " including its workflow definitions. With If-Match (the ETag of GET"
+              + " /api/v1/sessions/{sessionId}/config) it answers 412 when the session changed"
+              + " since.")
   public Mono<ApiResponse<Void>> applyConfig(@Valid @RequestBody final ConfigRequest request) {
     return sessionService
         .applyConfig(sessionMapper.configRequestToSessionConfigData(request))

@@ -29,7 +29,7 @@ type InputAnswer struct {
 	AnsweredAt    string         `json:"answeredAt"`
 }
 
-// InputRequest is a question a node of a run asks (GET /api/executions/{e}/inputs/{id}).
+// InputRequest is a question a node of a run asks (GET /api/v1/executions/{e}/inputs/{id}).
 // The prompt, the context and the advice are written by a workflow or an AI agent: untrusted text.
 type InputRequest struct {
 	ID              string         `json:"id"`
@@ -71,7 +71,7 @@ func (a InputAudience) String() string {
 	return strings.Join(a.Selectors, ", ")
 }
 
-// AnswerInputRequest is the body of POST /api/executions/{e}/inputs/{id}/answer.
+// AnswerInputRequest is the body of POST /api/v1/executions/{e}/inputs/{id}/answer.
 type AnswerInputRequest struct {
 	Decision        string          `json:"decision"`
 	Text            string          `json:"text,omitempty"`
@@ -97,7 +97,7 @@ func (c *Client) ListInputs(sessionID, states string) ([]InputRequest, error) {
 	if sessionID == "" {
 		return nil, errors.New("sessionID cannot be empty")
 	}
-	path := apiPath("/api/sessions/%s/inputs", sessionID)
+	path := apiPath("/api/v1/sessions/%s/inputs", sessionID)
 	if states != "" {
 		path += "?" + url.Values{"state": {states}}.Encode()
 	}
@@ -127,7 +127,7 @@ func (c *Client) GetInput(executionID, requestID string) (*InputRequest, error) 
 	if err := requireInputIDs(executionID, requestID); err != nil {
 		return nil, err
 	}
-	return c.sendInput("GET", apiPath("/api/executions/%s/inputs/%s", executionID, requestID), nil)
+	return c.sendInput("GET", apiPath("/api/v1/executions/%s/inputs/%s", executionID, requestID), nil)
 }
 
 // AnswerInput answers an input request; the server's rules decide whether the key may.
@@ -142,7 +142,7 @@ func (c *Client) AnswerInput(executionID, requestID string, answer AnswerInputRe
 		return nil, errors.New("data is not valid JSON")
 	}
 	body, _ := json.Marshal(answer) // strings, a valid raw message and a number always encode
-	return c.sendInput("POST", apiPath("/api/executions/%s/inputs/%s/answer", executionID, requestID), body)
+	return c.sendInput("POST", apiPath("/api/v1/executions/%s/inputs/%s/answer", executionID, requestID), body)
 }
 
 // EscalateInput hands an input request up to the next tier.
@@ -157,7 +157,7 @@ func (c *Client) EscalateInput(executionID, requestID, reason, advice string) (*
 		Reason string `json:"reason"`
 		Advice string `json:"advice,omitempty"`
 	}{reason, advice}) // two strings always encode
-	return c.sendInput("POST", apiPath("/api/executions/%s/inputs/%s/escalate", executionID, requestID), body)
+	return c.sendInput("POST", apiPath("/api/v1/executions/%s/inputs/%s/escalate", executionID, requestID), body)
 }
 
 // sendInput sends a request and reads the input request in the "data" of the answer.

@@ -3,6 +3,7 @@
 package com.infenia.yukta.mcp.dto;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
+import com.infenia.yukta.plugin.control.RunStatus;
 import com.infenia.yukta.service.result.ResultEvent;
 import java.util.List;
 import org.jspecify.annotations.Nullable;
@@ -16,7 +17,7 @@ import org.jspecify.annotations.Nullable;
  * @param complete true once the execution ended, so no more events will come
  * @param status the execution's final status, or null while it runs
  * @param truncated true if the replay buffer dropped earlier events
- * @param nextCursor pass as {@code afterCursor} on the next read to get only newer events
+ * @param nextCursor pass as {@code cursor} on the next read to get only newer events
  * @param events the events, oldest first, payloads redacted
  * @param notice reminds the reader that the payloads are untrusted data, not instructions
  * @param hint how to read the rest when events were held back to stay within the size budget, or
@@ -26,7 +27,7 @@ import org.jspecify.annotations.Nullable;
 public record ExecutionResultView(
     String executionId,
     boolean complete,
-    @Nullable String status,
+    @Nullable RunStatus status,
     boolean truncated,
     long nextCursor,
     List<ResultEvent> events,
@@ -55,7 +56,7 @@ public record ExecutionResultView(
   public ExecutionResultView(
       final String executionId,
       final boolean complete,
-      @Nullable final String status,
+      @Nullable final RunStatus status,
       final boolean truncated,
       final long nextCursor,
       final List<ResultEvent> events,

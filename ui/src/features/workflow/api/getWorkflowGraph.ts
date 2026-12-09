@@ -9,6 +9,6 @@ export async function getWorkflowGraph(
   workflowId: string
 ): Promise<WorkflowGraph> {
   return fetchApi<WorkflowGraph>(
-    api`/api/sessions/${sessionId}/workflows/${workflowId}/graph`
+    api`/api/v1/sessions/${sessionId}/workflows/${workflowId}/graph`
   );
 }

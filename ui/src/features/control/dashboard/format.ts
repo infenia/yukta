@@ -95,7 +95,7 @@ export function usedOfBytes(used: number, max: number): string {
 }
 
 interface HeatCell {
-  time: number;
+  timeEpochMs: number;
   runs: number;
   failed: number;
 }
@@ -104,7 +104,7 @@ interface HeatCell {
 function bucketHeat(cells: HeatCell[], bucketMs: number) {
   const buckets = new Map<number, { runs: number; failed: number }>();
   for (const c of cells) {
-    const key = Math.floor(c.time / bucketMs);
+    const key = Math.floor(c.timeEpochMs / bucketMs);
     const sum = buckets.get(key) ?? { runs: 0, failed: 0 };
     buckets.set(key, {
       runs: sum.runs + c.runs,
@@ -167,7 +167,7 @@ export function agoText(ms: number): string {
 
 /** The start of the minute of the newest run in the cells, or undefined when none ran. */
 export function lastRunAt(cells: HeatCell[]): number | undefined {
-  const times = cells.filter((c) => c.runs > 0).map((c) => c.time);
+  const times = cells.filter((c) => c.runs > 0).map((c) => c.timeEpochMs);
   return times.length > 0 ? Math.max(...times) : undefined;
 }
 
@@ -177,7 +177,7 @@ export function failedHours(cells: HeatCell[], now: number) {
   let last = 0;
   let previous = 0;
   for (const c of cells) {
-    const age = now - c.time;
+    const age = now - c.timeEpochMs;
     if (age >= 0 && age < hour) last += c.failed;
     else if (age >= hour && age < 2 * hour) previous += c.failed;
   }
@@ -187,7 +187,7 @@ export function failedHours(cells: HeatCell[], now: number) {
 /** The ids of the failed runs the cells name, newest first, each with the minute it ended. */
 export function failedRunIds(cells: (HeatCell & { failedRuns: string[] })[]) {
   return cells
-    .flatMap((c) => c.failedRuns.map((id) => ({ time: c.time, id })))
+    .flatMap((c) => c.failedRuns.map((id) => ({ time: c.timeEpochMs, id })))
     .sort((a, b) => b.time - a.time);
 }
 

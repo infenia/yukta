@@ -28,7 +28,7 @@ const subscribeOnline = (listener: () => void) => {
 export const failedMeanwhile = (query: Query) => query.state.status === 'error';
 
 /** Asks the server whether it answers; the API client records the outcome. */
-const probe = () => fetchApi('/api/me').catch(() => undefined);
+const probe = () => fetchApi('/api/v1/me').catch(() => undefined);
 
 /**
  * A strip at the top of the page while the browser is offline or the server does not answer.

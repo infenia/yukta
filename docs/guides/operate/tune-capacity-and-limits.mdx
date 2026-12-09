@@ -54,10 +54,10 @@ import { Diagram } from "/snippets/diagram.jsx";
     A client that retries a start after a network failure should send an `Idempotency-Key`, so it gets the first run back and not a second one:
 
     ```bash
-    curl -X POST "$YUKTA_SERVER_URL/api/workflow/start" \
+    curl -X POST "$YUKTA_SERVER_URL/api/v1/sessions/ops/workflows/nightly/executions" \
       -H "Authorization: Bearer $YUKTA_TOKEN" -H "Idempotency-Key: order-4411" \
       -H "Content-Type: application/json" \
-      -d '{"sessionId":"ops","workflowId":"nightly"}'
+      -d '{}'
     ```
 
     `yukta-cli workflow start ... --idempotency-key order-4411` does the same, and `--retries` on the CLI generates a key for every start it retries. The key is remembered for `yukta.start.idempotency-ttl` (10 minutes by default).
@@ -106,7 +106,7 @@ import { Diagram } from "/snippets/diagram.jsx";
     Put heavy nodes on [remote workers](/guides/operate/add-remote-workers). Every edge is a stream, so a slow node slows its producers, and a node with several children runs at the pace of its slowest child. To keep one slow branch from slowing the others, add an `edgeBuffer` in front of the slow node: when it is full it drops the oldest or newest message, and `yukta.edge.dropped` counts the drops. The default stays lossless. See [Node options reference](/reference/node-options).
   </Step>
   <Step title="Load-test with your own workflows">
-    The repository's `perf/` folder has three k6 scripts: `perf.js` (baseline latency), `load.js` and `soak.js`. They create one session per workflow, start workflows through `POST /api/workflow/start` and poll `GET /api/executions/{id}` until each ends.
+    The repository's `perf/` folder has three k6 scripts: `perf.js` (baseline latency), `load.js` and `soak.js`. They create one session per workflow, start workflows through `POST /api/v1/sessions/{sessionId}/workflows/{workflowId}/executions` and poll `GET /api/v1/executions/{id}` until each ends.
 
     ```bash
     k6 run -e API_KEY=<key> -e RATE=100 perf/k6/load.js

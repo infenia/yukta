@@ -17,46 +17,46 @@ SUPERVISED="$OUT/supervised.json"
 # --- helpers (local to this example) -------------------------------------------------------
 # start_run PAYLOAD_FILE -> EID
 start_run() {
-  EID=$(api POST /api/workflow/start "$(jq -n --arg s "$SID" --slurpfile p "$1" '{sessionId:$s,workflowId:"pr",payload:$p[0]}')" | jq -r .data.executionId)
+  EID=$(api POST "/api/v1/sessions/$SID/workflows/pr/executions" "$(jq -n --slurpfile p "$1" '{payload:$p[0]}')" | jq -r .data.executionId)
 }
 # wait_done [SECONDS] -> STATUS, LOGS
 wait_done() {
   local i
   for ((i = 0; i < ${1:-60}; i++)); do
-    STATUS=$(api GET "/api/executions/$EID" 2>/dev/null | jq -r .data.status || true)
+    STATUS=$(api GET "/api/v1/executions/$EID" 2>/dev/null | jq -r .data.status || true)
     [[ $STATUS =~ $TERMINAL_STATUSES ]] && break
     sleep 1
   done
-  LOGS=$(curl -s -m 15 ${YUKTA_API_KEY:+-H "X-API-Key: $YUKTA_API_KEY"} "$YUKTA_URL/api/sessions/$SID/executions/$EID/logs" | sed -n 's/^data://p' || true)
+  LOGS=$(curl -s -m 15 ${YUKTA_API_KEY:+-H "X-API-Key: $YUKTA_API_KEY"} "$YUKTA_URL/api/v1/executions/$EID/logs?sessionId=$SID" | sed -n 's/^data://p' || true)
 }
 # wait_approval NODE: poll the pending approvals until NODE of this run is waiting
 wait_approval() {
   local i
   for ((i = 0; i < 30; i++)); do
-    api GET "/api/sessions/$SID/inputs?state=OPEN,ESCALATED" | jq -e --arg e "$EID" --arg n "$1" '.data[] | select(.executionId == $e and .nodeId == $n)' >/dev/null && return 0
+    api GET "/api/v1/sessions/$SID/inputs?state=OPEN,ESCALATED" | jq -e --arg e "$EID" --arg n "$1" '.data.items[] | select(.executionId == $e and .nodeId == $n)' >/dev/null && return 0
     sleep 1
   done
   echo "    FAIL: node $1 never started waiting"; exit 1
 }
 signal() {  # NODE NAME DECISION: answer the open input request of NODE
   local row
-  row=$(api GET "/api/sessions/$SID/inputs?state=OPEN,ESCALATED" | jq -c --arg e "$EID" --arg n "$1" '[.data[] | select(.executionId == $e and .nodeId == $n)][0]')
-  api POST "/api/executions/$EID/inputs/$(jq -r .id <<<"$row")/answer" "$(jq -n --arg d "$3" --argjson v "$(jq .version <<<"$row")" '{decision: $d, expectedVersion: $v}')" >/dev/null
+  row=$(api GET "/api/v1/sessions/$SID/inputs?state=OPEN,ESCALATED" | jq -c --arg e "$EID" --arg n "$1" '[.data.items[] | select(.executionId == $e and .nodeId == $n)][0]')
+  api POST "/api/v1/executions/$EID/inputs/$(jq -r .id <<<"$row")/answer" "$(jq -n --arg d "$3" --argjson v "$(jq .version <<<"$row")" '{decision: $d, expectedVersion: $v}')" >/dev/null
 }
-# expect NAME TEXT...  (status must be SUCCESS and every TEXT must be in the logs)
+# expect NAME TEXT...  (status must be SUCCEEDED and every TEXT must be in the logs)
 expect() {
   local name=$1 t ok=1; shift
-  [[ $STATUS == SUCCESS ]] || ok=0
+  [[ $STATUS == SUCCEEDED ]] || ok=0
   for t in "$@"; do grep -qF -- "$t" <<<"$LOGS" || { ok=0; echo "    missing in logs: $t"; }; done
   if (( ok )); then echo "    PASS $name: status=$STATUS"; else echo "    FAIL $name: status=$STATUS"; sed 's/^/      /' <<<"$LOGS"; exit 1; fi
 }
 # node_reached NODE: true when the terminal NODE received a message in this run
-node_reached() { api GET "/api/executions/$EID" | jq -e --arg n "$1" '.data.tasks[] | select(.nodeId == $n and .metadata.reached == true)' >/dev/null; }
+node_reached() { api GET "/api/v1/executions/$EID" | jq -e --arg n "$1" '.data.tasks[] | select(.nodeId == $n and .metadata.reached == true)' >/dev/null; }
 # --------------------------------------------------------------------------------------------
 
 # The supervisor must exist before a session declares it. session.json stays a plain template; the declaration is added here.
 apply_supervisor supervisor.json
-jq '.workflows.pr.assignments = [{supervisor: "example-03-reviewer-advice", nodes: ["reviewer"]}]' session.json >"$SUPERVISED"
+jq '(.workflows[] | select(.workflowId == "pr")).assignments = [{supervisor: "example-03-reviewer-advice", nodes: ["reviewer"]}]' session.json >"$SUPERVISED"
 apply_session "$SUPERVISED"
 
 echo "--> low risk (score 100): no human involved"
@@ -78,7 +78,7 @@ expect empty "decision=NEEDS_INFO" "PR unknown: NEEDS_INFO by validator"
 
 echo "--> borderline (score 60): reviewer approves"
 start_run borderline.json; wait_approval reviewer
-advice=$(api GET "/api/sessions/$SID/inputs?state=ESCALATED" | jq -r --arg e "$EID" '[.data[] | select(.executionId == $e and .nodeId == "reviewer")][0].advice // ""')
+advice=$(api GET "/api/v1/sessions/$SID/inputs?state=ESCALATED" | jq -r --arg e "$EID" '[.data.items[] | select(.executionId == $e and .nodeId == "reviewer")][0].advice // ""')
 [[ $advice == *"migrations/"* ]] || { echo "    FAIL supervisor: no advice on the reviewer's request (got '$advice')"; exit 1; }
 echo "    PASS supervisor advice: $advice"
 signal reviewer reviewer approve; wait_done
@@ -98,11 +98,11 @@ node_reached rejected-stop || { echo "    FAIL reject: rejected-stop not reached
 [[ $(wc -l <"$OUT/outbox.log") == "$before" ]] || { echo "    FAIL reject: a notification was sent"; exit 1; }
 
 echo "--> borderline: nobody answers (wait shortened to 2 s for the test)"
-jq '.workflows.pr.nodes |= map(if .nodeId == "reviewer" then .config.timeoutSeconds = 2 else . end)' "$SUPERVISED" >"$OUT/fast.json"
-api POST /api/sessions "$(cat "$OUT/fast.json")" >/dev/null
+jq '(.workflows[] | select(.workflowId == "pr")).nodes |= map(if .nodeId == "reviewer" then .config.timeoutSeconds = 2 else . end)' "$SUPERVISED" >"$OUT/fast.json"
+api POST /api/v1/sessions "$(cat "$OUT/fast.json")" >/dev/null
 start_run borderline.json; wait_done
 expect timeout "PR PR-1003: ESCALATED by timeout"
-api POST /api/sessions "$(cat "$SUPERVISED")" >/dev/null
+api POST /api/v1/sessions "$(cat "$SUPERVISED")" >/dev/null
 
 echo "--> the notification outbox holds decisions and no secrets"
 for want in "PR-1001: MERGED" "PR-1002: BLOCKED" "PR-1003: MERGED by reviewer" "PR-1003: BLOCKED by reviewer" "ESCALATED"; do

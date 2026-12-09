@@ -59,10 +59,10 @@ func (s *server) client() *client.Client {
 				_, _ = io.WriteString(w, s.streams[n])
 			}
 			return
-		case r.Method == "GET" && strings.HasPrefix(r.URL.Path, "/api/executions/") && !strings.Contains(r.URL.Path, "/inputs"):
+		case r.Method == "GET" && strings.HasPrefix(r.URL.Path, "/api/v1/executions/") && !strings.Contains(r.URL.Path, "/inputs"):
 			status := "RUNNING"
 			if s.done != nil && s.done() {
-				status = "SUCCESS"
+				status = "SUCCEEDED"
 			}
 			_, _ = fmt.Fprintf(w, `{"data":{"status":%q}}`, status)
 			return
@@ -70,17 +70,16 @@ func (s *server) client() *client.Client {
 		s.requests = append(s.requests, r.Method+" "+r.URL.RequestURI()+" "+string(body))
 		w.Header().Set("Content-Type", "application/json")
 		switch {
-		case r.URL.Path == "/api/conversations":
-			_, _ = io.WriteString(w, `{"data":[`+conv1+`,`+conv2+`]}`)
+		case r.URL.Path == "/api/v1/conversations":
+			_, _ = io.WriteString(w, `{"data":{"items":[`+conv1+`,`+conv2+`]}}`)
 		case strings.HasSuffix(r.URL.Path, "/events"):
-			w.Header().Set("X-Next-Cursor", "7")
-			_, _ = io.WriteString(w, `{"data":[{"seq":5,"conversationId":"c1","kind":"MESSAGE","itemId":"m","data":{"role":"agent","text":"hello\u001b[31m red","more":false}}]}`)
+			_, _ = io.WriteString(w, `{"data":{"items":[{"seq":5,"conversationId":"c1","kind":"MESSAGE","itemId":"m","data":{"role":"agent","text":"hello\u001b[31m red","more":false}}],"nextCursor":"Nw"}}`)
 		case strings.HasSuffix(r.URL.Path, "/messages"):
 			w.WriteHeader(http.StatusAccepted)
 			_, _ = io.WriteString(w, `{"data":{"queued":true}}`)
 		case strings.HasSuffix(r.URL.Path, "/answer"):
 			_, _ = io.WriteString(w, `{"data":{"id":"r1","state":"ANSWERED"}}`)
-		case strings.HasPrefix(r.URL.Path, "/api/conversations/"):
+		case strings.HasPrefix(r.URL.Path, "/api/v1/conversations/"):
 			_, _ = io.WriteString(w, `{"data":`+conv1+`}`)
 		default:
 			w.WriteHeader(http.StatusNotFound)
@@ -114,8 +113,8 @@ func TestListShowSend(t *testing.T) {
 	if err != nil || !strings.Contains(out, "claude-code") || !strings.Contains(out, "codex") {
 		t.Fatalf("list: %v\n%s", err, out)
 	}
-	out, err = run(t, ConversationsCmd(c), "show", "c1", "--after", "3")
-	if err != nil || !strings.Contains(out, "hello red") || strings.Contains(out, "\x1b") || !strings.Contains(out, "more: --after 7") {
+	out, err = run(t, ConversationsCmd(c), "show", "c1", "--cursor", "Mw")
+	if err != nil || !strings.Contains(out, "hello red") || strings.Contains(out, "\x1b") || !strings.Contains(out, "more: --cursor Nw") {
 		t.Fatalf("show: %v\n%q", err, out)
 	}
 	out, err = run(t, ConversationsCmd(c), "send", "c1", "do it")
@@ -130,10 +129,10 @@ func TestListShowSend(t *testing.T) {
 	}
 
 	want := []string{
-		"GET /api/conversations?executionId=e1&state=RUNNING ",
-		"GET /api/conversations/c1 ",
-		"GET /api/conversations/c1/events?after=3 ",
-		`POST /api/conversations/c1/messages {"text":"do it"}`,
+		"GET /api/v1/conversations?executionId=e1&state=RUNNING ",
+		"GET /api/v1/conversations/c1 ",
+		"GET /api/v1/conversations/c1/events?cursor=Mw ",
+		`POST /api/v1/conversations/c1/messages {"text":"do it"}`,
 	}
 	if len(s.requests) != len(want) {
 		t.Fatalf("requests = %q", s.requests)
@@ -256,8 +255,8 @@ func TestTypedLinesGoToTheSelectedAgentAndApproveAnswersItsRequest(t *testing.T)
 
 	joined := strings.Join(s.requests, "\n")
 	for _, want := range []string{
-		`POST /api/conversations/c2/messages {"text":"please continue"}`,
-		`POST /api/executions/e2/inputs/r1/answer {"decision":"approve","rationale":"fine by me"}`,
+		`POST /api/v1/conversations/c2/messages {"text":"please continue"}`,
+		`POST /api/v1/executions/e2/inputs/r1/answer {"decision":"approve","rationale":"fine by me"}`,
 	} {
 		if !strings.Contains(joined, want) {
 			t.Errorf("missing request %q in:\n%s", want, joined)

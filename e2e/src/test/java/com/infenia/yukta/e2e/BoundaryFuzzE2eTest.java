@@ -45,6 +45,7 @@ import org.junit.jupiter.api.Test;
     sometimes = {
       "ERROR org.springframework.ai.mcp.server.webflux.transport.WebFluxStatelessServerTransport -"
           + " ",
+      "ERROR com.infenia.yukta.service.orchestrator.validator.WorkflowValidator - ",
       "ERROR com.infenia.yukta.plugin.core.transformer.MapperProcessor - ",
       "ERROR com.infenia.yukta.service.control.ControlBusService - ",
       "ERROR com.infenia.yukta.service.session.SessionService - ",
@@ -69,11 +70,10 @@ class BoundaryFuzzE2eTest {
       """;
   private static final String SESSION =
       "{\"sessionId\":\"fuzz\",\"name\":\"Fuzz\",\"description\":\"d\",\"initiator\":\"me\","
-          + "\"projectPath\":\"/tmp\",\"workflows\":{\"w\":"
+          + "\"projectPath\":\"/tmp\",\"workflows\":["
           + WORKFLOW.strip()
-          + "}}";
-  private static final String START =
-      "{\"sessionId\":\"fuzz\",\"workflowId\":\"w\",\"payload\":{\"n\":1}}";
+          + "]}";
+  private static final String START = "{\"payload\":{\"n\":1}}";
   private static final String MCP_CREATE =
       "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\","
           + "\"params\":{\"name\":\"create_session\","
@@ -100,8 +100,8 @@ class BoundaryFuzzE2eTest {
   @AfterAll
   static void deleteFuzzSessions() {
     final Api api = Api.forRole(ApiRole.ADMIN);
-    api.call("DELETE", "/api/sessions/fuzz", null);
-    api.call("DELETE", "/api/sessions/big", null);
+    api.call("DELETE", "/api/v1/sessions/fuzz", null);
+    api.call("DELETE", "/api/v1/sessions/big", null);
   }
 
   private static int tries() {
@@ -211,17 +211,18 @@ class BoundaryFuzzE2eTest {
 
   @Test
   void createSession_neverAnswers5xx() throws Exception {
-    run("POST /api/sessions", "/api/sessions", SESSION);
+    run("POST /api/v1/sessions", "/api/v1/sessions", SESSION);
   }
 
   @Test
   void validateSession_neverAnswers5xx() throws Exception {
-    run("POST /api/sessions/validate", "/api/sessions/validate", WORKFLOW);
+    run("POST /api/v1/sessions/validate", "/api/v1/sessions/validate", WORKFLOW);
   }
 
   @Test
   void startWorkflow_neverAnswers5xx() throws Exception {
-    run("POST /api/workflow/start", "/api/workflow/start", START);
+    final String path = "/api/v1/sessions/fuzz/workflows/w/executions";
+    run("POST " + path, path, START);
   }
 
   @Test
@@ -261,7 +262,7 @@ class BoundaryFuzzE2eTest {
     final long started = System.nanoTime();
     final HttpResponse<String> response =
         client.send(
-            HttpRequest.newBuilder(URI.create(YuktaServer.baseUrl() + "/api/sessions"))
+            HttpRequest.newBuilder(URI.create(YuktaServer.baseUrl() + "/api/v1/sessions"))
                 .timeout(LIMIT)
                 .header("X-API-Key", KEY)
                 .header("Content-Type", "application/json")
@@ -317,7 +318,7 @@ class BoundaryFuzzE2eTest {
 
   @Test
   void serverStillWorks_afterTheFuzzing() throws Exception {
-    run("POST /api/sessions", "/api/sessions", SESSION);
+    run("POST /api/v1/sessions", "/api/v1/sessions", SESSION);
     final HttpResponse<String> health =
         client.send(
             HttpRequest.newBuilder(URI.create(YuktaServer.baseUrl() + "/actuator/health"))
@@ -328,7 +329,7 @@ class BoundaryFuzzE2eTest {
     assertThat(health.body()).contains("\"status\":\"UP\"");
     final HttpResponse<String> valid =
         client.send(
-            HttpRequest.newBuilder(URI.create(YuktaServer.baseUrl() + "/api/sessions/validate"))
+            HttpRequest.newBuilder(URI.create(YuktaServer.baseUrl() + "/api/v1/sessions/validate"))
                 .header("X-API-Key", KEY)
                 .header("Content-Type", "application/json")
                 .POST(HttpRequest.BodyPublishers.ofString(WORKFLOW))

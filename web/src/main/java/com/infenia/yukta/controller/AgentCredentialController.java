@@ -25,7 +25,7 @@ import reactor.core.publisher.Mono;
 
 /** Issues, rotates and revokes the credential of a supervisor of type {@code http}. */
 @RestController
-@RequestMapping("/api/supervisors/{id}/credential")
+@RequestMapping("/api/v1/supervisors/{id}/credential")
 @RequiredArgsConstructor
 @Tag(name = "Agent credentials", description = "The secret an agent uses on /api/agent/v1")
 public class AgentCredentialController {

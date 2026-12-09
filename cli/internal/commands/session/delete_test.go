@@ -18,7 +18,7 @@ func runDelete(t *testing.T, status int, input string, args ...string) (string, 
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		calls = append(calls, r.Method+" "+r.URL.RequestURI())
 		if status != http.StatusNoContent {
-			http.Error(w, `{"message":"2 run(s) are still active: e1, e2"}`, status)
+			http.Error(w, `{"detail":"2 run(s) are still active: e1, e2"}`, status)
 			return
 		}
 		w.WriteHeader(status)
@@ -40,7 +40,7 @@ func TestDeleteSessionWithYesDeletesWithoutAsking(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(calls) != 1 || calls[0] != "DELETE /api/sessions/s1" {
+	if len(calls) != 1 || calls[0] != "DELETE /api/v1/sessions/s1" {
 		t.Errorf("calls = %v", calls)
 	}
 	if !strings.Contains(out, "Deleted session s1") || errOut != "" {
@@ -67,7 +67,7 @@ func TestDeleteWorkflowSendsForce(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(calls) != 1 || calls[0] != "DELETE /api/sessions/s1/workflows/wf%201?force=true" {
+	if len(calls) != 1 || calls[0] != "DELETE /api/v1/sessions/s1/workflows/wf%201?force=true" {
 		t.Errorf("calls = %v", calls)
 	}
 	if !strings.Contains(out, "Deleted workflow wf 1 of session s1") {

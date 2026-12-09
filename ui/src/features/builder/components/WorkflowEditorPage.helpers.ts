@@ -61,11 +61,11 @@ export function toPreviewGraph(
       uiDesign: null,
       outputPorts: ports[node.nodeId] ?? ['default'],
       group: node.group,
-      color: node.color,
+      color: node.ui?.color,
       issues: issues[node.nodeId],
     })),
     edges: workflow.edges,
     topologicalOrder: [],
-    groupColors: workflow.groupColors,
+    groupColors: workflow.ui?.groupColors,
   };
 }

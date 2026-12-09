@@ -67,7 +67,7 @@ class AgentCredentialFilterTest {
   @Test
   void otherPathsAreLeftToTheKeyFilterAndAnAmbiguousAgentPathIsRefused() {
     when(chain.filter(org.mockito.ArgumentMatchers.any())).thenReturn(Mono.empty());
-    final MockServerWebExchange other = get("/api/executions", null);
+    final MockServerWebExchange other = get("/api/v1/executions", null);
     filter.filter(other, chain).block();
     verify(chain).filter(other);
 

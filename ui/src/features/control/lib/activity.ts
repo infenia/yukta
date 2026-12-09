@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // SPDX-FileCopyrightText: 2026 Infenia Private Limited
 
-/** An event of /api/events/stream: the kind and severity wrap the event itself. */
+/** An event of /api/v1/events/stream: the kind and severity wrap the event itself. */
 export interface ActivityEvent {
   type: string;
   severity: 'INFO' | 'WARN' | 'ERROR';
@@ -60,6 +60,11 @@ export const GROUPS = [
   { id: 'logs', label: 'Logs', types: ['LogLine'] },
   { id: 'gaps', label: 'Gaps', types: ['EventsMissed'] },
 ] as const;
+/** Every kind of event the server names on the feed. */
+export const EVENT_TYPES: readonly string[] = [
+  ...GROUPS.flatMap((g) => g.types),
+  'AgentConversationChanged',
+];
 export type GroupId = (typeof GROUPS)[number]['id'];
 
 /** What is shown when no group was chosen: everything but the log lines. */
@@ -137,7 +142,7 @@ export function appendBounded(
   return { buffer: dropped ? all.slice(dropped) : all, dropped };
 }
 
-/** A row of `/api/events/history`: the server's number and the envelope of the live stream. */
+/** A row of `/api/v1/events/history`: the server's number and the envelope of the live stream. */
 export interface HistoryRow {
   seq: number;
   envelope: ActivityEvent;

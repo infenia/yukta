@@ -21,7 +21,7 @@ import com.infenia.yukta.message.channel.NodeMessageChannel;
 import com.infenia.yukta.message.channel.NodeMessageChannelProvider;
 import com.infenia.yukta.model.workflow.ParentEdgeInfo;
 import com.infenia.yukta.model.workflow.WorkflowNode;
-import com.infenia.yukta.plugin.control.TaskStatus;
+import com.infenia.yukta.plugin.control.RunStatus;
 import com.infenia.yukta.plugin.core.Plugin;
 import com.infenia.yukta.plugin.store.SecretProvider;
 import com.infenia.yukta.plugin.type.ProcessorPlugin;
@@ -196,7 +196,7 @@ class TerminalNodeAssemblerStrategyTest {
 
     verify(tracker, atLeastOnce())
         .emitTaskStatusEvent(
-            eq(EXECUTION_ID), eq(NODE_ID), anyString(), any(TaskStatus.class), any());
+            eq(EXECUTION_ID), eq(NODE_ID), anyString(), any(RunStatus.class), any());
     verify(activePluginRegistry).register(WORKFLOW_ID, EXECUTION_ID, NODE_ID, terminal);
     verify(activePluginRegistry).unregister(WORKFLOW_ID, EXECUTION_ID, NODE_ID);
   }
@@ -223,7 +223,7 @@ class TerminalNodeAssemblerStrategyTest {
             eq(EXECUTION_ID),
             eq(NODE_ID),
             anyString(),
-            eq(TaskStatus.SUCCESS),
+            eq(RunStatus.SUCCEEDED),
             eq(Map.of("reached", true, "outcome", "RETRY")));
   }
 
@@ -243,7 +243,7 @@ class TerminalNodeAssemblerStrategyTest {
 
     verify(tracker, never())
         .emitTaskStatusEvent(
-            eq(EXECUTION_ID), eq(NODE_ID), anyString(), eq(TaskStatus.RUNNING), any());
+            eq(EXECUTION_ID), eq(NODE_ID), anyString(), eq(RunStatus.RUNNING), any());
   }
 
   @Test
@@ -265,13 +265,13 @@ class TerminalNodeAssemblerStrategyTest {
     // RUNNING at the first activity, then once more carrying what the node started with
     verify(tracker, times(2))
         .emitTaskStatusEvent(
-            eq(EXECUTION_ID), eq(NODE_ID), anyString(), eq(TaskStatus.RUNNING), any());
+            eq(EXECUTION_ID), eq(NODE_ID), anyString(), eq(RunStatus.RUNNING), any());
     verify(tracker)
         .emitTaskStatusEvent(
             eq(EXECUTION_ID),
             eq(NODE_ID),
             anyString(),
-            eq(TaskStatus.RUNNING),
+            eq(RunStatus.RUNNING),
             eq(Map.of("input", "data")));
   }
 
@@ -295,7 +295,7 @@ class TerminalNodeAssemblerStrategyTest {
             eq(EXECUTION_ID),
             eq(NODE_ID),
             anyString(),
-            eq(TaskStatus.SKIPPED),
+            eq(RunStatus.SKIPPED),
             eq(Map.of("reached", false)));
   }
 
@@ -317,14 +317,14 @@ class TerminalNodeAssemblerStrategyTest {
         .createAssembler(node, terminal, Duration.ofSeconds(5), 0, 1024, new ParentEdgeInfo[0])
         .assemble(context);
     StepVerifier.create(context.terminals().getFirst()).verifyComplete();
-    resultService.complete(EXECUTION_ID, "SUCCESS");
+    resultService.complete(EXECUTION_ID, RunStatus.SUCCEEDED);
 
     StepVerifier.create(resultService.stream(EXECUTION_ID))
         .assertNext(event -> {
           assertThat(event.nodeId()).isEqualTo(NODE_ID);
           assertThat(event.payload()).isEqualTo("final-answer");
         })
-        .assertNext(event -> assertThat(event.status()).isEqualTo("SUCCESS"))
+        .assertNext(event -> assertThat(event.status()).isEqualTo(RunStatus.SUCCEEDED))
         .assertNext(event -> assertThat(event.kind().name()).isEqualTo("EXECUTION_END"))
         .verifyComplete();
   }
@@ -356,7 +356,7 @@ class TerminalNodeAssemblerStrategyTest {
             eq(EXECUTION_ID),
             eq(NODE_ID),
             anyString(),
-            eq(TaskStatus.FAILURE),
+            eq(RunStatus.FAILED),
             argThat(metadata -> metadata.containsKey(NodeStreams.ERROR_KEY)));
     verify(activePluginRegistry).register(WORKFLOW_ID, EXECUTION_ID, NODE_ID, terminal);
     verify(activePluginRegistry).unregister(WORKFLOW_ID, EXECUTION_ID, NODE_ID);
@@ -380,7 +380,7 @@ class TerminalNodeAssemblerStrategyTest {
     StepVerifier.create(context.terminals().getFirst()).verifyError(UpstreamFailure.class);
     verify(tracker, atLeastOnce())
         .emitTaskStatusEvent(
-            eq(EXECUTION_ID), eq(NODE_ID), anyString(), eq(TaskStatus.UPSTREAM_FAILED), any());
+            eq(EXECUTION_ID), eq(NODE_ID), anyString(), eq(RunStatus.UPSTREAM_FAILED), any());
   }
 
   @Test
@@ -454,7 +454,7 @@ class TerminalNodeAssemblerStrategyTest {
 
     verify(tracker)
         .emitTaskStatusEvent(
-            eq(EXECUTION_ID), eq(NODE_ID), anyString(), eq(TaskStatus.CANCELLED), any());
+            eq(EXECUTION_ID), eq(NODE_ID), anyString(), eq(RunStatus.CANCELLED), any());
   }
 
   @Test
@@ -481,7 +481,7 @@ class TerminalNodeAssemblerStrategyTest {
 
     verify(tracker)
         .emitTaskStatusEvent(
-            eq(EXECUTION_ID), eq(NODE_ID), anyString(), eq(TaskStatus.TIMED_OUT), any());
+            eq(EXECUTION_ID), eq(NODE_ID), anyString(), eq(RunStatus.TIMED_OUT), any());
   }
 
   @Test
@@ -706,7 +706,7 @@ class TerminalNodeAssemblerStrategyTest {
 
   // ── mutation baseline (#1124) ─────────────────────────────────────────────
 
-  private List<String> nodeEndStatuses(final String runStatus) {
+  private List<RunStatus> nodeEndStatuses(final RunStatus runStatus) {
     resultService.complete(EXECUTION_ID, runStatus);
     return resultService.stream(EXECUTION_ID)
         .filter(event -> NODE_ID.equals(event.nodeId()) && event.status() != null)
@@ -729,7 +729,7 @@ class TerminalNodeAssemblerStrategyTest {
         .assemble(context);
     StepVerifier.create(context.terminals().getFirst()).verifyComplete();
 
-    assertThat(nodeEndStatuses("SUCCESS")).containsExactly("SKIPPED");
+    assertThat(nodeEndStatuses(RunStatus.SUCCEEDED)).containsExactly(RunStatus.SKIPPED);
   }
 
   @Test
@@ -747,7 +747,7 @@ class TerminalNodeAssemblerStrategyTest {
         .assemble(context);
     StepVerifier.create(context.terminals().getFirst()).verifyError(RuntimeException.class);
 
-    assertThat(nodeEndStatuses("FAILURE")).contains("FAILURE");
+    assertThat(nodeEndStatuses(RunStatus.FAILED)).contains(RunStatus.FAILED);
   }
 
   @Test
@@ -766,7 +766,7 @@ class TerminalNodeAssemblerStrategyTest {
 
     StepVerifier.create(context.terminals().getFirst()).expectSubscription().thenCancel().verify();
 
-    assertThat(nodeEndStatuses("CANCELLED")).contains("CANCELLED");
+    assertThat(nodeEndStatuses(RunStatus.CANCELLED)).contains(RunStatus.CANCELLED);
   }
 
   @Test

@@ -6,8 +6,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.infenia.yukta.plugin.control.ExecutionEvent;
+import com.infenia.yukta.plugin.control.RunStatus;
 import com.infenia.yukta.plugin.control.SupervisorCategory;
-import com.infenia.yukta.plugin.control.TaskStatus;
 import com.infenia.yukta.plugin.control.engine.Cursor;
 import com.infenia.yukta.plugin.control.engine.EngineConfig;
 import com.infenia.yukta.plugin.control.engine.EngineContext;
@@ -31,9 +31,9 @@ class RuleEngineFactoryTest {
 
   private final RuleEngineFactory factory = new RuleEngineFactory();
 
-  private static final ExecutionEvent FAILURE =
+  private static final ExecutionEvent FAILED =
       new ExecutionEvent.NodeStatusChanged(
-          "e", "s", "w", "n", "echo", TaskStatus.FAILURE, null, Instant.EPOCH);
+          "e", "s", "w", "n", "echo", RunStatus.FAILED, null, Instant.EPOCH);
 
   private RuleEngine create(final Map<String, Object> settings) {
     return factory.create(new EngineConfig(settings), EngineContext.detached("p"));
@@ -47,13 +47,13 @@ class RuleEngineFactoryTest {
             List.of(
                 Map.of(
                     "id", "pause",
-                    "when", Map.of("event", "NodeStatusChanged", "status", "FAILURE"),
+                    "when", Map.of("event", "NodeStatusChanged", "status", "FAILED"),
                     "then", Map.of("command", "PauseWorkflow"))));
 
     final RuleEngine engine = create(settings);
 
     assertThat(factory.type()).isEqualTo("rules");
-    assertThat(RuleHarness.directives(engine, Flux.just(FAILURE)).collectList().block()).hasSize(1);
+    assertThat(RuleHarness.directives(engine, Flux.just(FAILED)).collectList().block()).hasSize(1);
     assertThat(factory.presets()).isNotEmpty();
   }
 
@@ -95,7 +95,7 @@ class RuleEngineFactoryTest {
   void invalidRuleOrMisspelledFieldIsRefused() {
     final EngineConfig misspelled = new EngineConfig(Map.of("rulez", List.of()));
     final EngineConfig noId =
-        new EngineConfig(Map.of("rules", List.of(Map.of("when", Map.of("status", "FAILURE")))));
+        new EngineConfig(Map.of("rules", List.of(Map.of("when", Map.of("status", "FAILED")))));
 
     assertThatThrownBy(() -> factory.validate(misspelled))
         .isInstanceOf(IllegalArgumentException.class);

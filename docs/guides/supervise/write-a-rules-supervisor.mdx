@@ -22,10 +22,10 @@ import { ReaderState } from "/snippets/reader-state.jsx";
 
 <Steps>
   <Step title="Start from a preset, or from nothing">
-    `GET /api/supervisor-engines/rules/presets` lists ready-made documents: `failure-guard` (pause a workflow when 3 nodes fail within 60 seconds), `approval-gate` (a stop waits for a person), `stall-watchdog` (pause a run silent for 10 minutes) and `too-many-running`. Fetch one, change it and save it as your own:
+    `GET /api/v1/supervisor-engines/rules/presets` lists ready-made documents: `failure-guard` (pause a workflow when 3 nodes fail within 60 seconds), `approval-gate` (a stop waits for a person), `stall-watchdog` (pause a run silent for 10 minutes) and `too-many-running`. Fetch one, change it and save it as your own:
 
     ```bash
-    curl -s localhost:9858/api/supervisor-engines/rules/presets
+    curl -s localhost:9858/api/v1/supervisor-engines/rules/presets
     yukta-cli supervisors presets rules
     ```
   </Step>
@@ -44,7 +44,7 @@ import { ReaderState } from "/snippets/reader-state.jsx";
         "rules": [
           {
             "id": "pause-on-repeated-failure",
-            "when": { "event": "NodeStatusChanged", "status": "FAILURE", "count": 3, "withinSeconds": 60 },
+            "when": { "event": "NodeStatusChanged", "status": "FAILED", "count": 3, "withinSeconds": 60 },
             "then": [{ "command": "run.pause", "reason": "3 nodes failed within 60 seconds" }]
           },
           {
@@ -76,9 +76,9 @@ import { ReaderState } from "/snippets/reader-state.jsx";
     Rules are checked when saved, so a bad condition, an unknown command or a typo is reported with the rule that is wrong:
 
     ```bash
-    curl -s -X POST localhost:9858/api/supervisors/validate -H 'Content-Type: application/json' -d @ci-guard.json
-    curl -s -X POST localhost:9858/api/supervisors -H 'Content-Type: application/json' -d @ci-guard.json
-    curl -s -X PUT localhost:9858/api/supervisors/ci-guard/assignments \
+    curl -s -X POST localhost:9858/api/v1/supervisors/validate -H 'Content-Type: application/json' -d @ci-guard.json
+    curl -s -X POST localhost:9858/api/v1/supervisors -H 'Content-Type: application/json' -d @ci-guard.json
+    curl -s -X PUT localhost:9858/api/v1/supervisors/ci-guard/assignments \
       -H 'Content-Type: application/json' -d '[{"target":"workflow:steer/slow"}]'
     ```
   </Step>
@@ -114,18 +114,18 @@ import { ReaderState } from "/snippets/reader-state.jsx";
   </Step>
 
   <Step title="Change the rules without touching the rest">
-    `PUT /api/supervisors/{id}/engine/rules` replaces only the rules document and keeps `allowedCommands`, `operatorAccess` and the other shared settings. Every save is a version (the newest 20); saving swaps the running rules in whole.
+    `PUT /api/v1/supervisors/{id}/engine/rules` replaces only the rules document and keeps `allowedCommands`, `operatorAccess` and the other shared settings. Every save is a version (the newest 20); saving swaps the running rules in whole.
 
     ```bash
-    curl -s localhost:9858/api/supervisors/ci-guard/engine/rules
-    curl -s -X PUT localhost:9858/api/supervisors/ci-guard/engine/rules \
+    curl -s localhost:9858/api/v1/supervisors/ci-guard/engine/rules
+    curl -s -X PUT localhost:9858/api/v1/supervisors/ci-guard/engine/rules \
       -H 'Content-Type: application/json' -d '{"schemaVersion":1,"rules":[{"id":"no-kill","deny":{"command":"run.stop","if":"mode == '"'"'KILL'"'"'","reason":"use DRAIN or CANCEL"}}]}'
     yukta-cli supervisors rules get ci-guard
     yukta-cli supervisors versions ci-guard
     yukta-cli supervisors rollback ci-guard --version 1
     ```
 
-    A document that names a shared setting is refused; change those with `PUT /api/supervisors/{id}`. MCP: `get_rules`, `save_rules`, `list_supervisor_versions`, `rollback_supervisor`.
+    A document that names a shared setting is refused; change those with `PUT /api/v1/supervisors/{id}`. MCP: `get_rules`, `save_rules`, `list_supervisor_versions`, `rollback_supervisor`.
   </Step>
 
   <Step title="Try the rules on a past run first">
@@ -138,20 +138,20 @@ import { ReaderState } from "/snippets/reader-state.jsx";
 Start `steer/slow` (a run that lasts 45 seconds) and send a refused stop:
 
 ```bash
-curl -s -X POST "localhost:9858/api/executions/$EXEC/stop?mode=KILL"
+curl -s -X POST "localhost:9858/api/v1/executions/$EXEC/stop?mode=KILL"
 ```
 
 ```json
-{ "status": 403, "message": "use DRAIN or CANCEL", "errors": [ { "field": "code", "message": "CONTROL_REJECTED" } ] }
+{ "status": 403, "detail": "use DRAIN or CANCEL", "code": "CONTROL_REJECTED" }
 ```
 
-The run keeps going. A `DRAIN` stop passes the veto and ends it. For a held command (here `prod-stop` on a workflow named `prod-deploy`) the answer is `202` with `{"status":"AWAITING_APPROVAL","requestId":"..."}` and an input request of risk `HIGH` that only a person can approve ([Ask for input](/guides/ai/ask-for-input)). To see what the supervisor did, list its decisions:
+The run keeps going. A `DRAIN` stop passes the veto and ends it. For a held command (here `prod-stop` on a workflow named `prod-deploy`) the answer is `202` with `{"executionId":"...","state":"AWAITING_APPROVAL","approvalRequestId":"..."}` and an input request of risk `HIGH` that only a person can approve ([Ask for input](/guides/ai/ask-for-input)). To see what the supervisor did, list its decisions:
 
 ```bash
-curl -s "localhost:9858/api/supervisors/decisions?supervisor=ci-guard"
+curl -s "localhost:9858/api/v1/supervisors/decisions?supervisor=ci-guard"
 ```
 
-Each entry has an outcome: `applied`, `rejected`, `dry-run`, `not-allowed`, `not-owned`, `rate-limited`, `awaiting-approval` and so on. `GET /api/control/audit` shows the same commands with their senders.
+Each entry has an outcome: `applied`, `rejected`, `dry-run`, `not-allowed`, `not-owned`, `rate-limited`, `awaiting-approval` and so on. `GET /api/v1/control/audit` shows the same commands with their senders.
 
 ## Variations
 
@@ -171,7 +171,7 @@ An `AGENT_SESSION` node announces every change of its conversation as `AgentConv
 }
 ```
 
-Two things must hold. The supervisor must be allowed the command (`agent.interrupt`, `agent.message` or `agent.end` in `allowedCommands`), and the node's `steerAudience` must name it (`supervisor:<id>` or `supervisor:*`; the default is `role:OPERATOR` only). A supervisor that is not named is refused, and the refusal shows in `GET /api/control/audit`. The event carries the state, not the text; read the transcript with `GET /api/conversations/{id}/events` if a rule needs it.
+Two things must hold. The supervisor must be allowed the command (`agent.interrupt`, `agent.message` or `agent.end` in `allowedCommands`), and the node's `steerAudience` must name it (`supervisor:<id>` or `supervisor:*`; the default is `role:OPERATOR` only). A supervisor that is not named is refused, and the refusal shows in `GET /api/v1/control/audit`. The event carries the state, not the text; read the transcript with `GET /api/v1/conversations/{id}/events` if a rule needs it.
 
 ## Related
 

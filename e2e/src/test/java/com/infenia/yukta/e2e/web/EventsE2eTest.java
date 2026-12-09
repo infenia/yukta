@@ -15,9 +15,9 @@ import lombok.NoArgsConstructor;
 import org.junit.jupiter.api.Test;
 
 /**
- * {@code GET /api/events/stream}: the server-sent events of all runs. They are not replayed and the
- * response starts with the first event, so the test opens the stream first and starts runs until an
- * event comes.
+ * {@code GET /api/v1/events/stream}: the server-sent events of all runs. They are not replayed and
+ * the response starts with the first event, so the test opens the stream first and starts runs
+ * until an event comes.
  */
 @E2eTest
 @NoArgsConstructor
@@ -31,7 +31,7 @@ class EventsE2eTest {
     final CompletableFuture<String> stream =
         CompletableFuture.supplyAsync(() ->
             Api.events(
-                api.client().get().uri("/api/events/stream?type=WorkflowStatusChanged"),
+                api.client().get().uri("/api/v1/events/stream?type=WorkflowStatusChanged"),
                 Duration.ofSeconds(3)));
 
     await()
@@ -47,6 +47,6 @@ class EventsE2eTest {
 
   @Test
   void anUnknownTypeIs400(final Api api) {
-    api.failure(api.client().get().uri("/api/events/stream?type=bogus").exchange(), 400);
+    api.failure(api.client().get().uri("/api/v1/events/stream?type=bogus").exchange(), 400);
   }
 }

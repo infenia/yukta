@@ -29,7 +29,7 @@ const ok = (data: unknown) =>
 
 const server = setupServer(
   http.post(
-    '/api/conversations/:id/terminal/:action',
+    '/api/v1/conversations/:id/terminal/:action',
     async ({ request, params }) => {
       posts.push({
         url: `${String(params.id)}/${String(params.action)}`,
@@ -38,23 +38,26 @@ const server = setupServer(
       return new HttpResponse(null, { status: 204 });
     }
   ),
-  http.post('/api/conversations/:id/:action', async ({ request, params }) => {
-    const text = await request.text();
-    posts.push({
-      url: `${String(params.id)}/${String(params.action)}`,
-      body: text ? JSON.parse(text) : null,
-    });
-    if (failure) {
-      return HttpResponse.json(
-        { message: failure.message },
-        { status: failure.status }
-      );
+  http.post(
+    '/api/v1/conversations/:id/:action',
+    async ({ request, params }) => {
+      const text = await request.text();
+      posts.push({
+        url: `${String(params.id)}/${String(params.action)}`,
+        body: text ? JSON.parse(text) : null,
+      });
+      if (failure) {
+        return HttpResponse.json(
+          { detail: failure.message },
+          { status: failure.status }
+        );
+      }
+      return ok({ queued: false });
     }
-    return ok({ queued: false });
-  }),
-  http.get('/api/executions/e1/inputs/r1', () =>
+  ),
+  http.get('/api/v1/executions/e1/inputs/r1', () =>
     inputFails
-      ? HttpResponse.json({ message: 'down' }, { status: 500 })
+      ? HttpResponse.json({ detail: 'down' }, { status: 500 })
       : ok({
           id: 'r1',
           sessionId: 's1',

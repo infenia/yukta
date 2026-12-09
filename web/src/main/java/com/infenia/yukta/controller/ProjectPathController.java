@@ -34,7 +34,7 @@ public class ProjectPathController {
    * @param request the path
    * @return whether something is there, and whether it is a directory
    */
-  @PostMapping("/api/sessions/validate/project-path")
+  @PostMapping("/api/v1/sessions/validate/project-path")
   @Operation(
       summary = "Check a working directory",
       description =

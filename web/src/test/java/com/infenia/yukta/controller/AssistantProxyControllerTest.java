@@ -73,7 +73,7 @@ class AssistantProxyControllerTest {
 
   private static WebTestClient.RequestBodySpec post(
       final WebTestClient client, final String provider) {
-    return client.post().uri("/api/assistant/proxy/" + provider);
+    return client.post().uri("/api/v1/assistant/proxy/" + provider);
   }
 
   @Test

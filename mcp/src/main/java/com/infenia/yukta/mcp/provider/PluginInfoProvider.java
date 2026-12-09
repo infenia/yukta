@@ -9,6 +9,7 @@ import com.infenia.yukta.mcp.util.PluginTemplateBuilder;
 import com.infenia.yukta.plugin.ai.AiBackend;
 import com.infenia.yukta.plugin.core.NodeConfig;
 import com.infenia.yukta.plugin.core.Plugin;
+import com.infenia.yukta.service.NotFoundException;
 import com.infenia.yukta.service.plugin.PluginRegistry;
 import java.util.List;
 import java.util.Map;
@@ -98,7 +99,7 @@ public class PluginInfoProvider {
     final Plugin enabledPlugin = registry.get(type);
     final Plugin plugin = enabledPlugin != null ? enabledPlugin : registry.getDisabled(type);
     if (plugin == null) {
-      throw new IllegalArgumentException("Plugin not found: " + type);
+      throw new NotFoundException("Plugin not found: " + type);
     }
     return new PluginDetails(
         plugin.getType(),
@@ -138,7 +139,7 @@ public class PluginInfoProvider {
         manual registration. Example 2: Reference its getType() as a node 'type' in a session \
         (see get_session_creation_instructions). Example 3: Connect it with edges \
         ('source', 'target'). Example 4: Start the workflow with start_workflow. Example 5: \
-        Monitor it with get_workflow_status and get_execution_logs.\
+        Monitor it with get_execution_status and get_execution_logs.\
         """;
 
     final String configurationReference =

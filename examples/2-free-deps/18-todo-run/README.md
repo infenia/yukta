@@ -21,7 +21,7 @@ API_TRIGGER ─► check-python ─► clone ─┬─► backend: uv run app.py
 | `backend` | `PROCESS_EXECUTOR` | starts the Python API on port 8000; it runs until the run is stopped |
 | `install-*`, `frontend-*` | `PROCESS_EXECUTOR` | installs the packages (bun, or npm), then starts the React page (`bun --bun run dev`, or `node` and Vite) on port 5173, which proxies `/api` to the backend |
 
-The two servers are long-running processes, so the run stays `RUNNING` while the app is up (their `timeout` is one hour). **Stopping the run stops both servers**: `POST /api/executions/<id>/stop?mode=KILL` (the script does this when you press Enter).
+The two servers are long-running processes, so the run stays `RUNNING` while the app is up (their `timeout` is one hour). **Stopping the run stops both servers**: `POST /api/v1/executions/<id>/stop?mode=KILL` (the script does this when you press Enter).
 
 **Needs:** `git`, [`uv`](https://docs.astral.sh/uv/) (it finds your Python, or `uv python install` gets one), and [`bun`](https://bun.sh) or [`node`](https://nodejs.org) on the machine that runs the server, free ports 8000 and 5173, and a server that allows them (`npm.cmd` instead of `npm` on Windows):
 

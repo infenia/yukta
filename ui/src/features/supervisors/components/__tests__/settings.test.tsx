@@ -26,7 +26,7 @@ const envelope = (data: unknown, status = 200) =>
     {
       timestamp: 't',
       status,
-      message: status < 400 ? 'ok' : 'nope',
+      ...(status < 400 ? { message: 'ok' } : { detail: 'nope' }),
       data,
       path: '/',
     },
@@ -70,7 +70,7 @@ let issued: string[];
 let revoked: number;
 
 const server = setupServer(
-  http.get('/api/supervisor-engines/:type', () =>
+  http.get('/api/v1/supervisor-engines/:type', () =>
     envelope({
       type: 'http',
       configSchema: [
@@ -85,22 +85,22 @@ const server = setupServer(
       ],
     })
   ),
-  http.get('/api/supervisors/:id/engine/rules', () =>
+  http.get('/api/v1/supervisors/:id/engine/rules', () =>
     envelope(rules, rulesStatus)
   ),
-  http.get('/api/executions', () => envelope(runs)),
-  http.post('/api/supervisors/:id/engine/rules/replay', () =>
+  http.get('/api/v1/executions', () => envelope({ items: runs })),
+  http.post('/api/v1/supervisors/:id/engine/rules/replay', () =>
     envelope(replay.data, replay.status)
   ),
-  http.get('/api/supervisors/:id/credential', () =>
+  http.get('/api/v1/supervisors/:id/credential', () =>
     envelope(credential.data, credential.status)
   ),
-  http.post('/api/supervisors/:id/credential', ({ request }) => {
+  http.post('/api/v1/supervisors/:id/credential', ({ request }) => {
     issued.push(new URL(request.url).search);
     credential = { data: metadata, status: 200 };
     return envelope({ token: SECRET, expiresAt: null }, 201);
   }),
-  http.delete('/api/supervisors/:id/credential', () => {
+  http.delete('/api/v1/supervisors/:id/credential', () => {
     revoked++;
     credential = { data: null, status: 404 };
     return envelope(null);
@@ -136,7 +136,7 @@ beforeEach(() => {
       sessionId: 's',
       executionId: 'e2',
       workflowId: 'other',
-      status: 'SUCCESS',
+      status: 'SUCCEEDED',
       startTime: null,
       endTime: null,
     },
@@ -200,7 +200,7 @@ describe('the Settings tab of a rules supervisor', () => {
     await waitFor(() => expect(run).toBeEnabled());
     await user.click(run);
     expect(
-      await screen.findByRole('option', { name: 'other · SUCCESS' })
+      await screen.findByRole('option', { name: 'other · SUCCEEDED' })
     ).toBeInTheDocument();
     await user.keyboard('{Escape}');
     await choose(user, run, 'e2');
@@ -367,7 +367,7 @@ describe('the Settings tab of an external system', () => {
     show(base);
     const panel = await screen.findByRole('region', { name: 'Credential' });
     server.use(
-      http.post('/api/supervisors/:id/credential', () => envelope(null, 409))
+      http.post('/api/v1/supervisors/:id/credential', () => envelope(null, 409))
     );
     await user.click(
       await within(panel).findByRole('button', { name: /Rotate/ })

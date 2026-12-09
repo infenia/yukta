@@ -86,6 +86,11 @@ export function useEventSourceJson<T>(
           deliver(event as MessageEvent, name)
         )
       );
+      // the last event of a run's stream: everything was sent, so do not reopen it
+      current.addEventListener('end', () => {
+        current.close();
+        setConnection({ url, status: 'idle' });
+      });
       current.onerror = () => {
         // A native EventSource that dropped is already reconnecting (readyState CONNECTING) and
         // sends Last-Event-ID itself; closing it for a new one would replay the whole stream.

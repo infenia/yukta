@@ -69,9 +69,9 @@ let marks: unknown[] = [];
 let approvals: unknown[] = [];
 
 const server = setupServer(
-  http.get('/api/scheduler/limits', () => ok(limits)),
-  http.get('/api/admin/drain', () => ok(drain)),
-  http.get('/api/workers', () =>
+  http.get('/api/v1/scheduler/limits', () => ok(limits)),
+  http.get('/api/v1/admin/drain', () => ok(drain)),
+  http.get('/api/v1/workers', () =>
     ok([
       {
         workerId: 'w1',
@@ -85,24 +85,30 @@ const server = setupServer(
       },
     ])
   ),
-  http.get('/api/sessions/summaries', () =>
-    ok([
-      {
-        sessionId: 's1',
-        name: 'Alpha',
-        lastRun: { executionId: 'x', workflowId: 'wf-last', status: 'SUCCESS' },
-      },
-    ])
+  http.get('/api/v1/sessions/summaries', () =>
+    ok({
+      items: [
+        {
+          sessionId: 's1',
+          name: 'Alpha',
+          lastRun: {
+            executionId: 'x',
+            workflowId: 'wf-last',
+            status: 'SUCCEEDED',
+          },
+        },
+      ],
+    })
   ),
-  http.get('/api/sessions/:id', ({ params }) =>
+  http.get('/api/v1/sessions/:id', ({ params }) =>
     ok({ sessionId: String(params.id), name: 'Alpha', workflowIds: ['wf-own'] })
   ),
-  http.get('/api/inputs', () => ok(approvals)),
-  http.get('/api/metrics/snapshot', ({ request }) =>
+  http.get('/api/v1/inputs', () => ok({ items: approvals })),
+  http.get('/api/v1/metrics/snapshot', ({ request }) =>
     metricsFail
-      ? HttpResponse.json({ message: 'down' }, { status: 500 })
+      ? HttpResponse.json({ detail: 'down' }, { status: 500 })
       : ok({
-          time: now,
+          timeEpochMs: now,
           values: {
             'runs.finished': 120,
             'runs.failed': 3,
@@ -120,42 +126,42 @@ const server = setupServer(
           },
         })
   ),
-  http.get('/api/metrics/series', ({ request }) => {
+  http.get('/api/v1/metrics/series', ({ request }) => {
     const names = new URL(request.url).searchParams.get('names') ?? '';
     return ok({
       range: '1h',
       series: names.startsWith('runs')
         ? {
-            'runs.finished': [{ time: minute, value: 4 }],
-            'runs.SUCCESS': [{ time: minute, value: 3 }],
+            'runs.finished': [{ timeEpochMs: minute, value: 4 }],
+            'runs.SUCCEEDED': [{ timeEpochMs: minute, value: 3 }],
           }
         : names.startsWith('overhead')
           ? {
               'overhead.start.p95': [
-                { time: minute - 60_000, value: 6 },
-                { time: minute, value: 12 },
+                { timeEpochMs: minute - 60_000, value: 6 },
+                { timeEpochMs: minute, value: 12 },
               ],
-              'overhead.handoff.p95': [{ time: minute, value: 4 }],
+              'overhead.handoff.p95': [{ timeEpochMs: minute, value: 4 }],
             }
           : names.startsWith('duration')
             ? {
                 'duration.p95': [
-                  { time: minute - 60_000, value: 1500 },
-                  { time: minute, value: 2500 },
+                  { timeEpochMs: minute - 60_000, value: 1500 },
+                  { timeEpochMs: minute, value: 2500 },
                 ],
               }
             : {},
     });
   }),
-  http.get('/api/metrics/heatmap', () => ok(heat)),
-  http.get('/api/metrics/modules', () => ok(modules)),
-  http.get('/api/metrics/nodes', () => ok(nodes)),
-  http.get('/api/metrics/workflows', () => ok(workflows)),
-  http.get('/api/edition', () =>
+  http.get('/api/v1/metrics/heatmap', () => ok(heat)),
+  http.get('/api/v1/metrics/modules', () => ok(modules)),
+  http.get('/api/v1/metrics/nodes', () => ok(nodes)),
+  http.get('/api/v1/metrics/workflows', () => ok(workflows)),
+  http.get('/api/v1/edition', () =>
     ok({ edition: 'PLUS', license: 'x', features: [], source: null })
   ),
-  http.get('/api/metrics/annotations', () => ok(marks)),
-  http.get('/api/metrics/runs/live', () => ok(liveRuns))
+  http.get('/api/v1/metrics/annotations', () => ok(marks)),
+  http.get('/api/v1/metrics/runs/live', () => ok(liveRuns))
 );
 
 beforeAll(() => server.listen());
@@ -179,8 +185,8 @@ afterAll(() => server.close());
 describe('the Mission Control dashboard', () => {
   it('shows the command strip from the snapshot, the day band and the workers', async () => {
     heat = [
-      { time: minute, runs: 10, failed: 1, failedRuns: ['x'] },
-      { time: minute - 60_000, runs: 10, failed: 0, failedRuns: [] },
+      { timeEpochMs: minute, runs: 10, failed: 1, failedRuns: ['x'] },
+      { timeEpochMs: minute - 60_000, runs: 10, failed: 0, failedRuns: [] },
     ];
     renderWithProviders(<DashboardView />);
 
@@ -207,7 +213,7 @@ describe('the Mission Control dashboard', () => {
     renderWithProviders(<DashboardView />);
 
     expect(await screen.findByTestId('runs-chart')).toHaveTextContent(
-      'runs.finished,runs.SUCCESS'
+      'runs.finished,runs.SUCCEEDED'
     );
     expect(await screen.findByTestId('overhead-chart')).toHaveTextContent(
       'overhead.handoff.p95'
@@ -217,7 +223,7 @@ describe('the Mission Control dashboard', () => {
   it('marks control commands on the throughput axis', async () => {
     marks = [
       {
-        time: now - 60_000,
+        timeEpochMs: now - 60_000,
         executionId: 'e',
         sessionId: 's1',
         workflowId: 'wf',
@@ -296,7 +302,7 @@ describe('the Mission Control dashboard', () => {
         executionId: 'run-slow',
         sessionId: 's1',
         workflowId: 'wf-a',
-        startedAt: now - 90_000,
+        startedAtEpochMs: now - 90_000,
         elapsedMs: 90_000,
         nodesDone: 1,
         nodesSeen: 4,
@@ -308,7 +314,7 @@ describe('the Mission Control dashboard', () => {
         executionId: 'run-fine',
         sessionId: 's1',
         workflowId: 'wf-b',
-        startedAt: now - 1000,
+        startedAtEpochMs: now - 1000,
         elapsedMs: 1000,
         nodesDone: 2,
         nodesSeen: 2,
@@ -343,7 +349,7 @@ describe('the Mission Control dashboard', () => {
       executionId,
       sessionId,
       workflowId,
-      startedAt: now,
+      startedAtEpochMs: now,
       elapsedMs: 1000,
       nodesDone: 0,
       nodesSeen: 1,
@@ -365,7 +371,7 @@ describe('the Mission Control dashboard', () => {
         executionId: 'r1',
         sessionId: 's1',
         workflowId: 'wf-a',
-        startedAt: now,
+        startedAtEpochMs: now,
         elapsedMs: 1000,
         nodesDone: 0,
         nodesSeen: 1,
@@ -453,7 +459,7 @@ describe('the Mission Control dashboard', () => {
         executionId: 'r1',
         sessionId: 's1',
         workflowId: 'wf-a',
-        startedAt: now,
+        startedAtEpochMs: now,
         elapsedMs: 1000,
         nodesDone: 0,
         nodesSeen: 1,
@@ -475,7 +481,7 @@ describe('the Mission Control dashboard', () => {
   it('opens the audit for a marked command that names no run', async () => {
     marks = [
       {
-        time: now - 60_000,
+        timeEpochMs: now - 60_000,
         executionId: '',
         sessionId: null,
         workflowId: null,

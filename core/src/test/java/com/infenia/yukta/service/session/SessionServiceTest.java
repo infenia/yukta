@@ -13,17 +13,19 @@ import static org.mockito.Mockito.when;
 
 import com.infenia.yukta.model.execution.WorkflowExecutionSummary;
 import com.infenia.yukta.model.session.SessionConfigData;
+import com.infenia.yukta.model.session.SessionConfigResponse;
 import com.infenia.yukta.model.session.SessionSnapshot;
 import com.infenia.yukta.model.session.SessionSummary;
 import com.infenia.yukta.model.workflow.WorkflowDefinition;
+import com.infenia.yukta.plugin.control.RunStatus;
 import com.infenia.yukta.plugin.control.StopMode;
-import com.infenia.yukta.plugin.control.TaskStatus;
 import com.infenia.yukta.service.NotFoundException;
 import com.infenia.yukta.service.control.SupervisedControl;
 import com.infenia.yukta.service.control.gateway.ControlBusGateway;
 import com.infenia.yukta.service.orchestrator.preparator.WorkflowPreparator;
 import com.infenia.yukta.service.sessionstore.InternalSessions;
 import com.infenia.yukta.service.sessionstore.SessionConfigStore;
+import com.infenia.yukta.service.supervisor.DefinitionSupervisors;
 import com.infenia.yukta.service.workflow.store.PreparedWorkflowCache;
 import com.infenia.yukta.service.workflow.store.WorkflowDefinitionStore;
 import com.infenia.yukta.testing.Fixtures;
@@ -76,9 +78,9 @@ class SessionServiceTest {
   private static final String TEST_ENV = "env";
   private static final String EXEC1 = "exec1";
   private static final String EXEC2 = "exec2";
-  private static final TaskStatus SUCCESS = TaskStatus.SUCCESS;
-  private static final TaskStatus RUNNING = TaskStatus.RUNNING;
-  private static final TaskStatus FAILURE = TaskStatus.FAILURE;
+  private static final RunStatus SUCCEEDED = RunStatus.SUCCEEDED;
+  private static final RunStatus RUNNING = RunStatus.RUNNING;
+  private static final RunStatus FAILED = RunStatus.FAILED;
 
   @Mock private SessionConfigStore configService;
   @Mock private ControlBusGateway controlBus;
@@ -128,6 +130,76 @@ class SessionServiceTest {
     StepVerifier.create(sessionService.applyConfig(data)).expectError().verify();
 
     org.mockito.Mockito.verifyNoInteractions(configService);
+  }
+
+  @Test
+  void saveWorkflow_savesAndPreparesIt_withAndWithoutDeclaredSupervisors() {
+    final WorkflowDefinition workflow =
+        Fixtures.workflow(TEST_WORKFLOW, DESC, List.of(), List.of());
+    when(configService.getSessionIds()).thenReturn(Flux.just(SESSION_ID_1));
+    when(workflowDefinitionStore.find(SESSION_ID_1, TEST_WORKFLOW)).thenReturn(Mono.empty());
+    when(workflowDefinitionStore.save(SESSION_ID_1, workflow)).thenReturn(Mono.empty());
+    when(controlBus.compileAndCacheWorkflow(SESSION_ID_1, workflow)).thenReturn(Mono.empty());
+
+    StepVerifier.create(sessionService.saveWorkflow(SESSION_ID_1, workflow)).verifyComplete();
+
+    final DefinitionSupervisors declared = mock(DefinitionSupervisors.class);
+    when(declared.require(SESSION_ID_1, workflow)).thenReturn(Mono.empty());
+    when(declared.reconcile(SESSION_ID_1)).thenReturn(Mono.empty());
+    sessionService.setDefinitionSupervisors(declared);
+    StepVerifier.create(sessionService.saveWorkflow(SESSION_ID_1, workflow)).verifyComplete();
+
+    verify(workflowDefinitionStore, org.mockito.Mockito.times(2)).save(SESSION_ID_1, workflow);
+    verify(declared).reconcile(SESSION_ID_1);
+  }
+
+  @Test
+  void saveWorkflow_ofUnknownSession_isNotFound() {
+    when(configService.getSessionIds()).thenReturn(Flux.empty());
+
+    StepVerifier.create(
+            sessionService.saveWorkflow(
+                SESSION_ID_1, Fixtures.workflow(TEST_WORKFLOW, DESC, List.of(), List.of())))
+        .verifyError(NotFoundException.class);
+  }
+
+  @Test
+  void saveWorkflow_thatChangedSinceItWasRead_isRefused() {
+    final WorkflowDefinition read = Fixtures.workflow(TEST_WORKFLOW, DESC, List.of(), List.of());
+    final WorkflowDefinition now = Fixtures.workflow(TEST_WORKFLOW, "new", List.of(), List.of());
+    when(configService.getSessionIds()).thenReturn(Flux.just(SESSION_ID_1));
+    when(workflowDefinitionStore.find(SESSION_ID_1, TEST_WORKFLOW)).thenReturn(Mono.just(now));
+
+    StepVerifier.create(
+            sessionService
+                .saveWorkflow(SESSION_ID_1, read)
+                .contextWrite(c ->
+                    c.put(
+                        com.infenia.yukta.service.ConditionalWrites.CONTEXT_KEY,
+                        List.of(sessionService.etag(read)))))
+        .verifyError(com.infenia.yukta.service.PreconditionFailedException.class);
+
+    verify(workflowDefinitionStore, never()).save(any(), any());
+  }
+
+  @Test
+  void etag_leavesSecretsOut() {
+    final WorkflowDefinition plain = Fixtures.workflow(TEST_WORKFLOW, DESC, List.of(), List.of());
+    final WorkflowDefinition hidden = Fixtures.workflow(TEST_WORKFLOW, "***", List.of(), List.of());
+    final SessionConfigResponse session =
+        new SessionConfigResponse(SESSION_ID_1, "n", DESC, "i", Map.of(), PATH, Map.of());
+    final SessionConfigResponse masked =
+        new SessionConfigResponse(SESSION_ID_1, "n", "***", "i", Map.of(), PATH, Map.of());
+    final String hiddenTag = sessionService.etag(hidden);
+    final String maskedTag = sessionService.etag(masked);
+    final com.infenia.yukta.service.workflow.ConfigRedactor redactor =
+        mock(com.infenia.yukta.service.workflow.ConfigRedactor.class);
+    when(redactor.redact(plain)).thenReturn(hidden);
+    when(redactor.redact(session)).thenReturn(masked);
+    sessionService.setRedactor(redactor);
+
+    assertThat(sessionService.etag(plain)).isEqualTo(hiddenTag);
+    assertThat(sessionService.etag(session)).isEqualTo(maskedTag);
   }
 
   @Test
@@ -828,7 +900,7 @@ class SessionServiceTest {
     // Given: history with multiple entries, most recent first
     final String sessionId = "sess-status";
     final WorkflowExecutionSummary status1 = Fixtures.summary(EXEC1, WF1, RUNNING, null, null);
-    final WorkflowExecutionSummary status2 = Fixtures.summary(EXEC2, WF1, SUCCESS, null, null);
+    final WorkflowExecutionSummary status2 = Fixtures.summary(EXEC2, WF1, SUCCEEDED, null, null);
     final List<WorkflowExecutionSummary> history = List.of(status1, status2);
 
     when(controlBus.getHistory(sessionId)).thenReturn(Mono.just(history));
@@ -875,8 +947,8 @@ class SessionServiceTest {
   void testGetLatestExecutionStatusByWorkflow_multipleWorkflows() {
     // Given: history with different workflows
     final String sessionId = "sess-multi-wf";
-    final WorkflowExecutionSummary wf1Status = Fixtures.summary(EXEC1, WF1, SUCCESS, null, null);
-    final WorkflowExecutionSummary wf2Status = Fixtures.summary(EXEC2, WF2, FAILURE, null, null);
+    final WorkflowExecutionSummary wf1Status = Fixtures.summary(EXEC1, WF1, SUCCEEDED, null, null);
+    final WorkflowExecutionSummary wf2Status = Fixtures.summary(EXEC2, WF2, FAILED, null, null);
     final List<WorkflowExecutionSummary> history = List.of(wf1Status, wf2Status);
 
     when(controlBus.getHistory(sessionId)).thenReturn(Mono.just(history));
@@ -885,15 +957,15 @@ class SessionServiceTest {
     StepVerifier.create(sessionService.getLatestExecutionStatusByWorkflow(sessionId))
         .expectNextMatches(result ->
             result.size() == 2
-                && result.get(WF1).status() == SUCCESS
-                && result.get(WF2).status() == FAILURE)
+                && result.get(WF1).status() == SUCCEEDED
+                && result.get(WF2).status() == FAILED)
         .verifyComplete();
 
     verify(controlBus).getHistory(sessionId);
   }
 
   private static WorkflowExecutionSummary run(
-      final String runId, final String workflow, final TaskStatus status) {
+      final String runId, final String workflow, final RunStatus status) {
     return Fixtures.summary(runId, workflow, status, null, null);
   }
 
@@ -901,7 +973,7 @@ class SessionServiceTest {
   void deleteWorkflow_removesItsDefinitionAndCompiledCopyAndRecordsIt() {
     when(workflowDefinitionStore.find("s", "w"))
         .thenReturn(Mono.just(Fixtures.workflow("w", DESC, List.of(), List.of())));
-    when(controlBus.getHistory("s")).thenReturn(Mono.just(List.of(run("e1", "w", SUCCESS))));
+    when(controlBus.getHistory("s")).thenReturn(Mono.just(List.of(run("e1", "w", SUCCEEDED))));
     when(workflowDefinitionStore.remove("s", "w")).thenReturn(Mono.empty());
     when(controlBus.recordAdminAction(any(), any(), eq(true), any())).thenReturn(Mono.empty());
 
@@ -933,10 +1005,10 @@ class SessionServiceTest {
             Mono.just(
                 List.of(
                     run("e1", "w", RUNNING),
-                    run("e2", "w", TaskStatus.RUNNING),
-                    run("e3", "w", TaskStatus.QUEUED),
+                    run("e2", "w", RunStatus.RUNNING),
+                    run("e3", "w", RunStatus.QUEUED),
                     run("e4", "other", RUNNING),
-                    run("e5", "w", SUCCESS))));
+                    run("e5", "w", SUCCEEDED))));
 
     StepVerifier.create(sessionService.deleteWorkflow("s", "w", false))
         .expectErrorSatisfies(error ->
@@ -958,7 +1030,7 @@ class SessionServiceTest {
     when(controlBus.getHistory("s"))
         .thenReturn(Mono.just(List.of(run("e1", "w", RUNNING))))
         .thenReturn(Mono.just(List.of(run("e1", "w", RUNNING))))
-        .thenReturn(Mono.just(List.of(run("e1", "w", TaskStatus.CANCELLED))));
+        .thenReturn(Mono.just(List.of(run("e1", "w", RunStatus.CANCELLED))));
     when(controlBus.stopWorkflow("s", "w", "Deleted", StopMode.CANCEL))
         .thenReturn(Mono.just(List.of("e1")));
     when(workflowDefinitionStore.remove("s", "w")).thenReturn(Mono.empty());
@@ -1061,8 +1133,7 @@ class SessionServiceTest {
 
   @Test
   void applyConfig_checksTheDeclaredSupervisorsBeforeSavingAndAttachesThemAfter() {
-    final com.infenia.yukta.service.supervisor.DefinitionSupervisors declared =
-        mock(com.infenia.yukta.service.supervisor.DefinitionSupervisors.class);
+    final DefinitionSupervisors declared = mock(DefinitionSupervisors.class);
     sessionService.setDefinitionSupervisors(declared);
     final SessionConfigData data =
         new SessionConfigData(
@@ -1082,8 +1153,7 @@ class SessionServiceTest {
 
   @Test
   void applyConfig_attachesTheDeclaredSupervisorsEvenWhenLaterStepFails() {
-    final com.infenia.yukta.service.supervisor.DefinitionSupervisors declared =
-        mock(com.infenia.yukta.service.supervisor.DefinitionSupervisors.class);
+    final DefinitionSupervisors declared = mock(DefinitionSupervisors.class);
     sessionService.setDefinitionSupervisors(declared);
     final WorkflowDefinition workflow =
         Fixtures.workflow(TEST_WORKFLOW, DESC, List.of(), List.of());
@@ -1109,8 +1179,7 @@ class SessionServiceTest {
 
   @Test
   void applyConfig_refusesDeclaredSupervisorsThatDoNotCheckOutAndSavesNothing() {
-    final com.infenia.yukta.service.supervisor.DefinitionSupervisors declared =
-        mock(com.infenia.yukta.service.supervisor.DefinitionSupervisors.class);
+    final DefinitionSupervisors declared = mock(DefinitionSupervisors.class);
     sessionService.setDefinitionSupervisors(declared);
     final SessionConfigData data =
         new SessionConfigData(
@@ -1135,8 +1204,7 @@ class SessionServiceTest {
 
   @Test
   void deleteWorkflow_bringsTheDeclaredSupervisorsInStepWithTheSessionsOtherWorkflows() {
-    final com.infenia.yukta.service.supervisor.DefinitionSupervisors declared =
-        mock(com.infenia.yukta.service.supervisor.DefinitionSupervisors.class);
+    final DefinitionSupervisors declared = mock(DefinitionSupervisors.class);
     sessionService.setDefinitionSupervisors(declared);
     when(declared.reconcile("s")).thenReturn(Mono.empty());
     when(workflowDefinitionStore.find("s", "w"))
@@ -1152,8 +1220,7 @@ class SessionServiceTest {
 
   @Test
   void deleteSession_makesTheSessionForgetWhatItDeclared() {
-    final com.infenia.yukta.service.supervisor.DefinitionSupervisors declared =
-        mock(com.infenia.yukta.service.supervisor.DefinitionSupervisors.class);
+    final DefinitionSupervisors declared = mock(DefinitionSupervisors.class);
     sessionService.setDefinitionSupervisors(declared);
     when(declared.forget("s")).thenReturn(Mono.empty());
     when(configService.getSessionIds()).thenReturn(Flux.just("s"));
@@ -1169,8 +1236,7 @@ class SessionServiceTest {
 
   @Test
   void sessionConfigCarriesWhatTheSessionDeclares() {
-    final com.infenia.yukta.service.supervisor.DefinitionSupervisors declared =
-        mock(com.infenia.yukta.service.supervisor.DefinitionSupervisors.class);
+    final DefinitionSupervisors declared = mock(DefinitionSupervisors.class);
     sessionService.setDefinitionSupervisors(declared);
     when(declared.sessionRefs("s1")).thenReturn(Mono.just(List.of(ref("guard"))));
     final Map<String, Object> config = new java.util.HashMap<>();

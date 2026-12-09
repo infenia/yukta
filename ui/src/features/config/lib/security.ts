@@ -74,7 +74,7 @@ yukta.api-keys[1].sessions[0]=build`,
   {
     title: '5. Send the key',
     text: 'Clients send the plain key as a bearer token. `401` is no key or a wrong key, `403` is a role or session the key may not use, `429` is too many calls.',
-    code: 'curl -H "Authorization: Bearer $key" http://127.0.0.1:9858/api/me',
+    code: 'curl -H "Authorization: Bearer $key" http://127.0.0.1:9858/api/v1/me',
     label: 'call the API with a key',
   },
 ];

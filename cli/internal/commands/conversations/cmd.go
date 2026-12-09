@@ -84,20 +84,19 @@ WAITING, IDLE and ENDED.`,
 }
 
 func showCmd(c *client.Client) *cobra.Command {
-	var after int64
+	var cursor string
 	var limit int
 	cmd := &cobra.Command{
-		Use:   "show <id> [--after SEQ]",
+		Use:   "show <id> [--cursor CURSOR]",
 		Short: "Show a conversation and what happened in it",
-		Long: `Show a conversation and its events after the sequence number --after (default: from the
-start), one page of at most --limit (default 100). The last line says where the next page starts.`,
-		Args: cobra.ExactArgs(1),
+		Long:  `Show a conversation and its events from --cursor on (default: from the start), one page of at most --limit (default 100). The last line says where the next page starts.`,
+		Args:  cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			conversation, err := c.GetConversation(args[0])
 			if err != nil {
 				return fmt.Errorf("failed to read the conversation: %w", err)
 			}
-			page, err := c.ConversationEvents(args[0], after, limit)
+			page, err := c.ConversationEvents(args[0], cursor, limit)
 			if err != nil {
 				return fmt.Errorf("failed to read the events: %w", err)
 			}
@@ -105,7 +104,7 @@ start), one page of at most --limit (default 100). The last line says where the 
 				output.PrintJSON(struct {
 					Conversation *client.Conversation       `json:"conversation"`
 					Events       []client.ConversationEvent `json:"events"`
-					Next         int64                      `json:"next,omitempty"`
+					Next         string                     `json:"nextCursor,omitempty"`
 				}{conversation, page.Events, page.Next})
 				return nil
 			}
@@ -119,13 +118,13 @@ start), one page of at most --limit (default 100). The last line says where the 
 					_, _ = fmt.Fprintln(out, line)
 				}
 			}
-			if page.Next > 0 {
-				_, _ = fmt.Fprintf(out, "more: --after %d\n", page.Next)
+			if page.Next != "" {
+				_, _ = fmt.Fprintf(out, "more: --cursor %s\n", page.Next)
 			}
 			return nil
 		},
 	}
-	cmd.Flags().Int64Var(&after, "after", 0, "Only events after this sequence number")
+	cmd.Flags().StringVar(&cursor, "cursor", "", "Start of the page, from the last line of the page before")
 	cmd.Flags().IntVar(&limit, "limit", 0, "Most events (default 100, at most 500)")
 	return cmd
 }

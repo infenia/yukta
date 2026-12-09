@@ -55,7 +55,7 @@ export const useMetricSnapshot = (scope: Scope = GLOBAL) =>
 export function useMetricStream(live: boolean) {
   const client = useQueryClient();
   const onSample = useCallback(
-    ({ time, values }: MetricSample) => {
+    ({ timeEpochMs: time, values }: MetricSample) => {
       for (const [queryKey, data] of client.getQueriesData<SeriesData>({
         queryKey: ['metrics', 'series'],
       })) {

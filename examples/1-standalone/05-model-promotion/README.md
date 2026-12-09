@@ -79,14 +79,14 @@ dropped and its notes would be lost.
 `candidate.json` is a ready payload.
 
 ```bash
-curl -X POST localhost:9858/api/workflow/start -H 'Content-Type: application/json' \
-  -d '{"sessionId":"example-05-model-promotion","workflowId":"review","payload":{"name":"churn-model","version":"v7","accuracy":0.93,"latencyMs":120,"biasGap":0.03}}'
+curl -X POST localhost:9858/api/v1/sessions/example-05-model-promotion/workflows/review/executions -H 'Content-Type: application/json' \
+  -d '{"payload":{"name":"churn-model","version":"v7","accuracy":0.93,"latencyMs":120,"biasGap":0.03}}'
 
 # what is waiting for the reviewer (the execution id is the round's, not the parent's)
-curl localhost:9858/api/sessions/example-05-model-promotion/inputs?state=OPEN
+curl localhost:9858/api/v1/sessions/example-05-model-promotion/inputs?state=OPEN
 
 # answer: approve | retrain (with notes) | reject
-curl -X POST "localhost:9858/api/executions/<executionId>/inputs/<requestId>/answer" \
+curl -X POST "localhost:9858/api/v1/executions/<executionId>/inputs/<requestId>/answer" \
   -H 'Content-Type: application/json' -d '{"decision":"retrain","text":"rebalance the training set"}'
 ```
 

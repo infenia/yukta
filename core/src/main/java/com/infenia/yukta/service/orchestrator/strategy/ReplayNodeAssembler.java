@@ -5,7 +5,7 @@ package com.infenia.yukta.service.orchestrator.strategy;
 import com.infenia.yukta.message.Message;
 import com.infenia.yukta.model.workflow.NodePolicy;
 import com.infenia.yukta.model.workflow.WorkflowNode;
-import com.infenia.yukta.plugin.control.TaskStatus;
+import com.infenia.yukta.plugin.control.RunStatus;
 import com.infenia.yukta.service.orchestrator.assembly.AssemblyContext;
 import com.infenia.yukta.service.orchestrator.assembly.NodeAssembler;
 import com.infenia.yukta.service.orchestrator.stream.StreamTopologyDecorator;
@@ -29,7 +29,7 @@ public class ReplayNodeAssembler {
   private final StreamTopologyDecorator streamTopologyDecorator;
 
   /**
-   * Replays the recorded output of a node, reported {@code RUNNING} then {@code SUCCESS}.
+   * Replays the recorded output of a node, reported {@code RUNNING} then {@code SUCCEEDED}.
    *
    * @param node the node
    * @param index its position in topological order
@@ -48,14 +48,14 @@ public class ReplayNodeAssembler {
       final String executionId = context.executionId();
       final Flux<Message<?>> source =
           Flux.fromIterable(recorded)
-              .doOnSubscribe(_ -> emit(executionId, node, TaskStatus.RUNNING, Map.of()))
+              .doOnSubscribe(_ -> emit(executionId, node, RunStatus.RUNNING, Map.of()))
               .doOnComplete(() ->
                   emit(
                       executionId,
                       node,
-                      TaskStatus.SUCCESS,
+                      RunStatus.SUCCEEDED,
                       Map.of("replayedFrom", previousExecutionId)))
-              .doOnCancel(() -> emit(executionId, node, TaskStatus.CANCELLED, Map.of()));
+              .doOnCancel(() -> emit(executionId, node, RunStatus.CANCELLED, Map.of()));
       context.streams()[index] = decorated(node, bufferSize, source, context);
     };
   }
@@ -95,7 +95,7 @@ public class ReplayNodeAssembler {
   private void emit(
       final String executionId,
       final WorkflowNode node,
-      final TaskStatus status,
+      final RunStatus status,
       final Map<String, Object> metadata) {
     tracker.emitTaskStatusEvent(executionId, node.nodeId(), node.type(), status, metadata);
   }

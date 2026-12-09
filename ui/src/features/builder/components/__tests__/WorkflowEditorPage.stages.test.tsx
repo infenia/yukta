@@ -18,6 +18,7 @@ import { http, HttpResponse } from 'msw';
 import { renderWithProviders } from '@/test/utils/testUtils';
 import type { SessionDraft } from '../../types';
 import { WorkflowEditorPage } from '../WorkflowEditorPage';
+import { fromWire } from '../../api';
 
 // The canvas is replaced by its stage view: the open stages and a toggle per stage.
 vi.mock('@/features/workflow/components/WorkflowCanvas', () => ({
@@ -80,9 +81,9 @@ const session = (): SessionDraft => ({
 
 const saved: SessionDraft[] = [];
 const server = setupServer(
-  http.get('/api/sessions/:sid/config', () => ok(session())),
-  http.get('/api/plugins', () => ok([{ type: 'X', category: 'PROCESSOR' }])),
-  http.get('/api/plugins/:type', () =>
+  http.get('/api/v1/sessions/:sid/config', () => ok(session())),
+  http.get('/api/v1/plugins', () => ok([{ type: 'X', category: 'PROCESSOR' }])),
+  http.get('/api/v1/plugins/:type', () =>
     ok({
       type: 'X',
       category: 'PROCESSOR',
@@ -92,11 +93,11 @@ const server = setupServer(
       outputPorts: [],
     })
   ),
-  http.post('/api/sessions/validate', () =>
+  http.post('/api/v1/sessions/validate', () =>
     ok({ valid: true, message: null, outputPorts: {} })
   ),
-  http.post('/api/sessions', async ({ request }) => {
-    saved.push((await request.json()) as SessionDraft);
+  http.post('/api/v1/sessions', async ({ request }) => {
+    saved.push(fromWire((await request.json()) as SessionDraft));
     return ok(null);
   })
 );
@@ -207,7 +208,7 @@ describe('WorkflowEditorPage stages', () => {
       within(stageColors()).getByRole('radio', { name: 'none' })
     );
 
-    // the last stage color cleared leaves no groupColors in the saved JSON
+    // the last stage color cleared leaves no ui in the saved JSON
     await user.click(await screen.findByRole('button', { name: /^unit/ }));
     await user.click(
       within(stageColors()).getByRole('radio', { name: 'none' })
@@ -217,8 +218,8 @@ describe('WorkflowEditorPage stages', () => {
     await waitFor(() => expect(saved).toHaveLength(1));
     const draft = saved[0].workflows.wf;
     const nodes = draft.nodes;
-    expect(nodes.find((n) => n.nodeId === 'unit')).not.toHaveProperty('color');
-    expect(nodes.find((n) => n.nodeId === 'alone')?.color).toBe('teal');
-    expect(draft.groupColors).toBeUndefined();
+    expect(nodes.find((n) => n.nodeId === 'unit')).not.toHaveProperty('ui');
+    expect(nodes.find((n) => n.nodeId === 'alone')?.ui?.color).toBe('teal');
+    expect(draft.ui).toBeUndefined();
   });
 });

@@ -187,7 +187,16 @@ public class AgentConversationQueries {
    * @return the conversations the caller reaches
    */
   public Flux<AgentConversation> list(final Scope scope, final int limit) {
-    final int size = limit < 1 ? DEFAULT_LIST : Math.min(limit, MAX_LIST);
+    return all(scope).take(limit < 1 ? DEFAULT_LIST : Math.min(limit, MAX_LIST));
+  }
+
+  /**
+   * Lists every conversation in a scope, newest first.
+   *
+   * @param scope which ones
+   * @return the conversations the caller reaches
+   */
+  public Flux<AgentConversation> all(final Scope scope) {
     return Flux.defer(() -> {
       final boolean byRun = scope.executionId() != null;
       final ConversationFilter filter =
@@ -200,8 +209,7 @@ public class AgentConversationQueries {
       return store
           .list(filter)
           .filter(conversation -> scope.reaches().test(conversation.sessionId()))
-          .filter(conversation -> inRun(conversation, scope.executionId(), scope.tree()))
-          .take(size);
+          .filter(conversation -> inRun(conversation, scope.executionId(), scope.tree()));
     });
   }
 

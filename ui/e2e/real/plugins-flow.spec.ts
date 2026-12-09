@@ -8,7 +8,7 @@ test('every plugin of the server is listed under its category', async ({
   page,
   request,
 }) => {
-  const body = (await (await request.get('/api/plugins')).json()) as {
+  const body = (await (await request.get('/api/v1/plugins')).json()) as {
     data: { type: string; category: string }[];
   };
   expect(body.data.length).toBeGreaterThan(10);

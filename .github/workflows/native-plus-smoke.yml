@@ -83,7 +83,7 @@ jobs:
           pid=$!
           trap 'kill "$pid" 2>/dev/null || true; cat server.log' EXIT
           release/smoke-test.sh "$base" "$key"
-          edition="$(curl -fsS -H "X-API-Key: $key" "$base/api/edition")"
+          edition="$(curl -fsS -H "X-API-Key: $key" "$base/api/v1/edition")"
           echo "$edition"
           grep -q '"PLUS"' <<<"$edition" || { echo "::error::the binary does not report the Plus edition"; exit 1; }
           grep -q '"postgres"' <<<"$edition" || { echo "::error::the binary does not list the postgres feature"; exit 1; }
@@ -92,7 +92,7 @@ jobs:
           dist/linux-amd64/yukta >server.log 2>&1 &
           pid=$!
           until curl -fs "$base/actuator/health" | grep -q '"status":"UP"'; do sleep 1; done
-          sessions="$(curl -fsS -H "X-API-Key: $key" "$base/api/sessions")"
+          sessions="$(curl -fsS -H "X-API-Key: $key" "$base/api/v1/sessions")"
           grep -q '"demo"' <<<"$sessions" || { echo "::error::the session did not survive the restart: $sessions"; exit 1; }
           echo "the Quickstart session survived the restart"
 

@@ -13,7 +13,7 @@ import lombok.NoArgsConstructor;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.JsonNode;
 
-/** {@code GET /api/edition} names the edition and its license. */
+/** {@code GET /api/v1/edition} names the edition and its license. */
 @E2eTest
 @NoArgsConstructor
 class EditionE2eTest {
@@ -22,7 +22,7 @@ class EditionE2eTest {
   void theEditionIsReported() {
     final Api api = Api.forRole(ApiRole.ADMIN);
 
-    final JsonNode edition = api.data(api.client().get().uri("/api/edition").exchange());
+    final JsonNode edition = api.data(api.client().get().uri("/api/v1/edition").exchange());
 
     // the PostgreSQL stores are the Plus build
     final boolean plus = PostgresDatabase.enabled();
@@ -36,6 +36,7 @@ class EditionE2eTest {
   void viewerMayRead() {
     final Api api = Api.forRole(ApiRole.VIEWER);
 
-    assertThat(api.data(api.client().get().uri("/api/edition").exchange()).has("edition")).isTrue();
+    assertThat(api.data(api.client().get().uri("/api/v1/edition").exchange()).has("edition"))
+        .isTrue();
   }
 }

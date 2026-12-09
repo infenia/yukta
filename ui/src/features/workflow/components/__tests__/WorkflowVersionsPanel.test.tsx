@@ -31,7 +31,7 @@ const ok = (data: unknown) =>
     path: '/',
   });
 
-const BASE = '/api/sessions/s1/workflows/wf';
+const BASE = '/api/v1/sessions/s1/workflows/wf';
 const noChange: WorkflowDiff = {
   descriptionChanged: false,
   addedNodes: [],
@@ -53,12 +53,12 @@ const noted: string[] = [];
 const server = setupServer(
   http.get(`${BASE}/versions`, () =>
     listFails
-      ? HttpResponse.json({ message: 'no store' }, { status: 500 })
+      ? HttpResponse.json({ detail: 'no store' }, { status: 500 })
       : ok(versions)
   ),
   http.get(`${BASE}/versions/diff`, () =>
     diffFails
-      ? HttpResponse.json({ message: 'No such version' }, { status: 404 })
+      ? HttpResponse.json({ detail: 'No such version' }, { status: 404 })
       : ok(diff)
   ),
   http.post(`${BASE}/versions/note`, async ({ request }) => {
@@ -67,13 +67,13 @@ const server = setupServer(
     const body = (await request.json()) as { version: string; note: string };
     noted.push(`${body.version}=${body.note}`);
     return noteFails
-      ? HttpResponse.json({ message: 'No such version' }, { status: 404 })
+      ? HttpResponse.json({ detail: 'No such version' }, { status: 404 })
       : ok({});
   }),
   http.post(`${BASE}/rollback`, ({ request }) => {
     rolledBack.push(new URL(request.url).searchParams.get('version') ?? '');
     return rollbackFails
-      ? HttpResponse.json({ message: 'Version gone' }, { status: 404 })
+      ? HttpResponse.json({ detail: 'Version gone' }, { status: 404 })
       : ok({ workflowId: 'wf', version: 'x' });
   })
 );

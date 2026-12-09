@@ -127,7 +127,7 @@ describe('SetupView', () => {
       model: 'gpt-x',
       baseUrl: 'http://localhost:11434/v1',
     });
-    expect(fetchMock.mock.calls[0][0]).toBe('/api/assistant/proxy/openai');
+    expect(fetchMock.mock.calls[0][0]).toBe('/api/v1/assistant/proxy/openai');
   });
 
   it('does not test while a test is running or when the form is not ready', async () => {

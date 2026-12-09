@@ -51,41 +51,49 @@ let startBodies: unknown[] = [];
 let runs: { executionId: string; status: string }[] = [];
 
 const server = setupServer(
-  http.get('/api/sessions/:sid/workflows/:wid', () =>
+  http.get('/api/v1/sessions/:sid/workflows/:wid', () =>
     definitionStatus === 200
       ? ok({ workflowId: 'wf', nodes: definitionNodes, edges: definitionEdges })
-      : HttpResponse.json({ message: 'no' }, { status: definitionStatus })
+      : HttpResponse.json({ detail: 'no' }, { status: definitionStatus })
   ),
-  http.post('/api/workflow/start', async ({ request }) => {
-    startBodies.push(await request.json());
-    return startStatus === 200
-      ? ok({ executionId: 'new-run' })
-      : HttpResponse.json({ message: 'Too busy' }, { status: startStatus });
-  }),
-  http.post('/api/workflow/:sid/:wid/stop', ({ request }) => {
-    calls.push(`stop-all ${new URL(request.url).search}`);
-    return ok({ executionIds: [] });
-  }),
-  http.post('/api/executions/:id/priority', ({ params, request }) => {
+  http.post(
+    '/api/v1/sessions/:sid/workflows/:wid/executions',
+    async ({ request }) => {
+      startBodies.push(await request.json());
+      return startStatus === 200
+        ? ok({ executionId: 'new-run' })
+        : HttpResponse.json({ detail: 'Too busy' }, { status: startStatus });
+    }
+  ),
+  http.post(
+    '/api/v1/sessions/:sid/workflows/:wid/executions/stop',
+    ({ request }) => {
+      calls.push(`stop-all ${new URL(request.url).search}`);
+      return ok({ executionIds: [] });
+    }
+  ),
+  http.post('/api/v1/executions/:id/priority', ({ params, request }) => {
     calls.push(`priority ${params.id} ${new URL(request.url).search}`);
     return priorityStatus === 200
       ? ok({ executionId: String(params.id) })
       : HttpResponse.json(
-          { message: 'No longer waiting' },
+          { detail: 'No longer waiting' },
           { status: priorityStatus }
         );
   }),
-  http.post('/api/executions/:id/recover', ({ params }) => {
+  http.post('/api/v1/executions/:id/recover', ({ params }) => {
     calls.push(`recover ${params.id}`);
     return recoverStatus === 200
       ? ok({ executionId: 'recovered' })
       : HttpResponse.json(
-          { message: 'Already resumed' },
+          { detail: 'Already resumed' },
           { status: recoverStatus }
         );
   }),
-  http.get('/api/sessions/:sid/workflows/:wid/executions', () => ok(runs)),
-  http.post('/api/executions/:id/:action', ({ params, request }) => {
+  http.get('/api/v1/sessions/:sid/workflows/:wid/executions', () =>
+    ok({ items: runs })
+  ),
+  http.post('/api/v1/executions/:id/:action', ({ params, request }) => {
     calls.push(`${params.action} ${params.id}${new URL(request.url).search}`);
     return ok({ executionId: 'restarted' });
   })
@@ -221,13 +229,13 @@ describe('RunControls', () => {
 
   it('restarts a finished execution and selects the new one', async () => {
     const user = userEvent.setup();
-    const onStarted = setup('COMPLETED');
+    const onStarted = setup('SUCCEEDED');
     await user.click(screen.getByRole('button', { name: /restart/i }));
     await waitFor(() => expect(onStarted).toHaveBeenCalledWith('restarted'));
     expect(calls).toEqual(['restart e1']);
   });
 
-  it.each(['RUNNING', 'PENDING', 'COMPLETED'])(
+  it.each(['RUNNING', 'PENDING', 'SUCCEEDED'])(
     'hides Priority for a %s run',
     (status) => {
       setup(status);
@@ -281,7 +289,7 @@ describe('RunControls', () => {
     expect(await screen.findByText('No longer waiting')).toBeInTheDocument();
   });
 
-  it.each(['RUNNING', 'COMPLETED', 'FAILURE'])(
+  it.each(['RUNNING', 'SUCCEEDED', 'FAILED'])(
     'hides Recover for a %s run',
     (status) => {
       setup(status);
@@ -393,7 +401,7 @@ describe('RunControls', () => {
     runs = [
       { executionId: 'a', status: 'RUNNING' },
       { executionId: 'b', status: 'QUEUED' },
-      { executionId: 'c', status: 'SUCCESS' },
+      { executionId: 'c', status: 'SUCCEEDED' },
     ];
     const user = userEvent.setup();
     setup('RUNNING');
@@ -425,8 +433,8 @@ describe('RunControls', () => {
 
   it('says every active run when the list could not be read', async () => {
     server.use(
-      http.get('/api/sessions/:sid/workflows/:wid/executions', () =>
-        HttpResponse.json({ message: 'x' }, { status: 500 })
+      http.get('/api/v1/sessions/:sid/workflows/:wid/executions', () =>
+        HttpResponse.json({ detail: 'x' }, { status: 500 })
       )
     );
     const user = userEvent.setup();
@@ -565,11 +573,14 @@ describe('RunControls', () => {
       release = resolve;
     });
     server.use(
-      http.post('/api/workflow/start', async ({ request }) => {
-        startBodies.push(await request.json());
-        await gate;
-        return ok({ executionId: 'held' });
-      })
+      http.post(
+        '/api/v1/sessions/:sid/workflows/:wid/executions',
+        async ({ request }) => {
+          startBodies.push(await request.json());
+          await gate;
+          return ok({ executionId: 'held' });
+        }
+      )
     );
     const onStarted = setup(null, null);
     await user.click(screen.getByRole('button', { name: 'Run workflow' }));

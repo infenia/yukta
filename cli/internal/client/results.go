@@ -27,9 +27,9 @@ func (c *Client) StreamExecutionResults(
 	if onEvent == nil {
 		return fmt.Errorf("onEvent callback cannot be nil")
 	}
-	path := apiPath("/api/sessions/%s/executions/%s/results", sessionID, executionID)
+	path := apiPath("/api/v1/executions/%s/results", executionID) + "?sessionId=" + url.QueryEscape(sessionID)
 	if nodeID != "" {
-		path += "?nodeId=" + url.QueryEscape(nodeID)
+		path += "&nodeId=" + url.QueryEscape(nodeID)
 	}
 
 	return c.followSSE(ctx, path, c.executionDone(executionID), func(event SSEEvent) error {

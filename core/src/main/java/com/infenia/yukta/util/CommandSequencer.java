@@ -28,11 +28,12 @@ public final class CommandSequencer {
    *
    * <p>Position in the queue is fixed when the returned Mono is subscribed.
    *
+   * @param <T> what the job returns
    * @param key what must be serialised, for example an execution id or a {@code WorkflowKey}
    * @param work the job
    * @return a Mono that runs {@code work} after its predecessors and mirrors its result
    */
-  public Mono<Void> sequence(final Object key, final Mono<Void> work) {
+  public <T> Mono<T> sequence(final Object key, final Mono<T> work) {
     return Mono.defer(() -> {
       final Sinks.One<Void> mine = Sinks.one();
       final Sinks.One<Void> previous = tails.put(key, mine);

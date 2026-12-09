@@ -49,7 +49,7 @@ class HostOriginFilterTest {
   void testLoopbackHostAndSameOriginPass() {
     run(
         new MockEnvironment(),
-        MockServerHttpRequest.post("/api/workflow/start")
+        MockServerHttpRequest.post("/api/v1/sessions/s/workflows/w/executions")
             .header("Host", "localhost:8080")
             .header("Origin", "http://localhost:8080"));
 
@@ -61,7 +61,7 @@ class HostOriginFilterTest {
     assertThat(
             run(
                 new MockEnvironment(),
-                MockServerHttpRequest.get("/api/events/stream")
+                MockServerHttpRequest.get("/api/v1/events/stream")
                     .header("Host", "evil.example:8080")))
         .isEqualTo(HttpStatus.FORBIDDEN);
     assertThat(passed).isFalse();
@@ -72,7 +72,7 @@ class HostOriginFilterTest {
     assertThat(
             run(
                 new MockEnvironment(),
-                MockServerHttpRequest.post("/api/scheduler/limits")
+                MockServerHttpRequest.post("/api/v1/scheduler/limits")
                     .header("Host", "localhost:8080")
                     .header("Origin", "https://evil.example")))
         .isEqualTo(HttpStatus.FORBIDDEN);
@@ -88,7 +88,7 @@ class HostOriginFilterTest {
 
     run(
         env,
-        MockServerHttpRequest.post("/api/workflow/start")
+        MockServerHttpRequest.post("/api/v1/sessions/s/workflows/w/executions")
             .header("Host", "yukta.internal")
             .header("Origin", "http://ui.internal:5173"));
 
@@ -101,7 +101,7 @@ class HostOriginFilterTest {
         new MockEnvironment()
             .withProperty("yukta.api-keys[0].key", "k")
             .withProperty("yukta.api-keys[0].role", "ADMIN"),
-        MockServerHttpRequest.post("/api/workflow/start")
+        MockServerHttpRequest.post("/api/v1/sessions/s/workflows/w/executions")
             .header("Host", "anything")
             .header("Origin", "https://evil.example"));
 

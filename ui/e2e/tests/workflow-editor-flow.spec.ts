@@ -85,7 +85,7 @@ const config = () => ({
 });
 
 interface Options {
-  /** What POST /api/sessions/validate answers. */
+  /** What POST /api/v1/sessions/validate answers. */
   validate?: object;
   validateStatus?: number;
   saveStatus?: number;
@@ -101,7 +101,7 @@ async function mockEditor(page: Page, opts: Options = {}): Promise<Calls> {
   const calls: Calls = { validated: [], saved: [] };
   const session = config();
   if (opts.workflows) session.workflows = opts.workflows as never;
-  await page.route('**/api/plugins', (r) =>
+  await page.route('**/api/v1/plugins', (r) =>
     r.fulfill(
       envelope(
         '/plugins',
@@ -112,24 +112,24 @@ async function mockEditor(page: Page, opts: Options = {}): Promise<Calls> {
       )
     )
   );
-  await page.route('**/api/plugins/*', (r) => {
+  await page.route('**/api/v1/plugins/*', (r) => {
     const type = decodeURIComponent(
       new URL(r.request().url()).pathname.split('/').pop() ?? ''
     );
     return PLUGINS[type]
       ? r.fulfill(envelope(`/plugins/${type}`, PLUGINS[type]))
-      : r.fulfill({ status: 404, body: '{"message":"none"}' });
+      : r.fulfill({ status: 404, body: '{"detail":"none"}' });
   });
-  await page.route('**/api/sessions/session-1/config', (r) =>
+  await page.route('**/api/v1/sessions/session-1/config', (r) =>
     r.fulfill(envelope('/config', session))
   );
-  await page.route('**/api/sessions/validate', (r) => {
+  await page.route('**/api/v1/sessions/validate', (r) => {
     calls.validated.push(r.request().postDataJSON());
     return opts.validateStatus
       ? r.fulfill({
           status: opts.validateStatus,
           contentType: 'application/json',
-          body: '{"message":"validator is down"}',
+          body: '{"detail":"validator is down"}',
         })
       : r.fulfill(
           envelope(
@@ -142,7 +142,7 @@ async function mockEditor(page: Page, opts: Options = {}): Promise<Calls> {
           )
         );
   });
-  await page.route('**/api/sessions', (r) => {
+  await page.route('**/api/v1/sessions', (r) => {
     if (r.request().method() !== 'POST') return r.fallback();
     calls.saved.push(r.request().postDataJSON());
     return opts.saveStatus
@@ -150,7 +150,7 @@ async function mockEditor(page: Page, opts: Options = {}): Promise<Calls> {
           status: opts.saveStatus,
           contentType: 'application/json',
           body: JSON.stringify({
-            message: 'The session was changed elsewhere',
+            detail: 'The session was changed elsewhere',
           }),
         })
       : r.fulfill(envelope('/sessions', null));
@@ -311,7 +311,7 @@ test.describe('Workflow editor - loading', () => {
     page,
   }) => {
     await mockEditor(page);
-    await page.route('**/api/sessions/session-1/config', async (r) => {
+    await page.route('**/api/v1/sessions/session-1/config', async (r) => {
       await new Promise((resolve) => setTimeout(resolve, 800));
       return r.fulfill(envelope('/config', config()));
     });
@@ -319,11 +319,11 @@ test.describe('Workflow editor - loading', () => {
     await expect(page.getByText('Loading…')).toBeVisible();
     await expect(page.getByTestId('workflow-editor')).toBeVisible();
 
-    await page.route('**/api/sessions/session-1/config', (r) =>
+    await page.route('**/api/v1/sessions/session-1/config', (r) =>
       r.fulfill({
         status: 500,
         contentType: 'application/json',
-        body: '{"message":"boom"}',
+        body: '{"detail":"boom"}',
       })
     );
     await page.goto('/sessions/session-1/workflow/other/edit');
@@ -760,10 +760,13 @@ test.describe('Workflow editor - saving', () => {
       description: 'New description',
     });
     expect(calls.saved).toHaveLength(1);
-    const saved = calls.saved[0] as ReturnType<typeof config>;
+    const saved = calls.saved[0] as {
+      sessionId: string;
+      workflows: { description: string; nodes: { nodeId: string }[] }[];
+    };
     expect(saved.sessionId).toBe('session-1');
-    expect(saved.workflows.build.description).toBe('New description');
-    expect(saved.workflows.build.nodes.map((n) => n.nodeId)).toContain(
+    expect(saved.workflows[0].description).toBe('New description');
+    expect(saved.workflows[0].nodes.map((n) => n.nodeId)).toContain(
       'filesink-1'
     );
   });
@@ -802,9 +805,9 @@ test.describe('Workflow editor - saving', () => {
 
   test('a VIEWER key cannot save', async ({ page }) => {
     await open(page);
-    await page.route('**/api/me', (r) =>
+    await page.route('**/api/v1/me', (r) =>
       r.fulfill(
-        envelope('/api/me', {
+        envelope('/api/v1/me', {
           authenticated: true,
           keyName: 'reader',
           role: 'VIEWER',
@@ -894,7 +897,7 @@ test.describe('Workflow editor - supervisors', () => {
     page,
   }) => {
     await open(page);
-    await page.route('**/api/supervisors', (r) =>
+    await page.route('**/api/v1/supervisors', (r) =>
       r.fulfill(
         envelope('/supervisors', [
           {

@@ -27,8 +27,10 @@ test.describe('a VIEWER key', () => {
       const id = await api.applySession(
         sessionJson(unique('roles'), 'd', shell('p', 'echo hi'))
       );
-      expect((await request.get(`/api/sessions/${id}`)).status()).toBe(200);
-      expect((await request.delete(`/api/sessions/${id}`)).status()).toBe(403);
+      expect((await request.get(`/api/v1/sessions/${id}`)).status()).toBe(200);
+      expect((await request.delete(`/api/v1/sessions/${id}`)).status()).toBe(
+        403
+      );
 
       await page.goto(`/sessions/${id}`);
       await expect(page.getByRole('heading').first()).toBeVisible();

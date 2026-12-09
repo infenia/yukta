@@ -32,7 +32,7 @@ export interface ConfigOption {
   native?: string;
 }
 
-/** The prefixes `GET /api/config` reads; any other key makes the whole request fail with 400. */
+/** The prefixes `GET /api/v1/config` reads; any other key makes the whole request fail with 400. */
 const READABLE = /^(yukta|server|spring|management|logging|springdoc)\./;
 
 /** The environment variable for a key: upper case, dots and dashes become underscores. */
@@ -757,7 +757,7 @@ export const CATALOG: ConfigOption[] = [
       key: 'yukta.assistant.enabled',
       default: 'true',
       purpose:
-        'The relay behind the experimental UI assistant (`POST /api/assistant/proxy/{provider}`); false answers 404.',
+        'The relay behind the experimental UI assistant (`POST /api/v1/assistant/proxy/{provider}`); false answers 404.',
     },
     {
       key: 'yukta.assistant.allowed-base-urls',
@@ -770,11 +770,6 @@ export const CATALOG: ConfigOption[] = [
       key: 'yukta.assistant.anthropic-url',
       default: 'https://api.anthropic.com/v1/messages',
       purpose: 'Where the assistant relay sends Anthropic requests.',
-    },
-    {
-      key: 'yukta.mcp.start-dedupe-window',
-      default: '30s',
-      purpose: 'Identical start calls inside this window return the same run.',
     },
   ]),
   ...group('Logging and observability', [

@@ -25,11 +25,11 @@ const treeStream = `{"type":"WorkflowStatusChanged","event":{"executionId":"c","
 
 func treeEvents() string {
 	return sse(treeStream) +
-		sse(`{"type":"NodeStatusChanged","event":{"executionId":"c","nodeId":"style","status":"FAILURE","metadata":{"error":"checkstyle"}}}`) +
+		sse(`{"type":"NodeStatusChanged","event":{"executionId":"c","nodeId":"style","status":"FAILED","metadata":{"error":"checkstyle"}}}`) +
 		sse(`{"type":"LogLine","event":{"executionId":"x9876543210","nodeId":"run","line":"hello"}}`) +
-		sse(`{"type":"WorkflowStatusChanged","event":{"executionId":"c","workflowId":"check","status":"FAILURE"}}`) +
-		sse(`{"type":"NodeStatusChanged","event":{"executionId":"e","nodeId":"sub","status":"SUCCESS"}}`) +
-		sse(`{"type":"WorkflowStatusChanged","event":{"executionId":"e","status":"SUCCESS"}}`) +
+		sse(`{"type":"WorkflowStatusChanged","event":{"executionId":"c","workflowId":"check","status":"FAILED"}}`) +
+		sse(`{"type":"NodeStatusChanged","event":{"executionId":"e","nodeId":"sub","status":"SUCCEEDED"}}`) +
+		sse(`{"type":"WorkflowStatusChanged","event":{"executionId":"e","status":"SUCCEEDED"}}`) +
 		sse(`{"type":"LogLine","event":{"executionId":"e","nodeId":"late","line":"after the end"}}`)
 }
 
@@ -45,7 +45,7 @@ type treeServer struct {
 func (s *treeServer) handler(t *testing.T) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch {
-		case r.URL.Path == "/api/events/stream":
+		case r.URL.Path == "/api/v1/events/stream":
 			s.mu.Lock()
 			s.queries = append(s.queries, r.URL.RawQuery)
 			s.mu.Unlock()
@@ -53,17 +53,17 @@ func (s *treeServer) handler(t *testing.T) http.Handler {
 			_, _ = io.WriteString(w, s.streams[r.URL.Query().Get("executionId")])
 			w.(http.Flusher).Flush()
 			<-r.Context().Done()
-		case strings.HasPrefix(r.URL.Path, "/api/executions/"):
-			id := strings.TrimPrefix(r.URL.Path, "/api/executions/")
+		case strings.HasPrefix(r.URL.Path, "/api/v1/executions/"):
+			id := strings.TrimPrefix(r.URL.Path, "/api/v1/executions/")
 			status := s.status[id]
 			if status == "" {
 				status = "RUNNING"
 			}
 			w.Header().Set("Content-Type", "application/json")
 			_, _ = io.WriteString(w, `{"data":{"executionId":"`+id+`","sessionId":"s","workflowId":"w","status":"`+status+`"}}`)
-		case r.URL.Path == "/api/workflow/s/history":
+		case r.URL.Path == "/api/v1/sessions/s/executions":
 			w.Header().Set("Content-Type", "application/json")
-			_, _ = io.WriteString(w, `{"data":[`+s.history+`]}`)
+			_, _ = io.WriteString(w, `{"data":{"items":[`+s.history+`]}}`)
 		default:
 			t.Errorf("unexpected path %s", r.URL.Path)
 		}
@@ -95,8 +95,8 @@ func TestWatchCmd_treeNamesChildLines_andEndsWithTheRootNotTheChild(t *testing.T
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := "WORKFLOW check RUNNING\nNODE check/style FAILURE\nLOG x9876543/run: hello\nWORKFLOW check FAILURE\n" +
-		"NODE sub SUCCESS\nWORKFLOW SUCCESS\n"
+	want := "WORKFLOW check RUNNING\nNODE check/style FAILED\nLOG x9876543/run: hello\nWORKFLOW check FAILED\n" +
+		"NODE sub SUCCEEDED\nWORKFLOW SUCCEEDED\n"
 	if out != want {
 		t.Errorf("output:\n%q\nwant:\n%q", out, want)
 	}
@@ -107,22 +107,22 @@ func TestWatchCmd_treeNamesChildLines_andEndsWithTheRootNotTheChild(t *testing.T
 
 func TestWatchCmd_quietTree_showsChildProblemsButNotChildrenThatWentWell(t *testing.T) {
 	events := sse(treeStream) +
-		sse(`{"type":"WorkflowStatusChanged","event":{"executionId":"c","workflowId":"check","status":"SUCCESS"}}`) +
-		sse(`{"type":"NodeStatusChanged","event":{"executionId":"c","nodeId":"style","status":"FAILURE","metadata":{"error":"bad import"}}}`) +
-		sse(`{"type":"WorkflowStatusChanged","event":{"executionId":"e","status":"FAILURE"}}`)
+		sse(`{"type":"WorkflowStatusChanged","event":{"executionId":"c","workflowId":"check","status":"SUCCEEDED"}}`) +
+		sse(`{"type":"NodeStatusChanged","event":{"executionId":"c","nodeId":"style","status":"FAILED","metadata":{"error":"bad import"}}}`) +
+		sse(`{"type":"WorkflowStatusChanged","event":{"executionId":"e","status":"FAILED"}}`)
 	s := &treeServer{streams: map[string]string{"e": events}}
 	out, err := runTree(t, s, "--execution", "e", "--until-done", "--quiet")
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := "NODE check/style FAILURE\nERROR check/style: bad import\nWORKFLOW FAILURE\n"
+	want := "NODE check/style FAILED\nERROR check/style: bad import\nWORKFLOW FAILED\n"
 	if out != want {
 		t.Errorf("output:\n%q\nwant:\n%q", out, want)
 	}
 }
 
 func TestWatchCmd_treeFalse_asksForTheExecutionOnly(t *testing.T) {
-	s := &treeServer{streams: map[string]string{"e": sse(`{"type":"WorkflowStatusChanged","event":{"executionId":"e","status":"SUCCESS"}}`)}}
+	s := &treeServer{streams: map[string]string{"e": sse(`{"type":"WorkflowStatusChanged","event":{"executionId":"e","status":"SUCCEEDED"}}`)}}
 	if _, err := runTree(t, s, "--execution", "e", "--until-done", "--tree=false"); err != nil {
 		t.Fatal(err)
 	}
@@ -136,17 +136,17 @@ func TestWatchCmd_followRestarts_movesOnToTheRunThatRestartedTheExecution(t *tes
 	successorWait, successorPoll = time.Second, 10*time.Millisecond
 	s := &treeServer{
 		streams: map[string]string{
-			"e":  sse(`{"type":"WorkflowStatusChanged","event":{"executionId":"e","status":"SUCCESS"}}`),
-			"e2": sse(`{"type":"WorkflowStatusChanged","event":{"executionId":"e2","status":"FAILURE"}}`),
+			"e":  sse(`{"type":"WorkflowStatusChanged","event":{"executionId":"e","status":"SUCCEEDED"}}`),
+			"e2": sse(`{"type":"WorkflowStatusChanged","event":{"executionId":"e2","status":"FAILED"}}`),
 		},
-		history: `{"executionId":"e2","workflowId":"w","status":"FAILURE","restartOf":"e"},` +
-			`{"executionId":"e","workflowId":"w","status":"SUCCESS"}`,
+		history: `{"executionId":"e2","workflowId":"w","status":"FAILED","restartOf":"e"},` +
+			`{"executionId":"e","workflowId":"w","status":"SUCCEEDED"}`,
 	}
 	out, err := runTree(t, s, "--execution", "e", "--until-done", "--follow-restarts")
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := "WORKFLOW SUCCESS\nRESTARTED e e2\nWORKFLOW FAILURE\n"
+	want := "WORKFLOW SUCCEEDED\nRESTARTED e e2\nWORKFLOW FAILED\n"
 	if out != want {
 		t.Errorf("output:\n%q\nwant:\n%q", out, want)
 	}
@@ -156,21 +156,21 @@ func TestWatchCmd_followRestarts_endsWhenNoRunRestartsTheExecution(t *testing.T)
 	defer func(w, p time.Duration) { successorWait, successorPoll = w, p }(successorWait, successorPoll)
 	successorWait, successorPoll = 50*time.Millisecond, 10*time.Millisecond
 	s := &treeServer{
-		streams: map[string]string{"e": sse(`{"type":"WorkflowStatusChanged","event":{"executionId":"e","status":"SUCCESS"}}`)},
-		history: `{"executionId":"e","workflowId":"w","status":"SUCCESS"}`,
+		streams: map[string]string{"e": sse(`{"type":"WorkflowStatusChanged","event":{"executionId":"e","status":"SUCCEEDED"}}`)},
+		history: `{"executionId":"e","workflowId":"w","status":"SUCCEEDED"}`,
 	}
 	out, err := runTree(t, s, "--execution", "e", "--until-done", "--follow-restarts")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if out != "WORKFLOW SUCCESS\n" {
+	if out != "WORKFLOW SUCCEEDED\n" {
 		t.Errorf("output %q", out)
 	}
 }
 
 func TestSuccessorOf_unknownExecution_hasNone(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-		http.Error(w, `{"message":"Execution not found"}`, http.StatusNotFound)
+		http.Error(w, `{"detail":"Execution not found"}`, http.StatusNotFound)
 	}))
 	defer srv.Close()
 	if next := successorOf(t.Context(), client.NewClient(srv.URL), "nope"); next != "" {
@@ -194,7 +194,7 @@ func TestWatchCmd_rejectsAFlagAsTheExecutionId_andFollowRestartsWithoutUntilDone
 func TestSuccessorOf_stopsLookingWhenTheWatchIsCancelled(t *testing.T) {
 	defer func(w, p time.Duration) { successorWait, successorPoll = w, p }(successorWait, successorPoll)
 	successorWait, successorPoll = time.Minute, time.Minute
-	s := &treeServer{history: `{"executionId":"e","workflowId":"w","status":"SUCCESS"}`}
+	s := &treeServer{history: `{"executionId":"e","workflowId":"w","status":"SUCCEEDED"}`}
 	srv := httptest.NewServer(s.handler(t))
 	defer srv.Close()
 	ctx, cancel := context.WithCancel(t.Context())

@@ -97,11 +97,11 @@ describe('useMetricStream', () => {
       {}
     );
     renderHook(() => useMetricStream(true), { wrapper: wrapperFor(client) });
-    expect(streamedUrl).toBe('/api/metrics/stream');
+    expect(streamedUrl).toBe('/api/v1/metrics/stream');
 
     act(() =>
       handler({
-        time: now,
+        timeEpochMs: now,
         values: {
           [key]: 3,
           'yukta.executions.rejected{reason=queue_full}|rate': 0.5,
@@ -145,7 +145,7 @@ describe('useMetricStream', () => {
       { [key]: scoped }
     );
     renderHook(() => useMetricStream(true), { wrapper: wrapperFor(client) });
-    act(() => handler({ time: now, values: { [key]: 3 } }));
+    act(() => handler({ timeEpochMs: now, values: { [key]: 3 } }));
     expect(
       client.getQueryData([
         'metrics',

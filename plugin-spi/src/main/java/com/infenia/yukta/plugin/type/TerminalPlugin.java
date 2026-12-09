@@ -28,7 +28,7 @@ public interface TerminalPlugin extends Plugin {
 
   /**
    * Describes how the run ended at this terminal. The engine adds it to the metadata of the
-   * terminal's {@code SUCCESS} status event, but only when something reached the terminal, so a
+   * terminal's {@code SUCCEEDED} status event, but only when something reached the terminal, so a
    * supervisor can tell the exit a run took from the exits it did not.
    *
    * @param config the plugin configuration

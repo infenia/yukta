@@ -99,6 +99,9 @@ jobs:
       - name: Test the failure tracking (auto-found)
         run: .github/scripts/auto-found.test.sh
 
+      - name: Test the contract compatibility check
+        run: .github/scripts/contract-compat.test.sh
+
       - name: Lint workflows (actionlint)
         run: |
           docker run --rm -v "$PWD:/repo" -w /repo \

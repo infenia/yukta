@@ -34,19 +34,19 @@ test.describe('Edit session', () => {
     mockSessionsApi,
   }) => {
     await mockSessionsApi(page, {});
-    await page.route('**/api/sessions/session-1/config', (route) =>
-      route.fulfill(envelope('/api/sessions/session-1/config', config))
+    await page.route('**/api/v1/sessions/session-1/config', (route) =>
+      route.fulfill(envelope('/api/v1/sessions/session-1/config', config))
     );
-    await page.route('**/api/sessions/validate/project-path', (route) =>
+    await page.route('**/api/v1/sessions/validate/project-path', (route) =>
       route.fulfill(
         envelope('/project-path', { exists: true, directory: true })
       )
     );
     let saved: typeof config | undefined;
-    await page.route('**/api/sessions', (route) => {
+    await page.route('**/api/v1/sessions', (route) => {
       if (route.request().method() !== 'POST') return route.fallback();
       saved = route.request().postDataJSON();
-      return route.fulfill(envelope('/api/sessions', null));
+      return route.fulfill(envelope('/api/v1/sessions', null));
     });
 
     const session = new SessionDetailPage(page);
@@ -63,12 +63,12 @@ test.describe('Edit session', () => {
     // the edit page's own URL matches too, so wait for the POST itself
     await expect.poll(() => saved?.name).toBe('Build and release');
     expect(saved?.sessionId).toBe('session-1');
-    expect(saved?.workflows.build.nodes).toHaveLength(2);
+    expect(saved).toMatchObject({ workflows: Object.values(config.workflows) });
   });
 
   test('says so when the session cannot be loaded', async ({ page }) => {
-    await page.route('**/api/sessions/gone/config', (route) =>
-      route.fulfill(envelope('/api/sessions/gone/config', null, 404))
+    await page.route('**/api/v1/sessions/gone/config', (route) =>
+      route.fulfill(envelope('/api/v1/sessions/gone/config', null, 404))
     );
 
     await new SessionDetailPage(page).gotoEdit('gone');

@@ -25,7 +25,7 @@ let ownershipFails = false;
 let capabilities: Record<string, unknown> = {};
 let decisions: unknown[] = [];
 const server = setupServer(
-  http.get('/api/supervision/ownership', () =>
+  http.get('/api/v1/supervision/ownership', () =>
     ownershipFails
       ? HttpResponse.json(
           { timestamp: 't', status: 500, message: 'no', path: '/' },
@@ -33,9 +33,9 @@ const server = setupServer(
         )
       : ok(ownership)
   ),
-  http.get('/api/supervision', () => ok(capabilities)),
-  http.get('/api/supervisors/decisions', () => ok(decisions)),
-  http.get('/api/supervisors', () =>
+  http.get('/api/v1/supervision', () => ok(capabilities)),
+  http.get('/api/v1/supervisors/decisions', () => ok({ items: decisions })),
+  http.get('/api/v1/supervisors', () =>
     ok([
       {
         id: 'lead',
@@ -46,7 +46,7 @@ const server = setupServer(
       },
     ])
   ),
-  http.get('/api/supervisor-engines', () =>
+  http.get('/api/v1/supervisor-engines', () =>
     ok([{ type: 'RULES', displayName: 'Rules', category: 'RULES', icon: null }])
   )
 );
@@ -95,7 +95,7 @@ describe('NodeSupervisorTab', () => {
 
   it('shows what the supervisor is, who it reports to and how many commands are allowed', async () => {
     server.use(
-      http.get('/api/supervisors', () =>
+      http.get('/api/v1/supervisors', () =>
         ok([
           {
             id: 'lead',
@@ -195,9 +195,9 @@ describe('NodeSupervisorTab', () => {
 
   it('says it is loading while the actions are on their way', async () => {
     server.use(
-      http.get('/api/supervisors/decisions', async () => {
+      http.get('/api/v1/supervisors/decisions', async () => {
         await delay(100);
-        return ok([]);
+        return ok({ items: [] });
       })
     );
     ownership = owned('lead');

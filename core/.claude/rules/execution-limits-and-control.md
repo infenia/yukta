@@ -21,7 +21,7 @@ Reference for the scheduler, `Idempotency-Key`, control commands, stop modes and
   busy session cannot starve the others. `yukta.execution.queue-capacity-per-workflow` (default none)
   caps how many starts of one workflow may wait. Refusals are counted in
   `yukta.executions.rejected{reason=shutdown|limit|queue_full|workflow_queue_full|queue_timeout}`.
-- `POST /workflow/start` accepts an optional `Idempotency-Key` header: a repeat with the same key for
+- `POST /sessions/{s}/workflows/{w}/executions` accepts an optional `Idempotency-Key` header: a repeat with the same key for
   the same session and workflow within `yukta.start.idempotency-ttl` (default 10m) returns the first
   execution id instead of starting another. A failed start is not remembered. With the PostgreSQL log
   (`yukta.session.store-type=postgres`) the keys are written to it (`IDEMPOTENCY_KEY`) and reloaded on startup,
@@ -48,12 +48,12 @@ Reference for the scheduler, `Idempotency-Key`, control commands, stop modes and
 A command that a supervisor's review wants approved is parked (see `supervisors.md`): the call fails with `ControlAwaitingApprovalException` (REST `202`, `AWAITING_APPROVAL` and the request id), neither `CONTROL_APPLIED` nor `CONTROL_REJECTED` is written until the approval request ends; a drop is then `CONTROL_REJECTED` with the request id.
 Every control command sent to a known run is recorded in the execution log as `CONTROL_APPLIED`
 (status = command name) or `CONTROL_REJECTED` (status = `command: reason`). Commands for unknown
-executions are not recorded. `POST /api/workflow/{session}/{workflow}/stop?mode=DRAIN|CANCEL|KILL`
+executions are not recorded. `POST /api/v1/sessions/{session}/workflows/{workflow}/executions/stop?mode=DRAIN|CANCEL|KILL`
 selects how a run stops (default `DRAIN`). Restart-from-node after a server restart is not supported (the archive lives in
 memory); use `ExecutionResumer` for aborted runs. A restart-from-node keeps the original start
 payload in its archive and log entry.
 `yukta.executions.running` and `yukta.executions.queued` gauges report the scheduler.
-`POST /api/admin/drain` (admin keys; `DELETE` undoes, `GET` reports `{draining, running, queued, idle}`)
+`PUT /api/v1/admin/drain` (admin keys; `DELETE` undoes, `GET` reports `{draining, running, queued, idle}`)
 makes the scheduler refuse new starts (HTTP 429, `reason=draining`) while admitted and queued runs
 and children of running parents carry on, so a server can be swapped once `idle` is true. It is an
 operations switch: not reviewed by `ControlReviewer` and not in the execution log.
@@ -69,21 +69,21 @@ no longer keeps the run from ending.
 A restart that fails (unknown run, limits full, output incomplete, one already in progress) fails
 its command, so it is audited as `CONTROL_REJECTED` and not as applied.
 
-Gateway commands for a live run (`ControlBusGateway`). REST: `POST /api/executions/{id}/nodes/{node}/skip|retry|breakpoint` (`DELETE` clears), `/executions/{id}/priority`, `/scheduler/limits`; MCP: `control_node` `SKIP|UNSKIP|RETRY|BREAKPOINT_CLEAR` and `set_node_breakpoint`:
+Gateway commands for a live run (`ControlBusGateway`). REST: `POST /api/v1/executions/{id}/nodes/{node}/skip|retry|breakpoint` (`DELETE` clears), `/executions/{id}/priority`, `/scheduler/limits`; MCP: `control_node` `SKIP|UNSKIP|RETRY|BREAKPOINT_CLEAR` and `set_node_breakpoint`:
 - `skipNode(execution, node, skip)`: a processor node passes elements through without calling the
   plugin from the next element on (the decision is taken as each element arrives; one already in the
   plugin finishes). Other node types are rejected. Unskip resumes normal processing.
 - `addBreakpoint` / `clearBreakpoint`: hold a node before the first element whose `payload`,
   `payload.some.path` or `metadata.key` equals a given text (`SetBreakpointCommand`, so it is
   ordered and audited like any command).
-- `retryNode(execution, node)`: re-runs a node that ended `FAILURE` or `TIMED_OUT` with the output
+- `retryNode(execution, node)`: re-runs a node that ended `FAILED` or `TIMED_OUT` with the output
   its parents recorded, plus everything behind it (restart-from-node with a check).
 - `changeLimits(max, perWorkflow)`: the scheduler limits; logged, not in the run log (no run).
 - `changePriority(execution, priority)`: moves a start that is `QUEUED`; recorded in the run log as
   `SetPriority(n)`, rejected if the run is not waiting.
 
 ### Approval steps and input requests
-`AnswerInputCommand` and `EscalateInputCommand` are ordinary control commands (`ControlBusGateway.answerInput` / `escalateInput`); a raw `sendCommand` payload that carries `decision`, `executionId` or `requestId` is refused, so an answer cannot skip the reviewer and the audit. The signal API (`SignalNodeCommand`, `signal_node`, `/signal`, `/approvals`, `list_pending_approvals`) was removed in #1805; open requests are listed with `GET /api/sessions/{s}/inputs` and `list_pending_inputs`.
+`AnswerInputCommand` and `EscalateInputCommand` are ordinary control commands (`ControlBusGateway.answerInput` / `escalateInput`); a raw `sendCommand` payload that carries `decision`, `executionId` or `requestId` is refused, so an answer cannot skip the reviewer and the audit. The signal API (`SignalNodeCommand`, `signal_node`, `/signal`, `/approvals`, `list_pending_approvals`) was removed in #1805; open requests are listed with `GET /api/v1/sessions/{s}/inputs` and `list_pending_inputs`.
 `WAIT_FOR_SIGNAL` (internal-core) asks a HIGH risk `APPROVAL` request per message and holds it until it is answered (`signal`, `timeoutSeconds` default 3600, `onTimeout`,
 `onReject`) and tags it with `signal.name/decision/data`; the engine timeout for the node is the wait
 plus 30 s. An answer is recorded in the run's checkpoint store as a message of the

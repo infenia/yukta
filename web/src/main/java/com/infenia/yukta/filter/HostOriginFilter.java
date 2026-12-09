@@ -36,6 +36,10 @@ import reactor.core.publisher.Mono;
 @Order(Ordered.HIGHEST_PRECEDENCE + 3)
 public class HostOriginFilter implements WebFilter {
 
+  /** Why a request is refused. */
+  private static final String REFUSED =
+      "This host or origin is not allowed: see yukta.allowed-hosts and yukta.allowed-origins";
+
   /** Host names that always reach a loopback server. */
   @SuppressWarnings("PMD.AvoidUsingHardCodedIP")
   private static final Set<String> LOOPBACK = Set.of("localhost", "127.0.0.1", "[::1]");
@@ -88,7 +92,7 @@ public class HostOriginFilter implements WebFilter {
     final HttpHeaders headers = exchange.getRequest().getHeaders();
     final String host = headers.getFirst(HttpHeaders.HOST);
     if (host != null && !knownHost(host)) {
-      return reject(exchange);
+      return Problems.reject(exchange, HttpStatus.FORBIDDEN, REFUSED);
     }
     final String origin = headers.getFirst(HttpHeaders.ORIGIN);
     final boolean read =
@@ -96,7 +100,7 @@ public class HostOriginFilter implements WebFilter {
             || HttpMethod.HEAD.equals(exchange.getRequest().getMethod())
             || HttpMethod.OPTIONS.equals(exchange.getRequest().getMethod());
     if (!read && origin != null && !sameSite(origin, host == null ? "" : host)) {
-      return reject(exchange);
+      return Problems.reject(exchange, HttpStatus.FORBIDDEN, REFUSED);
     }
     return chain.filter(exchange);
   }
@@ -119,10 +123,5 @@ public class HostOriginFilter implements WebFilter {
     } catch (IllegalArgumentException e) {
       return false;
     }
-  }
-
-  private static Mono<Void> reject(final ServerWebExchange exchange) {
-    exchange.getResponse().setStatusCode(HttpStatus.FORBIDDEN);
-    return exchange.getResponse().setComplete();
   }
 }

@@ -2,10 +2,13 @@
 // SPDX-FileCopyrightText: 2026 Infenia Private Limited
 package com.infenia.yukta.controller;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.infenia.yukta.dto.response.AssignmentView;
+import com.infenia.yukta.dto.response.ReplayDecisionResponse;
 import com.infenia.yukta.dto.response.SupervisorValidation;
 import com.infenia.yukta.dto.response.SupervisorView;
 import com.infenia.yukta.model.api.ApiResponse;
+import com.infenia.yukta.model.api.Page;
 import com.infenia.yukta.plugin.control.Supervisor;
 import com.infenia.yukta.plugin.control.SupervisorAttachment;
 import com.infenia.yukta.plugin.control.SupervisorScope;
@@ -34,6 +37,7 @@ import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
 import org.springframework.aot.hint.annotation.RegisterReflectionForBinding;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -61,7 +65,7 @@ import reactor.core.publisher.Mono;
   "PMD.LinguisticNaming",
   "PMD.TooManyMethods"
 })
-@RequestMapping("/api/supervisors")
+@RequestMapping("/api/v1/supervisors")
 @RequiredArgsConstructor
 @Tag(name = "Supervisors API", description = "Supervisors, what they own and their decisions")
 @RegisterReflectionForBinding({
@@ -73,7 +77,7 @@ import reactor.core.publisher.Mono;
   SupervisorsController.VersionView.class,
   SupervisorsController.RulesView.class,
   SupervisorsController.ReplayBody.class,
-  SupervisorService.ReplayDecision.class
+  ReplayDecisionResponse.class
 })
 public class SupervisorsController {
 
@@ -101,6 +105,7 @@ public class SupervisorsController {
   @SuppressFBWarnings(
       value = "EI_EXPOSE_REP",
       justification = "the compact constructor stores an unmodifiable copy")
+  @JsonIgnoreProperties(ignoreUnknown = true)
   public record SupervisorBody(
       String id,
       String type,
@@ -116,6 +121,7 @@ public class SupervisorsController {
      * @param mode ORDERED, FIRST or UNANIMOUS
      * @param timeoutSeconds how long one parent has to answer; the default when absent
      */
+    @JsonIgnoreProperties(ignoreUnknown = true)
     public record DelegationBody(@Nullable String mode, @Nullable Long timeoutSeconds) {}
 
     /** Keeps an immutable copy of the settings. */
@@ -133,6 +139,7 @@ public class SupervisorsController {
    * @param enabled whether it runs; true when missing
    * @param locked whether only a lock holder may change or remove it; false when missing
    */
+  @JsonIgnoreProperties(ignoreUnknown = true)
   public record AssignmentBody(
       String target, @Nullable Boolean enabled, @Nullable Boolean locked) {}
 
@@ -163,12 +170,18 @@ public class SupervisorsController {
    */
   @GetMapping("/{id}")
   @Operation(summary = "Get a supervisor")
-  public Mono<ApiResponse<SupervisorView>> get(@PathVariable final String id) {
+  public Mono<ResponseEntity<ApiResponse<SupervisorView>>> get(@PathVariable final String id) {
     return find(id)
         .switchIfEmpty(Mono.error(() -> new NotFoundException("Supervisor not found: " + id)))
         .zipWith(service.attachments().collectList())
-        .map(tuple -> view(tuple.getT1(), tuple.getT2(), running()))
-        .map(view -> ApiResponse.success(200, "Supervisor retrieved", view));
+        .map(tuple ->
+            ResponseEntity.ok()
+                .eTag(service.etag(tuple.getT1()))
+                .body(
+                    ApiResponse.success(
+                        200,
+                        "Supervisor retrieved",
+                        view(tuple.getT1(), tuple.getT2(), running()))));
   }
 
   /**
@@ -236,7 +249,7 @@ public class SupervisorsController {
       description =
           "Validates the rules, keeps the supervisor's other settings, saves a new version and"
               + " swaps the running rules; the common settings (allowedCommands, initiative, ...)"
-              + " change through PUT /api/supervisors/{id}")
+              + " change through PUT /api/v1/supervisors/{id}")
   public Mono<ApiResponse<RulesView>> saveRules(
       @PathVariable final String id, @RequestBody final Map<String, Object> rules) {
     return SupervisorRules.save(service, id, rules)
@@ -253,10 +266,12 @@ public class SupervisorsController {
    */
   @PostMapping("/{id}/engine/rules/replay")
   @Operation(summary = "Replay a draft rules document over a past run")
-  public Mono<ApiResponse<List<SupervisorService.ReplayDecision>>> replayRules(
+  public Mono<ApiResponse<List<ReplayDecisionResponse>>> replayRules(
       @PathVariable final String id, @RequestBody final ReplayBody body) {
     return SupervisorRules.replay(service, id, body.executionId(), body.settings())
-        .map(found -> ApiResponse.success(200, "Replayed", found));
+        .map(found ->
+            ApiResponse.success(
+                200, "Replayed", found.stream().map(ReplayDecisionResponse::from).toList()));
   }
 
   /**
@@ -319,11 +334,13 @@ public class SupervisorsController {
    */
   @PostMapping("/{id}/replay")
   @Operation(summary = "Replay a supervisor over a past run")
-  public Mono<ApiResponse<List<SupervisorService.ReplayDecision>>> replay(
+  public Mono<ApiResponse<List<ReplayDecisionResponse>>> replay(
       @PathVariable final String id, @RequestBody final ReplayBody body) {
     return service
         .replay(id, body.settings(), body.executionId())
-        .map(found -> ApiResponse.success(200, "Replayed", found));
+        .map(found ->
+            ApiResponse.success(
+                200, "Replayed", found.stream().map(ReplayDecisionResponse::from).toList()));
   }
 
   /**
@@ -335,6 +352,7 @@ public class SupervisorsController {
   @SuppressFBWarnings(
       value = "EI_EXPOSE_REP",
       justification = "the compact constructor stores an unmodifiable copy")
+  @JsonIgnoreProperties(ignoreUnknown = true)
   public record ReplayBody(String executionId, @Nullable Map<String, Object> settings) {
 
     /** Keeps an unmodifiable copy of the draft settings; a setting may be null. */
@@ -558,14 +576,17 @@ public class SupervisorsController {
    */
   @GetMapping("/decisions")
   @Operation(summary = "Recent supervisor decisions")
-  public Mono<ApiResponse<List<SupervisorDecision>>> decisions(
+  public Mono<ApiResponse<Page<SupervisorDecision>>> decisions(
       @RequestParam(required = false) final @Nullable String supervisor,
       @RequestParam(required = false) final @Nullable String attachment,
       @RequestParam(defaultValue = "50") final int limit) {
     final int most = Math.min(MAX_DECISIONS, Math.max(1, limit));
     if (attachment != null || supervisor == null) {
-      return Mono.fromSupplier(
-          () -> ApiResponse.success(200, "Decisions retrieved", host.decisions(attachment, most)));
+      return Mono.fromSupplier(() ->
+          ApiResponse.success(
+              200,
+              "Decisions retrieved",
+              Pagination.after(host.decisions(attachment, most), null)));
     }
     return service
         .attachments()
@@ -577,7 +598,7 @@ public class SupervisorsController {
         .sort(Comparator.comparing(SupervisorDecision::time).reversed())
         .take(most)
         .collectList()
-        .map(list -> ApiResponse.success(200, "Decisions retrieved", list));
+        .map(list -> ApiResponse.success(200, "Decisions retrieved", Pagination.after(list, null)));
   }
 
   // ---- helpers

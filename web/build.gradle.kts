@@ -12,6 +12,7 @@ dependencies {
     implementation(libs.spring.boot.starter.validation)
     implementation(libs.springdoc.openapi)
     implementation(libs.mapstruct)
+    implementation(libs.caffeine)
     implementation("io.micrometer:context-propagation")
 
     annotationProcessor(libs.spring.boot.configuration.processor)
@@ -38,7 +39,7 @@ coverageConfig {
     )
 }
 
-// The example sessions become session templates (GET /api/templates): examples/<category>/NN-name/session.json
+// The example sessions become session templates (GET /api/v1/templates): examples/<category>/NN-name/session.json
 // and README.md, without the shared scripts; examples/index.json says in which order they are listed and what the
 // categories mean.
 tasks.processResources {

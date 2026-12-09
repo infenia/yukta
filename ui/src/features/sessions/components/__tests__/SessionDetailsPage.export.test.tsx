@@ -31,7 +31,7 @@ vi.mock('../../lib/exportSession', async () => ({
 }));
 
 const server = setupServer(
-  http.get('/api/sessions/sess-123', () =>
+  http.get('/api/v1/sessions/sess-123', () =>
     HttpResponse.json({
       status: 200,
       data: {
@@ -45,7 +45,7 @@ const server = setupServer(
       },
     })
   ),
-  http.get('/api/sessions/sess-123/workflows', () =>
+  http.get('/api/v1/sessions/sess-123/workflows', () =>
     HttpResponse.json({ status: 200, data: [] })
   )
 );

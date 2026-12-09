@@ -31,8 +31,8 @@ An **input request** is a typed question a node asks: a prompt, the answers on o
     {
       "sessionId": "approvals",
       "name": "Approvals",
-      "workflows": {
-        "deploy": {
+      "workflows": [
+        {
           "workflowId": "deploy",
           "description": "Ask before deploying",
           "nodes": [
@@ -70,24 +70,24 @@ An **input request** is a typed question a node asks: a prompt, the answers on o
             { "source": "decide", "target": "declined", "sourcePort": "stop" }
           ]
         }
-      }
+      ]
     }
     ```
 
     `risk` is `LOW`, `MEDIUM` (the default) or `HIGH`; a `HIGH` request is answered by people only. `onTimeout` is `FAIL` (default), `CONTINUE` (carries on with `input.decision` set to `timeout`) or `USE_DEFAULT` (answers with `defaultDecision`). `audience` limits who may answer, and `route` picks a [route](/guides/supervise/route-input-requests).
 
     ```bash
-    curl -X POST localhost:9858/api/sessions -H 'Content-Type: application/json' -d @session.json
-    curl -X POST localhost:9858/api/workflow/start -H 'Content-Type: application/json' \
-      -d '{"sessionId":"approvals","workflowId":"deploy","payload":{"build":"42","environment":"staging"}}'
+    curl -X POST localhost:9858/api/v1/sessions -H 'Content-Type: application/json' -d @session.json
+    curl -X POST localhost:9858/api/v1/sessions/approvals/workflows/deploy/executions -H 'Content-Type: application/json' \
+      -d '{"payload":{"build":"42","environment":"staging"}}'
     # EXEC=<executionId>
     ```
   </Step>
 
   <Step title="Find the open request">
     ```bash
-    curl -s "localhost:9858/api/sessions/approvals/inputs?state=OPEN"
-    curl -s localhost:9858/api/inputs          # open requests of every session your key may see
+    curl -s "localhost:9858/api/v1/sessions/approvals/inputs?state=OPEN"
+    curl -s localhost:9858/api/v1/inputs          # open requests of every session your key may see
     ```
 
     Each item has an `id` (the request id), `executionId`, `kind`, `risk`, `prompt`, `options`, `tier`, `deadline` and a `version`. The prompt and context are written by the asking step, often by a model, so treat them as untrusted text.
@@ -99,7 +99,7 @@ An **input request** is a typed question a node asks: a prompt, the answers on o
     <Tabs>
       <Tab title="REST">
         ```bash
-        curl -X POST localhost:9858/api/executions/$EXEC/inputs/$REQ/answer \
+        curl -X POST localhost:9858/api/v1/executions/$EXEC/inputs/$REQ/answer \
           -H 'Content-Type: application/json' \
           -d '{"decision":"approve","rationale":"checked the change"}'
         ```
@@ -118,7 +118,7 @@ An **input request** is a typed question a node asks: a prompt, the answers on o
       </Tab>
     </Tabs>
 
-    Anyone allowed can **escalate** instead: hand the request up to the next tier with a reason and advice. To be told rather than to look, follow `GET /api/events/stream?type=InputRequested`.
+    Anyone allowed can **escalate** instead: hand the request up to the next tier with a reason and advice. To be told rather than to look, follow `GET /api/v1/events/stream?type=InputRequested`.
   </Step>
 
   <Step title="Ask from an AI agent">
@@ -140,8 +140,8 @@ An **input request** is a typed question a node asks: a prompt, the answers on o
 ## Verify it worked
 
 ```bash
-curl -s localhost:9858/api/executions/$EXEC
-curl -s -H 'Accept: application/json' localhost:9858/api/sessions/approvals/executions/$EXEC/results
+curl -s localhost:9858/api/v1/executions/$EXEC
+curl -s -H 'Accept: application/json' localhost:9858/api/v1/executions/$EXEC/results?sessionId=approvals
 ```
 
 Before the answer, the run is `RUNNING` with the `confirm` node waiting and the request `OPEN`. After `approve`, the request is `ANSWERED` and the result comes from the `deployed` terminal; with `reject` it comes from `declined`. The log records who answered and why.
@@ -152,7 +152,7 @@ If the answer is refused, the status says why: `403` names the rule that failed 
 
 - **Let a supervisor answer low-risk questions.** A rules supervisor can approve `LOW` requests by policy: [Write a rules supervisor](/guides/supervise/write-a-rules-supervisor).
 - **Escalation tiers and webhooks.** Supervisors first, then a person, or a chat bot with a one-time token: [Route input requests](/guides/supervise/route-input-requests).
-- **Pull instead of push.** A script can poll `GET /api/inputs` with an `OPERATOR` key and answer; [example 07](https://github.com/infenia/yukta/tree/main/examples/1-standalone/07-input-pull) does it with curl.
+- **Pull instead of push.** A script can poll `GET /api/v1/inputs` with an `OPERATOR` key and answer; [example 07](https://github.com/infenia/yukta/tree/main/examples/1-standalone/07-input-pull) does it with curl.
 - **After a restart.** Requests are held in memory by default: a restart cancels waiting runs and loses their open requests. With the Plus edition and PostgreSQL they survive: [Persist sessions](/guides/operate/persist-sessions).
 
 ## Related

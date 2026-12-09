@@ -3,7 +3,7 @@
 
 import { fetchApi } from '@/lib/apiClient';
 
-/** One setting as the running server sees it (`GET /api/config`). */
+/** One setting as the running server sees it (`GET /api/v1/config`). */
 export interface ConfigValue {
   key: string;
   /** The value in use, `******` for a secret, or null when nothing sets it. */
@@ -23,7 +23,7 @@ export async function getConfigValues(keys: string[]): Promise<ConfigValue[]> {
       .slice(i, i + CHUNK)
       .map((key) => `key=${encodeURIComponent(key)}`)
       .join('&');
-    requests.push(fetchApi<ConfigValue[]>(`/api/config?${query}`));
+    requests.push(fetchApi<ConfigValue[]>(`/api/v1/config?${query}`));
   }
   return (await Promise.all(requests)).flat();
 }

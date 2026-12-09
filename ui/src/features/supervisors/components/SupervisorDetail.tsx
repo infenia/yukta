@@ -92,7 +92,7 @@ function EditLink({ id }: { id: string }) {
   );
 }
 
-/** Saves the supervisor as `<id>.json`: the fields `PUT /api/supervisors/{id}` accepts, without the counters. */
+/** Saves the supervisor as `<id>.json`: the fields `PUT /api/v1/supervisors/{id}` accepts, without the counters. */
 function DownloadButton({ supervisor }: { supervisor: SupervisorView }) {
   const { id, type, description, settings, dryRun, parents } = supervisor;
   return (
@@ -125,7 +125,7 @@ function OtherWays({ id }: { id: string }) {
             `MCP  save_supervisor {"id": "${id}", …}`,
             `CLI  yukta supervisors show ${id}`,
             `CLI  yukta supervisors assign ${id} <target>`,
-            `API  GET /api/supervisors/${id}`,
+            `API  GET /api/v1/supervisors/${id}`,
           ].join('\n')}
         />
       </div>
@@ -323,7 +323,7 @@ function RulesFacts({ supervisor }: { supervisor: SupervisorView }) {
           [
             'Endpoint',
             <code key="e" className="text-code-sm">
-              GET/PUT /api/supervisors/{supervisor.id}/engine/rules
+              GET/PUT /api/v1/supervisors/{supervisor.id}/engine/rules
             </code>,
           ],
         ]}

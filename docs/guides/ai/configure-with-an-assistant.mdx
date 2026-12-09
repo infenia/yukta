@@ -55,7 +55,7 @@ everything else to one that outputs verdict "fail", both ending in one
 CONSOLE_TERMINAL. Show me the JSON before you install it.
 ```
 
-**Tools, in order:** `whoami`, `get_session_creation_instructions`, `list_plugins`, `get_plugin_details` (once per node type it is unsure about), `list_sessions` (to see whether the id exists), `create_session`, then `start_workflow` and `get_workflow_status` or `get_execution_result` if you ask it to run the workflow.
+**Tools, in order:** `whoami`, `get_session_creation_instructions`, `list_plugins`, `get_plugin_details` (once per node type it is unsure about), `list_sessions` (to see whether the id exists), `create_session`, then `start_workflow` and `get_execution_status` or `get_execution_result` if you ask it to run the workflow.
 
 **Check:** the node types, the condition `coverage >= 80`, no keys or passwords in the JSON, and the `warnings` field of the `create_session` answer. Then compare with `yukta-cli workflow history release-checks` after a run.
 
@@ -175,7 +175,7 @@ release-guard's parent.
 yukta-cli supervisors parents set release-guard --parent policy --mode approval=unanimous
 ```
 
-`PUT /api/supervisors/release-guard` with a `parents` list does the same over REST. Run it after any later `save_supervisor` of the child, and confirm with `get_supervisor` that `parents` still lists `policy`.
+`PUT /api/v1/supervisors/release-guard` with a `parents` list does the same over REST. Run it after any later `save_supervisor` of the child, and confirm with `get_supervisor` that `parents` still lists `policy`.
 
 **Check:** `get_supervisor` for `release-guard` shows `policy` under parents. A supervisor cannot be its own ancestor and a chain has at most four levels. See [Build a hierarchy](/guides/supervise/build-a-hierarchy).
 
@@ -207,7 +207,7 @@ Before I enable release-guard, replay it on this finished run of gate:
 compare. Do not save the draft.
 ```
 
-**Tools, in order:** `get_workflow_history` (to pick a run), `replay_supervisor` (`supervisorId`, `executionId`), then `replay_supervisor` again with `settings` set to the draft. For a `rules` supervisor, `get_rules` and `replay_rules` with a `rules` draft do the same on the rules document alone.
+**Tools, in order:** `list_executions` (to pick a run), `replay_supervisor` (`supervisorId`, `executionId`), then `replay_supervisor` again with `settings` set to the draft. For a `rules` supervisor, `get_rules` and `replay_rules` with a `rules` draft do the same on the rules document alone.
 
 **Check:** each decision has `command`, `executionId`, `cause`, `reason` and `allowed`. An empty list means the supervisor would have done nothing. Log lines are not kept, and an older run has only its statuses, so a rule that needs more may not fire in a replay even if it would live. Nothing is sent to any run. See [Replay a supervisor](/guides/supervise/replay-a-supervisor).
 

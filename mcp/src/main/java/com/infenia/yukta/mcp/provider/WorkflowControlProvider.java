@@ -12,6 +12,7 @@ import com.infenia.yukta.service.control.SupervisedControl;
 import com.infenia.yukta.service.control.TreeControl;
 import com.infenia.yukta.service.control.gateway.ControlBusGateway;
 import com.infenia.yukta.service.orchestrator.tracker.TaskTrackerService;
+import com.infenia.yukta.service.review.ControlAwaitingApprovalException;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -33,7 +34,7 @@ public class WorkflowControlProvider {
 
   /** Appended to a signal result: the tool returns when the command is sent, not when done. */
   private static final String CONFIRM =
-      " The effect is asynchronous: confirm it with get_workflow_status.";
+      " The effect is asynchronous: confirm it with get_execution_status.";
 
   /** Gateway for workflow control operations. */
   private final ControlBusGateway controlBus;
@@ -131,7 +132,10 @@ public class WorkflowControlProvider {
     }
     return ExecutionOwnership.require(controlBus, sessionId, executionId)
         .flatMap(ignored ->
-            executeWorkflowAction(action, executionId, fromNodeId, reason, tree, stopMode));
+            executeWorkflowAction(action, executionId, fromNodeId, reason, tree, stopMode))
+        .onErrorResume(
+            ControlAwaitingApprovalException.class,
+            held -> Mono.just(ControlActionResult.held(action.name(), null, held)));
   }
 
   /**
@@ -222,7 +226,10 @@ public class WorkflowControlProvider {
                             executionId,
                             nodeId,
                             List.of(),
-                            action + " signal sent to node " + nodeId + "." + CONFIRM)));
+                            action + " signal sent to node " + nodeId + "." + CONFIRM)))
+        .onErrorResume(
+            ControlAwaitingApprovalException.class,
+            held -> Mono.just(ControlActionResult.held(action.name(), nodeId, held)));
   }
 
   /**
@@ -262,7 +269,10 @@ public class WorkflowControlProvider {
                         executionId,
                         nodeId,
                         List.of(),
-                        "Breakpoint set on node " + nodeId + ".")));
+                        "Breakpoint set on node " + nodeId + ".")))
+        .onErrorResume(
+            ControlAwaitingApprovalException.class,
+            held -> Mono.just(ControlActionResult.held("BREAKPOINT_SET", nodeId, held)));
   }
 
   private Mono<ControlActionResult> stopAllExecutions(
@@ -284,7 +294,12 @@ public class WorkflowControlProvider {
                     + " execution(s) of workflow "
                     + workflowId
                     + "."
-                    + CONFIRM));
+                    + CONFIRM))
+        .onErrorResume(
+            ControlAwaitingApprovalException.class,
+            held ->
+                Mono.just(
+                    ControlActionResult.held(WorkflowControlAction.STOP_ALL.name(), null, held)));
   }
 
   private Mono<ControlActionResult> executeWorkflowAction(

@@ -6,7 +6,7 @@ import {
   api,
   fetchAllPages,
   fetchApi,
-  fetchApiPage,
+  fetchItems,
   ApiError,
   errorDetail,
   isNotFound,
@@ -51,10 +51,10 @@ describe('ApiError', () => {
 
 describe('api', () => {
   it('encodes interpolated values only', () => {
-    expect(api`/api/sessions/${'a/b?c#d'}/x/${42}`).toBe(
-      '/api/sessions/a%2Fb%3Fc%23d/x/42'
+    expect(api`/api/v1/sessions/${'a/b?c#d'}/x/${42}`).toBe(
+      '/api/v1/sessions/a%2Fb%3Fc%23d/x/42'
     );
-    expect(api`/api/sessions`).toBe('/api/sessions');
+    expect(api`/api/v1/sessions`).toBe('/api/v1/sessions');
   });
 });
 
@@ -94,7 +94,6 @@ describe('fetchApi', () => {
       status,
       message: 'ok',
       data: { id: 1 },
-      path: '/api/test',
     };
     mockFetch({ ok: true, status, body });
     await expect(fetchApi('/api/test')).resolves.toEqual({ id: 1 });
@@ -112,8 +111,8 @@ describe('fetchApi', () => {
       status: 400,
       body: {
         status: 400,
-        error: 'Bad Request',
-        message: 'Validation failed: name',
+        code: 'VALIDATION_FAILED',
+        detail: 'Validation failed: name',
         errors,
       },
     });
@@ -208,7 +207,7 @@ describe('fetchApi', () => {
     mockFetch({
       ok: false,
       status: 503,
-      body: { message: 'This server is on standby' },
+      body: { detail: 'This server is on standby' },
     });
     await expect(fetchApi('/api/test')).rejects.toThrow(
       'This server is on standby'
@@ -220,7 +219,7 @@ describe('fetchApi', () => {
     const required = vi.fn();
     window.addEventListener(API_KEY_REQUIRED_EVENT, required);
 
-    mockFetch({ ok: false, status: 401, body: { message: 'bad key' } });
+    mockFetch({ ok: false, status: 401, body: { detail: 'bad key' } });
     await expect(fetchApi('/api/x')).rejects.toMatchObject({ status: 401 });
     expect(required).toHaveBeenCalledTimes(1);
 
@@ -228,7 +227,7 @@ describe('fetchApi', () => {
     mockFetch({
       ok: false,
       status: 403,
-      body: { message: 'This API key may not do that' },
+      body: { detail: 'This API key may not do that' },
     });
     const refused = await fetchApi('/api/x').catch((e: ApiError) => e);
     expect(refused).toMatchObject({ status: 403, kind: 'forbidden' });
@@ -244,12 +243,12 @@ describe('fetchApi', () => {
   });
 
   it('opens the gate with a notice for a refused key and for the address lockout, not for "slow down"', async () => {
-    mockFetch({ ok: false, status: 401, body: { message: 'bad key' } });
+    mockFetch({ ok: false, status: 401, body: { detail: 'bad key' } });
     await fetchApi('/api/x').catch(() => undefined);
     expect(getApiKeyNotice()).toBeNull();
 
     setApiKey('old');
-    mockFetch({ ok: false, status: 401, body: { message: 'bad key' } });
+    mockFetch({ ok: false, status: 401, body: { detail: 'bad key' } });
     await fetchApi('/api/x').catch(() => undefined);
     expect(getApiKeyNotice()).toBe(
       'The key in use was not accepted. Enter another one.'
@@ -259,7 +258,7 @@ describe('fetchApi', () => {
       ok: false,
       status: 429,
       headers: { 'Retry-After': '30' },
-      body: { message: 'Too many failed attempts' },
+      body: { code: 'LOCKED_OUT' },
     });
     await expect(fetchApi('/api/x')).rejects.toMatchObject({ status: 429 });
     expect(getApiKeyNotice()).toBe(
@@ -283,51 +282,24 @@ describe('paged lists', () => {
     global.fetch = vi.fn();
   });
 
-  const page = (data: number[]): ApiResponse<number[]> => ({
-    timestamp: 't',
+  const page = (items: number[], nextCursor?: string) => ({
+    ok: true,
     status: 200,
-    message: 'ok',
-    data,
-    path: '/api/list',
+    statusText: '',
+    headers: new Headers(),
+    json: () => Promise.resolve({ data: { items, nextCursor } }),
   });
 
-  it('returns the X-Total-Count the server announced', async () => {
-    mockFetch({
-      ok: true,
-      status: 200,
-      body: page([1]),
-      headers: { 'X-Total-Count': '57' },
-    });
-    await expect(fetchApiPage('/api/list')).resolves.toMatchObject({
-      total: 57,
-    });
-  });
-
-  it('returns the cursor the server announced, or null', async () => {
-    mockFetch({
-      ok: true,
-      status: 200,
-      body: page([1]),
-      headers: { 'X-Next-Cursor': 'c1' },
-    });
-    await expect(fetchApiPage('/api/list')).resolves.toEqual({
-      data: [1],
-      nextCursor: 'c1',
-      total: null,
-    });
-    mockFetch({ ok: true, status: 200, body: page([2]) });
-    await expect(fetchApiPage('/api/list')).resolves.toEqual({
-      data: [2],
-      nextCursor: null,
-      total: null,
-    });
+  it('returns the items of one page', async () => {
+    global.fetch = vi.fn().mockResolvedValue(page([1, 2], 'more'));
+    await expect(fetchItems('/api/list')).resolves.toEqual([1, 2]);
   });
 
   it('follows the cursor until the last page', async () => {
     const fetchMock = vi
       .fn()
-      .mockResolvedValueOnce(answer(page([1, 2]), 'a b'))
-      .mockResolvedValueOnce(answer(page([3])));
+      .mockResolvedValueOnce(page([1, 2], 'a b'))
+      .mockResolvedValueOnce(page([3]));
     global.fetch = fetchMock;
 
     await expect(fetchAllPages('/api/list', 2, 10)).resolves.toEqual([1, 2, 3]);
@@ -338,7 +310,7 @@ describe('paged lists', () => {
   });
 
   it('adds to a query string that is already there, and stops at maxPages', async () => {
-    const fetchMock = vi.fn().mockResolvedValue(answer(page([1]), 'more'));
+    const fetchMock = vi.fn().mockResolvedValue(page([1], 'more'));
     global.fetch = fetchMock;
 
     await expect(fetchAllPages('/api/list?x=1', 1, 2)).resolves.toEqual([1, 1]);
@@ -346,13 +318,3 @@ describe('paged lists', () => {
     expect(fetchMock.mock.calls[0][0]).toBe('/api/list?x=1&limit=1');
   });
 });
-
-function answer(body: unknown, cursor?: string) {
-  return {
-    ok: true,
-    status: 200,
-    statusText: '',
-    headers: new Headers(cursor ? { 'X-Next-Cursor': cursor } : {}),
-    json: () => Promise.resolve(body),
-  };
-}

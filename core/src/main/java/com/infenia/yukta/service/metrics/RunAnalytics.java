@@ -3,7 +3,7 @@
 package com.infenia.yukta.service.metrics;
 
 import com.infenia.yukta.plugin.control.ExecutionEvent;
-import com.infenia.yukta.plugin.control.TaskStatus;
+import com.infenia.yukta.plugin.control.RunStatus;
 import com.infenia.yukta.service.log.ExecutionLogEvent;
 import com.infenia.yukta.service.log.ExecutionLogStore;
 import com.infenia.yukta.service.review.EngineLatency;
@@ -114,7 +114,7 @@ public class RunAnalytics {
 
   /** Statuses that count as a failure. */
   private static final Set<String> FAILED =
-      Set.of(TaskStatus.FAILURE.name(), TaskStatus.TIMED_OUT.name());
+      Set.of(RunStatus.FAILED.name(), RunStatus.TIMED_OUT.name());
 
   /**
    * Distinct nodes kept per minute (in the server bucket only); later ones that minute are left
@@ -484,7 +484,6 @@ public class RunAnalytics {
    * @param p95Ms the workflow's usual p95 duration over the last day, or null when unknown
    * @param paused whether the last pause or resume command applied to it was a pause
    * @param currentNodes the nodes that have started and not ended, by id
-   * @param nodesTotal nodes in the run's graph, or null when unknown; filled in by the web layer
    */
   public record LiveRun(
       String executionId,
@@ -496,33 +495,11 @@ public class RunAnalytics {
       int nodesSeen,
       @Nullable Double p95Ms,
       boolean paused,
-      List<String> currentNodes,
-      @Nullable Integer nodesTotal) {
+      List<String> currentNodes) {
 
     /** Keeps an immutable copy of the node ids. */
     public LiveRun {
       currentNodes = List.copyOf(currentNodes);
-    }
-
-    /**
-     * Copy with the node total filled in.
-     *
-     * @param total nodes in the run's graph
-     * @return the copy
-     */
-    public LiveRun withNodesTotal(final int total) {
-      return new LiveRun(
-          executionId,
-          sessionId,
-          workflowId,
-          startedAt,
-          elapsedMs,
-          nodesDone,
-          nodesSeen,
-          p95Ms,
-          paused,
-          currentNodes,
-          total);
     }
   }
 
@@ -660,7 +637,7 @@ public class RunAnalytics {
     final RunState run =
         live.computeIfAbsent(e.executionId(), _ -> new RunState(e.sessionId(), e.workflowId()));
     run.nodesSeen.add(e.nodeId());
-    if (e.status() == TaskStatus.RUNNING) {
+    if (e.status() == RunStatus.RUNNING) {
       run.nodeStarted.putIfAbsent(e.nodeId(), e.timestamp());
     } else if (e.status().isTerminal() && run.nodesDone.add(e.nodeId())) {
       final Instant started = run.nodeStarted.remove(e.nodeId());
@@ -693,9 +670,9 @@ public class RunAnalytics {
   private void onRun(final ExecutionEvent.WorkflowStatusChanged e) {
     final RunState run =
         live.computeIfAbsent(e.executionId(), _ -> new RunState(e.sessionId(), e.workflowId()));
-    if (e.status() == TaskStatus.QUEUED) {
+    if (e.status() == RunStatus.QUEUED) {
       run.queuedAt = e.timestamp();
-    } else if (e.status() == TaskStatus.RUNNING && run.startedAt == null) {
+    } else if (e.status() == RunStatus.RUNNING && run.startedAt == null) {
       run.startedAt = e.timestamp();
       if (run.queuedAt != null) {
         final double wait = Duration.between(run.queuedAt, e.timestamp()).toMillis();
@@ -1032,8 +1009,7 @@ public class RunAnalytics {
               r.nodesSeen.size(),
               baseline(r.workflowId),
               r.paused,
-              r.nodeStarted.keySet().stream().sorted().toList(),
-              null);
+              r.nodeStarted.keySet().stream().sorted().toList());
         })
         .sorted((a, b) -> Long.compare(b.elapsedMs(), a.elapsedMs()))
         .toList();

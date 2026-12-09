@@ -73,7 +73,7 @@ A developer starts a workflow with an input payload, then watches it live. Click
 
 </Step>
 <Step title="Build request">
-**What happens.** The client builds `POST /api/workflow/start` with a JSON body holding `sessionId`, `workflowId` and the payload. It adds `Content-Type` and `Accept` JSON headers and, when a token is set, `Authorization: Bearer ...`.
+**What happens.** The client builds `POST /api/v1/sessions/{sessionId}/workflows/{workflowId}/executions` with a JSON body holding the payload. It adds `Content-Type` and `Accept` JSON headers and, when a token is set, `Authorization: Bearer ...`.
 
 **Why.** Ids that go into a path are escaped. Without that, a node id such as `a/../../sessions` would silently change which endpoint is called.
 
@@ -97,7 +97,7 @@ A developer starts a workflow with an input payload, then watches it live. Click
 
 </Step>
 <Step title="Open stream">
-**What happens.** `yukta-cli workflow status-stream s1 e42` opens `GET /api/executions/e42/status/stream?includeHistory=false` asking for `text/event-stream`. It checks the response really has that content type before reading.
+**What happens.** `yukta-cli workflow status-stream s1 e42` opens `GET /api/v1/executions/e42/status/stream?includeHistory=false` asking for `text/event-stream`. It checks the response really has that content type before reading.
 
 **Why.** No timeout is applied, because a stream may legitimately stay open for hours. Ctrl-C and SIGTERM are wired to cancel the request cleanly.
 
@@ -199,7 +199,7 @@ Declares every command, its arguments and flags, calls the matching client funct
 - Most 'do something to this id' commands are built by one generic helper, `Action`. A command supplies its usage text, how many arguments it takes, the client call to make and a one-line success message. The helper adds the 'if `-o json` print the raw answer, else print the message' behaviour. This replaced about a dozen near-identical files and means pause, resume, step and stop all behave the same way.
 - Commands that take JSON (`controlbus command` and `session apply`) accept either a file path or inline JSON. The code checks whether a file with that name exists; if so it reads it, otherwise it treats the argument itself as JSON. Example: `yukta-cli controlbus command --session s1 wf1 node1 cmd.jsno` (typo) does not say 'file not found'. It says 'invalid JSON', because the typo was parsed as JSON text.
 - `workflow start` takes `--payload` or `--payload-file`. They exclude each other, and the content must be a JSON object. `workflow stop` takes no options and always sends the default stop mode, so the server's `?mode=DRAIN|CANCEL|KILL` choice is unreachable. `workflow node stop` has `--immediate` and `--reason`, but it always sends `reason=`, even when empty, which replaces the server's default reason text.
-- None of the list commands accept `--limit` or a cursor. The server returns at most 500 items per page by default (1,000 at most) and announces a next page in an `X-Next-Cursor` header, which the CLI never reads. An installation with more than 500 sessions is silently shown only the first 500.
+- List commands read every page: the server returns at most 500 items per page by default (1,000 at most) and the CLI follows `nextCursor` to the end.
 
 - **Guarantees.** Argument counts are checked before any request is sent, and every id is a required positional argument. Payload and JSON arguments are parsed locally before sending.
 - **State.** None. The only shared variable is the chosen output format.
@@ -253,7 +253,7 @@ One Go function per server endpoint (sessions, workflows and executions, plugins
 
 - Each function checks its ids are not empty, builds the path, sends the request and decodes only the `data` field of the envelope into a Go type. Example types: `WorkflowStartResponse{executionId}`, `WorkflowProgress{executionId, status, tasks[]}`, `PluginDetails`.
 - Some answers are typed (workflow start, progress, history, plugins). Others are left as `map[string]any` or `any` (session details, workflow definition, graph, summaries, command reply). The loosely typed ones cannot drift in a way that breaks, but they also give no help to someone reading the code.
-- The CLI uses the execution paths for run control (`/api/executions/{executionId}/pause`, `/api/executions/{executionId}` and the node paths `/api/executions/{executionId}/nodes/{nodeId}/...`); only start, stop-workflow and history still use `/api/workflow/...`, which have no other route. These paths carry no session, so the server no longer checks that a run belongs to the session the user typed. `workflow status` makes that check itself from the `sessionId` in the answer; the other commands still take the session argument but do not send it.
+- The CLI uses the execution paths for run control (`/api/v1/executions/{executionId}/pause`, `/api/v1/executions/{executionId}` and the node paths `/api/v1/executions/{executionId}/nodes/{nodeId}/...`); start, stop-workflow and history use `/api/v1/sessions/{sessionId}/...`. The execution paths carry no session, so the server no longer checks that a run belongs to the session the user typed. `workflow status` makes that check itself from the `sessionId` in the answer; the other commands still take the session argument but do not send it.
 - The decoding step treats a missing or renamed field as an empty value rather than an error. If the server renamed `executionId`, `workflow start` would print an empty id and exit 0.
 - No test compares these types or paths to the server's real API description (the OpenAPI document at `/v3/api-docs`). They are checked only against fake servers written by the same author, so a wrong assumption would be repeated in both places.
 
@@ -262,7 +262,7 @@ One Go function per server endpoint (sessions, workflows and executions, plugins
 - **Ceiling.** Roughly 30 hand-written endpoint functions. Server changes need matching manual edits.
 - **On failure.** A body that is not valid JSON gives `failed to unmarshal response`. A valid body with different field names decodes to empty values.
 
-**Settings:** `/api/sessions...`, `/api/workflow/...`, `/api/plugins`, `/api/control/...`, `/api/sessions/{sid}/executions/{eid}/logs`
+**Settings:** `/api/v1/sessions...`, `/api/v1/plugins`, `/api/v1/control/...`, `/api/v1/executions/{eid}/logs`
 
 ### SSE Streaming
 
@@ -309,7 +309,7 @@ Compiles the program for five platforms and runs all quality checks. The Makefil
 
 Lets every command and client function be tested end to end against a real local HTTP server without a real Yukta.
 
-- A helper starts a throwaway local server that returns a fixed status and body and records each request's method and path-with-query. A test builds the real command, runs it with a list of arguments and checks both what was sent (`POST /api/workflow/s1/e1/pause`) and what was printed.
+- A helper starts a throwaway local server that returns a fixed status and body and records each request's method and path-with-query. A test builds the real command, runs it with a list of arguments and checks both what was sent (`POST /api/v1/executions/e1/pause`) and what was printed.
 - Printing is checked by swapping standard output for a pipe during the call and reading it back. Streams use another helper that serves a fixed block of event text with the right content type.
 - Earlier versions had a 612-line hand-written fake client behind several interfaces. It was deleted: fakes tested the fake. Real HTTP exercises the escaping, headers and error handling for free.
 - The file called `test/integration_test.go` is not an integration test in the usual sense. It never contacts a server; it checks how the client is constructed (default URL, trailing slash trimming, header setup). Nothing in the repository runs the CLI against a real Yukta server, so the paths and shapes in `res` are never checked against the actual controllers.
@@ -339,7 +339,7 @@ The user runs `yukta-cli workflow start s1 build --payload '{"msg":"hi"}'`. Cobr
 The payload text must be a JSON object. A mistake such as a trailing comma is reported before any request is sent, which saves a round trip and gives a message about the user's text rather than the server's.
 </Step>
 <Step title="One request, one answer">
-The client sends `POST /api/workflow/start` with a 30-second limit. The server replies 202 with an execution id. The CLI cannot send an `Idempotency-Key`, so if this call timed out, running it again could start a second run.
+The client sends `POST /api/v1/sessions/{sessionId}/workflows/{workflowId}/executions` with a 30-second limit. The server replies 202 with an execution id. The CLI cannot send an `Idempotency-Key`, so if this call timed out, running it again could start a second run.
 </Step>
 <Step title="Print">
 `Workflow started with execution ID: e42` is printed, or JSON with `-o json`. A script can then pass the id to `status` or `logs`.
@@ -421,7 +421,7 @@ A real gap: a documented, tested command that users cannot run, and why no check
 The README shows `yukta-cli session apply session.json` and the help text of `yukta-cli session` says 'Apply session configurations'. A developer types it.
 </Step>
 <Step title="It is registered now">
-The session group registers list, get, apply, workflow and summaries. `apply` reads a file or inline JSON, validates it, posts to `POST /api/sessions` and has its own local `-o` flag. Until the fix, the session group never registered it and Cobra reported an unknown command, even though its own tests passed.
+The session group registers list, get, apply, workflow and summaries. `apply` reads a file or inline JSON, validates it, posts to `POST /api/v1/sessions` and has its own local `-o` flag. Until the fix, the session group never registered it and Cobra reported an unknown command, even though its own tests passed.
 </Step>
 <Step title="No test over the tree">
 Its unit tests build the command directly, so they cannot tell whether the group lists it. A test that asked 'does `yukta-cli session --help` list apply?' would catch the next command that is written but not registered.
@@ -430,7 +430,7 @@ Its unit tests build the command directly, so they cannot tell whether the group
 A mistyped file name is parsed as JSON and reports 'invalid JSON', and the local `-o` flag shadows the global one.
 </Step>
 <Step title="Before applying">
-There is still no command for `POST /api/sessions/validate`, so a CI job cannot check a definition without saving it.
+There is still no command for `POST /api/v1/sessions/validate`, so a CI job cannot check a definition without saving it.
 </Step>
 </Steps>
 
@@ -465,7 +465,7 @@ What the program can do today, grouped by area. 'Limit' names the practical edge
 
 | Capability | What it does | How | Guarantee | Limit |
 |---|---|---|---|---|
-| List sessions | Prints session ids from the server. | `session list` calls GET /api/sessions. | Alphabetical ids as the server returns them. | Only the first page (500 by default); no --limit or cursor. |
+| List sessions | Prints session ids from the server. | `session list` calls GET /api/v1/sessions. | Alphabetical ids as the server returns them. | Only the first page (500 by default); no --limit or cursor. |
 | Session details and summaries | One session's id and workflow ids, or lean summaries of all sessions. | `session get`, `session summaries`. | Summaries always print JSON. | No paging; get prints table or JSON, summaries ignores -o. |
 | Workflow definition, graph, executions | Read a stored workflow, its node and edge graph, and its past runs. | `session workflow get\|graph\|executions`. | Printed as JSON whatever -o says. | Executions list is the server's first page only. |
 
@@ -575,37 +575,37 @@ Per-call semantics. The CLI keeps no data between runs.
 
 ### Command to REST endpoint map
 
-What each command calls. sid = session id, eid = execution id, nid = node id, wid = workflow id. Run control uses the /api/executions/\{eid\}/... paths; start, stop of a workflow and history use /api/workflow/..., which have no other route.
+What each command calls. sid = session id, eid = execution id, nid = node id, wid = workflow id. Run control uses the /api/v1/executions/\{eid\}/... paths; start, stop of a workflow and history use /api/v1/sessions/\{sid\}/....
 
 | Command | Method and endpoint | Notes |
 |---|---|---|
-| session list | GET /api/sessions | First page only. -o json prints \{sessions:[...]\}. |
-| session get &lt;sid&gt; | GET /api/sessions/\{sid\} | Table shows id and workflow ids; JSON raw. |
-| session summaries | GET /api/sessions/summaries | Always JSON. First page only. |
-| session workflow get &lt;sid&gt; &lt;wid&gt; | GET /api/sessions/\{sid\}/workflows/\{wid\} | Always JSON. |
-| session workflow graph &lt;sid&gt; &lt;wid&gt; | GET /api/sessions/\{sid\}/workflows/\{wid\}/graph | Always JSON. |
-| session workflow executions &lt;sid&gt; &lt;wid&gt; | GET /api/sessions/\{sid\}/workflows/\{wid\}/executions | Always JSON. First page only. |
-| session apply &lt;json-or-file&gt; | POST /api/sessions | Registered in the session group. |
-| workflow start &lt;sid&gt; &lt;wid&gt; [--payload \| --payload-file] | POST /api/workflow/start | Server answers 202. No Idempotency-Key. |
-| workflow stop &lt;sid&gt; &lt;wid&gt; | POST /api/workflow/\{sid\}/\{wid\}/stop | No ?mode= sent, so the server default DRAIN applies. |
-| workflow pause \| resume &lt;sid&gt; &lt;eid&gt; | POST /api/executions/\{eid\}/pause \| resume | The session is not sent |
-| workflow status &lt;sid&gt; &lt;eid&gt; | GET /api/executions/\{eid\} | Prints id, workflow, status, times, task count. A run of another session is reported as not found. |
-| workflow status-stream &lt;sid&gt; &lt;eid&gt; [--include-history] | GET /api/executions/\{eid\}/status/stream?includeHistory= | SSE. Sends includeHistory=false by default. |
-| workflow history &lt;sid&gt; | GET /api/workflow/\{sid\}/history | First page only. Plain text, not a table. |
-| workflow executions stop &lt;eid&gt; | POST /api/executions/\{eid\}/stop | |
-| workflow executions restart &lt;eid&gt; [node] | POST /api/executions/\{eid\}/restart[/\{node\}] | |
-| workflow node pause \| resume &lt;sid&gt; &lt;eid&gt; &lt;nid&gt; | POST /api/executions/\{eid\}/nodes/\{nid\}/pause \| resume | The session is not sent |
-| workflow node stop ... [--immediate] [--reason] | POST /api/executions/\{eid\}/nodes/\{nid\}/stop?immediate=&reason= | Always sends reason, even when empty. |
-| workflow node skip ... [--skip=false] | POST /api/executions/\{eid\}/nodes/\{nid\}/skip?skip= | The server notes core currently rejects skip for running executions. |
-| workflow node step enable \| disable \| next | POST /api/executions/\{eid\}/nodes/\{nid\}/step/enable \| step/disable \| step | The session is not sent |
-| logs &lt;sid&gt; &lt;eid&gt; [--entries] | GET /api/sessions/\{sid\}/executions/\{eid\}/logs[/entries] | SSE. Ends when the execution reaches a final state. |
-| plugin list | GET /api/plugins | Table: type and category. |
-| plugin get &lt;type&gt; | GET /api/plugins/\{type\} | Table omits the UI HTML; JSON includes it. |
-| controlbus command &lt;wid&gt; &lt;nid&gt; &lt;json-or-file&gt; | POST /api/control/workflows/\{wid\}/nodes/\{nid\}/command | Body is the raw JSON object; the server needs 1 to 100 entries. |
-| controlbus watch [--execution] [--tree] [--type] [--until-done] [--follow-restarts] [--quiet] | GET /api/events/stream | One line per event; --quiet shows only problems and the end; --tree (default) includes the sub-workflow runs; --follow-restarts goes on with a restart. |
-| result &lt;sid&gt; &lt;eid&gt; | GET /api/sessions/\{sid\}/executions/\{eid\}/results | What reached the terminal nodes. |
-| workflow node retry &lt;eid&gt; &lt;nid&gt; | POST /api/executions/\{eid\}/nodes/\{nid\}/retry | Restart from a failed node; prints the new execution id. |
-| workflow node breakpoint &lt;eid&gt; &lt;nid&gt; | POST and DELETE /api/executions/\{eid\}/nodes/\{nid\}/breakpoint | Data-driven breakpoint. |
+| session list | GET /api/v1/sessions | First page only. -o json prints \{sessions:[...]\}. |
+| session get &lt;sid&gt; | GET /api/v1/sessions/\{sid\} | Table shows id and workflow ids; JSON raw. |
+| session summaries | GET /api/v1/sessions/summaries | Always JSON. First page only. |
+| session workflow get &lt;sid&gt; &lt;wid&gt; | GET /api/v1/sessions/\{sid\}/workflows/\{wid\} | Always JSON. |
+| session workflow graph &lt;sid&gt; &lt;wid&gt; | GET /api/v1/sessions/\{sid\}/workflows/\{wid\}/graph | Always JSON. |
+| session workflow executions &lt;sid&gt; &lt;wid&gt; | GET /api/v1/sessions/\{sid\}/workflows/\{wid\}/executions | Always JSON. First page only. |
+| session apply &lt;json-or-file&gt; | POST /api/v1/sessions | Registered in the session group. |
+| workflow start &lt;sid&gt; &lt;wid&gt; [--payload \| --payload-file] | POST /api/v1/sessions/\{sessionId\}/workflows/\{workflowId\}/executions | Server answers 202. No Idempotency-Key. |
+| workflow stop &lt;sid&gt; &lt;wid&gt; | POST /api/v1/sessions/\{sid\}/workflows/\{wid\}/executions/stop | No ?mode= sent, so the server default DRAIN applies. |
+| workflow pause \| resume &lt;sid&gt; &lt;eid&gt; | POST /api/v1/executions/\{eid\}/pause \| resume | The session is not sent |
+| workflow status &lt;sid&gt; &lt;eid&gt; | GET /api/v1/executions/\{eid\} | Prints id, workflow, status, times, task count. A run of another session is reported as not found. |
+| workflow status-stream &lt;sid&gt; &lt;eid&gt; [--include-history] | GET /api/v1/executions/\{eid\}/status/stream?includeHistory= | SSE. Sends includeHistory=false by default. |
+| workflow history &lt;sid&gt; | GET /api/v1/sessions/\{sid\}/executions | First page only. Plain text, not a table. |
+| workflow executions stop &lt;eid&gt; | POST /api/v1/executions/\{eid\}/stop | |
+| workflow executions restart &lt;eid&gt; [node] | POST /api/v1/executions/\{eid\}/restart[/\{node\}] | |
+| workflow node pause \| resume &lt;sid&gt; &lt;eid&gt; &lt;nid&gt; | POST /api/v1/executions/\{eid\}/nodes/\{nid\}/pause \| resume | The session is not sent |
+| workflow node stop ... [--immediate] [--reason] | POST /api/v1/executions/\{eid\}/nodes/\{nid\}/stop?immediate=&reason= | Always sends reason, even when empty. |
+| workflow node skip ... [--skip=false] | PUT or DELETE /api/v1/executions/\{eid\}/nodes/\{nid\}/skip | The server notes core currently rejects skip for running executions. |
+| workflow node step enable \| disable \| next | PUT /api/v1/executions/\{eid\}/nodes/\{nid\}/step-mode, DELETE .../step-mode, POST .../steps | The session is not sent |
+| logs &lt;sid&gt; &lt;eid&gt; [--entries] | GET /api/v1/executions/\{eid\}/logs[/entries]?sessionId=\{sid\} | SSE. Ends when the execution reaches a final state. |
+| plugin list | GET /api/v1/plugins | Table: type and category. |
+| plugin get &lt;type&gt; | GET /api/v1/plugins/\{type\} | Table omits the UI HTML; JSON includes it. |
+| controlbus command &lt;wid&gt; &lt;nid&gt; &lt;json-or-file&gt; | POST /api/v1/sessions/\{sessionId\}/workflows/\{wid\}/nodes/\{nid\}/commands | Body is the raw JSON object; the server needs 1 to 100 entries. |
+| controlbus watch [--execution] [--tree] [--type] [--until-done] [--follow-restarts] [--quiet] | GET /api/v1/events/stream | One line per event; --quiet shows only problems and the end; --tree (default) includes the sub-workflow runs; --follow-restarts goes on with a restart. |
+| result &lt;sid&gt; &lt;eid&gt; | GET /api/v1/executions/\{eid\}/results?sessionId=\{sid\} | What reached the terminal nodes. |
+| workflow node retry &lt;eid&gt; &lt;nid&gt; | POST /api/v1/executions/\{eid\}/nodes/\{nid\}/retry | Restart from a failed node; prints the new execution id. |
+| workflow node breakpoint &lt;eid&gt; &lt;nid&gt; | POST and DELETE /api/v1/executions/\{eid\}/nodes/\{nid\}/breakpoint | Data-driven breakpoint. |
 
 ### Server endpoints with no CLI command
 
@@ -613,20 +613,20 @@ Found by comparing the web controllers with the commands. Each is a candidate fo
 
 | Server endpoint | What it does | Why a user might want it |
 |---|---|---|
-| GET /api/supervisors/status | Lists automated watchers. | Seeing what is watching a run. |
-| GET /api/supervisor-engines, GET /api/supervisors, GET /api/supervisors/\{id\}, GET and PUT /api/supervisors/\{id\}/assignments | The engine catalog, the configured supervisors and what they own (`yukta-cli supervisors engines\|list\|show\|assignments\|assign\|unassign`). | Choosing, inspecting and assigning supervisors. |
-| POST /api/sessions/validate | Checks a workflow definition without saving it. | A CI check before applying a config. |
-| GET /api/sessions/\{sid\}/config, GET /api/sessions/\{sid\}/workflows | Full session config and workflow list. | Exporting a session. |
-| POST /api/executions/\{eid\}/priority | Change a queued run's priority. | Queue management. |
-| POST /api/scheduler/limits | Change run limits at run time. | Operations. |
-| ?mode= on POST /api/workflow/\{sid\}/\{wid\}/stop | DRAIN (default), CANCEL or KILL. | Choosing how hard to stop. |
-| ?limit= and ?cursor= on list endpoints | Paging with an X-Next-Cursor response header. | Seeing beyond the first 500 items. |
-| Idempotency-Key header on POST /api/workflow/start | Repeat-safe starts. | Safe retries in pipelines. |
+| GET /api/v1/supervisors/status | Lists automated watchers. | Seeing what is watching a run. |
+| GET /api/v1/supervisor-engines, GET /api/v1/supervisors, GET /api/v1/supervisors/\{id\}, GET and PUT /api/v1/supervisors/\{id\}/assignments | The engine catalog, the configured supervisors and what they own (`yukta-cli supervisors engines\|list\|show\|assignments\|assign\|unassign`). | Choosing, inspecting and assigning supervisors. |
+| POST /api/v1/sessions/validate | Checks a workflow definition without saving it. | A CI check before applying a config. |
+| GET /api/v1/sessions/\{sid\}/config, GET /api/v1/sessions/\{sid\}/workflows | Full session config and workflow list. | Exporting a session. |
+| POST /api/v1/executions/\{eid\}/priority | Change a queued run's priority. | Queue management. |
+| POST /api/v1/scheduler/limits | Change run limits at run time. | Operations. |
+| ?mode= on POST /api/v1/sessions/\{sid\}/workflows/\{wid\}/executions/stop | DRAIN (default), CANCEL or KILL. | Choosing how hard to stop. |
+| ?limit= and ?cursor= on list endpoints | Paging: data holds items and nextCursor. | Seeing beyond the first 500 items. |
+| Idempotency-Key header on POST /api/v1/sessions/\{sessionId\}/workflows/\{workflowId\}/executions | Repeat-safe starts. | Safe retries in pipelines. |
 | Last-Event-ID header on streams | Resume a stream without repeats. | Reconnecting watchers. |
-| GET /api/sessions/\{sid\}/inputs and POST .../inputs/\{id\}/answer, POST .../versions/note, rollback, diff | Open input requests and workflow versions. | Answering approval steps and rolling back from the terminal. |
-| GET /api/executions (run search), GET /api/control/audit | Search runs across sessions; list control commands with the actor. | Finding a run and seeing who did what. |
-| POST /api/executions/\{eid\}/recover | Resume a run that a restart aborted. | Recovery after a crash. |
-| GET /api/workers | Lists connected remote workers. | Operations. |
+| GET /api/v1/sessions/\{sid\}/inputs and POST .../inputs/\{id\}/answer, POST .../versions/note, rollback, diff | Open input requests and workflow versions. | Answering approval steps and rolling back from the terminal. |
+| GET /api/v1/executions (run search), GET /api/v1/control/audit | Search runs across sessions; list control commands with the actor. | Finding a run and seeing who did what. |
+| POST /api/v1/executions/\{eid\}/recover | Resume a run that a restart aborted. | Recovery after a crash. |
+| GET /api/v1/workers | Lists connected remote workers. | Operations. |
 
 ### Build and check targets
 
@@ -767,7 +767,7 @@ The Makefile is the source of truth. Gradle task names are listed for people who
 | Loopback | The address 127.0.0.1, reachable only from the same machine. | The server's default, which is why an open API is acceptable locally. |
 | Idempotency key | A caller-chosen label that makes a repeated request return the first result instead of acting twice. | The server supports it on start; the CLI cannot send it. |
 | Pagination and cursor | Returning a long list in pages; a cursor is the 'where I stopped' marker for the next page. | The CLI never asks for page two. |
-| X-Next-Cursor | The response header in which the server names the cursor of the next page. | Not read by the CLI. |
+| nextCursor | The field in which the server gives the cursor of the next page. | The CLI follows it. |
 | Execution | One live run of a workflow with its own id. | Run-control commands take the execution id. |
 | Session | A workspace grouping workflows, runs and configuration. | Most commands start with a session id. |
 | Node | One step of a workflow. | Node commands act on a single step of a live run. |

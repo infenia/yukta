@@ -5,6 +5,7 @@ package com.infenia.yukta.service.testing;
 import com.infenia.yukta.model.execution.TaskProgress;
 import com.infenia.yukta.model.execution.WorkflowProgress;
 import com.infenia.yukta.model.workflow.WorkflowDefinition;
+import com.infenia.yukta.plugin.control.RunStatus;
 import com.infenia.yukta.plugin.core.Plugin;
 import com.infenia.yukta.plugin.core.PluginCategory;
 import com.infenia.yukta.service.orchestrator.WorkflowOrchestrator;
@@ -84,7 +85,7 @@ public class WorkflowTestRunner {
         nodes,
         def.edges(),
         def.supervisors(),
-        def.groupColors(),
+        def.ui(),
         def.admission(),
         def.durable(),
         def.schemaVersion());
@@ -140,7 +141,7 @@ public class WorkflowTestRunner {
                     : Map.of("payload", payloadOf(stub), "port", stub.port()))
             .toList();
     return new WorkflowDefinition.Node(
-        node.nodeId(), type, Map.of("emit", emit), node.group(), node.color(), node.description());
+        node.nodeId(), type, Map.of("emit", emit), node.group(), node.ui(), node.description());
   }
 
   private static Object payloadOf(final WorkflowTestSpec.Stub stub) {
@@ -149,12 +150,12 @@ public class WorkflowTestRunner {
 
   private TestReport report(final String executionId, final WorkflowTestSpec spec) {
     final WorkflowProgress progress = tracker.getProgressByExecutionId(executionId);
-    final String status = progress.status().name();
+    final RunStatus status = progress.status();
     final List<TestReport.Check> checks = new ArrayList<>();
     final WorkflowTestSpec.Expect expect = spec.expect();
     if (expect != null) {
       if (expect.status() != null) {
-        checks.add(check("status is " + expect.status(), expect.status().equals(status), status));
+        checks.add(check("status is " + expect.status(), expect.status() == status, status.name()));
       }
       final Map<String, Boolean> started = new java.util.concurrent.ConcurrentHashMap<>();
       for (final TaskProgress task : progress.tasks()) {

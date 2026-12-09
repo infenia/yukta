@@ -85,7 +85,7 @@ class McpInputsE2eTest {
 
       assertThat(
               mcp.awaitTerminal(run[0], run[1], Duration.ofSeconds(30)).path("status").asString())
-          .isEqualTo("SUCCESS");
+          .isEqualTo("SUCCEEDED");
     }
   }
 
@@ -109,7 +109,8 @@ class McpInputsE2eTest {
                   "maybe"));
 
       assertThat(Mcp.text(refused)).contains("approve");
-      api.call("POST", "/api/workflow/" + run[0] + "/w/stop?mode=CANCEL", null);
+      api.call(
+          "POST", "/api/v1/sessions/" + run[0] + "/workflows/w/executions/stop?mode=CANCEL", null);
     }
   }
 
@@ -154,7 +155,8 @@ class McpInputsE2eTest {
       assertThat(marked.toString()).contains("1");
       assertThat(mcp.callExpectingError("mark_notifications_read", Map.of()).content())
           .isNotEmpty();
-      api.call("POST", "/api/workflow/" + run[0] + "/w/stop?mode=CANCEL", null);
+      api.call(
+          "POST", "/api/v1/sessions/" + run[0] + "/workflows/w/executions/stop?mode=CANCEL", null);
     }
   }
 

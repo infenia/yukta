@@ -29,7 +29,7 @@ class AiBackendsAcceptanceTest {
         WebTestClient.bindToApplicationContext(context)
             .build()
             .get()
-            .uri("/api/ai/backends")
+            .uri("/api/v1/ai/backends")
             .exchange()
             .expectStatus()
             .isOk()

@@ -27,12 +27,12 @@ const config = {
   initiator: 'ui',
   tags: {},
   projectPath: '/p',
-  workflows: {},
+  workflows: [],
 };
 const started: unknown[] = [];
 
 const server = setupServer(
-  http.get('/api/sessions/s1', () =>
+  http.get('/api/v1/sessions/s1', () =>
     ok({
       sessionId: 's1',
       name: 'One',
@@ -43,7 +43,7 @@ const server = setupServer(
       workflowIds: ['wf1'],
     })
   ),
-  http.get('/api/sessions/s1/workflows', () =>
+  http.get('/api/v1/sessions/s1/workflows', () =>
     ok([
       {
         workflowId: 'wf1',
@@ -54,14 +54,17 @@ const server = setupServer(
       },
     ])
   ),
-  http.get('/api/sessions/s1/workflows/wf1', () =>
+  http.get('/api/v1/sessions/s1/workflows/wf1', () =>
     ok({ workflowId: 'wf1', nodes: [] })
   ),
-  http.get('/api/sessions/s1/config', () => ok(config)),
-  http.post('/api/workflow/start', async ({ request }) => {
-    started.push(await request.json());
-    return ok({ executionId: 'new-run' });
-  })
+  http.get('/api/v1/sessions/s1/config', () => ok(config)),
+  http.post(
+    '/api/v1/sessions/:sid/workflows/:wid/executions',
+    async ({ request }) => {
+      started.push(await request.json());
+      return ok({ executionId: 'new-run' });
+    }
+  )
 );
 beforeAll(() => server.listen());
 afterAll(() => server.close());
@@ -113,9 +116,7 @@ describe('SessionDetailsPage run and copy as', () => {
         '/sessions/s1/workflow/wf1?exec=new-run'
       )
     );
-    expect(started).toEqual([
-      { sessionId: 's1', workflowId: 'wf1', payload: {} },
-    ]);
+    expect(started).toEqual([{ payload: {} }]);
   });
 
   it('copies the session as a create_session call, and offers to run each workflow', async () => {

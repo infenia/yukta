@@ -183,7 +183,7 @@ public final class Api {
    *
    * @param response the response to a request
    * @param status the expected HTTP status
-   * @return the envelope, to assert the message further
+   * @return the problem, to assert it further
    */
   public JsonNode failure(final WebTestClient.ResponseSpec response, final int status) {
     final JsonNode body =
@@ -195,8 +195,8 @@ public final class Api {
             .getResponseBody();
     assertThat(body).as("error body").isNotNull();
     assertThat(body.path("status").asInt()).isEqualTo(status);
-    assertThat(body.path("message").asString()).isNotBlank();
-    assertThat(body.path("path").asString()).startsWith("/");
+    assertThat(body.path("detail").asString()).isNotBlank();
+    assertThat(body.path("instance").asString()).startsWith("/");
     return body;
   }
 }

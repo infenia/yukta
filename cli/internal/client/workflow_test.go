@@ -47,8 +47,8 @@ func TestStartWorkflow(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-				if r.URL.Path != "/api/workflow/start" {
-					t.Errorf("expected path /api/workflow/start, got %s", r.URL.Path)
+				if r.URL.Path != "/api/v1/sessions/session-1/workflows/workflow-1/executions" {
+					t.Errorf("expected path /api/v1/sessions/session-1/workflows/workflow-1/executions, got %s", r.URL.Path)
 				}
 				if r.Method != "POST" {
 					t.Errorf("expected POST, got %s", r.Method)
@@ -80,8 +80,8 @@ func TestStopWorkflow(t *testing.T) {
 		if r.Method != "POST" {
 			t.Errorf("expected POST, got %s", r.Method)
 		}
-		if r.URL.Path != "/api/workflow/session-1/workflow-1/stop" {
-			t.Errorf("expected /api/workflow/session-1/workflow-1/stop, got %s", r.URL.Path)
+		if r.URL.Path != "/api/v1/sessions/session-1/workflows/workflow-1/executions/stop" {
+			t.Errorf("expected /api/v1/sessions/session-1/workflows/workflow-1/executions/stop, got %s", r.URL.Path)
 		}
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusOK)
@@ -104,8 +104,8 @@ func TestStopExecution(t *testing.T) {
 		if r.Method != "POST" {
 			t.Errorf("expected POST, got %s", r.Method)
 		}
-		if r.URL.Path != "/api/executions/exec-123/stop" {
-			t.Errorf("expected /api/executions/exec-123/stop, got %s", r.URL.Path)
+		if r.URL.Path != "/api/v1/executions/exec-123/stop" {
+			t.Errorf("expected /api/v1/executions/exec-123/stop, got %s", r.URL.Path)
 		}
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusOK)
@@ -128,8 +128,8 @@ func TestRestartExecution(t *testing.T) {
 		if r.Method != "POST" {
 			t.Errorf("expected POST, got %s", r.Method)
 		}
-		if r.URL.Path != "/api/executions/exec-123/restart" {
-			t.Errorf("expected /api/executions/exec-123/restart, got %s", r.URL.Path)
+		if r.URL.Path != "/api/v1/executions/exec-123/restart" {
+			t.Errorf("expected /api/v1/executions/exec-123/restart, got %s", r.URL.Path)
 		}
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusOK)
@@ -152,8 +152,8 @@ func TestRestartFromNode(t *testing.T) {
 		if r.Method != "POST" {
 			t.Errorf("expected POST, got %s", r.Method)
 		}
-		if r.URL.Path != "/api/executions/exec-123/restart/node-1" {
-			t.Errorf("expected /api/executions/exec-123/restart/node-1, got %s", r.URL.Path)
+		if r.URL.Path != "/api/v1/executions/exec-123/restart/node-1" {
+			t.Errorf("expected /api/v1/executions/exec-123/restart/node-1, got %s", r.URL.Path)
 		}
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusOK)
@@ -179,8 +179,8 @@ func TestPauseWorkflow(t *testing.T) {
 		if r.Method != "POST" {
 			t.Errorf("expected POST, got %s", r.Method)
 		}
-		if r.URL.Path != "/api/executions/exec-123/pause" {
-			t.Errorf("expected /api/executions/exec-123/pause, got %s", r.URL.Path)
+		if r.URL.Path != "/api/v1/executions/exec-123/pause" {
+			t.Errorf("expected /api/v1/executions/exec-123/pause, got %s", r.URL.Path)
 		}
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusOK)
@@ -206,8 +206,8 @@ func TestResumeWorkflow(t *testing.T) {
 		if r.Method != "POST" {
 			t.Errorf("expected POST, got %s", r.Method)
 		}
-		if r.URL.Path != "/api/executions/exec-123/resume" {
-			t.Errorf("expected /api/executions/exec-123/resume, got %s", r.URL.Path)
+		if r.URL.Path != "/api/v1/executions/exec-123/resume" {
+			t.Errorf("expected /api/v1/executions/exec-123/resume, got %s", r.URL.Path)
 		}
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusOK)
@@ -230,8 +230,8 @@ func TestGetWorkflowStatus(t *testing.T) {
 		if r.Method != "GET" {
 			t.Errorf("expected GET, got %s", r.Method)
 		}
-		if r.URL.Path != "/api/executions/exec-123" {
-			t.Errorf("expected /api/executions/exec-123, got %s", r.URL.Path)
+		if r.URL.Path != "/api/v1/executions/exec-123" {
+			t.Errorf("expected /api/v1/executions/exec-123, got %s", r.URL.Path)
 		}
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusOK)
@@ -272,12 +272,12 @@ func TestGetWorkflowHistory(t *testing.T) {
 		if r.Method != "GET" {
 			t.Errorf("expected GET, got %s", r.Method)
 		}
-		if r.URL.Path != "/api/workflow/session-1/history" {
-			t.Errorf("expected /api/workflow/session-1/history, got %s", r.URL.Path)
+		if r.URL.Path != "/api/v1/sessions/session-1/executions" {
+			t.Errorf("expected /api/v1/sessions/session-1/executions, got %s", r.URL.Path)
 		}
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusOK)
-		_, _ = w.Write([]byte(`{"data":[{"executionId":"exec-1","workflowId":"wf-1","status":"COMPLETED","startTime":"2026-07-17T10:00:00Z","endTime":"2026-07-17T10:05:00Z"}]}`))
+		_, _ = w.Write([]byte(`{"data":{"items":[{"executionId":"exec-1","workflowId":"wf-1","status":"SUCCEEDED","startTime":"2026-07-17T10:00:00Z","endTime":"2026-07-17T10:05:00Z"}]}}`))
 	}))
 	defer server.Close()
 
@@ -302,8 +302,8 @@ func TestPauseNode(t *testing.T) {
 		if r.Method != "POST" {
 			t.Errorf("expected POST, got %s", r.Method)
 		}
-		if r.URL.Path != "/api/executions/exec-123/nodes/node-1/pause" {
-			t.Errorf("expected /api/executions/exec-123/nodes/node-1/pause, got %s", r.URL.Path)
+		if r.URL.Path != "/api/v1/executions/exec-123/nodes/node-1/pause" {
+			t.Errorf("expected /api/v1/executions/exec-123/nodes/node-1/pause, got %s", r.URL.Path)
 		}
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusOK)
@@ -329,8 +329,8 @@ func TestResumeNode(t *testing.T) {
 		if r.Method != "POST" {
 			t.Errorf("expected POST, got %s", r.Method)
 		}
-		if r.URL.Path != "/api/executions/exec-123/nodes/node-1/resume" {
-			t.Errorf("expected /api/executions/exec-123/nodes/node-1/resume, got %s", r.URL.Path)
+		if r.URL.Path != "/api/v1/executions/exec-123/nodes/node-1/resume" {
+			t.Errorf("expected /api/v1/executions/exec-123/nodes/node-1/resume, got %s", r.URL.Path)
 		}
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusOK)
@@ -353,11 +353,11 @@ func TestEnableStepMode(t *testing.T) {
 		if answerSession(w, r) {
 			return
 		}
-		if r.Method != "POST" {
-			t.Errorf("expected POST, got %s", r.Method)
+		if r.Method != "PUT" {
+			t.Errorf("expected PUT, got %s", r.Method)
 		}
-		if r.URL.Path != "/api/executions/exec-123/nodes/node-1/step/enable" {
-			t.Errorf("expected /api/executions/exec-123/nodes/node-1/step/enable, got %s", r.URL.Path)
+		if r.URL.Path != "/api/v1/executions/exec-123/nodes/node-1/step-mode" {
+			t.Errorf("expected /api/v1/executions/exec-123/nodes/node-1/step-mode, got %s", r.URL.Path)
 		}
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusOK)
@@ -380,11 +380,11 @@ func TestDisableStepMode(t *testing.T) {
 		if answerSession(w, r) {
 			return
 		}
-		if r.Method != "POST" {
-			t.Errorf("expected POST, got %s", r.Method)
+		if r.Method != "DELETE" {
+			t.Errorf("expected DELETE, got %s", r.Method)
 		}
-		if r.URL.Path != "/api/executions/exec-123/nodes/node-1/step/disable" {
-			t.Errorf("expected /api/executions/exec-123/nodes/node-1/step/disable, got %s", r.URL.Path)
+		if r.URL.Path != "/api/v1/executions/exec-123/nodes/node-1/step-mode" {
+			t.Errorf("expected /api/v1/executions/exec-123/nodes/node-1/step-mode, got %s", r.URL.Path)
 		}
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusOK)
@@ -410,8 +410,8 @@ func TestStepNode(t *testing.T) {
 		if r.Method != "POST" {
 			t.Errorf("expected POST, got %s", r.Method)
 		}
-		if r.URL.Path != "/api/executions/exec-123/nodes/node-1/step" {
-			t.Errorf("expected /api/executions/exec-123/nodes/node-1/step, got %s", r.URL.Path)
+		if r.URL.Path != "/api/v1/executions/exec-123/nodes/node-1/steps" {
+			t.Errorf("expected /api/v1/executions/exec-123/nodes/node-1/steps, got %s", r.URL.Path)
 		}
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusOK)
@@ -437,8 +437,8 @@ func TestStopNode(t *testing.T) {
 		if r.Method != "POST" {
 			t.Errorf("expected POST, got %s", r.Method)
 		}
-		if r.URL.Path != "/api/executions/exec-123/nodes/node-1/stop" {
-			t.Errorf("expected /api/executions/exec-123/nodes/node-1/stop, got %s", r.URL.Path)
+		if r.URL.Path != "/api/v1/executions/exec-123/nodes/node-1/stop" {
+			t.Errorf("expected /api/v1/executions/exec-123/nodes/node-1/stop, got %s", r.URL.Path)
 		}
 		if got := r.URL.Query().Get("immediate"); got != "true" {
 			t.Errorf("expected immediate=true, got %q", got)
@@ -467,14 +467,11 @@ func TestSkipNode(t *testing.T) {
 		if answerSession(w, r) {
 			return
 		}
-		if r.Method != "POST" {
-			t.Errorf("expected POST, got %s", r.Method)
+		if r.Method != "PUT" {
+			t.Errorf("expected PUT, got %s", r.Method)
 		}
-		if r.URL.Path != "/api/executions/exec-123/nodes/node-1/skip" {
-			t.Errorf("expected /api/executions/exec-123/nodes/node-1/skip, got %s", r.URL.Path)
-		}
-		if got := r.URL.Query().Get("skip"); got != "true" {
-			t.Errorf("expected skip=true, got %q", got)
+		if r.URL.Path != "/api/v1/executions/exec-123/nodes/node-1/skip" {
+			t.Errorf("expected /api/v1/executions/exec-123/nodes/node-1/skip, got %s", r.URL.Path)
 		}
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusOK)
@@ -500,8 +497,8 @@ func TestStreamWorkflowStatus(t *testing.T) {
 		if r.Method != "GET" {
 			t.Errorf("expected GET, got %s", r.Method)
 		}
-		if r.URL.Path != "/api/executions/exec-123/status/stream" {
-			t.Errorf("expected /api/executions/exec-123/status/stream, got %s", r.URL.Path)
+		if r.URL.Path != "/api/v1/executions/exec-123/status/stream" {
+			t.Errorf("expected /api/v1/executions/exec-123/status/stream, got %s", r.URL.Path)
 		}
 		if got := r.URL.Query().Get("includeHistory"); got != "false" {
 			t.Errorf("expected includeHistory=false, got %q", got)
@@ -1715,7 +1712,7 @@ func TestStopWorkflow_modeIsSentUppercased(t *testing.T) {
 
 // answerSession replies to the session check that precedes a mutating call on an execution.
 func answerSession(w http.ResponseWriter, r *http.Request) bool {
-	if r.Method != http.MethodGet || r.URL.Path != "/api/executions/exec-123" {
+	if r.Method != http.MethodGet || r.URL.Path != "/api/v1/executions/exec-123" {
 		return false
 	}
 	w.Header().Set("Content-Type", "application/json")
@@ -1760,5 +1757,15 @@ func TestMutatingCalls_refuseAnExecutionOfAnotherSession(t *testing.T) {
 	}
 	if posts != 0 {
 		t.Errorf("%d mutating requests were sent", posts)
+	}
+}
+
+func TestHeldNamesTheRequestThatDecides(t *testing.T) {
+	if got := (WorkflowStartResponse{}).Held(); got != "" {
+		t.Errorf("applied: %q", got)
+	}
+	want := "Not applied yet: waits for approval in input request r1"
+	if got := (WorkflowStartResponse{ApprovalRequestID: "r1"}).Held(); got != want {
+		t.Errorf("held: %q", got)
 	}
 }

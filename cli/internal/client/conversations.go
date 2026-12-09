@@ -13,7 +13,7 @@ import (
 	"strconv"
 )
 
-// Conversation is a conversation with an AI agent (GET /api/conversations). Reason is written by
+// Conversation is a conversation with an AI agent (GET /api/v1/conversations). Reason is written by
 // the agent: untrusted text.
 type Conversation struct {
 	ID              string   `json:"id"`
@@ -60,10 +60,10 @@ type ConversationEvent struct {
 	Data           map[string]any `json:"data"`
 }
 
-// ConversationEventsPage is a page of events and where the next one starts (0 on the last).
+// ConversationEventsPage is a page of events and the cursor of the next one (empty on the last).
 type ConversationEventsPage struct {
 	Events []ConversationEvent
-	Next   int64
+	Next   string
 }
 
 // ConversationListOptions narrows ListConversations.
@@ -96,9 +96,13 @@ func (c *Client) ListConversations(opts ConversationListOptions) ([]Conversation
 	if opts.Limit > 0 {
 		params.Set("limit", strconv.Itoa(opts.Limit))
 	}
-	path := "/api/conversations"
+	path := "/api/v1/conversations"
 	if len(params) > 0 {
 		path += "?" + params.Encode()
+	}
+	if opts.Limit > 0 {
+		found, _, err := getSome[Conversation](c, path)
+		return found, err
 	}
 	return getAll[Conversation](c, path)
 }
@@ -109,42 +113,24 @@ func (c *Client) GetConversation(id string) (*Conversation, error) {
 		return nil, err
 	}
 	var out Conversation
-	if err := c.callData("GET", apiPath("/api/conversations/%s", id), nil, &out); err != nil {
+	if err := c.callData("GET", apiPath("/api/v1/conversations/%s", id), nil, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// ConversationEvents reads a page of the events after the sequence number after (0: from the start).
-func (c *Client) ConversationEvents(id string, after int64, limit int) (*ConversationEventsPage, error) {
+// ConversationEvents reads a page of the events; cursor is the Next of the page before ("": from the
+// start).
+func (c *Client) ConversationEvents(id, cursor string, limit int) (*ConversationEventsPage, error) {
 	if err := requireConversationID(id); err != nil {
 		return nil, err
 	}
-	params := url.Values{"after": {strconv.FormatInt(after, 10)}}
-	if limit > 0 {
-		params.Set("limit", strconv.Itoa(limit))
-	}
-	req, err := c.newRequest("GET", apiPath("/api/conversations/%s/events", id)+"?"+params.Encode())
+	path := apiPath("/api/v1/conversations/%s/events", id) + query(limit, "limit", "cursor", cursor)
+	events, next, err := getSome[ConversationEvent](c, path)
 	if err != nil {
 		return nil, err
 	}
-	body, header, err := c.doRequestHeader(req)
-	if err != nil {
-		return nil, err
-	}
-	var response struct {
-		Data []ConversationEvent `json:"data"`
-	}
-	if err := json.Unmarshal(body, &response); err != nil {
-		return nil, fmt.Errorf("failed to unmarshal response: %w", err)
-	}
-	page := &ConversationEventsPage{Events: response.Data}
-	if next := header.Get(nextCursorHeader); next != "" {
-		if page.Next, err = strconv.ParseInt(next, 10, 64); err != nil {
-			return nil, fmt.Errorf("bad %s %q: %w", nextCursorHeader, next, err)
-		}
-	}
-	return page, nil
+	return &ConversationEventsPage{Events: events, Next: next}, nil
 }
 
 // SendConversationMessage sends a message to the agent; it reports whether the message waits for
@@ -163,7 +149,7 @@ func (c *Client) SendConversationMessage(id, text string, interrupt bool) (queue
 	var out struct {
 		Queued bool `json:"queued"`
 	}
-	err = c.callData("POST", apiPath("/api/conversations/%s/messages", id), body, &out)
+	err = c.callData("POST", apiPath("/api/v1/conversations/%s/messages", id), body, &out)
 	return out.Queued, err
 }
 
@@ -175,7 +161,7 @@ func (c *Client) InterruptConversation(id string) error {
 	if err := requireConversationID(id); err != nil {
 		return err
 	}
-	return c.callData("POST", apiPath("/api/conversations/%s/interrupt", id), nil, nil)
+	return c.callData("POST", apiPath("/api/v1/conversations/%s/interrupt", id), nil, nil)
 }
 
 // EndConversation ends a conversation; outcome (success, failure or incomplete) may be empty.
@@ -187,7 +173,7 @@ func (c *Client) EndConversation(id, outcome, reason string) error {
 		Outcome string `json:"outcome,omitempty"`
 		Reason  string `json:"reason,omitempty"`
 	}{outcome, reason}) // two strings always encode
-	return c.callData("POST", apiPath("/api/conversations/%s/end", id), body, nil)
+	return c.callData("POST", apiPath("/api/v1/conversations/%s/end", id), body, nil)
 }
 
 // TerminalInput types keys into the terminal of an agent (up to 8 KB).
@@ -198,7 +184,7 @@ func (c *Client) TerminalInput(id string, keys []byte) error {
 	body, _ := json.Marshal(struct {
 		Data string `json:"data"`
 	}{base64.StdEncoding.EncodeToString(keys)}) // a string always encodes
-	return c.callData("POST", apiPath("/api/conversations/%s/terminal/input", id), body, nil)
+	return c.callData("POST", apiPath("/api/v1/conversations/%s/terminal/input", id), body, nil)
 }
 
 // ResizeTerminal sets the size of the terminal of an agent.
@@ -210,7 +196,7 @@ func (c *Client) ResizeTerminal(id string, cols, rows int) error {
 		Cols int `json:"cols"`
 		Rows int `json:"rows"`
 	}{cols, rows}) // two numbers always encode
-	return c.callData("POST", apiPath("/api/conversations/%s/terminal/resize", id), body, nil)
+	return c.callData("POST", apiPath("/api/v1/conversations/%s/terminal/resize", id), body, nil)
 }
 
 // ConversationFollow says what StreamConversations follows and resumes.
@@ -241,7 +227,7 @@ func (c *Client) StreamConversations(
 	if follow.ConversationID != "" {
 		params.Set("conversationId", follow.ConversationID)
 	}
-	path := apiPath("/api/executions/%s/conversations/stream", follow.ExecutionID) + "?" + params.Encode()
+	path := apiPath("/api/v1/executions/%s/conversations/stream", follow.ExecutionID) + "?" + params.Encode()
 	return c.followSSEFrom(ctx, path, c.executionDone(follow.ExecutionID), &follow.LastEventID, func(sse SSEEvent) error {
 		switch sse.Event {
 		case "conversation":

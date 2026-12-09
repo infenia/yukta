@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // SPDX-FileCopyrightText: 2026 Infenia Private Limited
 
-/** A conversation with an AI agent, as /api/conversations returns it. Text in it is untrusted. */
+/** A conversation with an AI agent, as /api/v1/conversations returns it. Text in it is untrusted. */
 export interface Conversation {
   id: string;
   executionId: string;

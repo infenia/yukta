@@ -32,15 +32,15 @@ func TestLogsCmd_streams(t *testing.T) {
 		wantPath string
 		wantOut  string
 	}{
-		{"lines", []string{"s", "e"}, "/api/sessions/s/executions/e/logs", "line 1\nline 2\n"},
-		{"entries", []string{"s", "e", "--entries"}, "/api/sessions/s/executions/e/logs/entries", "line 1\nline 2\n"},
+		{"lines", []string{"s", "e"}, "/api/v1/executions/e/logs", "line 1\nline 2\n"},
+		{"entries", []string{"s", "e", "--entries"}, "/api/v1/executions/e/logs/entries", "line 1\nline 2\n"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			var path string
 			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-				if strings.HasPrefix(r.URL.Path, "/api/executions/") {
-					_, _ = io.WriteString(w, `{"data":{"status":"SUCCESS"}}`)
+				if strings.Count(r.URL.Path, "/") == 4 {
+					_, _ = io.WriteString(w, `{"data":{"status":"SUCCEEDED"}}`)
 					return
 				}
 				path = r.URL.Path
@@ -101,7 +101,7 @@ func TestLogsCmd_node_readsASliceOfTheNodeOutput(t *testing.T) {
 	if out != "5: boom\n9: bang\n" {
 		t.Errorf("out=%q", out)
 	}
-	if gotPath != "/api/executions/e/nodes/run/output" {
+	if gotPath != "/api/v1/executions/e/nodes/run/output" {
 		t.Errorf("path %q", gotPath)
 	}
 	for _, want := range []string{"grep=b", "context=1", "tail=2"} {
@@ -116,7 +116,7 @@ func TestLogsCmd_node_readsASliceOfTheNodeOutput(t *testing.T) {
 
 func TestLogsCmd_node_serverErrorIsReported(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		http.Error(w, `{"message":"Node not found"}`, http.StatusNotFound)
+		http.Error(w, `{"detail":"Node not found"}`, http.StatusNotFound)
 	}))
 	defer srv.Close()
 

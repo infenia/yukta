@@ -92,11 +92,11 @@ func unique(t *testing.T) string {
 // session is a one-workflow session ("w"): trigger -> step -> terminal.
 func session(id, stepType, stepConfig string) string {
 	return fmt.Sprintf(`{"sessionId":%q,"name":"e2e","description":"d","initiator":"e2e","projectPath":"/tmp",
-"workflows":{"w":{"workflowId":"w","description":"d","nodes":[
+"workflows":[{"workflowId":"w","description":"d","nodes":[
 {"nodeId":"t","type":"CONSTANT_SOURCE","config":{}},
 {"nodeId":"s","type":%q,"config":%s},
 {"nodeId":"e","type":"CONSOLE_TERMINAL","config":{}}],
-"edges":[{"source":"t","target":"s"},{"source":"s","target":"e"}]}}}`, id, stepType, stepConfig)
+"edges":[{"source":"t","target":"s"},{"source":"s","target":"e"}]}]}`, id, stepType, stepConfig)
 }
 
 // echoSession prints text and ends.
@@ -195,11 +195,13 @@ func TestSessionLifecycle(t *testing.T) {
 		t.Errorf("session get: %s", got)
 	}
 	var config struct {
-		SessionID string         `json:"sessionId"`
-		Workflows map[string]any `json:"workflows"`
+		SessionID string `json:"sessionId"`
+		Workflows []struct {
+			WorkflowID string `json:"workflowId"`
+		} `json:"workflows"`
 	}
 	decode(t, ok(t, "-o", "json", "session", "config", id), &config)
-	if config.SessionID != id || config.Workflows["w"] == nil {
+	if config.SessionID != id || len(config.Workflows) != 1 || config.Workflows[0].WorkflowID != "w" {
 		t.Errorf("session config: %+v", config)
 	}
 
@@ -214,8 +216,8 @@ func TestARunIsFollowedToTheEndAndRead(t *testing.T) {
 	apply(t, echoSession(id, "said-by-the-cli"))
 	execution := start(t, id)
 
-	if events := follow(t, id, execution); !strings.Contains(events, "SUCCESS") {
-		t.Errorf("the status stream did not end with SUCCESS:\n%s", events)
+	if events := follow(t, id, execution); !strings.Contains(events, "SUCCEEDED") {
+		t.Errorf("the status stream did not end with SUCCEEDED:\n%s", events)
 	}
 
 	var status struct {
@@ -223,7 +225,7 @@ func TestARunIsFollowedToTheEndAndRead(t *testing.T) {
 		Tasks  []map[string]any `json:"tasks"`
 	}
 	decode(t, ok(t, "-o", "json", "workflow", "status", id, execution), &status)
-	if status.Status != "SUCCESS" || len(status.Tasks) != 3 {
+	if status.Status != "SUCCEEDED" || len(status.Tasks) != 3 {
 		t.Errorf("status: %+v", status)
 	}
 	if tree := ok(t, "workflow", "tree", execution); !strings.Contains(tree, execution) {
@@ -271,7 +273,7 @@ func TestAnInputRequestIsListedAndAnswered(t *testing.T) {
 		t.Error("an answer that is not an option was accepted")
 	}
 	ok(t, "inputs", "answer", execution, request, "--decision", "approve")
-	if events := follow(t, id, execution); !strings.Contains(events, "SUCCESS") {
+	if events := follow(t, id, execution); !strings.Contains(events, "SUCCEEDED") {
 		t.Errorf("the run did not finish after the answer:\n%s", events)
 	}
 }
@@ -280,10 +282,10 @@ func TestANotificationIsListedReadAndDismissed(t *testing.T) {
 	id := unique(t)
 	title := "e2e " + id
 	apply(t, fmt.Sprintf(`{"sessionId":%q,"name":"e2e","description":"d","initiator":"e2e","projectPath":"/tmp",
-"workflows":{"w":{"workflowId":"w","description":"d","nodes":[
+"workflows":[{"workflowId":"w","description":"d","nodes":[
 {"nodeId":"t","type":"CONSTANT_SOURCE","config":{}},
 {"nodeId":"n","type":"NOTIFY_TERMINAL","config":{"target":"inbox","title":%q,"severity":"INFO","text":"from the cli test"}}],
-"edges":[{"source":"t","target":"n"}]}}}`, id, title))
+"edges":[{"source":"t","target":"n"}]}]}`, id, title))
 	start(t, id)
 
 	var notificationID string
@@ -381,10 +383,10 @@ func TestJSONOutputHasTheFieldsOfTheRESTResponse(t *testing.T) {
 		args []string
 		gaps []string
 	}{
-		{"whoami", "/api/me", []string{"whoami"}, []string{"supervision"}},
-		{"workflow status", "/api/executions/" + execution, []string{"workflow", "status", id, execution},
+		{"whoami", "/api/v1/me", []string{"whoami"}, []string{"supervision"}},
+		{"workflow status", "/api/v1/executions/" + execution, []string{"workflow", "status", id, execution},
 			[]string{"definitionVersion", "traceId"}},
-		{"scheduler limits", "/api/scheduler/limits", []string{"scheduler", "limits"}, nil},
+		{"scheduler limits", "/api/v1/scheduler/limits", []string{"scheduler", "limits"}, nil},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {

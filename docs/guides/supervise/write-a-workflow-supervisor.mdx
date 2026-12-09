@@ -29,8 +29,8 @@ import { ReaderState } from "/snippets/reader-state.jsx";
       "sessionId": "supervisors",
       "name": "Supervisor workflows",
       "tags": { "yukta.internal": "true" },
-      "workflows": {
-        "low-risk-answers": {
+      "workflows": [
+        {
           "workflowId": "low-risk-answers",
           "description": "Approve a LOW risk request; hand anything else up",
           "nodes": [
@@ -67,7 +67,7 @@ import { ReaderState } from "/snippets/reader-state.jsx";
             { "source": "approve", "target": "answered" }
           ]
         }
-      }
+      ]
     }
     ```
 
@@ -83,7 +83,7 @@ import { ReaderState } from "/snippets/reader-state.jsx";
     A command the contract cannot read fails the run instead of being dropped. `input.answer`, `input.escalate`, `run.pause`, `run.resume`, `node.pause`, `node.resume` and `run.priority` can always be mapped; `run.stop`, `node.stop`, `node.skip`, `run.restart`, `run.restartFromNode`, `server.setLimits` and `node.breakpoint` only when `allowedCommands` names them.
 
     ```bash
-    curl -s -X POST localhost:9858/api/sessions -H 'Content-Type: application/json' -d @session.json
+    curl -s -X POST localhost:9858/api/v1/sessions -H 'Content-Type: application/json' -d @session.json
     ```
   </Step>
 
@@ -115,13 +115,13 @@ import { ReaderState } from "/snippets/reader-state.jsx";
     | `allowedCommands`, `canAnswer`, `maxRisk` | As for any supervisor. A workflow supervisor may send **no** command until `allowedCommands` names some |
 
     ```bash
-    curl -s -X POST localhost:9858/api/supervisors -H 'Content-Type: application/json' -d @supervisor.json
+    curl -s -X POST localhost:9858/api/v1/supervisors -H 'Content-Type: application/json' -d @supervisor.json
     ```
   </Step>
 
   <Step title="Give it something to own">
     ```bash
-    curl -s -X PUT localhost:9858/api/supervisors/low-risk-workflow/assignments \
+    curl -s -X PUT localhost:9858/api/v1/supervisors/low-risk-workflow/assignments \
       -H 'Content-Type: application/json' -d '[{"target":"session:approvals"}]'
     ```
 
@@ -132,8 +132,8 @@ import { ReaderState } from "/snippets/reader-state.jsx";
     Start the `deploy` workflow from [Ask for input](/guides/ai/ask-for-input), whose request has risk `LOW`:
 
     ```bash
-    curl -s -X POST localhost:9858/api/workflow/start -H 'Content-Type: application/json' \
-      -d '{"sessionId":"approvals","workflowId":"deploy","payload":{"build":"42","environment":"staging"}}'
+    curl -s -X POST localhost:9858/api/v1/sessions/approvals/workflows/deploy/executions -H 'Content-Type: application/json' \
+      -d '{"payload":{"build":"42","environment":"staging"}}'
     ```
   </Step>
 </Steps>
@@ -143,9 +143,9 @@ import { ReaderState } from "/snippets/reader-state.jsx";
 The run goes on without anyone answering, and ends in the `deployed` terminal.
 
 ```bash
-curl -s "localhost:9858/api/sessions/approvals/inputs?state=ANSWERED"
-curl -s "localhost:9858/api/supervisors/decisions?supervisor=low-risk-workflow"
-curl -s "localhost:9858/api/sessions?includeInternal=true"
+curl -s "localhost:9858/api/v1/sessions/approvals/inputs?state=ANSWERED"
+curl -s "localhost:9858/api/v1/supervisors/decisions?supervisor=low-risk-workflow"
+curl -s "localhost:9858/api/v1/sessions?includeInternal=true"
 ```
 
 The request is `ANSWERED` by the supervisor with the rationale from the workflow, the decision shows outcome `applied`, and the `supervisors` session appears only with `includeInternal=true`. Change the request to risk `MEDIUM` and start again: the workflow ends with `ESCALATE`, the request becomes `ESCALATED` with your reason as advice, and it waits for the next tier or a person. A `HIGH` request is never answered by a supervisor, whatever the workflow says.

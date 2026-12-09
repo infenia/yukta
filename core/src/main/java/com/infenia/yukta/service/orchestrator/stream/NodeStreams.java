@@ -4,7 +4,7 @@ package com.infenia.yukta.service.orchestrator.stream;
 
 import com.infenia.yukta.message.Message;
 import com.infenia.yukta.model.workflow.WorkflowNode;
-import com.infenia.yukta.plugin.control.TaskStatus;
+import com.infenia.yukta.plugin.control.RunStatus;
 import com.infenia.yukta.plugin.core.LogLevel;
 import com.infenia.yukta.service.orchestrator.tracker.LogLineClassifier;
 import com.infenia.yukta.service.orchestrator.tracker.TaskTrackerService;
@@ -44,8 +44,8 @@ public class NodeStreams {
   private static final int MAX_ERROR_CHARS = 8_000;
 
   /**
-   * Applies the node's idle timeout, then reports RUNNING at the node's first activity and SUCCESS
-   * or FAILURE on the terminal signal. A failing stream reports FAILURE exactly once.
+   * Applies the node's idle timeout, then reports RUNNING at the node's first activity and
+   * SUCCEEDED or FAILED on the terminal signal. A failing stream reports FAILED exactly once.
    *
    * @param node the node the stream belongs to
    * @param timeout the maximum idle time, counted from the node's first activity
@@ -76,7 +76,7 @@ public class NodeStreams {
     final Runnable markRunning =
         () -> {
           if (running.compareAndSet(false, true)) {
-            emit(tracker, executionId, node, TaskStatus.RUNNING);
+            emit(tracker, executionId, node, RunStatus.RUNNING);
           }
         };
     activity.onFirstTouch(markRunning);
@@ -110,14 +110,14 @@ public class NodeStreams {
                     .setCause(e)
                     .log())
         .doOnComplete(() -> {
-          // a node that never saw an input did not run: report SKIPPED, not SUCCESS
-          final TaskStatus done = running.get() ? TaskStatus.SUCCESS : TaskStatus.SKIPPED;
+          // a node that never saw an input did not run: report SKIPPED, not SUCCEEDED
+          final RunStatus done = running.get() ? RunStatus.SUCCEEDED : RunStatus.SKIPPED;
           markRunning.run();
           emit(tracker, executionId, node, done, reported.get());
         })
         .doOnCancel(() -> {
           markRunning.run();
-          emit(tracker, executionId, node, TaskStatus.CANCELLED);
+          emit(tracker, executionId, node, RunStatus.CANCELLED);
         })
         .doOnError(error -> {
           // the node that failed logs the error; the ones behind it only note the consequence
@@ -128,13 +128,13 @@ public class NodeStreams {
               .setCause(error)
               .log();
           markRunning.run();
-          final TaskStatus status = failureStatus(error);
+          final RunStatus status = failureStatus(error);
           emit(
               tracker,
               executionId,
               node,
               status,
-              status == TaskStatus.UPSTREAM_FAILED
+              status == RunStatus.UPSTREAM_FAILED
                   ? Collections.emptyMap()
                   : failureMetadata(describe(error)));
         });
@@ -186,7 +186,7 @@ public class NodeStreams {
    *     upstream node failed
    */
   public static Map<String, Object> failureMetadataOf(final Throwable error) {
-    return failureStatus(error) == TaskStatus.UPSTREAM_FAILED
+    return failureStatus(error) == RunStatus.UPSTREAM_FAILED
         ? Collections.emptyMap()
         : failureMetadata(describe(error));
   }
@@ -220,20 +220,20 @@ public class NodeStreams {
    *
    * @param error the error that ended the stream
    * @return UPSTREAM_FAILED for an error that came from a node before this one, TIMED_OUT for an
-   *     idle timeout, otherwise FAILURE
+   *     idle timeout, otherwise FAILED
    */
-  public TaskStatus failureStatus(final Throwable error) {
+  public RunStatus failureStatus(final Throwable error) {
     if (error instanceof UpstreamFailure) {
-      return TaskStatus.UPSTREAM_FAILED;
+      return RunStatus.UPSTREAM_FAILED;
     }
-    return error instanceof TimeoutException ? TaskStatus.TIMED_OUT : TaskStatus.FAILURE;
+    return error instanceof TimeoutException ? RunStatus.TIMED_OUT : RunStatus.FAILED;
   }
 
   private void emit(
       final TaskTrackerService tracker,
       final String executionId,
       final WorkflowNode node,
-      final TaskStatus status) {
+      final RunStatus status) {
     emit(tracker, executionId, node, status, Collections.emptyMap());
   }
 
@@ -241,7 +241,7 @@ public class NodeStreams {
       final TaskTrackerService tracker,
       final String executionId,
       final WorkflowNode node,
-      final TaskStatus status,
+      final RunStatus status,
       final Map<String, Object> metadata) {
     tracker.emitTaskStatusEvent(executionId, node.nodeId(), node.type(), status, metadata);
   }

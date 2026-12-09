@@ -37,7 +37,7 @@ describe('useExecutionResults', () => {
     const { result } = renderHook(() => useExecutionResults('s1', 'e1'));
 
     expect(MockEventSource.latest().url).toBe(
-      '/api/sessions/s1/executions/e1/results'
+      '/api/v1/executions/e1/results?sessionId=s1'
     );
 
     act(() => {
@@ -49,7 +49,7 @@ describe('useExecutionResults', () => {
         event({ kind: 'RESULT', sequence: 0, payload: 'answer' })
       );
       MockEventSource.latest().emit(
-        event({ kind: 'NODE_END', sequence: 1, status: 'SUCCESS' })
+        event({ kind: 'NODE_END', sequence: 1, status: 'SUCCEEDED' })
       );
     });
 
@@ -63,13 +63,13 @@ describe('useExecutionResults', () => {
           kind: 'EXECUTION_END',
           sequence: 2,
           nodeId: null,
-          status: 'SUCCESS',
+          status: 'SUCCEEDED',
         })
       )
     );
 
     expect(result.current.complete).toBe(true);
-    expect(result.current.executionStatus).toBe('SUCCESS');
+    expect(result.current.executionStatus).toBe('SUCCEEDED');
     expect(result.current.isStreaming).toBe(false);
   });
 
@@ -105,7 +105,7 @@ describe('useExecutionResults', () => {
           event({
             kind: 'NODE_END',
             sequence: 2 * sequence + 1,
-            status: 'SUCCESS',
+            status: 'SUCCEEDED',
           })
         );
       }
@@ -129,7 +129,7 @@ describe('useExecutionResults', () => {
   it('shares one stream between the components that show the same results', () => {
     const results = () =>
       MockEventSource.instances.filter(
-        (s) => s.url.endsWith('/e7/results') && s.readyState !== 2
+        (s) => s.url.includes('/e7/results') && s.readyState !== 2
       );
     const tab = renderHook(() => useExecutionResults('s1', 'e7'));
     const sheet = renderHook(() => useExecutionResults('s1', 'e7'));

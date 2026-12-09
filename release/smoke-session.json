@@ -4,8 +4,8 @@
   "description": "Greet a user",
   "initiator": "me",
   "projectPath": "/tmp",
-  "workflows": {
-    "greet": {
+  "workflows": [
+    {
       "workflowId": "greet",
       "description": "Map the request payload into a greeting",
       "nodes": [
@@ -25,5 +25,5 @@
         { "source": "map", "target": "end" }
       ]
     }
-  }
+  ]
 }

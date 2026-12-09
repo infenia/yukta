@@ -60,7 +60,7 @@ class McpAgentJourneyE2eTest {
               .asString();
       final JsonNode status = mcp.awaitTerminal(session, execution, WAIT);
 
-      assertThat(status.path("status").asString()).isEqualTo("SUCCESS");
+      assertThat(status.path("status").asString()).isEqualTo("SUCCEEDED");
       assertThat(
               call(
                       mcp,
@@ -90,7 +90,7 @@ class McpAgentJourneyE2eTest {
                   .path("complete")
                   .asBoolean())
           .isTrue();
-      assertThat(call(mcp, "get_workflow_history", Map.of("sessionId", session)).toString())
+      assertThat(call(mcp, "list_executions", Map.of("sessionId", session)).toString())
           .contains(execution);
       assertThat(
               call(mcp, "get_session_details", Map.of("sessionId", session))
@@ -146,8 +146,8 @@ class McpAgentJourneyE2eTest {
       await()
           .atMost(WAIT)
           .untilAsserted(() ->
-              assertThat(call(mcp, "get_workflow_status", run).path("status").asString())
-                  .isIn("STOPPED", "CANCELLED"));
+              assertThat(call(mcp, "get_execution_status", run).path("status").asString())
+                  .isEqualTo("CANCELLED"));
     }
   }
 

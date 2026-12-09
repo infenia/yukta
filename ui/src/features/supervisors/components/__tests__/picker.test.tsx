@@ -21,14 +21,14 @@ const ok = (data: unknown, status = 200) =>
   );
 
 const server = setupServer(
-  http.get('/api/supervisors', () =>
+  http.get('/api/v1/supervisors', () =>
     ok([
       { id: 'guard', type: 't' },
       { id: 'watch', type: 't' },
       { id: 'rules', type: 't' },
     ])
   ),
-  http.get('/api/supervisor-engines', () =>
+  http.get('/api/v1/supervisor-engines', () =>
     ok([
       {
         type: 'failure-guard',
@@ -38,7 +38,7 @@ const server = setupServer(
       },
     ])
   ),
-  http.get('/api/supervisor-engines/:type', () =>
+  http.get('/api/v1/supervisor-engines/:type', () =>
     ok({
       type: 'failure-guard',
       displayName: 'Failure guard',
@@ -51,8 +51,10 @@ const server = setupServer(
       exampleSettings: {},
     })
   ),
-  http.post('/api/supervisors/validate', () => ok({ valid: true, errors: [] })),
-  http.post('/api/supervisors', () => ok({}, 201))
+  http.post('/api/v1/supervisors/validate', () =>
+    ok({ valid: true, errors: [] })
+  ),
+  http.post('/api/v1/supervisors', () => ok({}, 201))
 );
 beforeAll(() => server.listen());
 afterEach(() => server.resetHandlers());

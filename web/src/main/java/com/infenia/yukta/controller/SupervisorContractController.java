@@ -17,7 +17,7 @@ import reactor.core.publisher.Mono;
 
 /** Tells a client which version of the supervisor contract this server speaks. */
 @RestController
-@RequestMapping("/api/supervisor-contract")
+@RequestMapping("/api/v1/supervisor-contract")
 @Tag(name = "Supervisor contract API", description = "The version and operations of the contract")
 public class SupervisorContractController {
 

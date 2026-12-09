@@ -24,9 +24,9 @@ let puts: unknown[] = [];
 let stored: unknown[] = [];
 
 const server = setupServer(
-  http.get('/api/supervisors/assignments', () => envelope(stored)),
-  http.get('/api/supervisors/:id/assignments', () => envelope(stored)),
-  http.put('/api/supervisors/:id/assignments', async ({ request }) => {
+  http.get('/api/v1/supervisors/assignments', () => envelope(stored)),
+  http.get('/api/v1/supervisors/:id/assignments', () => envelope(stored)),
+  http.put('/api/v1/supervisors/:id/assignments', async ({ request }) => {
     const body = (await request.json()) as { target: string }[];
     puts.push(body);
     return envelope(body.map((b, i) => view(`asg-${i}`, b.target)));
@@ -69,9 +69,9 @@ describe('assignments through the supervisor API', () => {
   it('asks for the decisions of one supervisor', async () => {
     let asked = '';
     server.use(
-      http.get('/api/supervisors/decisions', ({ request }) => {
+      http.get('/api/v1/supervisors/decisions', ({ request }) => {
         asked = new URL(request.url).search;
-        return envelope([]);
+        return envelope({ items: [] });
       })
     );
     await getSupervisorDecisions('guard', 5);

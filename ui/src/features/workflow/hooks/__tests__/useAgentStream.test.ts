@@ -27,7 +27,7 @@ describe('useAgentStream', () => {
     const { result } = renderHook(() => useAgentStream('exec-1'));
     const source = MockEventSource.latest();
     expect(source.url).toBe(
-      '/api/executions/exec-1/conversations/stream?tree=true&terminal=false'
+      '/api/v1/executions/exec-1/conversations/stream?tree=true&terminal=false'
     );
 
     act(() => {

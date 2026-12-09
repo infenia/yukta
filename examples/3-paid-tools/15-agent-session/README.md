@@ -25,24 +25,24 @@ fix:  trigger ─► agent (AGENT_SESSION) ─success────► done (SUCCE
 2. Find out how to configure it from the server itself, with no other documentation:
 
    ```bash
-   curl -s localhost:9858/api/plugins | jq '.data[] | select(.type=="AGENT_SESSION")'
+   curl -s localhost:9858/api/v1/plugins | jq '.data[] | select(.type=="AGENT_SESSION")'
    # or the MCP tool get_plugin_details: options, ports, the harnesses and what each can do
    ```
 
 3. Load the session and start the workflow:
 
    ```bash
-   curl -X POST localhost:9858/api/sessions -H 'Content-Type: application/json' -d @examples/3-paid-tools/15-agent-session/session.json
-   curl -X POST localhost:9858/api/workflow/start -H 'Content-Type: application/json' \
-     -d '{"sessionId":"example-15-agent-session","workflowId":"fix","payload":{"task":"List the files in this folder and say what each is for"}}'
+   curl -X POST localhost:9858/api/v1/sessions -H 'Content-Type: application/json' -d @examples/3-paid-tools/15-agent-session/session.json
+   curl -X POST localhost:9858/api/v1/sessions/example-15-agent-session/workflows/fix/executions -H 'Content-Type: application/json' \
+     -d '{"payload":{"task":"List the files in this folder and say what each is for"}}'
    ```
 
 4. The agent uses Read, Grep and Glob freely (`args`). Anything else it wants (a shell command, an edit) becomes an
-   `APPROVAL` request. Open ones are listed in the Inputs panel of the workflow page and at `GET /api/inputs`; answer with
+   `APPROVAL` request. Open ones are listed in the Inputs panel of the workflow page and at `GET /api/v1/inputs`; answer with
    `approve` or `reject` (`$EXEC` is the execution id, `$REQ` the request id):
 
    ```bash
-   curl -X POST localhost:9858/api/executions/$EXEC/inputs/$REQ/answer -H 'Content-Type: application/json' \
+   curl -X POST localhost:9858/api/v1/executions/$EXEC/inputs/$REQ/answer -H 'Content-Type: application/json' \
      -d '{"decision":"approve","rationale":"looks fine"}'
    ```
 

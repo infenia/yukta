@@ -10,7 +10,7 @@ import com.infenia.yukta.logging.api.LogStream;
 import com.infenia.yukta.logging.api.PluginLogEntry;
 import com.infenia.yukta.logging.api.PluginLogStore;
 import com.infenia.yukta.model.execution.TaskProgress;
-import com.infenia.yukta.plugin.control.TaskStatus;
+import com.infenia.yukta.plugin.control.RunStatus;
 import com.infenia.yukta.plugin.core.LogLevel;
 import com.infenia.yukta.service.control.gateway.ControlBusGateway;
 import com.infenia.yukta.testing.Fixtures;
@@ -54,7 +54,7 @@ class NodeOutputControllerTest {
     when(controlBus.getCurrentProgress("e1"))
         .thenReturn(
             Fixtures.workflowProgress(
-                "e1", "s1", "wf", TaskStatus.SUCCESS, List.of(task), Instant.now(), null, null));
+                "e1", "s1", "wf", RunStatus.SUCCEEDED, List.of(task), Instant.now(), null, null));
     when(logStore.readExecution("e1"))
         .thenReturn(
             Flux.just(
@@ -73,7 +73,7 @@ class NodeOutputControllerTest {
   void tail_ofOneNode_leavesOtherNodesOut() {
     client
         .get()
-        .uri("/api/executions/e1/nodes/run/output?tail=2")
+        .uri("/api/v1/executions/e1/nodes/run/output?tail=2")
         .exchange()
         .expectStatus()
         .isOk()
@@ -92,7 +92,7 @@ class NodeOutputControllerTest {
   void stream_stderr_picksOnlyStderr() {
     client
         .get()
-        .uri("/api/executions/e1/nodes/run/output?stream=stderr")
+        .uri("/api/v1/executions/e1/nodes/run/output?stream=stderr")
         .exchange()
         .expectStatus()
         .isOk()
@@ -107,7 +107,7 @@ class NodeOutputControllerTest {
   void stream_stdout_picksOnlyStdout() {
     client
         .get()
-        .uri("/api/executions/e1/nodes/run/output?stream=STDOUT&grep=tw")
+        .uri("/api/v1/executions/e1/nodes/run/output?stream=STDOUT&grep=tw")
         .exchange()
         .expectStatus()
         .isOk()
@@ -122,19 +122,19 @@ class NodeOutputControllerTest {
   void badStreamOrArgument_is400() {
     client
         .get()
-        .uri("/api/executions/e1/nodes/run/output?stream=x")
+        .uri("/api/v1/executions/e1/nodes/run/output?stream=x")
         .exchange()
         .expectStatus()
         .isBadRequest();
     client
         .get()
-        .uri("/api/executions/e1/nodes/run/output?tail=1&head=1")
+        .uri("/api/v1/executions/e1/nodes/run/output?tail=1&head=1")
         .exchange()
         .expectStatus()
         .isBadRequest();
     client
         .get()
-        .uri("/api/executions/e1/nodes/run/output?grep=(")
+        .uri("/api/v1/executions/e1/nodes/run/output?grep=(")
         .exchange()
         .expectStatus()
         .isBadRequest();
@@ -142,7 +142,17 @@ class NodeOutputControllerTest {
 
   @Test
   void unknownNodeOrExecution_is404() {
-    client.get().uri("/api/executions/e1/nodes/nope/output").exchange().expectStatus().isNotFound();
-    client.get().uri("/api/executions/zz/nodes/run/output").exchange().expectStatus().isNotFound();
+    client
+        .get()
+        .uri("/api/v1/executions/e1/nodes/nope/output")
+        .exchange()
+        .expectStatus()
+        .isNotFound();
+    client
+        .get()
+        .uri("/api/v1/executions/zz/nodes/run/output")
+        .exchange()
+        .expectStatus()
+        .isNotFound();
   }
 }

@@ -134,7 +134,7 @@ All three live in `com.infenia.yukta.plugin.type` and extend `Plugin` in `com.in
     What each part does:
 
     - `getType()` is the string users write as a node's `type`. Two plugins with the same type stop the server at start. Use the upper-case, underscore style of the built-in types.
-    - `getConfigSchema()` lists the options. The web UI builds the node form from it, and `GET /api/plugins/{type}` returns it. Keep the field names equal to the keys the plugin reads. Declare a credential as `ConfigField.Type.SECRET` so users write a `decrypted:<key>` reference.
+    - `getConfigSchema()` lists the options. The web UI builds the node form from it, and `GET /api/v1/plugins/{type}` returns it. Keep the field names equal to the keys the plugin reads. Declare a credential as `ConfigField.Type.SECRET` so users write a `decrypted:<key>` reference.
     - Every method gets the node's options as a `NodeConfig`: a read-only map of what the workflow sets, with typed reads such as `config.text("field")`, `number`, `flag`, `duration("timeout")` (`30s`, `5m`, `500ms`) and `section("nested")`. Read where the plugin runs (ids, heartbeat, log) from `NodeContext.current()`.
     - `validateConfig` runs when a workflow is saved, so a typo fails there and not deep in a run. It runs again at compile time; `validateInContext` (not shown) checks the node's place in the graph.
     - `DefaultMessage.from(message, payload)` keeps the message id, trace id and metadata. Set the source port on every output message: the engine routes only on the ports you declare (default: one port named `default`; override `getOutputPorts()` for more).
@@ -182,8 +182,8 @@ All three live in `com.infenia.yukta.plugin.type` and extend `Plugin` in `com.in
     {
       "sessionId": "shout-demo",
       "name": "Shout demo",
-      "workflows": {
-        "main": {
+      "workflows": [
+        {
           "workflowId": "main",
           "nodes": [
             { "nodeId": "start", "type": "API_TRIGGER", "config": {} },
@@ -195,7 +195,7 @@ All three live in `com.infenia.yukta.plugin.type` and extend `Plugin` in `com.in
             { "source": "shout", "target": "end" }
           ]
         }
-      }
+      ]
     }
     ```
 

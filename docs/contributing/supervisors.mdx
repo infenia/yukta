@@ -35,7 +35,7 @@ A unit (a node, the run level of a workflow, the server) has one owner: `Ownersh
 | `workflow` | On this server | A workflow in an internal session |
 | `process` | On this server | A program on the server (JSON lines) |
 
-`GET /api/supervisor-engines/{type}` returns the description, the settings schema, the default commands and an example for any of them.
+`GET /api/v1/supervisor-engines/{type}` returns the description, the settings schema, the default commands and an example for any of them.
 
 ### Settings every supervisor takes
 
@@ -58,7 +58,7 @@ An assignment is a `SupervisorScope` (text form in the API and in storage): `ser
 | Way | Use it for | Source | Survives restart |
 |---|---|---|---|
 | **In the session or workflow definition** (`assignments: [{supervisor, nodes?, enabled?}]`) | Supervision that belongs to the workflow. Saved with versions, exports and templates. | `DEFINITION` | Yes, reconciled on save and at start-up |
-| **By hand** (UI, `PUT /api/supervisors/{id}/assignments`, CLI `supervisors assign`, MCP `set_assignments`) | Trying something, or one-off supervision | `MANUAL` | Only with PostgreSQL |
+| **By hand** (UI, `PUT /api/v1/supervisors/{id}/assignments`, CLI `supervisors assign`, MCP `set_assignments`) | Trying something, or one-off supervision | `MANUAL` | Only with PostgreSQL |
 
 Only `MANUAL` assignments change through the assignments API; the others answer 409. A definition is the truth for its `DEFINITION` assignments. Saving it takes up what it names, releases what it dropped, and never touches `MANUAL` ones.
 
@@ -125,7 +125,7 @@ ExecutionEventFeed ──(own 10 000 buffer per subscriber)──► SupervisorH
 
 **Disagreement.** There is none between supervisors: one owner per unit. A supervisor that turns a target around too often is blocked for a cooldown (`TurnAroundGuard`).
 
-**Where results show.** `GET /api/supervisors/status` (live counts), `GET /api/supervisors/decisions` (the newest 500 outcomes, in memory), the metric `yukta.supervisor.commands{id,outcome}` and the audit lines `PauseWorkflowCommand [by <id>]`.
+**Where results show.** `GET /api/v1/supervisors/status` (live counts), `GET /api/v1/supervisors/decisions` (the newest 500 outcomes, in memory), the metric `yukta.supervisor.commands{id,outcome}` and the audit lines `PauseWorkflowCommand [by <id>]`.
 
 ## 3. Adding a new supervisor
 
@@ -143,23 +143,23 @@ Take the first option that fits. The later ones need more work and more review.
 
 ```bash
 # see the schema and an example first
-curl -s localhost:9858/api/supervisor-engines/rules/presets
+curl -s localhost:9858/api/v1/supervisor-engines/rules/presets
 
 # check a draft without saving it
-curl -s -X POST localhost:9858/api/supervisors/validate -H 'Content-Type: application/json' \
+curl -s -X POST localhost:9858/api/v1/supervisors/validate -H 'Content-Type: application/json' \
   -d '{"id":"fg","type":"rules","settings":{"schemaVersion":1,"rules":[]}}'
 
 # save it, check what it would own, then assign it (needs an ADMIN key)
-curl -s -X POST localhost:9858/api/supervisors ...
-curl -s -X POST localhost:9858/api/supervisors/fg/assignments/check -d '[{"target":"workflow:s1/release"}]'
-curl -s -X PUT  localhost:9858/api/supervisors/fg/assignments -d '[{"target":"workflow:s1/release"}]'
+curl -s -X POST localhost:9858/api/v1/supervisors ...
+curl -s -X POST localhost:9858/api/v1/supervisors/fg/assignments/check -d '[{"target":"workflow:s1/release"}]'
+curl -s -X PUT  localhost:9858/api/v1/supervisors/fg/assignments -d '[{"target":"workflow:s1/release"}]'
 ```
 
-Start with `"dryRun": true`, watch `GET /api/supervisors/decisions`, then turn it off. To keep it with the workflow, name it in the definition instead: `"assignments": [{"supervisor": "fg"}]`.
+Start with `"dryRun": true`, watch `GET /api/v1/supervisors/decisions`, then turn it off. To keep it with the workflow, name it in the definition instead: `"assignments": [{"supervisor": "fg"}]`.
 
 ### Option 4: outside the server
 
-Follow `GET /api/events/stream?type=...` (SSE) and send commands through REST or the MCP tools. A key's actor is `key:<name>` with kind `KEY`, so it counts as a person for the risk rule. For an external system use the `http` engine: it reads the signals from `/api/agent/v1`, or gets them posted to its `url` (egress through the host allow-list, private addresses refused unless allow-listed), and decides through the same API.
+Follow `GET /api/v1/events/stream?type=...` (SSE) and send commands through REST or the MCP tools. A key's actor is `key:<name>` with kind `KEY`, so it counts as a person for the risk rule. For an external system use the `http` engine: it reads the signals from `/api/agent/v1`, or gets them posted to its `url` (egress through the host allow-list, private addresses refused unless allow-listed), and decides through the same API.
 
 ### Option 5: a new Java supervisor type
 

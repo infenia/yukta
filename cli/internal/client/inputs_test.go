@@ -66,16 +66,15 @@ func TestInputCalls_emptyIDs(t *testing.T) {
 func TestListInputs_pathStatesAndPages(t *testing.T) {
 	var queries []string
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.EscapedPath() != "/api/sessions/a%2Fb/inputs" {
+		if r.URL.EscapedPath() != "/api/v1/sessions/a%2Fb/inputs" {
 			t.Errorf("path %q", r.URL.EscapedPath())
 		}
 		queries = append(queries, r.URL.RawQuery)
 		if r.URL.Query().Get("cursor") == "" {
-			w.Header().Set("X-Next-Cursor", "r2")
-			_, _ = w.Write([]byte(`{"data":[{"id":"r1"},{"id":"r2"}]}`))
+			_, _ = w.Write([]byte(`{"data":{"items":[{"id":"r1"},{"id":"r2"}],"nextCursor":"r2"}}`))
 			return
 		}
-		_, _ = w.Write([]byte(`{"data":[{"id":"r3"}]}`))
+		_, _ = w.Write([]byte(`{"data":{"items":[{"id":"r3"}]}}`))
 	}))
 	defer server.Close()
 
@@ -93,11 +92,11 @@ func TestListInputs_pathStatesAndPages(t *testing.T) {
 
 func TestListInputs_withoutStatesSendsNoQuery(t *testing.T) {
 	s := &inputServer{}
-	c := s.start(t, 200, `{"data":[]}`)
+	c := s.start(t, 200, `{"data":{"items":[]}}`)
 	if _, err := c.ListInputs("s1", ""); err != nil {
 		t.Fatal(err)
 	}
-	if s.path != "/api/sessions/s1/inputs" || s.query != "" {
+	if s.path != "/api/v1/sessions/s1/inputs" || s.query != "" {
 		t.Errorf("path %q query %q", s.path, s.query)
 	}
 }
@@ -105,12 +104,12 @@ func TestListInputs_withoutStatesSendsNoQuery(t *testing.T) {
 func TestListAllInputs_readsEverySession(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
-		case "/api/sessions":
-			_, _ = w.Write([]byte(`{"data":["s1","s2"]}`))
-		case "/api/sessions/s1/inputs":
-			_, _ = w.Write([]byte(`{"data":[{"id":"r1","sessionId":"s1"}]}`))
+		case "/api/v1/sessions":
+			_, _ = w.Write([]byte(`{"data":{"items":["s1","s2"]}}`))
+		case "/api/v1/sessions/s1/inputs":
+			_, _ = w.Write([]byte(`{"data":{"items":[{"id":"r1","sessionId":"s1"}]}}`))
 		default:
-			_, _ = w.Write([]byte(`{"data":[{"id":"r2","sessionId":"s2"}]}`))
+			_, _ = w.Write([]byte(`{"data":{"items":[{"id":"r2","sessionId":"s2"}]}}`))
 		}
 	}))
 	defer server.Close()
@@ -126,16 +125,16 @@ func TestListAllInputs_readsEverySession(t *testing.T) {
 
 func TestListAllInputs_failures(t *testing.T) {
 	s := &inputServer{}
-	if _, err := s.start(t, 403, `{"message":"no"}`).ListAllInputs(""); err == nil || !strings.Contains(err.Error(), "--session") {
+	if _, err := s.start(t, 403, `{"detail":"no"}`).ListAllInputs(""); err == nil || !strings.Contains(err.Error(), "--session") {
 		t.Errorf("expected a sessions error, got %v", err)
 	}
 
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path == "/api/sessions" {
-			_, _ = w.Write([]byte(`{"data":["s1"]}`))
+		if r.URL.Path == "/api/v1/sessions" {
+			_, _ = w.Write([]byte(`{"data":{"items":["s1"]}}`))
 			return
 		}
-		http.Error(w, `{"message":"no"}`, http.StatusForbidden)
+		http.Error(w, `{"detail":"no"}`, http.StatusForbidden)
 	}))
 	defer server.Close()
 	if _, err := NewClient(server.URL).ListAllInputs(""); err == nil || !strings.Contains(err.Error(), "session s1") {
@@ -149,7 +148,7 @@ func TestGetInput_readsTheRequestAndItsAnswer(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if s.method != "GET" || s.path != "/api/executions/e%2F1/inputs/r1" {
+	if s.method != "GET" || s.path != "/api/v1/executions/e%2F1/inputs/r1" {
 		t.Errorf("%s %s", s.method, s.path)
 	}
 	if in.Options[0].Label != "Go" || in.Answer == nil || in.Answer.ResponderID != "key:ann" || in.Version != 1 {
@@ -167,7 +166,7 @@ func TestAnswerInput_sendsTheBody(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := `{"decision":"ok","text":"fine","data":{"n":1},"rationale":"why","expectedVersion":0}`
-	if s.method != "POST" || s.path != "/api/executions/e/inputs/r1/answer" || s.body != want {
+	if s.method != "POST" || s.path != "/api/v1/executions/e/inputs/r1/answer" || s.body != want {
 		t.Errorf("%s %s %s", s.method, s.path, s.body)
 	}
 
@@ -184,14 +183,14 @@ func TestEscalateInput_sendsTheBody(t *testing.T) {
 	if _, err := s.start(t, 200, oneInput).EscalateInput("e", "r1", "not mine", "ask ops"); err != nil {
 		t.Fatal(err)
 	}
-	if s.path != "/api/executions/e/inputs/r1/escalate" || s.body != `{"reason":"not mine","advice":"ask ops"}` {
+	if s.path != "/api/v1/executions/e/inputs/r1/escalate" || s.body != `{"reason":"not mine","advice":"ask ops"}` {
 		t.Errorf("%s %s", s.path, s.body)
 	}
 }
 
 func TestInputCalls_serverAndBodyErrors(t *testing.T) {
 	s := &inputServer{}
-	_, err := s.start(t, 409, `{"message":"Input request r1 is already answered: ok by HUMAN:key:ann"}`).
+	_, err := s.start(t, 409, `{"detail":"Input request r1 is already answered: ok by HUMAN:key:ann"}`).
 		AnswerInput("e", "r1", AnswerInputRequest{Decision: "ok"})
 	if status, ok := APIStatus(err); !ok || status != 409 || !strings.Contains(err.Error(), "already answered") {
 		t.Errorf("expected the 409, got %v", err)

@@ -112,7 +112,7 @@ func TestWorkflowGetCmd_requiresExactlyTwoArgs(t *testing.T) {
 // TestWorkflowGetCmd_jsonFormat_returnsWorkflow tests workflow get with JSON format output.
 func TestWorkflowGetCmd_jsonFormat_returnsWorkflow(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		expectedPath := "/api/sessions/session-123/workflows/workflow-456"
+		expectedPath := "/api/v1/sessions/session-123/workflows/workflow-456"
 		if r.URL.Path != expectedPath {
 			t.Errorf("expected path %s, got %s", expectedPath, r.URL.Path)
 		}
@@ -326,7 +326,7 @@ func TestWorkflowGetCmd_differentIds(t *testing.T) {
 	for _, tc := range testCases {
 		t.Run(tc.sessionID+"-"+tc.workflowID, func(t *testing.T) {
 			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-				expectedPath := "/api/sessions/" + tc.sessionID + "/workflows/" + tc.workflowID
+				expectedPath := "/api/v1/sessions/" + tc.sessionID + "/workflows/" + tc.workflowID
 				if r.URL.Path != expectedPath {
 					t.Errorf("expected path %s, got %s", expectedPath, r.URL.Path)
 				}

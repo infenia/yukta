@@ -49,7 +49,7 @@ export function useAgentStream(executionId: string | null, live = true) {
   );
 
   const url = executionId
-    ? api`/api/executions/${executionId}/conversations/stream?tree=true&terminal=false`
+    ? api`/api/v1/executions/${executionId}/conversations/stream?tree=true&terminal=false`
     : null;
   const { status } = useEventSourceJson<Conversation | ConversationEvent>(
     url,

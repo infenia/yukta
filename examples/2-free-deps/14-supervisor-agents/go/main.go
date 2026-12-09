@@ -67,7 +67,7 @@ func decide(e envelope) (path string, body any, ok bool) {
 		return "/reviews/" + e.Signal.ID, map[string]string{"verdict": "NO_OPINION"}, true
 	}
 	ev := e.Signal.Event
-	if e.Kind == "EVENT" && ev.Status == "FAILURE" && ev.NodeID != "" {
+	if e.Kind == "EVENT" && ev.Status == "FAILED" && ev.NodeID != "" {
 		return "/directives", map[string]any{
 			"key":     fmt.Sprintf("pause-%s-%d", ev.ExecutionID, e.Cursor),
 			"cause":   "event:" + e.Signal.ID,

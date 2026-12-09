@@ -3,10 +3,11 @@
 package com.infenia.yukta.controller;
 
 import com.infenia.yukta.dto.request.WorkflowStartRequest;
+import com.infenia.yukta.dto.response.ExecutionSummaryResponse;
 import com.infenia.yukta.dto.response.WorkflowStartResponse;
 import com.infenia.yukta.dto.response.WorkflowStopResponse;
 import com.infenia.yukta.model.api.ApiResponse;
-import com.infenia.yukta.model.execution.WorkflowExecutionSummary;
+import com.infenia.yukta.model.api.Page;
 import com.infenia.yukta.plugin.control.StopMode;
 import com.infenia.yukta.security.ApiKeys;
 import com.infenia.yukta.security.ApiRole;
@@ -21,7 +22,6 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
-import java.util.List;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
@@ -45,7 +45,7 @@ import reactor.util.context.ContextView;
  * here: core throws {@link NotFoundException} and the global handler picks the status.
  */
 @RestController
-@RequestMapping("/api")
+@RequestMapping("/api/v1")
 @RequiredArgsConstructor
 @Tag(
     name = "Workflow API",
@@ -76,12 +76,14 @@ public class WorkflowController {
   /**
    * Start a workflow.
    *
-   * @param request session, workflow and optional trigger payload
+   * @param sessionId the session
+   * @param workflowId the workflow
+   * @param body optional trigger payload, initiator and options
    * @param idempotencyKey optional key that makes retries return the original execution
    * @param wait seconds to wait for the run's REPLY terminal, or null to answer at once
    * @return the new execution ID, with the reply when one came in time
    */
-  @PostMapping("/workflow/start")
+  @PostMapping("/sessions/{sessionId}/workflows/{workflowId}/executions")
   @Operation(
       summary = "Start a workflow",
       description =
@@ -90,9 +92,13 @@ public class WorkflowController {
               + " execution id; with wait=<seconds>, 200 with the run's REPLY when it answers in"
               + " time (capped by yukta.reply.max-wait).")
   public Mono<ResponseEntity<ApiResponse<WorkflowStartResponse>>> startWorkflow(
-      @Valid @RequestBody final WorkflowStartRequest request,
+      @Parameter(description = SESSION_ID) @PathVariable final String sessionId,
+      @Parameter(description = "Workflow ID") @PathVariable final String workflowId,
+      @Valid @RequestBody(required = false) @Nullable final WorkflowStartRequest body,
       @RequestHeader(value = "Idempotency-Key", required = false) final String idempotencyKey,
       @RequestParam(required = false) @Nullable final Integer wait) {
+    final WorkflowStartRequest request =
+        body == null ? new WorkflowStartRequest(null, null, null) : body;
     return Mono.deferContextual(context -> {
       final StartOptions options = request.options();
       if (options != null && !options.isEmpty() && !isAdmin(context)) {
@@ -106,9 +112,7 @@ public class WorkflowController {
       return replyWait.start(
           wait,
           payload,
-          keyed ->
-              workflowService.start(
-                  request.sessionId(), request.workflowId(), keyed, idempotencyKey),
+          keyed -> workflowService.start(sessionId, workflowId, keyed, idempotencyKey),
           "Workflow start accepted");
     });
   }
@@ -145,7 +149,7 @@ public class WorkflowController {
    * @param mode how to stop: DRAIN (default), CANCEL or KILL
    * @return the IDs of the executions that were signalled
    */
-  @PostMapping("/workflow/{sessionId}/{workflowId}/stop")
+  @PostMapping("/sessions/{sessionId}/workflows/{workflowId}/executions/stop")
   @Operation(
       summary = "Stop all workflow executions",
       description =
@@ -175,14 +179,14 @@ public class WorkflowController {
    * @param filter narrows the list to workflow, status, text in the execution id, and start range
    * @return one page of execution summaries
    */
-  @GetMapping("/workflow/{sessionId}/history")
+  @GetMapping("/sessions/{sessionId}/executions")
   @Operation(
       summary = "Get workflow history",
       description =
-          "Lists the executions of a session, newest first. A further page is announced in the"
-              + " X-Next-Cursor header. Narrow it with workflowId, status, text (text in the"
+          "Lists the executions of a session, newest first, paged with limit and cursor."
+              + " Narrow it with workflowId, status, text (text in the"
               + " execution id) and since/until (start time range, ISO date-time).")
-  public Mono<ResponseEntity<ApiResponse<List<WorkflowExecutionSummary>>>> getWorkflowHistory(
+  public Mono<ApiResponse<Page<ExecutionSummaryResponse>>> getWorkflowHistory(
       @Parameter(description = SESSION_ID) @PathVariable final String sessionId,
       @RequestParam(required = false) final Integer limit,
       @RequestParam(required = false) final String cursor,
@@ -191,13 +195,16 @@ public class WorkflowController {
         .getSessionConfig(sessionId)
         .switchIfEmpty(Mono.error(() -> new NotFoundException("Session not found: " + sessionId)))
         .flatMap(config -> controlBus.getHistory(sessionId))
-        .map(history -> history.stream().filter(filter::matches).toList())
         .map(history ->
-            Pagination.page(
-                history,
-                limit,
-                cursor,
-                WorkflowExecutionSummary::executionId,
-                "Workflow history retrieved successfully"));
+            history.stream().filter(filter::matches).map(ExecutionSummaryResponse::from).toList())
+        .map(history ->
+            ApiResponse.success(
+                200,
+                "Workflow history retrieved successfully",
+                Pagination.page(
+                    history,
+                    Pagination.size(limit),
+                    cursor,
+                    ExecutionSummaryResponse::executionId)));
   }
 }
