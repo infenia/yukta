@@ -21,7 +21,7 @@ async function mockControlApi(page: Page, workers: unknown[]) {
       envelope('/edition', {
         edition: 'PLUS',
         license: 'x',
-        features: [],
+        features: ['remote-workers'],
         source: null,
       })
     )

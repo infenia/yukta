@@ -41,7 +41,7 @@ async function mockControl(
       envelope('/edition', {
         edition: opts.edition ?? 'PLUS',
         license: 'x',
-        features: [],
+        features: opts.edition === 'COMMUNITY' ? [] : ['remote-workers'],
         source: null,
       })
     )
