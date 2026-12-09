@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Infenia Private Limited
 package com.infenia.yukta.mcp.provider;
 
+import com.infenia.yukta.edition.EditionInfo;
 import com.infenia.yukta.mcp.dto.ControlBusStatus;
 import com.infenia.yukta.mcp.dto.ExecutionRecord;
 import com.infenia.yukta.mcp.dto.PluginRegistryEntry;
@@ -10,7 +11,7 @@ import com.infenia.yukta.mcp.dto.SystemHealthMetrics;
 import com.infenia.yukta.mcp.dto.WhoamiResult;
 import com.infenia.yukta.mcp.util.UptimeFormatter;
 import com.infenia.yukta.model.execution.WorkflowExecutionSummary;
-import com.infenia.yukta.plugin.control.TaskStatus;
+import com.infenia.yukta.plugin.control.RunStatus;
 import com.infenia.yukta.security.CallerIdentity;
 import com.infenia.yukta.service.control.gateway.ControlBusGateway;
 import com.infenia.yukta.service.plugin.PluginRegistry;
@@ -62,6 +63,9 @@ public class SystemHealthProvider {
   /** Says whether the default supervisor is on and who owns what the caller can reach. */
   private final com.infenia.yukta.service.review.ControlReviewer reviewer;
 
+  /** The build, for its feature names. */
+  private final EditionInfo edition;
+
   /** The cached read with each session's config (for the session list). */
   private final Mono<Snapshots> withConfig = cachedSnapshots(true);
 
@@ -91,7 +95,8 @@ public class SystemHealthProvider {
                   "deleteSessions", perms.deleteSessions(),
                   "changeLimits", perms.changeLimits(),
                   "sendCommands", perms.sendCommands()),
-              supervision(who.sessions())));
+              supervision(who.sessions()),
+              edition.allFeatures()));
     });
   }
 
@@ -235,7 +240,7 @@ public class SystemHealthProvider {
     return (int) history.stream().filter(s -> !isTerminal(s.status())).count();
   }
 
-  private static boolean isTerminal(final TaskStatus status) {
+  private static boolean isTerminal(final RunStatus status) {
     return status != null && status.isTerminal();
   }
 
@@ -247,8 +252,7 @@ public class SystemHealthProvider {
             : summary.startTime() == null
                 ? "unknown"
                 : Duration.between(summary.startTime(), summary.endTime()).toMillis() + "ms";
-    return new ExecutionRecord(
-        sessionId, summary.executionId(), String.valueOf(summary.status()), duration);
+    return new ExecutionRecord(sessionId, summary.executionId(), summary.status(), duration);
   }
 
   private List<PluginRegistryEntry> buildPluginRegistryInfo() {

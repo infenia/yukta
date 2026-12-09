@@ -40,7 +40,7 @@ func TestLogsCmd_streams(t *testing.T) {
 			var path string
 			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 				if strings.Count(r.URL.Path, "/") == 4 {
-					_, _ = io.WriteString(w, `{"data":{"status":"SUCCESS"}}`)
+					_, _ = io.WriteString(w, `{"data":{"status":"SUCCEEDED"}}`)
 					return
 				}
 				path = r.URL.Path

@@ -186,7 +186,7 @@ describe('RunControls copy as', () => {
   it.each([
     ['RUNNING', ['Pause run', 'Stop this run']],
     ['PAUSED', ['Resume run', 'Stop this run']],
-    ['COMPLETED', ['Restart run']],
+    ['SUCCEEDED', ['Restart run']],
   ])('offers the actions that fit a %s run', async (status, labels) => {
     const user = await setup(status);
     const items = await submenuItems(user, /^Copy as MCP/);

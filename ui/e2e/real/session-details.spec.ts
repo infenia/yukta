@@ -47,7 +47,7 @@ test('a session page shows its data, runs a workflow and lists the run', async (
   const execution = new URL(page.url()).searchParams.get('exec') ?? '';
   await expect
     .poll(async () => (await api.execution(execution)).status)
-    .toBe('SUCCESS');
+    .toBe('SUCCEEDED');
 
   // back on the session page the run is listed, finished, and the workflow shows its status
   await page.goto(`/sessions/${id}`);

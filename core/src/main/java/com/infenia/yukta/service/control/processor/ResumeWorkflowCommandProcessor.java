@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Infenia Private Limited
 package com.infenia.yukta.service.control.processor;
 
-import com.infenia.yukta.model.execution.ControlState;
+import com.infenia.yukta.model.execution.RunControlState;
 import com.infenia.yukta.plugin.control.ExecutionControlCommand.ResumeWorkflowCommand;
 import com.infenia.yukta.service.NotFoundException;
 import com.infenia.yukta.service.orchestrator.tracker.TaskTrackerService;
@@ -45,11 +45,11 @@ public class ResumeWorkflowCommandProcessor {
 
       control.globalPauseValve().resume();
 
-      taskTracker.emitControlStateEvent(resume.executionId(), ControlState.RESUMED);
+      taskTracker.emitControlStateEvent(resume.executionId(), RunControlState.RESUMED);
 
       log.atDebug()
           .addKeyValue("executionId", resume.executionId())
-          .addKeyValue("controlState", ControlState.RESUMED)
+          .addKeyValue("controlState", RunControlState.RESUMED)
           .log("Resumed workflow");
     });
   }

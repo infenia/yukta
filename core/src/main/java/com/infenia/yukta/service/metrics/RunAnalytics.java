@@ -3,7 +3,7 @@
 package com.infenia.yukta.service.metrics;
 
 import com.infenia.yukta.plugin.control.ExecutionEvent;
-import com.infenia.yukta.plugin.control.TaskStatus;
+import com.infenia.yukta.plugin.control.RunStatus;
 import com.infenia.yukta.service.log.ExecutionLogEvent;
 import com.infenia.yukta.service.log.ExecutionLogStore;
 import com.infenia.yukta.service.review.EngineLatency;
@@ -114,7 +114,7 @@ public class RunAnalytics {
 
   /** Statuses that count as a failure. */
   private static final Set<String> FAILED =
-      Set.of(TaskStatus.FAILURE.name(), TaskStatus.TIMED_OUT.name());
+      Set.of(RunStatus.FAILED.name(), RunStatus.TIMED_OUT.name());
 
   /**
    * Distinct nodes kept per minute (in the server bucket only); later ones that minute are left
@@ -637,7 +637,7 @@ public class RunAnalytics {
     final RunState run =
         live.computeIfAbsent(e.executionId(), _ -> new RunState(e.sessionId(), e.workflowId()));
     run.nodesSeen.add(e.nodeId());
-    if (e.status() == TaskStatus.RUNNING) {
+    if (e.status() == RunStatus.RUNNING) {
       run.nodeStarted.putIfAbsent(e.nodeId(), e.timestamp());
     } else if (e.status().isTerminal() && run.nodesDone.add(e.nodeId())) {
       final Instant started = run.nodeStarted.remove(e.nodeId());
@@ -670,9 +670,9 @@ public class RunAnalytics {
   private void onRun(final ExecutionEvent.WorkflowStatusChanged e) {
     final RunState run =
         live.computeIfAbsent(e.executionId(), _ -> new RunState(e.sessionId(), e.workflowId()));
-    if (e.status() == TaskStatus.QUEUED) {
+    if (e.status() == RunStatus.QUEUED) {
       run.queuedAt = e.timestamp();
-    } else if (e.status() == TaskStatus.RUNNING && run.startedAt == null) {
+    } else if (e.status() == RunStatus.RUNNING && run.startedAt == null) {
       run.startedAt = e.timestamp();
       if (run.queuedAt != null) {
         final double wait = Duration.between(run.queuedAt, e.timestamp()).toMillis();

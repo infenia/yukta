@@ -35,8 +35,8 @@ import com.infenia.yukta.plugin.control.ExecutionControlCommand.SkipNodeCommand;
 import com.infenia.yukta.plugin.control.ExecutionControlCommand.StepNodeCommand;
 import com.infenia.yukta.plugin.control.ExecutionControlCommand.StopNodeCommand;
 import com.infenia.yukta.plugin.control.ExecutionControlCommand.StopWorkflowCommand;
+import com.infenia.yukta.plugin.control.RunStatus;
 import com.infenia.yukta.plugin.control.StopMode;
-import com.infenia.yukta.plugin.control.TaskStatus;
 import com.infenia.yukta.service.ExecutionRejectedException;
 import com.infenia.yukta.service.archive.ExecutionArchive;
 import com.infenia.yukta.service.archive.ExecutionArchiveFixture;
@@ -663,8 +663,8 @@ class DefaultControlBusGatewayTest {
     when(taskTracker.getProgressByExecutionId(executionId))
         .thenReturn(
             Fixtures.workflowProgress(
-                executionId, "sess", "wf", TaskStatus.RUNNING, List.of(), null, null));
-    when(taskTracker.finishWorkflow(executionId, TaskStatus.STOPPED)).thenReturn(Mono.empty());
+                executionId, "sess", "wf", RunStatus.RUNNING, List.of(), null, null));
+    when(taskTracker.finishWorkflow(executionId, RunStatus.CANCELLED)).thenReturn(Mono.empty());
     final List<com.infenia.yukta.security.AuditRecord> sunk = new ArrayList<>();
     gateway.setAuditSink(sunk::add);
 
@@ -672,7 +672,7 @@ class DefaultControlBusGatewayTest {
         .expectNext(executionId)
         .verifyComplete();
 
-    verify(taskTracker).finishWorkflow(executionId, TaskStatus.STOPPED);
+    verify(taskTracker).finishWorkflow(executionId, RunStatus.CANCELLED);
     // it changed how the run ended, so the audit says so
     assertThat(sunk)
         .singleElement()
@@ -690,7 +690,7 @@ class DefaultControlBusGatewayTest {
     when(taskTracker.getProgressByExecutionId(executionId))
         .thenReturn(
             Fixtures.workflowProgress(
-                executionId, "sess", "wf", TaskStatus.SUCCESS, List.of(), null, null));
+                executionId, "sess", "wf", RunStatus.SUCCEEDED, List.of(), null, null));
 
     StepVerifier.create(gateway.stopExecution(executionId, "stop", StopMode.DRAIN))
         .expectError(IllegalArgumentException.class)
@@ -1170,7 +1170,7 @@ class DefaultControlBusGatewayTest {
     // Given
     final String executionId = "exec-14";
     final WorkflowProgress progress =
-        Fixtures.workflowProgress("exec", "sess", "wf", TaskStatus.RUNNING, List.of(), null, null);
+        Fixtures.workflowProgress("exec", "sess", "wf", RunStatus.RUNNING, List.of(), null, null);
     when(taskTracker.getStatusStream(executionId, true)).thenReturn(Flux.just(progress));
 
     // When
@@ -1690,7 +1690,7 @@ class DefaultControlBusGatewayTest {
     // Given
     final String executionId = "exec-watch";
     final WorkflowProgress progress =
-        Fixtures.workflowProgress("exec", "sess", "wf", TaskStatus.RUNNING, List.of(), null, null);
+        Fixtures.workflowProgress("exec", "sess", "wf", RunStatus.RUNNING, List.of(), null, null);
     when(taskTracker.getStatusStream(executionId, true)).thenReturn(Flux.just(progress));
 
     // When
@@ -1722,7 +1722,7 @@ class DefaultControlBusGatewayTest {
     // Given
     final String executionId = "exec-progress";
     final WorkflowProgress progress = mock(WorkflowProgress.class);
-    when(progress.status()).thenReturn(TaskStatus.RUNNING);
+    when(progress.status()).thenReturn(RunStatus.RUNNING);
     when(progress.tasks()).thenReturn(List.of());
     when(taskTracker.getProgressByExecutionId(executionId)).thenReturn(progress);
 
@@ -2545,12 +2545,12 @@ class DefaultControlBusGatewayTest {
 
   // --- Breakpoint, retry, limits, priority ---
 
-  private WorkflowProgress progressWith(final String nodeId, final TaskStatus status) {
+  private WorkflowProgress progressWith(final String nodeId, final RunStatus status) {
     return Fixtures.workflowProgress(
         "e1",
         "s",
         "w",
-        TaskStatus.FAILURE,
+        RunStatus.FAILED,
         List.of(
             new com.infenia.yukta.model.execution.TaskProgress(
                 nodeId, "m", status, null, null, Map.of())),
@@ -2585,7 +2585,7 @@ class DefaultControlBusGatewayTest {
   @Test
   void retryNode_ofFailedNode_restartsFromIt() {
     when(taskTracker.getProgressByExecutionId("e1"))
-        .thenReturn(progressWith("n1", TaskStatus.FAILURE));
+        .thenReturn(progressWith("n1", RunStatus.FAILED));
     when(executionControlStore.findByExecutionId("e1"))
         .thenReturn(Optional.of(mock(ExecutionControl.class)));
     when(controlBusService.emit(any())).thenReturn(Mono.empty());
@@ -2605,7 +2605,7 @@ class DefaultControlBusGatewayTest {
   @Test
   void retryNode_ofTimedOutNode_restartsFromIt() {
     when(taskTracker.getProgressByExecutionId("e1"))
-        .thenReturn(progressWith("n1", TaskStatus.TIMED_OUT));
+        .thenReturn(progressWith("n1", RunStatus.TIMED_OUT));
     when(executionControlStore.findByExecutionId("e1"))
         .thenReturn(Optional.of(mock(ExecutionControl.class)));
     when(controlBusService.emit(any())).thenReturn(Mono.empty());
@@ -2625,7 +2625,7 @@ class DefaultControlBusGatewayTest {
   @Test
   void retryNode_ofNodeThatDidNotFail_unknownNodeOrExecution_isRefused() {
     when(taskTracker.getProgressByExecutionId("e1"))
-        .thenReturn(progressWith("n1", TaskStatus.SUCCESS));
+        .thenReturn(progressWith("n1", RunStatus.SUCCEEDED));
     when(taskTracker.getProgressByExecutionId("nope")).thenReturn(null);
 
     StepVerifier.create(gateway.retryNode("e1", "n1"))

@@ -113,7 +113,7 @@ import { Diagram } from "/snippets/diagram.jsx";
     |---|---|
     | Restart | Runs the whole workflow again with its original start payload |
     | Restart from a node | Re-runs that node and everything after it; the recorded outputs of its parents are replayed |
-    | Retry a node | The same for a node that ended `FAILURE` or `TIMED_OUT`, as a new run |
+    | Retry a node | The same for a node that ended `FAILED` or `TIMED_OUT`, as a new run |
 
     ```bash
     curl -s -X POST localhost:9858/api/v1/executions/$EXEC/restart

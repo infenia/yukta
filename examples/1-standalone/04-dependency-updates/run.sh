@@ -39,9 +39,9 @@ signal() {  # NODE NAME DECISION: answer the open input request of NODE
   api POST "/api/v1/executions/$EID/inputs/$(jq -r .id <<<"$row")/answer" "$(jq -n --arg d "$3" --argjson v "$(jq .version <<<"$row")" '{decision: $d, expectedVersion: $v}')" >/dev/null
 }
 node_reached() { api GET "/api/v1/executions/$EID" | jq -e --arg n "$1" '.data.tasks[] | select(.nodeId == $n and .metadata.reached == true)' >/dev/null; }
-expect() {  # NAME TEXT... : status must be SUCCESS and every TEXT must be in the logs
+expect() {  # NAME TEXT... : status must be SUCCEEDED and every TEXT must be in the logs
   local name=$1 t ok=1; shift
-  [[ $STATUS == SUCCESS ]] || ok=0
+  [[ $STATUS == SUCCEEDED ]] || ok=0
   for t in "$@"; do grep -qF -- "$t" <<<"$LOGS" || { ok=0; echo "    missing in logs: $t"; }; done
   if (( ok )); then echo "    PASS $name: status=$STATUS"; else echo "    FAIL $name: status=$STATUS"; sed 's/^/      /' <<<"$LOGS"; exit 1; fi
 }

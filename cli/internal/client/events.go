@@ -57,7 +57,7 @@ type ExecutionEvent struct {
 }
 
 // IsTerminalStatus reports whether a workflow or node status is final. It mirrors the server's
-// TaskStatus.isTerminal: everything except the three live states.
+// RunStatus.isTerminal: everything except the three live states.
 func IsTerminalStatus(status string) bool {
 	switch status {
 	case "", "PENDING", "QUEUED", "RUNNING":

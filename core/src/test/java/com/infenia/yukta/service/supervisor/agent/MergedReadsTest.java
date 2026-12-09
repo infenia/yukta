@@ -4,7 +4,7 @@ package com.infenia.yukta.service.supervisor.agent;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.infenia.yukta.plugin.control.TaskStatus;
+import com.infenia.yukta.plugin.control.RunStatus;
 import com.infenia.yukta.plugin.control.engine.EngineReads;
 import com.infenia.yukta.plugin.control.engine.EngineReads.RunView;
 import com.infenia.yukta.plugin.control.engine.EngineReads.WorkflowView;
@@ -29,10 +29,10 @@ class MergedReadsTest {
   /** One attachment's reads: a run, a held run, a log, and the run's detail. */
   private static EngineReads attachment(
       final String executionId, final @Nullable Instant started, final List<String> log) {
-    final RunView run = new RunView("s", executionId, "w", TaskStatus.RUNNING, started);
+    final RunView run = new RunView("s", executionId, "w", RunStatus.RUNNING, started);
     return new EngineReads() {
       @Override
-      public Flux<RunView> executions(final @Nullable TaskStatus status, final int limit) {
+      public Flux<RunView> executions(final @Nullable RunStatus status, final int limit) {
         return Flux.just(run);
       }
 

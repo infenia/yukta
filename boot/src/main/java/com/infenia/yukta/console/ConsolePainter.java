@@ -275,8 +275,8 @@ import java.util.function.Predicate;
   private static Role statusRole(final String status) {
     return switch (status) {
       case "RUNNING" -> Role.RUN;
-      case "SUCCESS" -> Role.OK;
-      case "FAILURE", "TIMED_OUT" -> Role.FAIL;
+      case "SUCCEEDED" -> Role.OK;
+      case "FAILED", "TIMED_OUT" -> Role.FAIL;
       default -> Role.WARN;
     };
   }
@@ -284,8 +284,8 @@ import java.util.function.Predicate;
   private String glyph(final String status) {
     return switch (status) {
       case "RUNNING" -> motion ? ConsoleTheme.braille(frame) : "*";
-      case "SUCCESS" -> "●";
-      case "FAILURE", "TIMED_OUT" -> "×";
+      case "SUCCEEDED" -> "●";
+      case "FAILED", "TIMED_OUT" -> "×";
       case "QUEUED" -> "◌";
       default -> "‖";
     };

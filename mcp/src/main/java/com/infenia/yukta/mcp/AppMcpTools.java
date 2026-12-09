@@ -110,7 +110,7 @@ public class AppMcpTools {
 
   /** Description of a run status filter. */
   private static final String STATUS_FILTER_DESC =
-      "Only runs with this status: SUCCESS, FAILURE, TIMED_OUT, RUNNING, ...; all if absent";
+      "Only runs with this status: SUCCEEDED, FAILED, TIMED_OUT, RUNNING, ...; all if absent";
 
   /** Description of a run list limit. */
   private static final String LIMIT_DESC = "Most runs listed, the newest; default 50, at most 500";
@@ -941,7 +941,7 @@ public class AppMcpTools {
                         p.tasks().stream()
                             .filter(task ->
                                 task.status()
-                                    != com.infenia.yukta.plugin.control.TaskStatus.SUCCESS)
+                                    != com.infenia.yukta.plugin.control.RunStatus.SUCCEEDED)
                             .toList()))
                 : progress)
             .map(ExecutionStatus::from));
@@ -959,7 +959,7 @@ public class AppMcpTools {
       description =
           "List the workflow executions of a session with their status and start/end times:"
               + " the newest 50 unless limit says otherwise (at most 500), optionally only those"
-              + " with one status (for example FAILURE). omitted counts the runs left out.",
+              + " with one status (for example FAILED). omitted counts the runs left out.",
       generateOutputSchema = true,
       annotations = @McpTool.McpAnnotations(readOnlyHint = true, openWorldHint = false))
   public Mono<WorkflowHistory> getWorkflowHistory(
@@ -1065,7 +1065,7 @@ public class AppMcpTools {
       description =
           "List an execution and every run it started as a sub-workflow, at any depth, oldest"
               + " first, each with its parentExecutionId and status: the newest 50 unless limit"
-              + " says otherwise, optionally only those with one status (for example FAILURE)."
+              + " says otherwise, optionally only those with one status (for example FAILED)."
               + " omitted counts the runs left out.",
       generateOutputSchema = true,
       annotations = @McpTool.McpAnnotations(readOnlyHint = true, openWorldHint = false))

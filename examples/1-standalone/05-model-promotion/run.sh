@@ -73,14 +73,14 @@ apply_session session.json
 scenario "clean candidate, reviewer approves" '{name: "churn-model", version: "v7", accuracy: 0.93, latencyMs: 120, biasGap: 0.03}'
 answer promote approve
 finish "$RUN"
-expect "run succeeded" [ "$STATUS" = SUCCESS ]
+expect "run succeeded" [ "$STATUS" = SUCCEEDED ]
 expect "model promoted" page_has churn-model-v7.json "accuracy 0.93"
 expect "team notified" outbox_has "PROMOTED: churn-model v7"
 
 scenario "low accuracy is caught before the reviewer sees it" '{name: "fraud-model", version: "v3", accuracy: 0.88, latencyMs: 90, biasGap: 0.02}'
 answer promote approve
 finish "$RUN"
-expect "run succeeded" [ "$STATUS" = SUCCESS ]
+expect "run succeeded" [ "$STATUS" = SUCCEEDED ]
 expect "round 1 failed the automatic check" grep -q "automatic check failed: accuracy below floor" <<<"$LOGS"
 expect "promoted model is the round 2 retrain" page_has fraud-model-v3.json "round 2"
 
@@ -88,7 +88,7 @@ scenario "reviewer asks for a retrain, notes reach the next round" '{name: "rank
 answer promote retrain "rebalance the training set, check the age group"
 answer promote approve
 finish "$RUN"
-expect "run succeeded" [ "$STATUS" = SUCCESS ]
+expect "run succeeded" [ "$STATUS" = SUCCEEDED ]
 expect "notes carried into round 2" grep -qE "start-round-2/MAPPER.*notes=rebalance the training set, check the age group" <<<"$LOGS"
 expect "round 2 was promoted" page_has rank-model-v5.json "round 2"
 
@@ -97,7 +97,7 @@ answer promote retrain "more data"
 answer promote retrain "still drifting"
 answer promote retrain "try again"
 finish "$RUN"
-expect "run ended normally (outcome FAILED, not a crash)" [ "$STATUS" = SUCCESS ]
+expect "run ended normally (outcome FAILED, not a crash)" [ "$STATUS" = SUCCEEDED ]
 expect "team told it needs a model owner" outbox_has "not approved after 3 rounds"
 expect "nothing promoted" no_page
 

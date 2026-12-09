@@ -43,10 +43,10 @@ const FILTER_LOOK: Record<
 
 /** A raw status for each bucket, so a stage's aggregate reads like a node's in StatusPill. */
 const RAW_STATUS: Record<NodeUiStatus, string> = {
-  failed: 'FAILURE',
+  failed: 'FAILED',
   running: 'RUNNING',
   paused: 'PAUSED',
-  completed: 'SUCCESS',
+  completed: 'SUCCEEDED',
   skipped: 'SKIPPED',
   pending: 'PENDING',
 };
@@ -120,7 +120,6 @@ function TaskSequenceItem({
         )}
         <StatusPill
           status={task.status}
-          scope="node"
           testId="task-status"
           iconOnly
           className="ml-auto"
@@ -179,7 +178,6 @@ function StageSection({
           </span>
           <StatusPill
             status={RAW_STATUS[status]}
-            scope="node"
             testId="stage-status"
             iconOnly
             className="ml-auto"

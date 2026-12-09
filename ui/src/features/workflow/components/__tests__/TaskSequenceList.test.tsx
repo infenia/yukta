@@ -126,7 +126,7 @@ describe('TaskSequenceList', () => {
     const tasks = tasksByNode();
     tasks['vectorize-batch'] = {
       ...tasks['vectorize-batch'],
-      status: 'FAILURE',
+      status: 'FAILED',
     };
     render(<TaskSequenceList graph={createMockGraph()} tasksByNode={tasks} />);
 

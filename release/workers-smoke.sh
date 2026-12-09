@@ -66,6 +66,6 @@ for _ in $(seq 1 60); do
   [[ "$run" =~ \"status\":\"([A-Z_]+)\" ]] && status="${BASH_REMATCH[1]}"
   case "$status" in RUNNING | PENDING | STARTING | QUEUED | "") sleep 1 ;; *) break ;; esac
 done
-[[ "$status" == "SUCCESS" ]] ||
-  die "workers smoke: the run with a placed node ended as '$status', not SUCCESS (execution $execution)"
+[[ "$status" == "SUCCEEDED" ]] ||
+  die "workers smoke: the run with a placed node ended as '$status', not SUCCEEDED (execution $execution)"
 log "workers smoke passed: a placed node ran on the worker"

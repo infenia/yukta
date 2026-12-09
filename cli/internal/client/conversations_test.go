@@ -211,7 +211,7 @@ func TestStreamConversationsDeliversBothKindsAndResumes(t *testing.T) {
 	var lastID, query string
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if strings.HasPrefix(r.URL.Path, "/api/v1/executions/e1") && !strings.HasSuffix(r.URL.Path, "/stream") {
-			_, _ = io.WriteString(w, `{"data":{"status":"SUCCESS"}}`)
+			_, _ = io.WriteString(w, `{"data":{"status":"SUCCEEDED"}}`)
 			return
 		}
 		lastID, query = r.Header.Get("Last-Event-ID"), r.URL.RawQuery

@@ -19,10 +19,10 @@ describe('WorkflowCanvas stages', () => {
         tasksByNode={{
           'lint.fail': createMockTask({
             nodeId: 'lint.fail',
-            status: 'FAILURE',
+            status: 'FAILED',
           }),
           unit: createMockTask({ nodeId: 'unit', status: 'RUNNING' }),
-          e2e: createMockTask({ nodeId: 'e2e', status: 'FAILURE' }),
+          e2e: createMockTask({ nodeId: 'e2e', status: 'FAILED' }),
         }}
         stageView={{ open: new Set(['lint']), onToggle }}
       />

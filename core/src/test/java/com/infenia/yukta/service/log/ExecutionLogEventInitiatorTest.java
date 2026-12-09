@@ -89,7 +89,7 @@ class ExecutionLogEventInitiatorTest {
             "s",
             "w",
             null,
-            "SUCCESS",
+            "SUCCEEDED",
             Map.of(),
             null,
             null,

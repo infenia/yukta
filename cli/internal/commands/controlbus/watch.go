@@ -49,7 +49,7 @@ One line per event:
   CONTROL <command> applied=<bool> [reason]
   LOG <node>: <line>
 With --quiet only problems and the end are shown, which keeps a long run cheap to follow:
-failed or otherwise non-SUCCESS final node statuses, each followed by the reason the node
+failed or otherwise non-SUCCEEDED final node statuses, each followed by the reason the node
 reports, the error and warning lines of the output as
   ERROR <node>: <line>
   WARN <node>: <line>
@@ -58,7 +58,7 @@ workflow status.
 With -o json, each event is printed as one JSON object per line.
 
 With --execution the runs it starts as sub-workflows are watched too (--tree, the default): their
-lines name the child workflow, as in "NODE check/style FAILURE" or "WORKFLOW check FAILURE".
+lines name the child workflow, as in "NODE check/style FAILED" or "WORKFLOW check FAILED".
 
 The server does not replay events: only what happens after the stream opens is shown.
 With --until-done (needs --execution) the command also checks the execution's status while it
@@ -248,7 +248,7 @@ func (w *watcher) handle(e client.ExecutionEvent) error {
 		defer w.cancel()
 	}
 	// a child run that went well is not news when only problems are wanted
-	if child && w.problems != nil && e.Type == client.EventWorkflowStatusChanged && e.Status == "SUCCESS" {
+	if child && w.problems != nil && e.Type == client.EventWorkflowStatusChanged && e.Status == "SUCCEEDED" {
 		return nil
 	}
 	if w.noLogs && e.Type == client.EventLogLine {
@@ -286,13 +286,13 @@ func (w *watcher) named(e client.ExecutionEvent) client.ExecutionEvent {
 }
 
 // isProblemOrEnd keeps what --quiet shows: the end of the workflow, final node statuses other than
-// SUCCESS, and control commands that were not applied.
+// SUCCEEDED, and control commands that were not applied.
 func isProblemOrEnd(e client.ExecutionEvent) bool {
 	switch e.Type {
 	case client.EventWorkflowStatusChanged:
 		return client.IsTerminalStatus(e.Status)
 	case client.EventNodeStatusChanged:
-		return client.IsTerminalStatus(e.Status) && e.Status != "SUCCESS"
+		return client.IsTerminalStatus(e.Status) && e.Status != "SUCCEEDED"
 	case client.EventControlOutcome:
 		return e.Applied == nil || !*e.Applied
 	}

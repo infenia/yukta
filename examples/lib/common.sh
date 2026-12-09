@@ -7,7 +7,7 @@
 #   WAIT_SECONDS   how long run_workflow waits for a terminal status (default 60)
 
 YUKTA_URL="${YUKTA_URL:-http://localhost:9858}"
-TERMINAL_STATUSES='^(SUCCESS|FAILURE|ERROR|STOPPED|CANCELLED|TIMED_OUT)$'
+TERMINAL_STATUSES='^(SUCCEEDED|FAILED|CANCELLED|TIMED_OUT)$'
 
 # api METHOD PATH [JSON] -> prints the response body; fails on HTTP >= 400.
 api() {
@@ -118,7 +118,7 @@ skip_if_refused() {
 # missing, and print what it said. The title and text are read from session.json in the example's folder (the script's directory).
 skip_on_notice() {
   local n
-  n=$(api GET "/api/v1/executions/$1" 2>/dev/null | jq -r '[.data.tasks[]? | select((.nodeId | startswith("notify-")) and .status == "SUCCESS") | .nodeId][0] // empty' || true)
+  n=$(api GET "/api/v1/executions/$1" 2>/dev/null | jq -r '[.data.tasks[]? | select((.nodeId | startswith("notify-")) and .status == "SUCCEEDED") | .nodeId][0] // empty' || true)
   [[ -n "$n" ]] || return 0
   echo "SKIP: the preflight check '$n' found a missing tool; the run told the inbox:"
   jq -r --arg n "$n" '[.workflows[].nodes[] | select(.nodeId == $n)][0].config | "      \(.title): \(.text)"' session.json

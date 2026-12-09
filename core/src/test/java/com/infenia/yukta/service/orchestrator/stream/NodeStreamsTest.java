@@ -15,7 +15,7 @@ import static org.mockito.Mockito.verify;
 import com.infenia.yukta.message.DefaultMessage;
 import com.infenia.yukta.message.Message;
 import com.infenia.yukta.model.workflow.WorkflowNode;
-import com.infenia.yukta.plugin.control.TaskStatus;
+import com.infenia.yukta.plugin.control.RunStatus;
 import com.infenia.yukta.plugin.core.LogLevel;
 import com.infenia.yukta.service.orchestrator.tracker.TaskTrackerService;
 import com.infenia.yukta.testsupport.ExpectedErrorLog;
@@ -89,7 +89,7 @@ class NodeStreamsTest {
             eq(LogLevel.WARN));
   }
 
-  private void expectStatus(final TaskStatus status, final int times) {
+  private void expectStatus(final RunStatus status, final int times) {
     verify(tracker, times(times))
         .emitTaskStatusEvent(eq(EXEC), eq(NODE_ID), eq(TASK), eq(status), anyMap());
   }
@@ -102,15 +102,15 @@ class NodeStreamsTest {
     StepVerifier.create(
             decorate(Flux.<Message<?>>never(), activity, () -> false, Duration.ofSeconds(5)))
         .expectSubscription()
-        .then(() -> expectStatus(TaskStatus.RUNNING, 0))
+        .then(() -> expectStatus(RunStatus.RUNNING, 0))
         .then(activity::touch)
         .then(activity::touch)
-        .then(() -> expectStatus(TaskStatus.RUNNING, 1))
+        .then(() -> expectStatus(RunStatus.RUNNING, 1))
         .thenCancel()
         .verify();
 
-    expectStatus(TaskStatus.RUNNING, 1);
-    expectStatus(TaskStatus.CANCELLED, 1);
+    expectStatus(RunStatus.RUNNING, 1);
+    expectStatus(RunStatus.CANCELLED, 1);
     assertThat(msg).isNotNull();
   }
 
@@ -121,11 +121,11 @@ class NodeStreamsTest {
     final InOrder order = inOrder(tracker);
     order
         .verify(tracker)
-        .emitTaskStatusEvent(eq(EXEC), eq(NODE_ID), eq(TASK), eq(TaskStatus.RUNNING), anyMap());
+        .emitTaskStatusEvent(eq(EXEC), eq(NODE_ID), eq(TASK), eq(RunStatus.RUNNING), anyMap());
     order
         .verify(tracker)
-        .emitTaskStatusEvent(eq(EXEC), eq(NODE_ID), eq(TASK), eq(TaskStatus.SKIPPED), anyMap());
-    expectStatus(TaskStatus.SUCCESS, 0);
+        .emitTaskStatusEvent(eq(EXEC), eq(NODE_ID), eq(TASK), eq(RunStatus.SKIPPED), anyMap());
+    expectStatus(RunStatus.SUCCEEDED, 0);
   }
 
   @Test
@@ -138,7 +138,7 @@ class NodeStreamsTest {
 
     verify(tracker)
         .emitTaskStatusEvent(
-            eq(EXEC), eq(NODE_ID), eq(TASK), eq(TaskStatus.SUCCESS), eq(Map.of("cost", 0.5)));
+            eq(EXEC), eq(NODE_ID), eq(TASK), eq(RunStatus.SUCCEEDED), eq(Map.of("cost", 0.5)));
   }
 
   @Test
@@ -150,11 +150,11 @@ class NodeStreamsTest {
     final InOrder order = inOrder(tracker);
     order
         .verify(tracker)
-        .emitTaskStatusEvent(eq(EXEC), eq(NODE_ID), eq(TASK), eq(TaskStatus.RUNNING), anyMap());
+        .emitTaskStatusEvent(eq(EXEC), eq(NODE_ID), eq(TASK), eq(RunStatus.RUNNING), anyMap());
     order
         .verify(tracker)
-        .emitTaskStatusEvent(eq(EXEC), eq(NODE_ID), eq(TASK), eq(TaskStatus.SUCCESS), anyMap());
-    expectStatus(TaskStatus.FAILURE, 0);
+        .emitTaskStatusEvent(eq(EXEC), eq(NODE_ID), eq(TASK), eq(RunStatus.SUCCEEDED), anyMap());
+    expectStatus(RunStatus.FAILED, 0);
   }
 
   @Test
@@ -163,9 +163,9 @@ class NodeStreamsTest {
         .expectError(IllegalStateException.class)
         .verify();
 
-    expectStatus(TaskStatus.RUNNING, 1);
-    expectStatus(TaskStatus.FAILURE, 1);
-    expectStatus(TaskStatus.SUCCESS, 0);
+    expectStatus(RunStatus.RUNNING, 1);
+    expectStatus(RunStatus.FAILED, 1);
+    expectStatus(RunStatus.SUCCEEDED, 0);
   }
 
   @Test
@@ -177,8 +177,8 @@ class NodeStreamsTest {
         .expectError(TimeoutException.class)
         .verify();
 
-    expectStatus(TaskStatus.TIMED_OUT, 1);
-    expectStatus(TaskStatus.FAILURE, 0);
+    expectStatus(RunStatus.TIMED_OUT, 1);
+    expectStatus(RunStatus.FAILED, 0);
   }
 
   @Test
@@ -186,7 +186,7 @@ class NodeStreamsTest {
     decorate(Flux.empty());
 
     verify(tracker, never())
-        .emitTaskStatusEvent(eq(EXEC), eq(NODE_ID), eq(TASK), eq(TaskStatus.RUNNING), anyMap());
+        .emitTaskStatusEvent(eq(EXEC), eq(NODE_ID), eq(TASK), eq(RunStatus.RUNNING), anyMap());
   }
 
   @Test
@@ -265,9 +265,9 @@ class NodeStreamsTest {
   void cancelledBeforeCompletion_reportsCancelledOnce() {
     StepVerifier.create(decorate(Flux.never())).expectSubscription().thenCancel().verify();
 
-    expectStatus(TaskStatus.RUNNING, 1);
-    expectStatus(TaskStatus.CANCELLED, 1);
-    expectStatus(TaskStatus.SUCCESS, 0);
+    expectStatus(RunStatus.RUNNING, 1);
+    expectStatus(RunStatus.CANCELLED, 1);
+    expectStatus(RunStatus.SUCCEEDED, 0);
   }
 
   @Test
@@ -276,8 +276,8 @@ class NodeStreamsTest {
         .expectNextCount(1)
         .verifyComplete();
 
-    expectStatus(TaskStatus.SUCCESS, 1);
-    expectStatus(TaskStatus.CANCELLED, 0);
+    expectStatus(RunStatus.SUCCEEDED, 1);
+    expectStatus(RunStatus.CANCELLED, 0);
   }
 
   @Test
@@ -342,11 +342,11 @@ class NodeStreamsTest {
   void failureStatus_distinguishesUpstreamTimeoutAndOwnFailure() {
     final Throwable own = new IllegalStateException(BOOM);
 
-    assertThat(NodeStreams.failureStatus(own)).isEqualTo(TaskStatus.FAILURE);
+    assertThat(NodeStreams.failureStatus(own)).isEqualTo(RunStatus.FAILED);
     assertThat(NodeStreams.failureStatus(new TimeoutException("idle")))
-        .isEqualTo(TaskStatus.TIMED_OUT);
+        .isEqualTo(RunStatus.TIMED_OUT);
     assertThat(NodeStreams.failureStatus(UpstreamFailure.mark(own)))
-        .isEqualTo(TaskStatus.UPSTREAM_FAILED);
+        .isEqualTo(RunStatus.UPSTREAM_FAILED);
   }
 
   @Test
@@ -370,7 +370,7 @@ class NodeStreamsTest {
         .expectError(UpstreamFailure.class)
         .verify();
 
-    verify(tracker).emitTaskStatusEvent(EXEC, NODE_ID, TASK, TaskStatus.UPSTREAM_FAILED, Map.of());
+    verify(tracker).emitTaskStatusEvent(EXEC, NODE_ID, TASK, RunStatus.UPSTREAM_FAILED, Map.of());
   }
 
   @Test
@@ -381,7 +381,7 @@ class NodeStreamsTest {
 
     verify(tracker)
         .emitTaskStatusEvent(
-            EXEC, NODE_ID, TASK, TaskStatus.FAILURE, Map.of(NodeStreams.ERROR_KEY, BOOM));
+            EXEC, NODE_ID, TASK, RunStatus.FAILED, Map.of(NodeStreams.ERROR_KEY, BOOM));
   }
 
   @Test
@@ -396,7 +396,7 @@ class NodeStreamsTest {
             EXEC,
             NODE_ID,
             TASK,
-            TaskStatus.FAILURE,
+            RunStatus.FAILED,
             Map.of(
                 NodeStreams.ERROR_KEY,
                 reason,
@@ -443,8 +443,8 @@ class NodeStreamsTest {
         .thenCancel()
         .verify();
 
-    expectStatus(TaskStatus.FAILURE, 0);
-    expectStatus(TaskStatus.TIMED_OUT, 0);
+    expectStatus(RunStatus.FAILED, 0);
+    expectStatus(RunStatus.TIMED_OUT, 0);
   }
 
   @Test

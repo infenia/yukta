@@ -14,8 +14,8 @@ import com.infenia.yukta.model.execution.TaskProgress;
 import com.infenia.yukta.model.execution.WorkflowExecutionSummary;
 import com.infenia.yukta.model.execution.WorkflowProgress;
 import com.infenia.yukta.model.workflow.WorkflowDefinition;
+import com.infenia.yukta.plugin.control.RunStatus;
 import com.infenia.yukta.plugin.control.SupervisorScope;
-import com.infenia.yukta.plugin.control.TaskStatus;
 import com.infenia.yukta.plugin.control.engine.EngineReads;
 import com.infenia.yukta.plugin.core.LogLevel;
 import com.infenia.yukta.plugin.input.InputRequest;
@@ -39,7 +39,7 @@ class SupervisorQueriesTest {
   private final SupervisorQueries queries = new SupervisorQueries(sessions, bus, inputs);
 
   private static WorkflowExecutionSummary run(
-      final String id, final String workflow, final TaskStatus status, final long start) {
+      final String id, final String workflow, final RunStatus status, final long start) {
     final WorkflowExecutionSummary run = mock(WorkflowExecutionSummary.class);
     when(run.executionId()).thenReturn(id);
     when(run.workflowId()).thenReturn(workflow);
@@ -52,10 +52,10 @@ class SupervisorQueriesTest {
     when(sessions.getSessionIds(false)).thenReturn(Flux.just("s"));
     final List<WorkflowExecutionSummary> runs =
         List.of(
-            run("old", "w", TaskStatus.RUNNING, 1),
-            run("new", "w", TaskStatus.RUNNING, 2),
-            run("done", "w", TaskStatus.SUCCESS, 3),
-            run("other", "x", TaskStatus.RUNNING, 4));
+            run("old", "w", RunStatus.RUNNING, 1),
+            run("new", "w", RunStatus.RUNNING, 2),
+            run("done", "w", RunStatus.SUCCEEDED, 3),
+            run("other", "x", RunStatus.RUNNING, 4));
     when(bus.getHistory("s")).thenReturn(Mono.just(runs));
   }
 
@@ -64,7 +64,7 @@ class SupervisorQueriesTest {
     history();
     final EngineReads reads = queries.readsFor(new SupervisorScope.Workflow("w", "s"));
 
-    assertThat(reads.executions(TaskStatus.RUNNING, 10).collectList().block())
+    assertThat(reads.executions(RunStatus.RUNNING, 10).collectList().block())
         .extracting(EngineReads.RunView::executionId)
         .containsExactly("new", "old");
     assertThat(reads.executions(null, 10).collectList().block()).hasSize(3);
@@ -133,11 +133,11 @@ class SupervisorQueriesTest {
   void statusOfReadsTheRunFromTheHistory() {
     history();
 
-    assertThat(queries.statusOf("s", "done").block()).isEqualTo("SUCCESS");
+    assertThat(queries.statusOf("s", "done").block()).isEqualTo(RunStatus.SUCCEEDED);
     assertThat(queries.statusOf("s", "missing").blockOptional()).isEmpty();
   }
 
-  private static TaskProgress task(final String node, final TaskStatus status) {
+  private static TaskProgress task(final String node, final RunStatus status) {
     final TaskProgress task = mock(TaskProgress.class);
     when(task.nodeId()).thenReturn(node);
     when(task.status()).thenReturn(status);
@@ -148,8 +148,8 @@ class SupervisorQueriesTest {
     final WorkflowProgress progress = mock(WorkflowProgress.class);
     when(progress.sessionId()).thenReturn("s");
     when(progress.workflowId()).thenReturn("w");
-    final TaskProgress compile = task("build.compile", TaskStatus.RUNNING);
-    final TaskProgress deploy = task("deploy.prod", TaskStatus.PENDING);
+    final TaskProgress compile = task("build.compile", RunStatus.RUNNING);
+    final TaskProgress deploy = task("deploy.prod", RunStatus.PENDING);
     when(progress.tasks()).thenReturn(List.of(compile, deploy));
     when(bus.getProgress("s", "new")).thenReturn(progress);
   }

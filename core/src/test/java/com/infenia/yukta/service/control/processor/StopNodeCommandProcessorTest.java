@@ -5,7 +5,7 @@ package com.infenia.yukta.service.control.processor;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import com.infenia.yukta.model.execution.ControlState;
+import com.infenia.yukta.model.execution.NodeControlState;
 import com.infenia.yukta.plugin.control.ExecutionControlCommand.StopNodeCommand;
 import com.infenia.yukta.service.orchestrator.tracker.TaskTrackerService;
 import com.infenia.yukta.service.runtime.ExecutionControl;
@@ -47,7 +47,7 @@ class StopNodeCommandProcessorTest {
 
     // Then
     StepVerifier.create(result).verifyComplete();
-    verify(taskTracker).emitControlStateEvent(executionId, ControlState.NODE_STOPPED);
+    verify(taskTracker).emitNodeControlStateEvent(executionId, nodeId, NodeControlState.STOPPED);
   }
 
   @Test
@@ -65,7 +65,7 @@ class StopNodeCommandProcessorTest {
 
     // Then
     StepVerifier.create(result).verifyComplete();
-    verify(taskTracker).emitControlStateEvent(executionId, ControlState.NODE_STOPPED);
+    verify(taskTracker).emitNodeControlStateEvent(executionId, nodeId, NodeControlState.STOPPED);
   }
 
   @Test

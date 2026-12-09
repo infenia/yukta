@@ -60,7 +60,7 @@ class McpAgentJourneyE2eTest {
               .asString();
       final JsonNode status = mcp.awaitTerminal(session, execution, WAIT);
 
-      assertThat(status.path("status").asString()).isEqualTo("SUCCESS");
+      assertThat(status.path("status").asString()).isEqualTo("SUCCEEDED");
       assertThat(
               call(
                       mcp,
@@ -147,7 +147,7 @@ class McpAgentJourneyE2eTest {
           .atMost(WAIT)
           .untilAsserted(() ->
               assertThat(call(mcp, "get_execution_status", run).path("status").asString())
-                  .isIn("STOPPED", "CANCELLED"));
+                  .isEqualTo("CANCELLED"));
     }
   }
 

@@ -30,7 +30,7 @@ require_process() {
     [[ $st =~ $TERMINAL_STATUSES ]] && break; sleep 1
   done
   api DELETE /api/v1/sessions/example-uc-probe >/dev/null 2>&1 || true
-  if [[ $st != SUCCESS ]]; then
+  if [[ $st != SUCCEEDED ]]; then
     echo "SKIP: $msg"
     exit 3
   fi
@@ -59,7 +59,7 @@ children() {
   done
 }
 ran() {  # CHILD NODE: true when NODE ran in that attempt (a node that was not taken is SKIPPED)
-  api GET "/api/v1/executions/$1" | jq -e --arg n "$2" '.data.tasks[] | select(.nodeId == $n and .status == "SUCCESS")' >/dev/null
+  api GET "/api/v1/executions/$1" | jq -e --arg n "$2" '.data.tasks[] | select(.nodeId == $n and .status == "SUCCEEDED")' >/dev/null
 }
 reached() {  # CHILD NODE: true when the terminal NODE received a message in that attempt
   api GET "/api/v1/executions/$1" | jq -e --arg n "$2" '.data.tasks[] | select(.nodeId == $n and .metadata.reached == true)' >/dev/null
@@ -70,11 +70,11 @@ check() {  # NAME CONDITION...: run the condition, fail the example if it is fal
   if "$@"; then (( neg == 0 )) || { echo "    FAIL $name: expected false: $*"; exit 1; }
   else (( neg == 1 )) || { echo "    FAIL $name: $*"; sed 's/^/      /' <<<"$LOGS"; exit 1; }; fi
 }
-# finish NAME PARENT_NODE OUTCOME N_ATTEMPTS: the run ended SUCCESS, the parent terminal reported OUTCOME, N attempts ran
+# finish NAME PARENT_NODE OUTCOME N_ATTEMPTS: the run ended SUCCEEDED, the parent terminal reported OUTCOME, N attempts ran
 finish() {
   local got
   got=$(outcome_of "$2"); children
-  [[ $STATUS == SUCCESS && $got == "$3" && ${#CHILDREN[@]} == "$4" ]] || {
+  [[ $STATUS == SUCCEEDED && $got == "$3" && ${#CHILDREN[@]} == "$4" ]] || {
     echo "    FAIL $1: status=$STATUS, $2 outcome='$got' (want $3), attempts=${#CHILDREN[@]} (want $4)"; sed 's/^/      /' <<<"$LOGS"; exit 1; }
   echo "    PASS $1: $2 reached with outcome $3 after ${#CHILDREN[@]} attempt(s)"
 }

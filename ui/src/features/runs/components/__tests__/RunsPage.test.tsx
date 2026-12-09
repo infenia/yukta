@@ -47,7 +47,7 @@ const hit = (n: number, overrides: Partial<RunHit> = {}): RunHit => ({
   sessionId: 's1',
   executionId: `${String(n).padStart(4, '0')}xyz-abcdef`,
   workflowId: 'wf',
-  status: 'SUCCESS',
+  status: 'SUCCEEDED',
   startTime: '2026-07-26T14:22:01',
   endTime: '2026-07-26T14:22:10',
   ...overrides,
@@ -139,7 +139,7 @@ describe('filters', () => {
   it('round-trips through the URL, leaving empty fields out', () => {
     const filters = parseFilters(
       new URLSearchParams(
-        'session=s1&workflow=wf&status=FAILURE&text=ab&range=custom&since=2026-01-01T00:00&until=2026-01-02T00:00'
+        'session=s1&workflow=wf&status=FAILED&text=ab&range=custom&since=2026-01-01T00:00&until=2026-01-02T00:00'
       )
     );
     expect(parseFilters(toParams(filters))).toEqual(filters);
@@ -330,7 +330,7 @@ describe('RunsPage', () => {
 
     await user.click(failed);
     expect(screen.getByTestId('where')).toHaveTextContent(
-      '/runs?status=FAILURE&range=24h'
+      '/runs?status=FAILED&range=24h'
     );
     expect(failed).toHaveAttribute('aria-pressed', 'true');
     await user.click(failed);
@@ -455,7 +455,7 @@ describe('RunsPage', () => {
       await screen.findByRole('combobox', { name: 'Workflow' }),
       'wf'
     );
-    await choose(user, screen.getByLabelText('Status'), 'FAILURE');
+    await choose(user, screen.getByLabelText('Status'), 'FAILED');
     await user.type(screen.getByLabelText('Search runs'), 'ab');
     await choose(user, screen.getByLabelText('Time range'), '1h');
 
@@ -463,14 +463,14 @@ describe('RunsPage', () => {
       const last = requests.at(-1) as URLSearchParams;
       expect(last.get('sessionId')).toBe('s1');
       expect(last.get('workflowId')).toBe('wf');
-      expect(last.get('status')).toBe('FAILURE');
+      expect(last.get('status')).toBe('FAILED');
       expect(last.get('text')).toBe('ab');
       expect(last.get('since')).toMatch(
         /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/
       );
     });
     expect(screen.getByTestId('where')).toHaveTextContent(
-      '/runs?session=s1&workflow=wf&status=FAILURE&text=ab&range=1h'
+      '/runs?session=s1&workflow=wf&status=FAILED&text=ab&range=1h'
     );
   });
 
@@ -520,10 +520,10 @@ describe('RunsPage', () => {
     // the popup stays open to pick the next one
     await user.click(screen.getByRole('option', { name: 'Failed' }));
     await waitFor(() => {
-      expect(requests.at(-1)?.get('status')).toBe('RUNNING,FAILURE');
+      expect(requests.at(-1)?.get('status')).toBe('RUNNING,FAILED');
     });
     expect(screen.getByTestId('where')).toHaveTextContent(
-      'status=RUNNING%2CFAILURE'
+      'status=RUNNING%2CFAILED'
     );
     await waitFor(() => expect(trigger).toHaveTextContent('Running, Failed'));
     const ticked = screen
@@ -533,7 +533,7 @@ describe('RunsPage', () => {
     expect(ticked).toEqual(['checkRunning', 'checkFailed']);
 
     await user.click(screen.getByRole('button', { name: 'Select all' }));
-    await waitFor(() => expect(trigger).toHaveTextContent('9 selected'));
+    await waitFor(() => expect(trigger).toHaveTextContent('7 selected'));
     expect(screen.getByRole('button', { name: 'Select all' })).toBeDisabled();
 
     await user.click(screen.getByRole('button', { name: 'Clear' }));
@@ -545,7 +545,7 @@ describe('RunsPage', () => {
   it('clears the statuses from the button on the trigger', async () => {
     total = 1;
     const user = userEvent.setup();
-    renderAt('/runs?status=RUNNING');
+    renderAt('/runs?status=RUNNING,FAILURE'); // an old name is left out
     await screen.findByRole('link', { name: '0000xyz-' });
     await user.click(screen.getByRole('button', { name: 'Clear Status' }));
     await waitFor(() =>
@@ -571,7 +571,7 @@ describe('RunsPage', () => {
     await user.click(screen.getByRole('button', { name: 'Previous' }));
     await waitFor(() => expect(requests.at(-1)?.get('cursor')).toBe('25'));
 
-    await choose(user, screen.getByLabelText('Status'), 'ERROR');
+    await choose(user, screen.getByLabelText('Status'), 'TIMED_OUT');
     await waitFor(() => expect(requests.at(-1)?.has('cursor')).toBe(false));
   });
 

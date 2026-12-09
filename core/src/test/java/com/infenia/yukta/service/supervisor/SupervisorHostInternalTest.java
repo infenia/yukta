@@ -9,10 +9,10 @@ import static org.mockito.Mockito.when;
 
 import com.infenia.yukta.plugin.control.ExecutionControlCommand;
 import com.infenia.yukta.plugin.control.ExecutionEvent;
+import com.infenia.yukta.plugin.control.RunStatus;
 import com.infenia.yukta.plugin.control.SupervisorAttachment;
 import com.infenia.yukta.plugin.control.SupervisorCapabilities;
 import com.infenia.yukta.plugin.control.SupervisorScope;
-import com.infenia.yukta.plugin.control.TaskStatus;
 import com.infenia.yukta.plugin.input.InputRisk;
 import com.infenia.yukta.service.control.directive.DirectiveDispatcher;
 import com.infenia.yukta.service.log.InMemoryExecutionLogStore;
@@ -64,7 +64,7 @@ class SupervisorHostInternalTest {
 
   private static ExecutionEvent in(final String session) {
     return new ExecutionEvent.WorkflowStatusChanged(
-        "e-" + session, session, "wf", TaskStatus.RUNNING, Instant.now());
+        "e-" + session, session, "wf", RunStatus.RUNNING, Instant.now());
   }
 
   private SupervisorHost host() {
@@ -196,7 +196,7 @@ class SupervisorHostInternalTest {
         .untilAsserted(() -> {
           feed.publish(
               new ExecutionEvent.WorkflowStatusChanged(
-                  "e1", "main", "__test__.abc", TaskStatus.RUNNING, Instant.now()));
+                  "e1", "main", "__test__.abc", RunStatus.RUNNING, Instant.now()));
           feed.publish(in("main"));
           assertThat(workflows).contains("wf");
         });

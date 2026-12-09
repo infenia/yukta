@@ -9,8 +9,8 @@ import com.infenia.yukta.plugin.control.ExecutionControlCommand;
 import com.infenia.yukta.plugin.control.ExecutionControlCommand.AnswerInputCommand;
 import com.infenia.yukta.plugin.control.ExecutionControlCommand.EscalateInputCommand;
 import com.infenia.yukta.plugin.control.ExecutionEvent;
+import com.infenia.yukta.plugin.control.RunStatus;
 import com.infenia.yukta.plugin.control.SupervisorCapabilities;
-import com.infenia.yukta.plugin.control.TaskStatus;
 import com.infenia.yukta.plugin.input.InputRisk;
 import java.time.Clock;
 import java.util.List;
@@ -120,7 +120,7 @@ class RuleInputActionsTest {
     final RuleHarness rules = supervisor(rule("{}", "{\"answer\":{\"decision\":\"approve\"}}"));
     final ExecutionEvent node =
         new ExecutionEvent.NodeStatusChanged(
-            "e1", "s", "wf", "n1", "HTTP_REQUEST", TaskStatus.FAILURE, Map.of(), InputEvents.NOW);
+            "e1", "s", "wf", "n1", "HTTP_REQUEST", RunStatus.FAILED, Map.of(), InputEvents.NOW);
     final ExecutionEvent answered =
         new ExecutionEvent.InputExpired("e1", "s", "wf", "r1", InputEvents.NOW);
 
@@ -144,7 +144,7 @@ class RuleInputActionsTest {
                 null));
     final ExecutionEvent node =
         new ExecutionEvent.WorkflowStatusChanged(
-            "e1", "s", "wf", TaskStatus.RUNNING, InputEvents.NOW);
+            "e1", "s", "wf", RunStatus.RUNNING, InputEvents.NOW);
 
     assertThat(rule.answers()).isTrue();
     assertThat(rule.restarts()).isFalse();

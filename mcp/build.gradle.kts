@@ -27,3 +27,8 @@ dependencies {
 tasks.named("pmdTest") {
     enabled = false
 }
+
+tasks.test {
+    // Rewrites mcp/tools.json (ToolSnapshotTest).
+    providers.gradleProperty("yukta.mcp.update").orNull?.let { systemProperty("yukta.mcp.update", it) }
+}

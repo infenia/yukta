@@ -2,11 +2,11 @@
 // SPDX-FileCopyrightText: 2026 Infenia Private Limited
 package com.infenia.yukta.service.supervisor.engine;
 
+import com.infenia.yukta.plugin.control.RunStatus;
 import com.infenia.yukta.plugin.control.Supervisor;
 import com.infenia.yukta.plugin.control.SupervisorContract;
 import com.infenia.yukta.plugin.control.SupervisorDescriptor;
 import com.infenia.yukta.plugin.control.SupervisorPreset;
-import com.infenia.yukta.plugin.control.TaskStatus;
 import com.infenia.yukta.plugin.control.engine.EngineConfig;
 import com.infenia.yukta.plugin.control.engine.EngineContext;
 import com.infenia.yukta.plugin.control.engine.EngineDescriptor;
@@ -72,7 +72,7 @@ public final class EngineSupervisorFactory implements SupervisorFactory {
     final EngineReads delegating =
         new EngineReads() {
           @Override
-          public Flux<RunView> executions(final TaskStatus status, final int limit) {
+          public Flux<RunView> executions(final RunStatus status, final int limit) {
             return reads.get().executions(status, limit);
           }
 

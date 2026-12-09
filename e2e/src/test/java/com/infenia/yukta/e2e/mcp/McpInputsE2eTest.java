@@ -85,7 +85,7 @@ class McpInputsE2eTest {
 
       assertThat(
               mcp.awaitTerminal(run[0], run[1], Duration.ofSeconds(30)).path("status").asString())
-          .isEqualTo("SUCCESS");
+          .isEqualTo("SUCCEEDED");
     }
   }
 

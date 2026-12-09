@@ -36,7 +36,7 @@ func pollServer(t *testing.T, status, failures int) *httptest.Server {
 			return
 		}
 		w.Header().Set("Content-Type", "application/json")
-		_, _ = io.WriteString(w, `{"data":{"executionId":"e","workflowId":"w","status":"SUCCESS"}}`)
+		_, _ = io.WriteString(w, `{"data":{"executionId":"e","workflowId":"w","status":"SUCCEEDED"}}`)
 	}))
 	t.Cleanup(func() { close(release); srv.Close() })
 	return srv
@@ -61,7 +61,7 @@ func TestWatchCmd_untilDoneKeepsPollingThroughTransientErrors(t *testing.T) {
 
 	out, err := testutil.Run(t, WatchCmd(client.NewClient(srv.URL)), "--execution", "e", "--until-done")
 
-	if err != nil || out != "WORKFLOW SUCCESS\n" {
+	if err != nil || out != "WORKFLOW SUCCEEDED\n" {
 		t.Errorf("out=%q err=%v", out, err)
 	}
 }

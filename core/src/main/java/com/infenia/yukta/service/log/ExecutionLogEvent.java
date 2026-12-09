@@ -2,11 +2,13 @@
 // SPDX-FileCopyrightText: 2026 Infenia Private Limited
 package com.infenia.yukta.service.log;
 
+import com.infenia.yukta.plugin.control.RunStatus;
 import java.time.Instant;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.stream.Collectors;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -66,7 +68,7 @@ public record ExecutionLogEvent(
   public static final String REASON_KEY = "reason";
 
   /**
-   * Keeps an immutable copy of the node statuses.
+   * Keeps an immutable copy of the node statuses, under their present names.
    *
    * @param type what happened
    * @param executionId the execution
@@ -81,7 +83,17 @@ public record ExecutionLogEvent(
    * @param initiator who or what started the run, or null if unknown
    */
   public ExecutionLogEvent {
-    nodeStatuses = nodeStatuses == null ? Map.of() : Map.copyOf(nodeStatuses);
+    nodeStatuses =
+        nodeStatuses == null
+            ? Map.of()
+            : Map.copyOf(
+                nodeStatuses.entrySet().stream()
+                    .collect(
+                        Collectors.toMap(Map.Entry::getKey, e -> RunStatus.renamed(e.getValue()))));
+    // the status of the other types is an id, a key or a command
+    if (type == Type.NODE_FINISHED || type == Type.RUN_FINISHED || type == Type.RUN_ABORTED) {
+      status = RunStatus.renamed(status);
+    }
     payload = payload == null ? null : Collections.unmodifiableMap(new HashMap<>(payload));
   }
 
@@ -239,7 +251,7 @@ public record ExecutionLogEvent(
         sessionId,
         workflowId,
         null,
-        "SUCCESS",
+        RunStatus.SUCCEEDED.name(),
         Map.of(),
         nodeId,
         null,

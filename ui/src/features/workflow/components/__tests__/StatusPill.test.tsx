@@ -8,11 +8,11 @@ import { StatusPill } from '../StatusPill';
 
 describe('StatusPill', () => {
   it('shows the design-system label and keeps the raw value for agents', async () => {
-    render(<StatusPill status="SUCCESS" />);
+    render(<StatusPill status="SUCCEEDED" />);
     const pill = screen.getByTestId('status-chip');
     expect(pill).toHaveTextContent('Succeeded');
-    expect(pill).toHaveAttribute('data-status', 'SUCCESS');
-    await expectTooltip(pill, 'SUCCESS');
+    expect(pill).toHaveAttribute('data-status', 'SUCCEEDED');
+    await expectTooltip(pill, 'SUCCEEDED');
     expect(pill).toHaveClass('text-success');
   });
 
@@ -32,7 +32,7 @@ describe('StatusPill', () => {
   });
 
   it('draws never-ran nodes dashed', () => {
-    render(<StatusPill status="UPSTREAM_FAILED" scope="node" />);
+    render(<StatusPill status="UPSTREAM_FAILED" />);
     const pill = screen.getByTestId('status-chip');
     expect(pill).toHaveTextContent('Not reached');
     expect(pill).toHaveClass('border-dashed');

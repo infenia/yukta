@@ -49,7 +49,7 @@ let executionsPayload = () => [
   createMockExecution(),
   createMockExecution({
     executionId: 'exec-old-1',
-    status: 'SUCCESS',
+    status: 'SUCCEEDED',
     endTime: '2026-07-25T10:00:00',
   }),
 ];
@@ -82,7 +82,7 @@ const server = setupServer(
         params.executionId === 'exec-old-1'
           ? {
               executionId: 'exec-old-1',
-              status: 'COMPLETED',
+              status: 'SUCCEEDED',
               endTime: '2026-07-25T10:05:00',
             }
           : {}
@@ -133,7 +133,7 @@ describe('WorkflowDetailsPage', () => {
       createMockExecution(),
       createMockExecution({
         executionId: 'exec-old-1',
-        status: 'SUCCESS',
+        status: 'SUCCEEDED',
         endTime: '2026-07-25T10:00:00',
       }),
     ];
@@ -679,7 +679,7 @@ describe('WorkflowDetailsPage', () => {
     };
     const done = createMockExecution({
       executionId: 'exec-old-1',
-      status: 'COMPLETED',
+      status: 'SUCCEEDED',
       endTime: '2026-07-25T10:00:00',
     });
 
@@ -691,7 +691,7 @@ describe('WorkflowDetailsPage', () => {
     it('is allowed when every run has finished', async () => {
       const button = await open([
         createMockExecution({
-          status: 'COMPLETED',
+          status: 'SUCCEEDED',
           endTime: '2026-07-26T15:00:00',
         }),
         done,

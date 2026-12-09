@@ -30,7 +30,7 @@ LOGS=$(curl -s -m 15 ${YUKTA_API_KEY:+-H "X-API-Key: $YUKTA_API_KEY"} "$YUKTA_UR
 skip_on_notice "$EID"   # a missing tool ends the run in a notification, which is not a pass
 echo "    stages:"
 api GET "/api/v1/executions/$EID" | jq -r '.data.tasks[] | select(.nodeId != "trigger") | "      \(.status)\t\(.nodeId)"'
-if [[ $STATUS == SUCCESS ]]; then
+if [[ $STATUS == SUCCEEDED ]]; then
   echo "    PASS ci: every stage passed"
 else
   skip_if_refused "$LOGS"

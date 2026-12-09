@@ -51,7 +51,7 @@ public class WorkflowTestTools {
               + " processor with a stub emits it instead of running. Any other processor runs for"
               + " real, so stub every node with a side effect (process, HTTP, model, SQL) or list"
               + " the ones that may run in `allow`. `stubs` maps a node id to a list of"
-              + " {payload, port}; `expect` takes status (SUCCESS, FAILURE...), reached and"
+              + " {payload, port}; `expect` takes status (SUCCEEDED, FAILED...), reached and"
               + " notReached (node ids) and nodes: {terminalNodeId: {\"payload.path\": value}}."
               + " Returns passed and one line per assertion; a failing assertion is a result,"
               + " not an error.",

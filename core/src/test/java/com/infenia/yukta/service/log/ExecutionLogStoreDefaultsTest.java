@@ -15,7 +15,7 @@ import reactor.core.publisher.Mono;
 /** The default lookups of {@link ExecutionLogStore}, run over a plain list. */
 class ExecutionLogStoreDefaultsTest {
 
-  private static final String SUCCESS = "SUCCESS";
+  private static final String SUCCEEDED = "SUCCEEDED";
 
   private static ExecutionLogStore listBacked(final List<ExecutionLogEvent> events) {
     return new ExecutionLogStore() {
@@ -48,7 +48,7 @@ class ExecutionLogStoreDefaultsTest {
     final ExecutionLogStore store = listBacked(events);
     store.append(ExecutionLogEvent.started("e1", "s1", "w1", "v1"));
     store.append(ExecutionLogEvent.started("e2", "s2", "w2", "v1"));
-    store.append(ExecutionLogEvent.finished("e1", "s1", "w1", SUCCESS, Map.of()));
+    store.append(ExecutionLogEvent.finished("e1", "s1", "w1", SUCCEEDED, Map.of()));
 
     assertThat(store.forExecution("e1").collectList().block()).hasSize(2);
     assertThat(store.forExecution("unknown").collectList().block()).isEmpty();
@@ -59,7 +59,7 @@ class ExecutionLogStoreDefaultsTest {
     final List<ExecutionLogEvent> events = new ArrayList<>();
     final ExecutionLogStore store = listBacked(events);
     store.append(ExecutionLogEvent.started("e1", "s1", "w1", "v1"));
-    store.append(ExecutionLogEvent.finished("e2", "s2", "w2", SUCCESS, Map.of()));
+    store.append(ExecutionLogEvent.finished("e2", "s2", "w2", SUCCEEDED, Map.of()));
 
     assertThat(store.header("e1").blockOptional())
         .contains(new ExecutionLogStore.RunHeader("s1", "w1"));
@@ -71,7 +71,7 @@ class ExecutionLogStoreDefaultsTest {
     final List<ExecutionLogEvent> events = new ArrayList<>();
     final ExecutionLogStore store = listBacked(events);
     store.append(ExecutionLogEvent.started("e1", "s1", "w1", "v1"));
-    store.append(ExecutionLogEvent.finished("e1", "s1", "w1", SUCCESS, Map.of()));
+    store.append(ExecutionLogEvent.finished("e1", "s1", "w1", SUCCEEDED, Map.of()));
 
     assertThat(
             store.ofType(ExecutionLogEvent.Type.RUN_STARTED, Instant.EPOCH).collectList().block())
@@ -89,7 +89,7 @@ class ExecutionLogStoreDefaultsTest {
     final List<ExecutionLogEvent> events = new ArrayList<>();
     final ExecutionLogStore store = listBacked(events);
     store.append(ExecutionLogEvent.started("e1", "s1", "w1", "v1"));
-    store.append(ExecutionLogEvent.finished("e1", "s1", "w1", SUCCESS, Map.of()));
+    store.append(ExecutionLogEvent.finished("e1", "s1", "w1", SUCCEEDED, Map.of()));
 
     assertThat(store.purgeEndedBefore(Instant.now().plusSeconds(60)).block()).isEmpty();
     assertThat(events).hasSize(2);
@@ -100,7 +100,7 @@ class ExecutionLogStoreDefaultsTest {
     final var store = listBacked(new ArrayList<>());
     store.append(ExecutionLogEvent.started("e1", "s1", "w1", "v1"));
     store.append(ExecutionLogEvent.started("e2", "s1", "w1", "v1"));
-    store.append(ExecutionLogEvent.finished("e1", "s1", "w1", SUCCESS, Map.of()));
+    store.append(ExecutionLogEvent.finished("e1", "s1", "w1", SUCCEEDED, Map.of()));
     store.append(ExecutionLogEvent.started("e3", "s1", "w1", "v1"));
     final var started = java.util.Set.of(ExecutionLogEvent.Type.RUN_STARTED);
 
@@ -128,7 +128,7 @@ class ExecutionLogStoreDefaultsTest {
       store.append(ExecutionLogEvent.started(run, "s1", "w1", "v1"));
       Mono.delay(java.time.Duration.ofMillis(5)).block();
     }
-    store.append(ExecutionLogEvent.finished("e1", "s1", "w1", SUCCESS, Map.of()));
+    store.append(ExecutionLogEvent.finished("e1", "s1", "w1", SUCCEEDED, Map.of()));
     final var started = java.util.Set.of(ExecutionLogEvent.Type.RUN_STARTED);
     final Instant cursor =
         store

@@ -1,0 +1,18 @@
+---
+title: "Plugin wire changelog"
+sidebarTitle: "Plugin wire"
+description: "Additions, deprecations and removals of the external plugin wire (yukta/plugin/v1), newest first."
+keywords: ["changelog", "plugin", "wire", "manifest"]
+---
+
+# Plugin wire changelog
+
+The wire between the server and an external plugin: the manifest, `message-in` and `message-out` (schemas under `plugin-spi/src/main/resources/schema/plugin/v1`). A plugin names the release it needs in `requires`. Each entry names the release, then what was **added**, **deprecated** (with its sunset date) or **removed**.
+
+## v1.1
+
+- **Added:** `requires`, `x-` properties, the `error` output, binary payloads and the input `context`.
+
+## v1.0
+
+The first release of the wire.

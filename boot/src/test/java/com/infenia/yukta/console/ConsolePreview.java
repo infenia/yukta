@@ -66,7 +66,7 @@ public final class ConsolePreview {
       final String status = statusOf(Math.floorMod(n + i * 2, 14));
       running += "RUNNING".equals(status) ? 1 : 0;
       queued += "QUEUED".equals(status) ? 1 : 0;
-      failed += "FAILURE".equals(status) ? 1 : 0;
+      failed += "FAILED".equals(status) ? 1 : 0;
       runs.add(
           new ConsoleView.Run(WORKFLOWS[i], status, "10:%02d:%02d".formatted(i, n % 60), "arun"));
     }
@@ -77,7 +77,7 @@ public final class ConsolePreview {
   }
 
   private static String statusOf(final int phase) {
-    return phase < 2 ? "QUEUED" : phase < 9 ? "RUNNING" : phase < 12 ? "SUCCESS" : "FAILURE";
+    return phase < 2 ? "QUEUED" : phase < 9 ? "RUNNING" : phase < 12 ? "SUCCEEDED" : "FAILED";
   }
 
   private static void sleep(final long ms) {

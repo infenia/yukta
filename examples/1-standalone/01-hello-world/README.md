@@ -35,7 +35,7 @@ The answer holds an `executionId`. Read the result with `GET /api/v1/executions/
 
 **Run:** `./examples/1-standalone/01-hello-world/run.sh` (needs the server, `curl` and `jq`; no plugin allowlist)
 
-**Expected:** status `SUCCESS` and these greetings in the logs:
+**Expected:** status `SUCCEEDED` and these greetings in the logs:
 
 | Payload | Greeting |
 |---|---|

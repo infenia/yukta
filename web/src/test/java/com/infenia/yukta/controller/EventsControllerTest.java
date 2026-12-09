@@ -13,7 +13,7 @@ import static org.mockito.Mockito.when;
 
 import com.infenia.yukta.plugin.control.ExecutionEvent;
 import com.infenia.yukta.plugin.control.Principal;
-import com.infenia.yukta.plugin.control.TaskStatus;
+import com.infenia.yukta.plugin.control.RunStatus;
 import com.infenia.yukta.plugin.input.Audience;
 import com.infenia.yukta.plugin.input.InputKind;
 import com.infenia.yukta.plugin.input.InputRequest;
@@ -63,7 +63,7 @@ class EventsControllerTest {
 
   private static ExecutionEvent workflow(final String executionId, final String status) {
     return new ExecutionEvent.WorkflowStatusChanged(
-        executionId, "s", "wf", TaskStatus.valueOf(status), Instant.now());
+        executionId, "s", "wf", RunStatus.valueOf(status), Instant.now());
   }
 
   private static ExecutionEvent control(final String executionId) {
@@ -105,8 +105,8 @@ class EventsControllerTest {
             workflow("e1", "RUNNING"),
             control("e1"),
             workflow("e2", "RUNNING"),
-            workflow("e1", "SUCCESS"),
-            workflow("e3", "FAILURE"))
+            workflow("e1", "SUCCEEDED"),
+            workflow("e3", "FAILED"))
         .doOnSubscribe(subscription -> awaitSubscribed(feed))
         .subscribe(feed::publish);
     return received.join();
@@ -120,6 +120,7 @@ class EventsControllerTest {
         .extracting(EventsController.Envelope::type)
         .containsExactly(
             WORKFLOW_STATUS, "ControlOutcome", WORKFLOW_STATUS, WORKFLOW_STATUS, WORKFLOW_STATUS);
+    assertThat(events).extracting(EventsController.Envelope::v).containsOnly(1);
   }
 
   @Test
@@ -198,7 +199,7 @@ class EventsControllerTest {
                 .timeout(IDLE, Flux.empty())
                 .collectList()
                 .toFuture();
-    Flux.just(new ExecutionEvent.EventsMissed(3, Instant.now()), workflow("e1", "SUCCESS"))
+    Flux.just(new ExecutionEvent.EventsMissed(3, Instant.now()), workflow("e1", "SUCCEEDED"))
         .doOnSubscribe(subscription -> awaitSubscribed(feed))
         .subscribe(feed::publish);
 

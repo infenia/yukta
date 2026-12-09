@@ -5,7 +5,7 @@ package com.infenia.yukta.service.control.processor;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import com.infenia.yukta.model.execution.ControlState;
+import com.infenia.yukta.model.execution.RunControlState;
 import com.infenia.yukta.plugin.control.ExecutionControlCommand.PauseWorkflowCommand;
 import com.infenia.yukta.service.orchestrator.tracker.TaskTrackerService;
 import com.infenia.yukta.service.runtime.ExecutionControl;
@@ -52,7 +52,7 @@ class PauseWorkflowCommandProcessorTest {
     // Then
     StepVerifier.create(result).verifyComplete();
     verify(globalPauseValve).pause();
-    verify(taskTracker).emitControlStateEvent(executionId, ControlState.PAUSED);
+    verify(taskTracker).emitControlStateEvent(executionId, RunControlState.PAUSED);
   }
 
   @Test

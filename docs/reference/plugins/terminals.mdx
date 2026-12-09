@@ -57,7 +57,7 @@ Names the exit a run took so a supervisor (or a parent `SUB_WORKFLOW`) can act o
 | `restartFrom` | string | start of the workflow | no | For `RETRY` and `ESCALATE`: the node to restart from. |
 | `reason` | string | none | no | Free text for the supervisor and the log. |
 
-- **Behaviour:** the outcome, `restartFrom` and `reason` are added to the metadata of the node's `SUCCESS` status event, only when the run reached the node.
+- **Behaviour:** the outcome, `restartFrom` and `reason` are added to the metadata of the node's `SUCCEEDED` status event, only when the run reached the node.
 - **Errors:** `outcome must be one of [ESCALATE, FAILED, RETRY, SUCCESS]`.
 
 ```json

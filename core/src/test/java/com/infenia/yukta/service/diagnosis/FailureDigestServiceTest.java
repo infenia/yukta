@@ -12,7 +12,7 @@ import com.infenia.yukta.logging.api.PluginLogStore;
 import com.infenia.yukta.model.execution.TaskProgress;
 import com.infenia.yukta.model.execution.WorkflowExecutionSummary;
 import com.infenia.yukta.model.execution.WorkflowProgress;
-import com.infenia.yukta.plugin.control.TaskStatus;
+import com.infenia.yukta.plugin.control.RunStatus;
 import com.infenia.yukta.plugin.core.LogLevel;
 import com.infenia.yukta.service.orchestrator.stream.NodeStreams;
 import com.infenia.yukta.service.orchestrator.tracker.TaskTrackerService;
@@ -63,12 +63,13 @@ class FailureDigestServiceTest {
   }
 
   private static TaskProgress task(
-      final String node, final TaskStatus status, final Map<String, Object> metadata) {
-    return new TaskProgress(node, "PROCESS_EXECUTOR", status, Instant.EPOCH, null, metadata, null);
+      final String node, final RunStatus status, final Map<String, Object> metadata) {
+    return new TaskProgress(
+        node, "PROCESS_EXECUTOR", status, Instant.EPOCH, null, metadata, null, null);
   }
 
   private static WorkflowProgress progress(
-      final String run, final TaskStatus status, final TaskProgress... tasks) {
+      final String run, final RunStatus status, final TaskProgress... tasks) {
     return new WorkflowProgress(
         run,
         "s",
@@ -110,17 +111,17 @@ class FailureDigestServiceTest {
         digest(
             progress(
                 RUN,
-                TaskStatus.FAILURE,
-                task("lint", TaskStatus.SUCCESS, Map.of()),
-                task("build", TaskStatus.FAILURE, Map.of(NodeStreams.ERROR_KEY, "exit 1"))));
+                RunStatus.FAILED,
+                task("lint", RunStatus.SUCCEEDED, Map.of()),
+                task("build", RunStatus.FAILED, Map.of(NodeStreams.ERROR_KEY, "exit 1"))));
 
     assertThat(digest.complete()).isTrue();
-    assertThat(digest.status()).isEqualTo("FAILURE");
+    assertThat(digest.status()).isEqualTo(RunStatus.FAILED);
     assertThat(digest.runsSearched()).isEqualTo(1);
     assertThat(digest.failedNodes())
         .containsExactly(
             new FailureDigest.FailedNode(
-                RUN, "build", "PROCESS_EXECUTOR", "FAILURE", "exit 1", 7, 6));
+                RUN, "build", "PROCESS_EXECUTOR", RunStatus.FAILED, "exit 1", 7, 6));
     assertThat(digest.findings())
         .extracting(Finding::kind, Finding::name, Finding::message)
         .containsExactly(
@@ -147,7 +148,7 @@ class FailureDigestServiceTest {
         line(RUN, "call", "connection refused", LogLevel.ERROR));
 
     final FailureDigest digest =
-        digest(progress(RUN, TaskStatus.FAILURE, task("call", TaskStatus.TIMED_OUT, Map.of())));
+        digest(progress(RUN, RunStatus.FAILED, task("call", RunStatus.TIMED_OUT, Map.of())));
 
     assertThat(digest.failedNodes().getFirst().error()).isNull();
     assertThat(digest.findings())
@@ -164,12 +165,12 @@ class FailureDigestServiceTest {
   @Test
   void failedSubRuns_areDigestedToo() {
     final WorkflowProgress child =
-        progress(CHILD, TaskStatus.FAILURE, task("test", TaskStatus.FAILURE, Map.of()));
-    final WorkflowExecutionSummary root = summary(RUN, TaskStatus.FAILURE);
-    final WorkflowExecutionSummary failedChild = summary(CHILD, TaskStatus.FAILURE);
-    final WorkflowExecutionSummary okChild = summary("run-3", TaskStatus.SUCCESS);
-    final WorkflowExecutionSummary goneChild = summary("run-4", TaskStatus.TIMED_OUT);
-    final WorkflowExecutionSummary foreignChild = summary("run-5", TaskStatus.FAILURE);
+        progress(CHILD, RunStatus.FAILED, task("test", RunStatus.FAILED, Map.of()));
+    final WorkflowExecutionSummary root = summary(RUN, RunStatus.FAILED);
+    final WorkflowExecutionSummary failedChild = summary(CHILD, RunStatus.FAILED);
+    final WorkflowExecutionSummary okChild = summary("run-3", RunStatus.SUCCEEDED);
+    final WorkflowExecutionSummary goneChild = summary("run-4", RunStatus.TIMED_OUT);
+    final WorkflowExecutionSummary foreignChild = summary("run-5", RunStatus.FAILED);
     when(tracker.getTree(RUN))
         .thenReturn(List.of(root, failedChild, okChild, goneChild, foreignChild));
     when(tracker.getProgressByExecutionId(CHILD)).thenReturn(child);
@@ -178,8 +179,8 @@ class FailureDigestServiceTest {
             "run-5",
             "other",
             "wf",
-            TaskStatus.FAILURE,
-            List.of(task("x", TaskStatus.FAILURE, Map.of())),
+            RunStatus.FAILED,
+            List.of(task("x", RunStatus.FAILED, Map.of())),
             Instant.EPOCH,
             null,
             null,
@@ -193,7 +194,7 @@ class FailureDigestServiceTest {
     logs(CHILD, line(CHILD, "test", "--- FAIL: TestParse (0.00s)", LogLevel.ERROR));
 
     final FailureDigest digest =
-        digest(progress(RUN, TaskStatus.FAILURE, task("sub", TaskStatus.FAILURE, Map.of())));
+        digest(progress(RUN, RunStatus.FAILED, task("sub", RunStatus.FAILED, Map.of())));
 
     assertThat(digest.runsSearched()).isEqualTo(2);
     assertThat(digest.failedNodes())
@@ -208,7 +209,7 @@ class FailureDigestServiceTest {
     logs(RUN);
 
     final FailureDigest digest =
-        digest(progress(RUN, TaskStatus.RUNNING, task("a", TaskStatus.RUNNING, new HashMap<>())));
+        digest(progress(RUN, RunStatus.RUNNING, task("a", RunStatus.RUNNING, new HashMap<>())));
 
     assertThat(digest.complete()).isFalse();
     assertThat(digest.failedNodes()).isEmpty();
@@ -220,7 +221,7 @@ class FailureDigestServiceTest {
     logs(RUN);
 
     final FailureDigest digest =
-        digest(progress(RUN, TaskStatus.SUCCESS, task("a", TaskStatus.SUCCESS, Map.of())));
+        digest(progress(RUN, RunStatus.SUCCEEDED, task("a", RunStatus.SUCCEEDED, Map.of())));
 
     assertThat(digest.findings()).isEmpty();
     assertThat(digest.next()).isEmpty();
@@ -231,7 +232,7 @@ class FailureDigestServiceTest {
     logs(RUN);
 
     final FailureDigest digest =
-        digest(progress(RUN, TaskStatus.FAILURE, task("a", TaskStatus.UPSTREAM_FAILED, Map.of())));
+        digest(progress(RUN, RunStatus.FAILED, task("a", RunStatus.UPSTREAM_FAILED, Map.of())));
 
     assertThat(digest.next())
         .containsExactly(
@@ -258,7 +259,7 @@ class FailureDigestServiceTest {
     logs(RUN, lines.toArray(PluginLogEntry[]::new));
 
     final FailureDigest digest =
-        digest(progress(RUN, TaskStatus.FAILURE, task("build", TaskStatus.FAILURE, Map.of())));
+        digest(progress(RUN, RunStatus.FAILED, task("build", RunStatus.FAILED, Map.of())));
 
     assertThat(digest.findings()).hasSizeBetween(5, 12);
     assertThat(digest.findingsOmitted()).isEqualTo(40 - digest.findings().size());
@@ -276,7 +277,7 @@ class FailureDigestServiceTest {
         line(RUN, "n", "e4", LogLevel.ERROR));
 
     final FailureDigest digest =
-        digest(progress(RUN, TaskStatus.FAILURE, task("n", TaskStatus.FAILURE, Map.of())));
+        digest(progress(RUN, RunStatus.FAILED, task("n", RunStatus.FAILED, Map.of())));
 
     assertThat(digest.findings()).extracting(Finding::message).containsExactly("e1", "", "e3");
   }
@@ -294,7 +295,7 @@ class FailureDigestServiceTest {
         line(RUN, "b", "[ant:checkstyle] [ERROR] F.java:1: second", LogLevel.ERROR));
 
     final FailureDigest digest =
-        digest(progress(RUN, TaskStatus.FAILURE, task("b", TaskStatus.FAILURE, Map.of())));
+        digest(progress(RUN, RunStatus.FAILED, task("b", RunStatus.FAILED, Map.of())));
 
     assertThat(digest.findings())
         .extracting(Finding::name, Finding::message)
@@ -306,12 +307,12 @@ class FailureDigestServiceTest {
   @Test
   void longError_isCut() {
     final FailureDigest.FailedNode node =
-        new FailureDigest.FailedNode("r", "n", "m", "FAILURE", "e".repeat(400), 0, 0);
+        new FailureDigest.FailedNode("r", "n", "m", RunStatus.FAILED, "e".repeat(400), 0, 0);
 
     assertThat(node.error()).hasSize(FailureDigest.FailedNode.MAX_ERROR + 1);
   }
 
-  private static WorkflowExecutionSummary summary(final String id, final TaskStatus status) {
+  private static WorkflowExecutionSummary summary(final String id, final RunStatus status) {
     final WorkflowExecutionSummary summary = mock(WorkflowExecutionSummary.class);
     when(summary.executionId()).thenReturn(id);
     when(summary.status()).thenReturn(status);

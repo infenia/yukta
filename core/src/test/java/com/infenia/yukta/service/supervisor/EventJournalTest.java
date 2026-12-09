@@ -6,7 +6,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 
 import com.infenia.yukta.plugin.control.ExecutionEvent;
-import com.infenia.yukta.plugin.control.TaskStatus;
+import com.infenia.yukta.plugin.control.RunStatus;
 import com.infenia.yukta.plugin.core.LogLevel;
 import com.infenia.yukta.service.review.ExecutionEventFeed;
 import java.time.Instant;
@@ -19,7 +19,7 @@ class EventJournalTest {
 
   private static ExecutionEvent status(final String run) {
     return new ExecutionEvent.WorkflowStatusChanged(
-        run, "s", "w", TaskStatus.RUNNING, Instant.EPOCH);
+        run, "s", "w", RunStatus.RUNNING, Instant.EPOCH);
   }
 
   @Test

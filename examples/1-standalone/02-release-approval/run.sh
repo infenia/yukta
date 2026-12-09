@@ -27,7 +27,7 @@ require_process() {  # SKIP (exit 3) when the server refuses to run commands
     [[ $st =~ $TERMINAL_STATUSES ]] && break; sleep 1
   done
   api DELETE /api/v1/sessions/example-uc-probe >/dev/null 2>&1 || true
-  if [[ $st != SUCCESS ]]; then
+  if [[ $st != SUCCEEDED ]]; then
     echo "SKIP: the server does not run commands (set yukta.process.allowed-commands=sh or YUKTA_PROCESS_ALLOW_ANY=true)"
     exit 3
   fi
@@ -60,12 +60,12 @@ signal() {  # NODE NAME DECISION: answer the open input request of NODE
 outcome_of() {  # NODE: the outcome the terminal NODE reported, empty when it was not reached
   api GET "/api/v1/executions/$EID" | jq -r --arg n "$1" '.data.tasks[] | select(.nodeId == $n and .metadata.reached == true) | .metadata.outcome'
 }
-node_ran() { api GET "/api/v1/executions/$EID" | jq -e --arg n "$1" '.data.tasks[] | select(.nodeId == $n and .status == "SUCCESS")' >/dev/null; }
+node_ran() { api GET "/api/v1/executions/$EID" | jq -e --arg n "$1" '.data.tasks[] | select(.nodeId == $n and .status == "SUCCEEDED")' >/dev/null; }
 # expect NAME TERMINAL OUTCOME LIVE_VERSION NOTICE_TEXT
 expect() {
   local got live notice
   got=$(outcome_of "$2"); live=$(cat "$STATE/live"); notice=$(tail -n 1 "$STATE/notices.log")
-  if [[ $STATUS == SUCCESS && $got == "$3" && $live == "$4" && ( -z "$5" || $notice == *"$5"* ) ]]; then
+  if [[ $STATUS == SUCCEEDED && $got == "$3" && $live == "$4" && ( -z "$5" || $notice == *"$5"* ) ]]; then
     echo "    PASS $1: $2 reached ($3), production runs $live"
   else
     echo "    FAIL $1: status=$STATUS, $2 outcome='$got' (want $3), production='$live' (want $4), last notice='$notice' (want '$5')"

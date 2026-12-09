@@ -84,13 +84,13 @@ describe('TestPanel', () => {
     state = {
       results: [{ payload: { ok: true } }],
       complete: true,
-      executionStatus: 'COMPLETED',
+      executionStatus: 'SUCCEEDED',
     };
     show();
     await userEvent.click(
       screen.getByRole('button', { name: 'Run up to here' })
     );
-    expect(await screen.findByText('Finished: COMPLETED')).toBeInTheDocument();
+    expect(await screen.findByText('Finished: SUCCEEDED')).toBeInTheDocument();
     expect(screen.getByText(/"ok"/)).toBeInTheDocument();
     await waitFor(() =>
       expect(readPin('s', 'w', 'a')?.output).toEqual([{ ok: true }])

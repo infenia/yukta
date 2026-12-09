@@ -230,7 +230,7 @@ describe('WorkflowNodeCard', () => {
     renderCard({
       node: createMockGraphNode({ nodeId: 'p4', category: 'PROCESSOR' }),
       status: 'failed',
-      task: createMockTask({ status: 'FAILURE' }),
+      task: createMockTask({ status: 'FAILED' }),
     });
 
     expect(screen.getByTestId('status-badge')).toHaveTextContent('close');

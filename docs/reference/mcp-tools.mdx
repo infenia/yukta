@@ -155,7 +155,7 @@ Read and answer the typed questions that nodes ask. See [Glossary](/reference/gl
 
 | Tool | Role | Arguments | Purpose |
 |---|---|---|---|
-| `whoami` | VIEWER | none | Name, role and sessions of the calling key, and what it may do. With no key configured the role is `ADMIN` and `authEnabled` is `false`. |
+| `whoami` | VIEWER | none | Name, role and sessions of the calling key, and what it may do, plus the server's `features` (as `GET /api/v1/meta`). With no key configured the role is `ADMIN` and `authEnabled` is `false`. |
 | `get_metrics_snapshot` | VIEWER | `scope?` (`global`, `session:<id>`, `workflow:<id>`) | Newest server metrics, or run counts, failures and p95 duration of the last hour for a scope. Counters are rates per second, timers milliseconds. |
 | `get_scheduler_limits` | VIEWER | none | Execution limits (`0` is unlimited) and how many runs run and wait. |
 | `set_scheduler_limits` | ADMIN | `maxConcurrent`, `maxPerWorkflow` | Changes the limits; raising one admits waiting starts at once. |

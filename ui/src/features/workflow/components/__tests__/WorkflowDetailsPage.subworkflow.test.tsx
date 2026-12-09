@@ -60,7 +60,7 @@ const runs = {
   child: createMockExecution({
     executionId: 'exec-child',
     workflowId: 'child',
-    status: 'SUCCESS',
+    status: 'SUCCEEDED',
     endTime: '2026-07-26T14:30:00',
   }),
 };
@@ -82,7 +82,7 @@ const server = setupServer(
       createMockProgress({
         executionId: params.id as string,
         workflowId: child ? 'child' : 'parent',
-        status: child ? 'COMPLETED' : 'RUNNING',
+        status: child ? 'SUCCEEDED' : 'RUNNING',
         parentExecutionId: child ? 'exec-parent' : null,
         tasks: [],
       })

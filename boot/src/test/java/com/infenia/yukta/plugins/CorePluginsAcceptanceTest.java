@@ -7,7 +7,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 
 import com.infenia.yukta.model.workflow.WorkflowDefinition.Edge;
-import com.infenia.yukta.plugin.control.TaskStatus;
+import com.infenia.yukta.plugin.control.RunStatus;
 import com.infenia.yukta.plugin.gateway.SubWorkflowGateway;
 import com.infenia.yukta.service.control.gateway.ControlBusGateway;
 import com.infenia.yukta.service.orchestrator.tracker.TaskTrackerService;
@@ -216,9 +216,8 @@ class CorePluginsAcceptanceTest {
         .atMost(PluginWorkflows.WAIT)
         .until(() ->
             tracker.getProgressByExecutionId(executionId).tasks().stream()
-                .anyMatch(t -> "w".equals(t.nodeId()) && TaskStatus.RUNNING == t.status()));
-    assertThat(tracker.getProgressByExecutionId(executionId).status())
-        .isEqualTo(TaskStatus.RUNNING);
+                .anyMatch(t -> "w".equals(t.nodeId()) && RunStatus.RUNNING == t.status()));
+    assertThat(tracker.getProgressByExecutionId(executionId).status()).isEqualTo(RunStatus.RUNNING);
 
     await()
         .atMost(PluginWorkflows.WAIT)
@@ -232,7 +231,7 @@ class CorePluginsAcceptanceTest {
 
     await()
         .atMost(PluginWorkflows.WAIT)
-        .until(() -> TaskStatus.SUCCESS == tracker.getProgressByExecutionId(executionId).status());
+        .until(() -> RunStatus.SUCCEEDED == tracker.getProgressByExecutionId(executionId).status());
   }
 
   @Test
@@ -247,8 +246,7 @@ class CorePluginsAcceptanceTest {
     final var request =
         java.util.Objects.requireNonNull(broker.listOpen(null, executionId).blockFirst());
     assertThat(request.spec().prompt()).isEqualTo("Deploy?");
-    assertThat(tracker.getProgressByExecutionId(executionId).status())
-        .isEqualTo(TaskStatus.RUNNING);
+    assertThat(tracker.getProgressByExecutionId(executionId).status()).isEqualTo(RunStatus.RUNNING);
 
     gateway
         .answerInput(executionId, request.id(), null, "approve", "go", null, null, null)
@@ -256,6 +254,6 @@ class CorePluginsAcceptanceTest {
 
     await()
         .atMost(PluginWorkflows.WAIT)
-        .until(() -> TaskStatus.SUCCESS == tracker.getProgressByExecutionId(executionId).status());
+        .until(() -> RunStatus.SUCCEEDED == tracker.getProgressByExecutionId(executionId).status());
   }
 }

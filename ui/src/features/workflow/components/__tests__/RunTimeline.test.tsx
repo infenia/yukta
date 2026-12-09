@@ -29,15 +29,10 @@ describe('RunTimeline', () => {
       <RunTimeline
         switcher={null}
         tasks={[
-          task(
-            'later',
-            'FAILURE',
-            '2026-01-01T10:00:05',
-            '2026-01-01T10:00:09'
-          ),
+          task('later', 'FAILED', '2026-01-01T10:00:05', '2026-01-01T10:00:09'),
           task(
             'first',
-            'SUCCESS',
+            'SUCCEEDED',
             '2026-01-01T10:00:00',
             '2026-01-01T10:00:05'
           ),
@@ -70,13 +65,13 @@ describe('RunTimeline', () => {
           tasks={[
             task(
               'first',
-              'SUCCESS',
+              'SUCCEEDED',
               '2026-01-01T10:00:00',
               '2026-01-01T10:00:05'
             ),
             task(
               'second',
-              'SUCCESS',
+              'SUCCEEDED',
               '2026-01-01T10:00:05',
               '2026-01-01T10:00:09'
             ),
@@ -105,7 +100,12 @@ describe('RunTimeline', () => {
       <RunTimeline
         switcher={null}
         tasks={[
-          task('done', 'SUCCESS', '2026-01-01T10:00:00', '2026-01-01T10:00:10'),
+          task(
+            'done',
+            'SUCCEEDED',
+            '2026-01-01T10:00:00',
+            '2026-01-01T10:00:10'
+          ),
           task('busy', 'RUNNING', '2026-01-01T10:00:05', null),
         ]}
       />
@@ -143,9 +143,9 @@ describe('ViewSwitch', () => {
 
   describe('with the workflow', () => {
     const tasks = [
-      task('lint.a', 'SUCCESS', '2026-01-01T10:00:00', '2026-01-01T10:00:02'),
-      task('lint.b', 'SUCCESS', '2026-01-01T10:00:02', '2026-01-01T10:00:04'),
-      task('deploy', 'SUCCESS', '2026-01-01T10:00:04', '2026-01-01T10:00:06'),
+      task('lint.a', 'SUCCEEDED', '2026-01-01T10:00:00', '2026-01-01T10:00:02'),
+      task('lint.b', 'SUCCEEDED', '2026-01-01T10:00:02', '2026-01-01T10:00:04'),
+      task('deploy', 'SUCCEEDED', '2026-01-01T10:00:04', '2026-01-01T10:00:06'),
     ];
     const graph = createMockGraph({
       nodes: [

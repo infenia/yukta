@@ -14,8 +14,8 @@ import static org.mockito.Mockito.when;
 import com.infenia.yukta.plugin.control.ControlActor;
 import com.infenia.yukta.plugin.control.ExecutionControlCommand;
 import com.infenia.yukta.plugin.control.ExecutionEvent;
+import com.infenia.yukta.plugin.control.RunStatus;
 import com.infenia.yukta.plugin.control.SupervisorScope;
-import com.infenia.yukta.plugin.control.TaskStatus;
 import com.infenia.yukta.service.control.SupervisedControl;
 import com.infenia.yukta.service.control.directive.CommandTarget;
 import com.infenia.yukta.service.control.directive.DirectiveDispatcher;
@@ -134,13 +134,13 @@ class SupervisorHostTest {
 
   private static ExecutionEvent failed(final String execution) {
     return new ExecutionEvent.NodeStatusChanged(
-        execution, "s", "wf", "n", "echo", TaskStatus.FAILURE, null, Instant.now());
+        execution, "s", "wf", "n", "echo", RunStatus.FAILED, null, Instant.now());
   }
 
   private static Flux<ExecutionControlCommand> pauseOnFailure(final Flux<ExecutionEvent> events) {
     return events
         .ofType(ExecutionEvent.NodeStatusChanged.class)
-        .filter(e -> e.status() == TaskStatus.FAILURE)
+        .filter(e -> e.status() == RunStatus.FAILED)
         .map(e -> new ExecutionControlCommand.PauseWorkflowCommand(e.executionId()));
   }
 
@@ -171,13 +171,13 @@ class SupervisorHostTest {
         .untilAsserted(() -> {
           feed.publish(
               new ExecutionEvent.WorkflowStatusChanged(
-                  "other-session", "x", "wf", TaskStatus.RUNNING, Instant.now()));
+                  "other-session", "x", "wf", RunStatus.RUNNING, Instant.now()));
           feed.publish(
               new ExecutionEvent.WorkflowStatusChanged(
-                  "other-wf", "s", "y", TaskStatus.RUNNING, Instant.now()));
+                  "other-wf", "s", "y", RunStatus.RUNNING, Instant.now()));
           feed.publish(
               new ExecutionEvent.WorkflowStatusChanged(
-                  "mine", "s", "wf", TaskStatus.RUNNING, Instant.now()));
+                  "mine", "s", "wf", RunStatus.RUNNING, Instant.now()));
           assertThat(seen).contains("mine");
         });
     assertThat(seen).doesNotContain("other-session", "other-wf");

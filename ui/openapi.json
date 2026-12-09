@@ -3215,6 +3215,7 @@
         "description" : "The state of a run and its nodes",
         "properties" : {
           "controlState" : {
+            "enum" : [ "PAUSED", "RESUMED", "STOPPING" ],
             "type" : [ "string", "null" ]
           },
           "definitionVersion" : {
@@ -3244,7 +3245,7 @@
             "type" : "string"
           },
           "status" : {
-            "enum" : [ "PENDING", "QUEUED", "RUNNING", "SUCCESS", "FAILURE", "STOPPED", "CANCELLED", "TIMED_OUT", "SKIPPED", "UPSTREAM_FAILED", "ABORTED" ],
+            "enum" : [ "PENDING", "QUEUED", "RUNNING", "SUCCEEDED", "FAILED", "CANCELLED", "TIMED_OUT", "SKIPPED", "UPSTREAM_FAILED", "ABORTED" ],
             "type" : "string"
           },
           "tasks" : {
@@ -3281,6 +3282,7 @@
             "type" : "integer"
           },
           "status" : {
+            "enum" : [ "PENDING", "QUEUED", "RUNNING", "SUCCEEDED", "FAILED", "CANCELLED", "TIMED_OUT", "SKIPPED", "UPSTREAM_FAILED", "ABORTED" ],
             "type" : "string"
           },
           "truncated" : {
@@ -3327,7 +3329,7 @@
             "type" : "string"
           },
           "status" : {
-            "enum" : [ "PENDING", "QUEUED", "RUNNING", "SUCCESS", "FAILURE", "STOPPED", "CANCELLED", "TIMED_OUT", "SKIPPED", "UPSTREAM_FAILED", "ABORTED" ],
+            "enum" : [ "PENDING", "QUEUED", "RUNNING", "SUCCEEDED", "FAILED", "CANCELLED", "TIMED_OUT", "SKIPPED", "UPSTREAM_FAILED", "ABORTED" ],
             "type" : "string"
           },
           "workflowId" : {
@@ -3358,6 +3360,7 @@
             "type" : "array"
           },
           "status" : {
+            "enum" : [ "PENDING", "QUEUED", "RUNNING", "SUCCEEDED", "FAILED", "CANCELLED", "TIMED_OUT", "SKIPPED", "UPSTREAM_FAILED", "ABORTED" ],
             "type" : "string"
           }
         },
@@ -3386,6 +3389,7 @@
             "type" : "string"
           },
           "status" : {
+            "enum" : [ "PENDING", "QUEUED", "RUNNING", "SUCCEEDED", "FAILED", "CANCELLED", "TIMED_OUT", "SKIPPED", "UPSTREAM_FAILED", "ABORTED" ],
             "type" : "string"
           }
         },
@@ -3426,6 +3430,7 @@
             "type" : "integer"
           },
           "status" : {
+            "enum" : [ "PENDING", "QUEUED", "RUNNING", "SUCCEEDED", "FAILED", "CANCELLED", "TIMED_OUT", "SKIPPED", "UPSTREAM_FAILED", "ABORTED" ],
             "type" : "string"
           },
           "workflowId" : {
@@ -3542,7 +3547,7 @@
             "type" : "string"
           },
           "status" : {
-            "enum" : [ "PENDING", "QUEUED", "RUNNING", "SUCCESS", "FAILURE", "STOPPED", "CANCELLED", "TIMED_OUT", "SKIPPED", "UPSTREAM_FAILED", "ABORTED" ],
+            "enum" : [ "PENDING", "QUEUED", "RUNNING", "SUCCEEDED", "FAILED", "CANCELLED", "TIMED_OUT", "SKIPPED", "UPSTREAM_FAILED", "ABORTED" ],
             "type" : "string"
           },
           "workflowId" : {
@@ -4867,7 +4872,7 @@
             "type" : "integer"
           },
           "status" : {
-            "enum" : [ "PENDING", "QUEUED", "RUNNING", "SUCCESS", "FAILURE", "STOPPED", "CANCELLED", "TIMED_OUT", "SKIPPED", "UPSTREAM_FAILED", "ABORTED" ],
+            "enum" : [ "PENDING", "QUEUED", "RUNNING", "SUCCEEDED", "FAILED", "CANCELLED", "TIMED_OUT", "SKIPPED", "UPSTREAM_FAILED", "ABORTED" ],
             "type" : "string"
           },
           "timestamp" : {
@@ -4897,7 +4902,7 @@
         "properties" : {
           "nodes" : {
             "additionalProperties" : {
-              "enum" : [ "PENDING", "QUEUED", "RUNNING", "SUCCESS", "FAILURE", "STOPPED", "CANCELLED", "TIMED_OUT", "SKIPPED", "UPSTREAM_FAILED", "ABORTED" ],
+              "enum" : [ "PENDING", "QUEUED", "RUNNING", "SUCCEEDED", "FAILED", "CANCELLED", "TIMED_OUT", "SKIPPED", "UPSTREAM_FAILED", "ABORTED" ],
               "type" : "string"
             },
             "type" : "object"
@@ -4970,7 +4975,7 @@
             "type" : "string"
           },
           "status" : {
-            "enum" : [ "PENDING", "QUEUED", "RUNNING", "SUCCESS", "FAILURE", "STOPPED", "CANCELLED", "TIMED_OUT", "SKIPPED", "UPSTREAM_FAILED", "ABORTED" ],
+            "enum" : [ "PENDING", "QUEUED", "RUNNING", "SUCCEEDED", "FAILED", "CANCELLED", "TIMED_OUT", "SKIPPED", "UPSTREAM_FAILED", "ABORTED" ],
             "type" : "string"
           },
           "workflowId" : {
@@ -5034,6 +5039,12 @@
             "format" : "int32",
             "type" : "integer"
           },
+          "features" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
           "supervisor" : {
             "type" : "string"
           }
@@ -5062,6 +5073,16 @@
           "apiVersion" : {
             "format" : "int32",
             "type" : "integer"
+          },
+          "contracts" : {
+            "additionalProperties" : {
+              "items" : {
+                "format" : "int32",
+                "type" : "integer"
+              },
+              "type" : "array"
+            },
+            "type" : "object"
           },
           "features" : {
             "items" : {
@@ -5210,6 +5231,10 @@
           "signal" : {
             "additionalProperties" : { },
             "type" : "object"
+          },
+          "v" : {
+            "format" : "int32",
+            "type" : "integer"
           }
         },
         "type" : "object"
@@ -5622,6 +5647,10 @@
           "breakpoint" : {
             "$ref" : "#/components/schemas/Breakpoint"
           },
+          "controlState" : {
+            "enum" : [ "PAUSED", "RESUMED", "STEP_MODE_ENABLED", "STEPPED", "STEP_MODE_DISABLED", "STOPPED" ],
+            "type" : "string"
+          },
           "endTime" : {
             "format" : "date-time",
             "type" : [ "string", "null" ]
@@ -5641,7 +5670,7 @@
             "type" : [ "string", "null" ]
           },
           "status" : {
-            "enum" : [ "PENDING", "QUEUED", "RUNNING", "SUCCESS", "FAILURE", "STOPPED", "CANCELLED", "TIMED_OUT", "SKIPPED", "UPSTREAM_FAILED", "ABORTED" ],
+            "enum" : [ "PENDING", "QUEUED", "RUNNING", "SUCCEEDED", "FAILED", "CANCELLED", "TIMED_OUT", "SKIPPED", "UPSTREAM_FAILED", "ABORTED" ],
             "type" : "string"
           }
         },
@@ -5714,6 +5743,7 @@
             "type" : "boolean"
           },
           "status" : {
+            "enum" : [ "PENDING", "QUEUED", "RUNNING", "SUCCEEDED", "FAILED", "CANCELLED", "TIMED_OUT", "SKIPPED", "UPSTREAM_FAILED", "ABORTED" ],
             "type" : "string"
           }
         },
@@ -6347,7 +6377,7 @@
           },
           "status" : {
             "description" : "Latest execution status, or null if the workflow has never been executed",
-            "enum" : [ "PENDING", "QUEUED", "RUNNING", "SUCCESS", "FAILURE", "STOPPED", "CANCELLED", "TIMED_OUT", "SKIPPED", "UPSTREAM_FAILED", "ABORTED" ],
+            "enum" : [ "PENDING", "QUEUED", "RUNNING", "SUCCEEDED", "FAILED", "CANCELLED", "TIMED_OUT", "SKIPPED", "UPSTREAM_FAILED", "ABORTED" ],
             "type" : [ "string", "null" ]
           },
           "workflowId" : {
@@ -7491,7 +7521,7 @@
     },
     "/api/v1/executions/counts" : {
       "get" : {
-        "description" : "Across all sessions: runs RUNNING and QUEUED now, and runs with status FAILURE that started in the last `hours` (default 24). The history of each session is bounded by yukta.execution-log.retained-runs.",
+        "description" : "Across all sessions: runs RUNNING and QUEUED now, and runs with status FAILED that started in the last `hours` (default 24). The history of each session is bounded by yukta.execution-log.retained-runs.",
         "operationId" : "counts",
         "parameters" : [ {
           "in" : "query",
@@ -9119,7 +9149,7 @@
     },
     "/api/v1/meta" : {
       "get" : {
-        "description" : "Returns the release of the server, the major version of the REST API, the oldest yukta-cli release that works with it and its optional features. Needs no key.",
+        "description" : "Returns the release of the server, the major version of the REST API, the oldest yukta-cli release that works with it, its optional features and, per contract, the major versions it accepts. Needs no key.",
         "operationId" : "show_1",
         "responses" : {
           "200" : {

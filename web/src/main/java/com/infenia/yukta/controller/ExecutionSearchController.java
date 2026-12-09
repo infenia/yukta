@@ -6,7 +6,7 @@ import com.infenia.yukta.dto.response.ExecutionSummaryResponse;
 import com.infenia.yukta.model.api.ApiResponse;
 import com.infenia.yukta.model.api.Page;
 import com.infenia.yukta.model.execution.WorkflowExecutionSummary;
-import com.infenia.yukta.plugin.control.TaskStatus;
+import com.infenia.yukta.plugin.control.RunStatus;
 import com.infenia.yukta.service.control.gateway.ControlBusGateway;
 import com.infenia.yukta.service.session.SessionService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -61,7 +61,7 @@ public class ExecutionSearchController {
       String sessionId,
       String executionId,
       String workflowId,
-      TaskStatus status,
+      RunStatus status,
       Instant startTime,
       Instant endTime,
       @Schema(nullable = true) ExecutionSummaryResponse.@Nullable Nodes nodes,
@@ -72,7 +72,7 @@ public class ExecutionSearchController {
    *
    * @param running runs running now
    * @param queued runs waiting for an execution slot
-   * @param failed runs with status FAILURE that started in the window
+   * @param failed runs with status FAILED that started in the window
    */
   public record Counts(int running, int queued, int failed) {}
 
@@ -140,7 +140,7 @@ public class ExecutionSearchController {
   @Operation(
       summary = "Count runs that need attention",
       description =
-          "Across all sessions: runs RUNNING and QUEUED now, and runs with status FAILURE that"
+          "Across all sessions: runs RUNNING and QUEUED now, and runs with status FAILED that"
               + " started in the last `hours` (default 24)."
               + " The history of each session is bounded by yukta.execution-log.retained-runs.")
   public Mono<ApiResponse<Counts>> counts(@RequestParam(defaultValue = "24") final int hours) {
@@ -168,7 +168,7 @@ public class ExecutionSearchController {
       switch (run.status()) {
         case RUNNING -> running++;
         case QUEUED -> queued++;
-        case FAILURE -> {
+        case FAILED -> {
           if (run.startTime() != null && !run.startTime().isBefore(since)) {
             failed++;
           }

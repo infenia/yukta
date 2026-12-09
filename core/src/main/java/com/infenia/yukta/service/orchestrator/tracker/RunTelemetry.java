@@ -4,7 +4,7 @@ package com.infenia.yukta.service.orchestrator.tracker;
 
 import com.infenia.yukta.event.TaskStatusEvent;
 import com.infenia.yukta.model.execution.TaskProgress;
-import com.infenia.yukta.plugin.control.TaskStatus;
+import com.infenia.yukta.plugin.control.RunStatus;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.observation.Observation;
 import io.micrometer.observation.ObservationRegistry;
@@ -83,13 +83,13 @@ final class RunTelemetry {
   /** Notes the run status: times the wait in the queue, and the run itself once it ended. */
   /* default */ void runStatus(
       final String executionId,
-      final TaskStatus status,
+      final RunStatus status,
       final boolean terminal,
       final Instant started,
       final Instant ended) {
-    if (status == TaskStatus.QUEUED) {
+    if (status == RunStatus.QUEUED) {
       queuedAt.put(executionId, System.nanoTime());
-    } else if (status == TaskStatus.RUNNING) {
+    } else if (status == RunStatus.RUNNING) {
       final Long since = queuedAt.remove(executionId);
       if (since != null) {
         final long wait = System.nanoTime() - since;
@@ -149,7 +149,7 @@ final class RunTelemetry {
 
   /** Opens an observation when a node starts running and closes it when the node ends. */
   /* default */ void traceNode(final TaskStatusEvent event, final boolean terminal) {
-    if (event.status() == TaskStatus.RUNNING) {
+    if (event.status() == RunStatus.RUNNING) {
       nodeSpans
           .computeIfAbsent(event.executionId(), _ -> new ConcurrentHashMap<>())
           .computeIfAbsent(
@@ -179,7 +179,7 @@ final class RunTelemetry {
       nodes
           .values()
           .forEach(span -> {
-            span.lowCardinalityKeyValue(STATUS, TaskStatus.CANCELLED.name());
+            span.lowCardinalityKeyValue(STATUS, RunStatus.CANCELLED.name());
             span.stop();
           });
     }

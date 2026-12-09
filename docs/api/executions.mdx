@@ -65,7 +65,7 @@ Finds runs across all sessions, or in one session, newest first.
 The search reads each session's history, which keeps the newest `yukta.execution-log.retained-runs` runs (default `500`).
 
 ```http
-GET /api/v1/executions?status=FAILURE&since=2026-07-19T00:00:00Z&limit=10
+GET /api/v1/executions?status=FAILED&since=2026-07-19T00:00:00Z&limit=10
 ```
 
 ```json
@@ -79,7 +79,7 @@ GET /api/v1/executions?status=FAILURE&since=2026-07-19T00:00:00Z&limit=10
         "sessionId": "demo",
         "executionId": "550e8400-e29b-41d4-a716-446655440000",
         "workflowId": "greet",
-        "status": "FAILURE",
+        "status": "FAILED",
         "startTime": "2026-07-19T09:40:01.512Z",
         "endTime": "2026-07-19T09:40:03.870Z"
       }
@@ -93,7 +93,7 @@ GET /api/v1/executions?status=FAILURE&since=2026-07-19T00:00:00Z&limit=10
 
 `GET /api/v1/executions/counts?hours={n}`
 
-Counts runs across all sessions: those `RUNNING` and `QUEUED` now, and those with status `FAILURE` that started in the last `hours` (default `24`). Each session's history is bounded by `yukta.execution-log.retained-runs`.
+Counts runs across all sessions: those `RUNNING` and `QUEUED` now, and those with status `FAILED` that started in the last `hours` (default `24`). Each session's history is bounded by `yukta.execution-log.retained-runs`.
 
 **Response `data`**: `running`, `queued` and `failed`.
 
@@ -141,10 +141,10 @@ GET /api/v1/executions/550e8400-e29b-41d4-a716-446655440000
     "executionId": "550e8400-e29b-41d4-a716-446655440000",
     "sessionId": "demo",
     "workflowId": "greet",
-    "status": "SUCCESS",
+    "status": "SUCCEEDED",
     "tasks": [
-      { "nodeId": "trigger", "module": "API_TRIGGER", "status": "SUCCESS", "startTime": "2026-07-19T10:15:29.001Z", "endTime": "2026-07-19T10:15:29.040Z", "metadata": {} },
-      { "nodeId": "end", "module": "CONSOLE_TERMINAL", "status": "SUCCESS", "startTime": "2026-07-19T10:15:29.002Z", "endTime": "2026-07-19T10:15:29.100Z", "metadata": {} }
+      { "nodeId": "trigger", "module": "API_TRIGGER", "status": "SUCCEEDED", "startTime": "2026-07-19T10:15:29.001Z", "endTime": "2026-07-19T10:15:29.040Z", "metadata": {} },
+      { "nodeId": "end", "module": "CONSOLE_TERMINAL", "status": "SUCCEEDED", "startTime": "2026-07-19T10:15:29.002Z", "endTime": "2026-07-19T10:15:29.100Z", "metadata": {} }
     ],
     "startTime": "2026-07-19T10:15:29.000Z",
     "endTime": "2026-07-19T10:15:29.101Z",
@@ -187,13 +187,13 @@ GET /api/v1/executions/550e8400-e29b-41d4-a716-446655440000/results?sessionId=de
 {
   "executionId": "550e8400-e29b-41d4-a716-446655440000",
   "complete": true,
-  "status": "SUCCESS",
+  "status": "SUCCEEDED",
   "truncated": false,
   "nextCursor": 3,
   "events": [
     { "kind": "RESULT", "nodeId": "end", "sequence": 0, "payload": { "greeting": "Hello, Ada" }, "truncated": false, "timestamp": "2026-07-19T10:15:29.090Z" },
-    { "kind": "NODE_END", "nodeId": "end", "sequence": 1, "status": "SUCCESS", "truncated": false, "timestamp": "2026-07-19T10:15:29.095Z" },
-    { "kind": "EXECUTION_END", "sequence": 2, "status": "SUCCESS", "truncated": false, "timestamp": "2026-07-19T10:15:29.101Z" }
+    { "kind": "NODE_END", "nodeId": "end", "sequence": 1, "status": "SUCCEEDED", "truncated": false, "timestamp": "2026-07-19T10:15:29.095Z" },
+    { "kind": "EXECUTION_END", "sequence": 2, "status": "SUCCEEDED", "truncated": false, "timestamp": "2026-07-19T10:15:29.101Z" }
   ]
 }
 ```
@@ -232,7 +232,7 @@ Returns numbered lines of what one node wrote, so a client does not have to stre
 
 `GET /api/v1/executions/{executionId}/digest`
 
-Read this before any log. The answer holds the run's `status`, whether it has `complete`d (a running run gets what failed so far), `runsSearched` (the run and its failed sub-runs), `failedNodes` (at most 10, each with `executionId`, `nodeId`, `module`, `status` of `FAILURE` or `TIMED_OUT`, `error` cut at 300 characters, `lines` and `errorLines`), `findings` (the failures recognised in their output: tests, compile errors, lint violations and tasks, each with `kind`, `executionId`, `nodeId`, `name`, `location` as `file:line`, `message` and `line`, its first line in the node's output; `findingsOmitted` counts those left out to keep the answer small) and `next`, the reads that show more. Each `next` entry has a `kind` (`NODE_OUTPUT`, read a node near `offset`, or `SEARCH`, search the logs), the run, the node, and `why`. Answers `404` for an unknown run. The same answer is available as `yukta-cli digest <execution-id>` and as the MCP tool `get_failure_digest`.
+Read this before any log. The answer holds the run's `status`, whether it has `complete`d (a running run gets what failed so far), `runsSearched` (the run and its failed sub-runs), `failedNodes` (at most 10, each with `executionId`, `nodeId`, `module`, `status` of `FAILED` or `TIMED_OUT`, `error` cut at 300 characters, `lines` and `errorLines`), `findings` (the failures recognised in their output: tests, compile errors, lint violations and tasks, each with `kind`, `executionId`, `nodeId`, `name`, `location` as `file:line`, `message` and `line`, its first line in the node's output; `findingsOmitted` counts those left out to keep the answer small) and `next`, the reads that show more. Each `next` entry has a `kind` (`NODE_OUTPUT`, read a node near `offset`, or `SEARCH`, search the logs), the run, the node, and `why`. Answers `404` for an unknown run. The same answer is available as `yukta-cli digest <execution-id>` and as the MCP tool `get_failure_digest`.
 
 ## Search the logs of a run
 

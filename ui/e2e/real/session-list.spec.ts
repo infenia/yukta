@@ -21,7 +21,7 @@ test('the session list shows the last run and filters by last run and creator', 
   const execution = await api.startWorkflow(ran);
   await expect
     .poll(async () => (await api.execution(execution)).status)
-    .toBe('SUCCESS');
+    .toBe('SUCCEEDED');
 
   // the tag isolates this test's sessions on a server that holds others
   await page.goto(`/sessions?tag=${encodeURIComponent(tag)}`);

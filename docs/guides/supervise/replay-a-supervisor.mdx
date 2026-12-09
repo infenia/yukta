@@ -31,7 +31,7 @@ A replay feeds the recorded **events** of the past run to the supervisor in **dr
 
     ```bash
     curl -s localhost:9858/api/v1/sessions/failures/executions
-    # EXEC=<the executionId of a run with a FAILURE node>
+    # EXEC=<the executionId of a run with a FAILED node>
     ```
   </Step>
 
@@ -65,7 +65,7 @@ A replay feeds the recorded **events** of the past run to the supervisor in **dr
     ```bash
     curl -s -X POST localhost:9858/api/v1/supervisors/ci-guard/engine/rules/replay \
       -H 'Content-Type: application/json' \
-      -d "{\"executionId\":\"$EXEC\",\"settings\":{\"schemaVersion\":1,\"rules\":[{\"id\":\"pause-on-failure\",\"when\":{\"event\":\"NodeStatusChanged\",\"status\":\"FAILURE\"},\"then\":{\"command\":\"run.pause\",\"reason\":\"a node failed\"}}]}}"
+      -d "{\"executionId\":\"$EXEC\",\"settings\":{\"schemaVersion\":1,\"rules\":[{\"id\":\"pause-on-failure\",\"when\":{\"event\":\"NodeStatusChanged\",\"status\":\"FAILED\"},\"then\":{\"command\":\"run.pause\",\"reason\":\"a node failed\"}}]}}"
     ```
 
     CLI: `yukta-cli supervisors rules replay ci-guard --execution $EXEC -f draft.json` (without `-f` it replays the stored rules). MCP: `replay_rules` with `rules`. `POST /api/v1/supervisors/{id}/replay` takes the same `settings` for any engine that supports it.

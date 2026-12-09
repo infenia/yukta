@@ -7,7 +7,7 @@ import com.infenia.yukta.logging.api.PluginLogStore;
 import com.infenia.yukta.model.execution.TaskProgress;
 import com.infenia.yukta.model.execution.WorkflowExecutionSummary;
 import com.infenia.yukta.model.execution.WorkflowProgress;
-import com.infenia.yukta.plugin.control.TaskStatus;
+import com.infenia.yukta.plugin.control.RunStatus;
 import com.infenia.yukta.service.orchestrator.tracker.TaskTrackerService;
 import java.util.ArrayList;
 import java.util.List;
@@ -69,8 +69,8 @@ public class FailureDigestService {
     return runs;
   }
 
-  /* default */ static boolean failed(final TaskStatus status) {
-    return status == TaskStatus.FAILURE || status == TaskStatus.TIMED_OUT;
+  /* default */ static boolean failed(final RunStatus status) {
+    return status == RunStatus.FAILED || status == RunStatus.TIMED_OUT;
   }
 
   /* default */ static boolean failed(final TaskProgress task) {

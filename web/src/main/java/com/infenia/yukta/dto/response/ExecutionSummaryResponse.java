@@ -3,7 +3,7 @@
 package com.infenia.yukta.dto.response;
 
 import com.infenia.yukta.model.execution.WorkflowExecutionSummary;
-import com.infenia.yukta.plugin.control.TaskStatus;
+import com.infenia.yukta.plugin.control.RunStatus;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.time.Instant;
 import org.jspecify.annotations.Nullable;
@@ -26,7 +26,7 @@ import org.jspecify.annotations.Nullable;
 public record ExecutionSummaryResponse(
     String executionId,
     String workflowId,
-    TaskStatus status,
+    RunStatus status,
     @Schema(description = "When it started, in UTC") Instant startTime,
     @Schema(description = "When it ended, in UTC; null while it runs", nullable = true)
         @Nullable Instant endTime,

@@ -8,4 +8,5 @@ public sealed interface TrackerEvent
         WorkflowStatusEvent,
         WorkflowLogEvent,
         ControlStateEvent,
+        NodeControlStateEvent,
         BreakpointEvent {}

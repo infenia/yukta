@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Infenia Private Limited
 package com.infenia.yukta.service.testing;
 
+import com.infenia.yukta.plugin.control.RunStatus;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.util.List;
 import org.jspecify.annotations.Nullable;
@@ -13,7 +14,7 @@ import org.jspecify.annotations.Nullable;
  * @param status the final run status
  * @param assertions one entry per assertion
  */
-public record TestReport(boolean passed, String status, List<Check> assertions) {
+public record TestReport(boolean passed, RunStatus status, List<Check> assertions) {
 
   /** Copies the list, so the report cannot be changed through it. */
   public TestReport {

@@ -4,7 +4,7 @@ package com.infenia.yukta.mcp.dto;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.infenia.yukta.model.execution.WorkflowExecutionSummary;
-import com.infenia.yukta.plugin.control.TaskStatus;
+import com.infenia.yukta.plugin.control.RunStatus;
 import java.time.Instant;
 import org.jspecify.annotations.Nullable;
 
@@ -26,7 +26,7 @@ import org.jspecify.annotations.Nullable;
 public record ExecutionSummary(
     String executionId,
     String workflowId,
-    TaskStatus status,
+    RunStatus status,
     Instant startTime,
     @Nullable Instant endTime,
     @Nullable String parentExecutionId,

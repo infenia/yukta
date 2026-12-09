@@ -96,7 +96,7 @@ Step mode makes a node hold its input so you can watch it one element at a time.
 
 `POST /api/v1/executions/{executionId}/nodes/{nodeId}/retry`
 
-Starts a new run from a node that ended `FAILURE` or `TIMED_OUT`. The nodes before it replay their recorded output; the node and everything behind it run again. The original run is left as it was.
+Starts a new run from a node that ended `FAILED` or `TIMED_OUT`. The nodes before it replay their recorded output; the node and everything behind it run again. The original run is left as it was.
 
 **Response `data`**: `executionId` of the **new** run.
 
@@ -136,7 +136,7 @@ POST /api/v1/executions/550e8400-e29b-41d4-a716-446655440000/nodes/deploy/breakp
 
 ## Control states
 
-The `controlState` of an execution status reports the latest operator command. Its values are `PAUSED`, `RESUMED`, `NODE_PAUSED`, `NODE_RESUMED`, `NODE_STEPPED`, `NODE_STOPPED`, `NODE_SKIPPED`, `NODE_UNSKIPPED`, `STEP_MODE_ENABLED`, `STEP_MODE_DISABLED` and `STOPPING`. It is separate from the run `status` and never ends a run by itself.
+The `controlState` of an execution status reports the latest operator command to the whole run: `PAUSED`, `RESUMED` or `STOPPING`. Each node in `tasks` has its own `controlState`, left out until a command is sent to the node: `PAUSED`, `RESUMED`, `STEP_MODE_ENABLED`, `STEPPED`, `STEP_MODE_DISABLED` or `STOPPED`. It is separate from the run `status` and never ends a run by itself.
 
 ## Send a command to a node
 

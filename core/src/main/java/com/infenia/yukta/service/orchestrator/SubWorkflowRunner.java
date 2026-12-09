@@ -3,7 +3,7 @@
 package com.infenia.yukta.service.orchestrator;
 
 import com.infenia.yukta.model.workflow.PreparedWorkflow;
-import com.infenia.yukta.plugin.control.TaskStatus;
+import com.infenia.yukta.plugin.control.RunStatus;
 import com.infenia.yukta.plugin.gateway.SubWorkflowGateway;
 import com.infenia.yukta.service.NotFoundException;
 import com.infenia.yukta.service.orchestrator.compiler.ExecutionTimeoutException;
@@ -58,7 +58,7 @@ public class SubWorkflowRunner implements SubWorkflowGateway {
       }
       final String executionId = UUID.randomUUID().toString();
       final ResultCollector collector = new ResultCollector();
-      final AtomicReference<TaskStatus> ended = new AtomicReference<>();
+      final AtomicReference<RunStatus> ended = new AtomicReference<>();
       final Map<String, Object> start = new HashMap<>(payload);
       start.put(DEPTH_KEY, depth);
       start.put(PARENT_KEY, parentExecutionId);
@@ -82,7 +82,7 @@ public class SubWorkflowRunner implements SubWorkflowGateway {
   private static Result result(
       final String executionId,
       final ResultCollector collector,
-      final @Nullable TaskStatus endStatus) {
+      final @Nullable RunStatus endStatus) {
     final Map<String, Object> ended =
         collector.getCompletions().stream()
             .map(ResultCollector.Completion::metadata)
@@ -95,15 +95,15 @@ public class SubWorkflowRunner implements SubWorkflowGateway {
         executionId,
         collector.getResults().stream().<Object>map(message -> message.payload()).toList(),
         // a run that was stopped or drained completes without an error, but did not finish
-        endStatus == null ? TaskStatus.SUCCESS : endStatus,
+        endStatus == null ? RunStatus.SUCCEEDED : endStatus,
         outcome == null ? null : outcome.toString(),
         reason == null ? null : reason.toString());
   }
 
-  private static TaskStatus failureStatus(final Throwable error) {
+  private static RunStatus failureStatus(final Throwable error) {
     return error instanceof QueueTimeoutException || error instanceof ExecutionTimeoutException
-        ? TaskStatus.TIMED_OUT
-        : TaskStatus.FAILURE;
+        ? RunStatus.TIMED_OUT
+        : RunStatus.FAILED;
   }
 
   private Mono<PreparedWorkflow> prepared(final String sessionId, final String workflowId) {

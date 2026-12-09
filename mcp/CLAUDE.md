@@ -64,6 +64,9 @@ yk gradle :mcp:test
 - **A new or changed tool needs its row in `docs/reference/mcp-tools.mdx`** (name and role, as in
   `McpToolAccess`); `ToolTextDriftTest` fails otherwise, and also when a control action enum gains a
   value its parameter description does not name.
+- **A tool's input or output schema is snapshotted in `mcp/tools.json`** (`ToolSnapshotTest`); refresh it
+  with `yk gradle :mcp:test --tests "*ToolSnapshotTest" -Pyukta.mcp.update=true`. CI lets only additions through
+  (`contract-compat.yml`).
 - Errors surface as `Mono.error(new IllegalArgumentException(...))` with agent-actionable
   messages; every tool wraps its call in `Refusals.named`, which puts the REST error code in front
   (`ErrorCodes`), and the framework converts them to `isError` tool results.

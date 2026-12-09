@@ -13,7 +13,7 @@ import static org.mockito.Mockito.verify;
 import com.infenia.yukta.message.DefaultMessage;
 import com.infenia.yukta.message.Message;
 import com.infenia.yukta.model.workflow.WorkflowNode;
-import com.infenia.yukta.plugin.control.TaskStatus;
+import com.infenia.yukta.plugin.control.RunStatus;
 import com.infenia.yukta.plugin.core.LogLevel;
 import com.infenia.yukta.plugin.core.Plugin;
 import com.infenia.yukta.plugin.core.PluginLogSink;
@@ -76,7 +76,7 @@ class StreamAssemblyHelperTest {
             anyString(),
             anyString(),
             anyString(),
-            org.mockito.ArgumentMatchers.any(TaskStatus.class),
+            org.mockito.ArgumentMatchers.any(RunStatus.class),
             org.mockito.ArgumentMatchers.any());
   }
 

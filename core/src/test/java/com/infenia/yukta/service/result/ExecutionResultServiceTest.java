@@ -4,6 +4,7 @@ package com.infenia.yukta.service.result;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.infenia.yukta.plugin.control.RunStatus;
 import com.infenia.yukta.service.result.ResultEvent.Kind;
 import com.infenia.yukta.testsupport.YuktaSettings;
 import java.time.Duration;
@@ -16,7 +17,7 @@ import org.junit.jupiter.api.Test;
 import reactor.test.StepVerifier;
 
 @NoArgsConstructor
-@SuppressWarnings({"PMD.AvoidDuplicateLiterals", "PMD.TooManyMethods"})
+@SuppressWarnings("PMD.TooManyMethods")
 class ExecutionResultServiceTest {
 
   private static ExecutionResultService service(final int retained) {
@@ -56,7 +57,7 @@ class ExecutionResultServiceTest {
 
     nanos.addAndGet(Duration.ofHours(2).toNanos());
     results.publish("e1", "t", "late result");
-    results.complete("e1", "SUCCESS");
+    results.complete("e1", RunStatus.SUCCEEDED);
 
     // the follower that subscribed at the start gets the result and the end
     assertThat(followed).extracting(ResultEvent::kind).contains(Kind.RESULT, Kind.EXECUTION_END);
@@ -80,12 +81,12 @@ class ExecutionResultServiceTest {
           assertThat(event.payload()).isEqualTo("hello");
           assertThat(event.sequence()).isZero();
         })
-        .then(() -> results.nodeEnd("e1", "t1", "SUCCESS"))
+        .then(() -> results.nodeEnd("e1", "t1", RunStatus.SUCCEEDED))
         .assertNext(event -> assertThat(event.kind()).isEqualTo(Kind.NODE_END))
-        .then(() -> results.complete("e1", "SUCCESS"))
+        .then(() -> results.complete("e1", RunStatus.SUCCEEDED))
         .assertNext(event -> {
           assertThat(event.kind()).isEqualTo(Kind.EXECUTION_END);
-          assertThat(event.status()).isEqualTo("SUCCESS");
+          assertThat(event.status()).isEqualTo(RunStatus.SUCCEEDED);
           assertThat(event.truncated()).isFalse();
         })
         .verifyComplete();
@@ -96,7 +97,7 @@ class ExecutionResultServiceTest {
     final ExecutionResultService results = service(100);
     results.publish("e1", "t1", 1);
     results.publish("e1", "t2", 2);
-    results.complete("e1", "SUCCESS");
+    results.complete("e1", RunStatus.SUCCEEDED);
 
     final List<ResultEvent> replayed =
         results.stream("e1").collectList().block(Duration.ofSeconds(2));
@@ -116,7 +117,7 @@ class ExecutionResultServiceTest {
     for (int i = 0; i < 5; i++) {
       results.publish("e1", "t1", i);
     }
-    results.complete("e1", "SUCCESS");
+    results.complete("e1", RunStatus.SUCCEEDED);
 
     assertThat(live).hasSize(6);
     final List<ResultEvent> late = results.stream("e1").collectList().block(Duration.ofSeconds(2));
@@ -154,11 +155,11 @@ class ExecutionResultServiceTest {
     results.publish("e1", "t1", "b");
     assertThat(results.read("e1", 0).complete()).isFalse();
 
-    results.complete("e1", "FAILURE");
+    results.complete("e1", RunStatus.FAILED);
     final ExecutionResults read = results.read("e1", 0);
 
     assertThat(read.complete()).isTrue();
-    assertThat(read.status()).isEqualTo("FAILURE");
+    assertThat(read.status()).isEqualTo(RunStatus.FAILED);
     assertThat(read.truncated()).isTrue();
     assertThat(read.nextCursor()).isEqualTo(3);
     assertThat(results.read("e1", 3).events()).isEmpty();

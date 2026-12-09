@@ -5,6 +5,7 @@ package com.infenia.yukta;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.infenia.yukta.model.workflow.WorkflowDefinition.Edge;
+import com.infenia.yukta.plugin.control.RunStatus;
 import com.infenia.yukta.service.testing.TestReport;
 import com.infenia.yukta.service.testing.WorkflowTestRunner;
 import com.infenia.yukta.service.testing.WorkflowTestSpec;
@@ -42,7 +43,7 @@ class WorkflowTestRunnerAcceptanceTest {
             Map.of("env", "prod"),
             Map.of("p", List.of(new WorkflowTestSpec.Stub(Map.of("status", "ok"), null))),
             new WorkflowTestSpec.Expect(
-                "SUCCESS",
+                RunStatus.SUCCEEDED,
                 List.of("p", "end"),
                 List.of(),
                 Map.of("end", Map.of("payload.status", "ok", "payload.other", "x"))),
@@ -51,11 +52,11 @@ class WorkflowTestRunnerAcceptanceTest {
 
     final TestReport report = runner.run("test-session", def, spec).block();
 
-    assertThat(report.status()).isEqualTo("SUCCESS");
+    assertThat(report.status()).isEqualTo(RunStatus.SUCCEEDED);
     assertThat(report.assertions())
         .extracting(TestReport.Check::name, TestReport.Check::passed)
         .containsExactlyInAnyOrder(
-            org.assertj.core.api.Assertions.tuple("status is SUCCESS", true),
+            org.assertj.core.api.Assertions.tuple("status is SUCCEEDED", true),
             org.assertj.core.api.Assertions.tuple("reached p", true),
             org.assertj.core.api.Assertions.tuple("reached end", true),
             org.assertj.core.api.Assertions.tuple("end payload.status = ok", true),

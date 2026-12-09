@@ -12,7 +12,7 @@ import com.infenia.yukta.config.YuktaProperties;
 import com.infenia.yukta.model.notify.NotificationRuleSettings;
 import com.infenia.yukta.plugin.control.ExecutionEvent;
 import com.infenia.yukta.plugin.control.Principal;
-import com.infenia.yukta.plugin.control.TaskStatus;
+import com.infenia.yukta.plugin.control.RunStatus;
 import com.infenia.yukta.plugin.input.Audience;
 import com.infenia.yukta.plugin.input.InputKind;
 import com.infenia.yukta.plugin.input.InputRequest;
@@ -412,15 +412,15 @@ class NotificationProducerTest {
 
   private static ExecutionEvent status(final String status) {
     return new ExecutionEvent.WorkflowStatusChanged(
-        EXEC, "s1", "wf", TaskStatus.valueOf(status), NOW);
+        EXEC, "s1", "wf", RunStatus.valueOf(status), NOW);
   }
 
   @Test
   void failedRootRunRaisesAnErrorForOperatorsByDefault() {
-    for (final String status : List.of("FAILURE", "TIMED_OUT", "ABORTED")) {
+    for (final String status : List.of("FAILED", "TIMED_OUT", "ABORTED")) {
       handle(
           new ExecutionEvent.WorkflowStatusChanged(
-              "e-" + status, "s1", "wf", TaskStatus.valueOf(status), NOW));
+              "e-" + status, "s1", "wf", RunStatus.valueOf(status), NOW));
     }
 
     assertThat(items())
@@ -435,9 +435,9 @@ class NotificationProducerTest {
 
   @Test
   void successRunningAndStoppedStatusesRaiseNothingByDefault() {
-    handle(status("SUCCESS"));
+    handle(status("SUCCEEDED"));
     handle(status("RUNNING"));
-    handle(status("STOPPED"));
+    handle(status("CANCELLED"));
 
     assertThat(items()).isEmpty();
   }
@@ -445,10 +445,10 @@ class NotificationProducerTest {
   @Test
   void childRunAndAnInternalSessionRaiseNoRunAlert() {
     when(tracker.lineage(EXEC)).thenReturn(new TaskTrackerService.Lineage("parent", 1));
-    handle(status("FAILURE"));
+    handle(status("FAILED"));
     when(tracker.lineage("e2")).thenReturn(new TaskTrackerService.Lineage("e2", 0));
     when(internal.checkInternal("hidden")).thenReturn(Mono.just(true));
-    handle(new ExecutionEvent.WorkflowStatusChanged("e2", "hidden", "wf", TaskStatus.FAILURE, NOW));
+    handle(new ExecutionEvent.WorkflowStatusChanged("e2", "hidden", "wf", RunStatus.FAILED, NOW));
 
     assertThat(items()).isEmpty();
   }
@@ -469,10 +469,10 @@ class NotificationProducerTest {
                     List.of(),
                     Duration.ofMinutes(5))));
 
-    handle(status("SUCCESS"));
-    handle(new ExecutionEvent.WorkflowStatusChanged("e9", "s1", "other", TaskStatus.SUCCESS, NOW));
-    handle(new ExecutionEvent.WorkflowStatusChanged("e8", "x", "wf", TaskStatus.SUCCESS, NOW));
-    handle(new ExecutionEvent.WorkflowStatusChanged("e7", null, "wf", TaskStatus.SUCCESS, NOW));
+    handle(status("SUCCEEDED"));
+    handle(new ExecutionEvent.WorkflowStatusChanged("e9", "s1", "other", RunStatus.SUCCEEDED, NOW));
+    handle(new ExecutionEvent.WorkflowStatusChanged("e8", "x", "wf", RunStatus.SUCCEEDED, NOW));
+    handle(new ExecutionEvent.WorkflowStatusChanged("e7", null, "wf", RunStatus.SUCCEEDED, NOW));
 
     assertThat(items())
         .singleElement()
@@ -499,9 +499,9 @@ class NotificationProducerTest {
                     List.of(),
                     Duration.ZERO)));
 
-    handle(status("FAILURE"));
+    handle(status("FAILED"));
     handle(
-        new ExecutionEvent.WorkflowStatusChanged("e2", "release-1", "wf", TaskStatus.FAILURE, NOW));
+        new ExecutionEvent.WorkflowStatusChanged("e2", "release-1", "wf", RunStatus.FAILED, NOW));
 
     assertThat(items())
         .singleElement()
@@ -570,7 +570,7 @@ class NotificationProducerTest {
   void otherEventsAndStandbyServerRaiseNothing() {
     handle(new ExecutionEvent.EventsMissed(3, NOW));
     leader.set(false);
-    handle(status("FAILURE"));
+    handle(status("FAILED"));
 
     assertThat(items()).isEmpty();
   }
@@ -579,7 +579,7 @@ class NotificationProducerTest {
   void failingServiceIsLoggedNotRaised() {
     when(tracker.lineage(EXEC)).thenThrow(new IllegalStateException("boom"));
 
-    handle(status("FAILURE"));
+    handle(status("FAILED"));
 
     assertThat(items()).isEmpty();
   }
@@ -763,7 +763,7 @@ class NotificationProducerTest {
                     List.of("webhook:ops"),
                     Duration.ZERO)));
 
-    handle(status("FAILURE"));
+    handle(status("FAILED"));
 
     assertThat(deliveries())
         .singleElement()

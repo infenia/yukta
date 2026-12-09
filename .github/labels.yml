@@ -75,6 +75,9 @@
 - name: ci:e2e
   color: 5319e7
   description: Run the CLI and real-server end-to-end tests on this PR (e2e-nightly.yml)
+- name: api:breaking-approved
+  color: b60205
+  description: A deliberate breaking contract change; skips contract-compat.yml
 
 # --- Areas: modules (also applied to PRs by .github/labeler.yml) --------------------------------
 - name: boot

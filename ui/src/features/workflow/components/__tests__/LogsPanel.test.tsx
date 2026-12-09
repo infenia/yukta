@@ -35,7 +35,7 @@ describe('LogsPanel', () => {
     tasks: [
       createMockTask({
         nodeId: 'fetch',
-        status: 'SUCCESS',
+        status: 'SUCCEEDED',
         startTime: '2026-10-30T10:00:01Z',
         endTime: '2026-10-30T10:00:02Z',
       }),

@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Infenia Private Limited
 package com.infenia.yukta.service.result;
 
+import com.infenia.yukta.plugin.control.RunStatus;
 import com.infenia.yukta.util.SinkEmit;
 import java.time.Instant;
 import java.util.List;
@@ -47,7 +48,10 @@ final class ResultChannel {
   }
 
   /* default */ void emit(
-      final ResultEvent.Kind kind, final String nodeId, final Object payload, final String status) {
+      final ResultEvent.Kind kind,
+      final String nodeId,
+      final Object payload,
+      final RunStatus status) {
     lock.lock();
     try {
       final long next = sequence;
@@ -68,7 +72,7 @@ final class ResultChannel {
     return ended.get();
   }
 
-  /* default */ void finish(final String status) {
+  /* default */ void finish(final RunStatus status) {
     ended.set(true);
     emit(ResultEvent.Kind.EXECUTION_END, null, null, status);
     sink.tryEmitComplete();

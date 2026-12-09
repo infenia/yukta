@@ -148,7 +148,7 @@ export function createMockTask(
   return {
     nodeId: 'data-ingress',
     module: 'ingress-v1',
-    status: 'SUCCESS',
+    status: 'SUCCEEDED',
     startTime: '2026-07-26T14:22:01',
     endTime: '2026-07-26T14:22:10',
     ...overrides,

@@ -18,9 +18,9 @@ import (
 	"com.infenia.yukta/go-cli/internal/testutil"
 )
 
-const passedReport = `{"data":{"passed":true,"status":"SUCCESS","assertions":[{"name":"status","passed":true}]}}`
+const passedReport = `{"data":{"passed":true,"status":"SUCCEEDED","assertions":[{"name":"status","passed":true}]}}`
 
-const failedReport = `{"data":{"passed":false,"status":"SUCCESS","assertions":[` +
+const failedReport = `{"data":{"passed":false,"status":"SUCCEEDED","assertions":[` +
 	`{"name":"status","passed":true},{"name":"reached notify","passed":false,"detail":"not reached"}]}}`
 
 // testFile writes a test file and returns its path.
@@ -42,7 +42,7 @@ func TestTestCmd_sendsTheSpecWithoutTheWorkflowId_andPrintsEachAssertion(t *test
 		_, _ = io.WriteString(w, passedReport)
 	}))
 	defer srv.Close()
-	file := testFile(t, `{"workflowId":"deploy","input":{"env":"prod"},"expect":{"status":"SUCCESS"}}`)
+	file := testFile(t, `{"workflowId":"deploy","input":{"env":"prod"},"expect":{"status":"SUCCEEDED"}}`)
 
 	out, err := testutil.Run(t, WorkflowCmd(client.NewClient(srv.URL)), "test", "s", file)
 
@@ -55,7 +55,7 @@ func TestTestCmd_sendsTheSpecWithoutTheWorkflowId_andPrintsEachAssertion(t *test
 	if _, has := got["workflowId"]; has || got["input"].(map[string]any)["env"] != "prod" {
 		t.Errorf("body %v", got)
 	}
-	if !strings.Contains(out, "PASS  status") || !strings.Contains(out, "PASSED deploy (run SUCCESS, 0 of 1") {
+	if !strings.Contains(out, "PASS  status") || !strings.Contains(out, "PASSED deploy (run SUCCEEDED, 0 of 1") {
 		t.Errorf("output %q", out)
 	}
 }

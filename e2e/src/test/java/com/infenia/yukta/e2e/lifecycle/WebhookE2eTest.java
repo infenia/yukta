@@ -91,6 +91,6 @@ class WebhookE2eTest {
     final String execution =
         JSON.readTree(accepted.body()).path("data").path("executionId").asString();
     assertThat(scenarios.awaitTerminal(execution, WAIT).path("status").asString())
-        .isEqualTo("SUCCESS");
+        .isEqualTo("SUCCEEDED");
   }
 }

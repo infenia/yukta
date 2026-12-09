@@ -4,13 +4,14 @@ package com.infenia.yukta.controller;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.infenia.yukta.dto.response.InputRequestView;
+import com.infenia.yukta.edition.EditionInfo;
 import com.infenia.yukta.filter.AgentCredentialFilter;
 import com.infenia.yukta.model.api.ApiResponse;
 import com.infenia.yukta.plugin.control.ApprovalNeed;
 import com.infenia.yukta.plugin.control.ExecutionControlCommand;
+import com.infenia.yukta.plugin.control.RunStatus;
 import com.infenia.yukta.plugin.control.SupervisorCapabilities;
 import com.infenia.yukta.plugin.control.SupervisorContract;
-import com.infenia.yukta.plugin.control.TaskStatus;
 import com.infenia.yukta.plugin.control.engine.Cause;
 import com.infenia.yukta.plugin.control.engine.Directive;
 import com.infenia.yukta.plugin.control.engine.EngineReads;
@@ -96,15 +97,17 @@ public class AgentApiController {
   private final AgentHub hub;
   private final SupervisorHost host;
   private final ObjectMapper json;
+  private final EditionInfo edition;
 
   /**
    * A signal on the stream.
    *
+   * @param v the version of the envelope, {@link EventsController#VERSION}
    * @param cursor where the stream is; resume with {@code after=<cursor>}
    * @param kind the signal kind
    * @param signal the signal in its wire form ({@link SignalJson}), with {@code type}
    */
-  public record SignalEnvelope(long cursor, String kind, Map<String, Object> signal) {
+  public record SignalEnvelope(int v, long cursor, String kind, Map<String, Object> signal) {
 
     /**
      * The signal in its wire form, as a copy so the envelope cannot be changed through it.
@@ -124,7 +127,14 @@ public class AgentApiController {
    * @param contract the contract version
    * @param connected whether the supervisor is running an {@code http} engine
    */
-  public record SelfView(String supervisor, int contract, boolean connected) {}
+  public record SelfView(
+      String supervisor, int contract, boolean connected, List<String> features) {
+
+    /** Copies the feature list. */
+    public SelfView {
+      features = List.copyOf(features);
+    }
+  }
 
   /**
    * A directive from the agent.
@@ -206,7 +216,11 @@ public class AgentApiController {
         ApiResponse.success(
             200,
             "Agent",
-            new SelfView(id, SupervisorContract.VERSION, hub.channel(id).isPresent())));
+            new SelfView(
+                id,
+                SupervisorContract.VERSION,
+                hub.channel(id).isPresent(),
+                edition.allFeatures())));
   }
 
   /**
@@ -468,6 +482,7 @@ public class AgentApiController {
     if (body.key() == null || body.key().isBlank() || body.command() == null) {
       throw new IllegalArgumentException("A directive needs a key and a command");
     }
+    final RunStatus ifStatus = SupervisorQueries.statusNamed(body.ifStatus());
     final Cause cause = cause(body.cause());
     final String causeId = cause.id();
     if (cause.kind() == Cause.Kind.ANSWERS
@@ -494,7 +509,7 @@ public class AgentApiController {
               offer(
                   channel,
                   new Directive.Command(
-                      body.key() + "#" + id, command(one), cause, body.reason(), body.ifStatus()));
+                      body.key() + "#" + id, command(one), cause, body.reason(), ifStatus));
             }
             return ApiResponse.<Void>success(
                 202,
@@ -505,14 +520,13 @@ public class AgentApiController {
                 null);
           });
     }
-    offer(
-        channel,
-        new Directive.Command(body.key(), command(raw), cause, body.reason(), body.ifStatus()));
+    offer(channel, new Directive.Command(body.key(), command(raw), cause, body.reason(), ifStatus));
     return Mono.just(ApiResponse.success(202, "Directive accepted", null));
   }
 
   private SignalEnvelope envelope(final long cursor, final Signal signal) {
-    return new SignalEnvelope(cursor, signal.kind().name(), SignalJson.toWire(signal, json));
+    return new SignalEnvelope(
+        EventsController.VERSION, cursor, signal.kind().name(), SignalJson.toWire(signal, json));
   }
 
   private static void offer(final AgentHub.Channel channel, final Directive.Command directive) {
@@ -534,7 +548,7 @@ public class AgentApiController {
     if (OWNED_RUNNING.equals(selector)) {
       return channel
           .reads()
-          .executions(TaskStatus.RUNNING, cap)
+          .executions(RunStatus.RUNNING, cap)
           .map(EngineReads.RunView::executionId)
           .collectList();
     }

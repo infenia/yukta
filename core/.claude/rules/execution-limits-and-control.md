@@ -76,7 +76,7 @@ Gateway commands for a live run (`ControlBusGateway`). REST: `POST /api/v1/execu
 - `addBreakpoint` / `clearBreakpoint`: hold a node before the first element whose `payload`,
   `payload.some.path` or `metadata.key` equals a given text (`SetBreakpointCommand`, so it is
   ordered and audited like any command).
-- `retryNode(execution, node)`: re-runs a node that ended `FAILURE` or `TIMED_OUT` with the output
+- `retryNode(execution, node)`: re-runs a node that ended `FAILED` or `TIMED_OUT` with the output
   its parents recorded, plus everything behind it (restart-from-node with a check).
 - `changeLimits(max, perWorkflow)`: the scheduler limits; logged, not in the run log (no run).
 - `changePriority(execution, priority)`: moves a start that is `QUEUED`; recorded in the run log as

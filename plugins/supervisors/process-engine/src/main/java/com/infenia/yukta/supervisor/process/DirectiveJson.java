@@ -4,6 +4,7 @@ package com.infenia.yukta.supervisor.process;
 
 import com.infenia.yukta.plugin.control.ApprovalNeed;
 import com.infenia.yukta.plugin.control.ExecutionControlCommand;
+import com.infenia.yukta.plugin.control.RunStatus;
 import com.infenia.yukta.plugin.control.SupervisorCapabilities;
 import com.infenia.yukta.plugin.control.engine.Cause;
 import com.infenia.yukta.plugin.control.engine.Directive;
@@ -101,6 +102,7 @@ public class DirectiveJson {
                 run,
                 1)
             .commands();
+    final String ifStatus = text(line, "ifStatus");
     return mapped.isEmpty()
         ? null
         : new Directive.Command(
@@ -108,7 +110,7 @@ public class DirectiveJson {
             mapped.get(0),
             cause(text(line, "cause")),
             text(line, "reason"),
-            text(line, "ifStatus"));
+            ifStatus == null ? null : RunStatus.named(ifStatus));
   }
 
   private static Cause cause(final @Nullable String text) {

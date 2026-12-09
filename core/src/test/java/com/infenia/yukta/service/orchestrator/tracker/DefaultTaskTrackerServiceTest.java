@@ -8,11 +8,12 @@ import static org.awaitility.Awaitility.await;
 import com.infenia.yukta.event.TaskStatusEvent;
 import com.infenia.yukta.event.WorkflowStatusEvent;
 import com.infenia.yukta.logging.api.LogStream;
-import com.infenia.yukta.model.execution.ControlState;
+import com.infenia.yukta.model.execution.NodeControlState;
+import com.infenia.yukta.model.execution.RunControlState;
 import com.infenia.yukta.model.execution.TaskProgress;
 import com.infenia.yukta.model.execution.WorkflowExecutionSummary;
 import com.infenia.yukta.model.execution.WorkflowProgress;
-import com.infenia.yukta.plugin.control.TaskStatus;
+import com.infenia.yukta.plugin.control.RunStatus;
 import com.infenia.yukta.plugin.core.LogLevel;
 import com.infenia.yukta.service.log.InMemoryExecutionLogStore;
 import com.infenia.yukta.service.redact.SecretScrubber;
@@ -105,14 +106,14 @@ class DefaultTaskTrackerServiceTest {
     // one batch, so the test fails if a failing event aborted the rest of its batch
     failing.handleEvents(
         List.of(
-            TaskStatusEvent.create("b-exec", "a", "echo", TaskStatus.SUCCESS, Map.of()),
-            WorkflowStatusEvent.create("b-exec", TaskStatus.SUCCESS)));
+            TaskStatusEvent.create("b-exec", "a", "echo", RunStatus.SUCCEEDED, Map.of()),
+            WorkflowStatusEvent.create("b-exec", RunStatus.SUCCEEDED)));
 
     await()
         .atMost(2, TimeUnit.SECONDS)
         .untilAsserted(() ->
             assertThat(failing.getProgressByExecutionId("b-exec").status())
-                .isEqualTo(TaskStatus.SUCCESS));
+                .isEqualTo(RunStatus.SUCCEEDED));
   }
 
   @Test
@@ -132,14 +133,14 @@ class DefaultTaskTrackerServiceTest {
         .then(() ->
             failing.handleEvents(
                 List.of(
-                    TaskStatusEvent.create("n-exec", "a", "echo", TaskStatus.SUCCESS, Map.of()))))
+                    TaskStatusEvent.create("n-exec", "a", "echo", RunStatus.SUCCEEDED, Map.of()))))
         .expectNextCount(1)
         .verifyComplete();
 
     assertThat(meters.get("yukta.tracker.log.append.failed").tag("type", "node").counter().count())
         .isEqualTo(1);
 
-    failing.handleEvents(List.of(WorkflowStatusEvent.create("n-exec", TaskStatus.SUCCESS)));
+    failing.handleEvents(List.of(WorkflowStatusEvent.create("n-exec", RunStatus.SUCCEEDED)));
 
     assertThat(meters.get("yukta.tracker.log.append.failed").tag("type", "run").counter().count())
         .isEqualTo(1);
@@ -154,8 +155,8 @@ class DefaultTaskTrackerServiceTest {
             Duration.ofSeconds(30), statusHistoryCache, new InMemoryExecutionLogStore(), meters);
 
     // init() was not called, so nobody consumes the queue and events stay counted
-    unconsumed.emitWorkflowStatusEvent("q-exec", TaskStatus.RUNNING);
-    unconsumed.emitWorkflowStatusEvent("q-exec", TaskStatus.SUCCESS);
+    unconsumed.emitWorkflowStatusEvent("q-exec", RunStatus.RUNNING);
+    unconsumed.emitWorkflowStatusEvent("q-exec", RunStatus.SUCCEEDED);
 
     assertThat(meters.get("yukta.tracker.queue.depth").gauge().value()).isEqualTo(2.0);
   }
@@ -293,8 +294,8 @@ class DefaultTaskTrackerServiceTest {
     StepVerifier.create(traced.startWorkflow("o-exec", "o-sess", "o-wf", List.of("a")))
         .verifyComplete();
 
-    traced.emitTaskStatusEvent("o-exec", "a", "echo", TaskStatus.RUNNING, Map.of());
-    traced.emitTaskStatusEvent("o-exec", "a", "echo", TaskStatus.SUCCESS, Map.of());
+    traced.emitTaskStatusEvent("o-exec", "a", "echo", RunStatus.RUNNING, Map.of());
+    traced.emitTaskStatusEvent("o-exec", "a", "echo", RunStatus.SUCCEEDED, Map.of());
 
     await().atMost(2, TimeUnit.SECONDS).untilAsserted(() -> assertThat(seen).hasSize(1));
     assertThat(seen.get(0)).isEqualTo("yukta.node:node a");
@@ -329,15 +330,15 @@ class DefaultTaskTrackerServiceTest {
     traced.init();
     StepVerifier.create(traced.startWorkflow("l-exec", "l-sess", "l-wf", List.of("a")))
         .verifyComplete();
-    StepVerifier.create(traced.finishWorkflow("l-exec", TaskStatus.SUCCESS)).verifyComplete();
+    StepVerifier.create(traced.finishWorkflow("l-exec", RunStatus.SUCCEEDED)).verifyComplete();
     await()
         .atMost(2, TimeUnit.SECONDS)
         .untilAsserted(() ->
             assertThat(traced.getProgressByExecutionId("l-exec").status())
-                .isEqualTo(TaskStatus.SUCCESS));
+                .isEqualTo(RunStatus.SUCCEEDED));
 
-    traced.emitTaskStatusEvent("l-exec", "a", "echo", TaskStatus.RUNNING, Map.of());
-    traced.emitTaskStatusEvent("l-exec", "a", "echo", TaskStatus.SUCCESS, Map.of());
+    traced.emitTaskStatusEvent("l-exec", "a", "echo", RunStatus.RUNNING, Map.of());
+    traced.emitTaskStatusEvent("l-exec", "a", "echo", RunStatus.SUCCEEDED, Map.of());
 
     // let the event batch run, then check that no node span was opened
     await().during(300, TimeUnit.MILLISECONDS).atMost(2, TimeUnit.SECONDS).until(() -> true);
@@ -354,10 +355,10 @@ class DefaultTaskTrackerServiceTest {
     StepVerifier.create(metered.startWorkflow("m-exec", "m-sess", "m-wf", List.of("a", "b")))
         .verifyComplete();
 
-    metered.emitTaskStatusEvent("m-exec", "a", "echo", TaskStatus.RUNNING, Map.of());
-    metered.emitTaskStatusEvent("m-exec", "a", "echo", TaskStatus.SUCCESS, Map.of());
-    metered.emitTaskStatusEvent("m-exec", "b", "echo", TaskStatus.SUCCESS, Map.of());
-    metered.emitTaskStatusEvent("m-exec", "ghost", "echo", TaskStatus.SUCCESS, Map.of());
+    metered.emitTaskStatusEvent("m-exec", "a", "echo", RunStatus.RUNNING, Map.of());
+    metered.emitTaskStatusEvent("m-exec", "a", "echo", RunStatus.SUCCEEDED, Map.of());
+    metered.emitTaskStatusEvent("m-exec", "b", "echo", RunStatus.SUCCEEDED, Map.of());
+    metered.emitTaskStatusEvent("m-exec", "ghost", "echo", RunStatus.SUCCEEDED, Map.of());
 
     await()
         .atMost(2, TimeUnit.SECONDS)
@@ -365,7 +366,7 @@ class DefaultTaskTrackerServiceTest {
           assertThat(
                   meters
                       .get("yukta.node.executions")
-                      .tags("module", "echo", "status", "SUCCESS")
+                      .tags("module", "echo", "status", "SUCCEEDED")
                       .counter()
                       .count())
               .isEqualTo(2.0);
@@ -389,16 +390,16 @@ class DefaultTaskTrackerServiceTest {
       burst.emitLogEvent("b-exec", "n", "line " + i);
     }
     for (int i = 0; i < 6_000; i++) {
-      burst.emitTaskStatusEvent("b-exec", "n", "echo", TaskStatus.RUNNING, Map.of());
+      burst.emitTaskStatusEvent("b-exec", "n", "echo", RunStatus.RUNNING, Map.of());
     }
-    burst.emitTaskStatusEvent("b-exec", "n", "echo", TaskStatus.SUCCESS, Map.of());
+    burst.emitTaskStatusEvent("b-exec", "n", "echo", RunStatus.SUCCEEDED, Map.of());
     burst.init();
 
     await()
         .atMost(10, TimeUnit.SECONDS)
         .untilAsserted(() ->
             assertThat(burst.getProgress("b-sess", "b-exec").tasks().getFirst().status())
-                .isEqualTo(TaskStatus.SUCCESS));
+                .isEqualTo(RunStatus.SUCCEEDED));
     assertThat(meters.get("yukta.tracker.dropped").tag("type", "log").counter().count())
         .isEqualTo(50.0);
 
@@ -420,7 +421,7 @@ class DefaultTaskTrackerServiceTest {
                 org.springframework.test.util.ReflectionTestUtils.getField(ended, "eventSink"));
     sink.tryEmitComplete();
 
-    ended.emitTaskStatusEvent("x", "n", "echo", TaskStatus.RUNNING, Map.of());
+    ended.emitTaskStatusEvent("x", "n", "echo", RunStatus.RUNNING, Map.of());
 
     assertThat(meters.get("yukta.tracker.dropped").tag("type", "state").counter().count())
         .isEqualTo(1.0);
@@ -438,33 +439,33 @@ class DefaultTaskTrackerServiceTest {
     WorkflowProgress progress = tracker.getProgress(sessionId, executionId);
 
     assertThat(progress).isNotNull();
-    assertThat(progress.status()).isEqualTo(TaskStatus.RUNNING);
+    assertThat(progress.status()).isEqualTo(RunStatus.RUNNING);
     assertThat(progress.tasks()).hasSize(2);
     assertThat(progress.tasks().getFirst().nodeId()).isEqualTo("node1");
-    assertThat(progress.tasks().getFirst().status()).isEqualTo(TaskStatus.PENDING);
+    assertThat(progress.tasks().getFirst().status()).isEqualTo(RunStatus.PENDING);
 
-    tracker.emitTaskStatusEvent(executionId, "node1", "moduleA", TaskStatus.SUCCESS, Map.of());
+    tracker.emitTaskStatusEvent(executionId, "node1", "moduleA", RunStatus.SUCCEEDED, Map.of());
 
     // Loop to wait for state update
     await()
         .atMost(1, TimeUnit.SECONDS)
         .until(() ->
-            TaskStatus.SUCCESS
+            RunStatus.SUCCEEDED
                 == tracker.getProgress(sessionId, executionId).tasks().getFirst().status());
 
     progress = tracker.getProgress(sessionId, executionId);
-    assertThat(progress.tasks().getFirst().status()).isEqualTo(TaskStatus.SUCCESS);
+    assertThat(progress.tasks().getFirst().status()).isEqualTo(RunStatus.SUCCEEDED);
     assertThat(progress.tasks().getFirst().module()).isEqualTo("moduleA");
 
-    tracker.emitWorkflowStatusEvent(executionId, TaskStatus.SUCCESS);
+    tracker.emitWorkflowStatusEvent(executionId, RunStatus.SUCCEEDED);
 
     // Loop to wait for state update
     await()
         .atMost(1, TimeUnit.SECONDS)
-        .until(() -> TaskStatus.SUCCESS == tracker.getProgress(sessionId, executionId).status());
+        .until(() -> RunStatus.SUCCEEDED == tracker.getProgress(sessionId, executionId).status());
 
     progress = tracker.getProgress(sessionId, executionId);
-    assertThat(progress.status()).isEqualTo(TaskStatus.SUCCESS);
+    assertThat(progress.status()).isEqualTo(RunStatus.SUCCEEDED);
     assertThat(progress.endTime()).isNotNull();
 
     // Test getHistory
@@ -495,14 +496,38 @@ class DefaultTaskTrackerServiceTest {
         .verifyComplete();
 
     StepVerifier.create(tracker.getStatusStream(executionId))
-        .then(() -> tracker.emitControlStateEvent(executionId, ControlState.NODE_PAUSED))
+        .then(() -> tracker.emitControlStateEvent(executionId, RunControlState.PAUSED))
         .assertNext(p -> {
-          assertThat(p.status()).isEqualTo(TaskStatus.RUNNING);
-          assertThat(p.controlState()).isEqualTo("NODE_PAUSED");
+          assertThat(p.status()).isEqualTo(RunStatus.RUNNING);
+          assertThat(p.controlState()).isEqualTo(RunControlState.PAUSED);
           assertThat(p.endTime()).isNull();
         })
-        .then(() -> tracker.emitWorkflowStatusEvent(executionId, TaskStatus.STOPPED))
-        .assertNext(p -> assertThat(p.status()).isEqualTo(TaskStatus.STOPPED))
+        .then(() -> tracker.emitWorkflowStatusEvent(executionId, RunStatus.CANCELLED))
+        .assertNext(p -> assertThat(p.status()).isEqualTo(RunStatus.CANCELLED))
+        .expectComplete()
+        .verify(Duration.ofSeconds(5));
+  }
+
+  @Test
+  void nodeControlState_isKeptOnItsNodeAndLeavesTheRunsOwnAlone() {
+    StepVerifier.create(tracker.startWorkflow("nc-1", "sess-1", "wf-1", List.of("n1", "n2")))
+        .verifyComplete();
+
+    StepVerifier.create(tracker.getStatusStream("nc-1"))
+        .then(() -> {
+          tracker.emitNodeControlStateEvent("gone", "n1", NodeControlState.PAUSED);
+          tracker.emitControlStateEvent("nc-1", RunControlState.PAUSED);
+          tracker.emitNodeControlStateEvent("nc-1", "n1", NodeControlState.STEPPED);
+          tracker.emitTaskStatusEvent("nc-1", "n1", "m", RunStatus.RUNNING, Map.of());
+          tracker.emitWorkflowStatusEvent("nc-1", RunStatus.CANCELLED);
+        })
+        .thenConsumeWhile(p -> !p.status().isTerminal())
+        .assertNext(p -> {
+          assertThat(p.controlState()).isEqualTo(RunControlState.PAUSED);
+          assertThat(p.tasks())
+              .extracting(TaskProgress::controlState)
+              .containsExactly(NodeControlState.STEPPED, null);
+        })
         .expectComplete()
         .verify(Duration.ofSeconds(5));
   }
@@ -511,11 +536,11 @@ class DefaultTaskTrackerServiceTest {
   void finishedRun_staysFindableByIdAfterCleanupTtl() {
     StepVerifier.create(tracker.startWorkflow("idx-1", "sess-idx", "wf", List.of("n1")))
         .verifyComplete();
-    tracker.emitWorkflowStatusEvent("idx-1", TaskStatus.SUCCESS);
+    tracker.emitWorkflowStatusEvent("idx-1", RunStatus.SUCCEEDED);
 
     await()
         .atMost(5, TimeUnit.SECONDS)
-        .until(() -> TaskStatus.SUCCESS == tracker.getProgressByExecutionId("idx-1").status());
+        .until(() -> RunStatus.SUCCEEDED == tracker.getProgressByExecutionId("idx-1").status());
     // the streams close at cleanup
     StepVerifier.create(tracker.getLogStream("idx-1"))
         .expectComplete()
@@ -540,16 +565,16 @@ class DefaultTaskTrackerServiceTest {
     StepVerifier.create(tracker.getStatusStream(executionId, false), 1)
         .then(() -> {
           for (int i = 0; i < 100; i++) {
-            tracker.emitControlStateEvent(executionId, ControlState.NODE_PAUSED);
-            tracker.emitControlStateEvent(executionId, ControlState.NODE_RESUMED);
+            tracker.emitControlStateEvent(executionId, RunControlState.PAUSED);
+            tracker.emitControlStateEvent(executionId, RunControlState.RESUMED);
           }
-          tracker.emitWorkflowStatusEvent(executionId, TaskStatus.SUCCESS);
+          tracker.emitWorkflowStatusEvent(executionId, RunStatus.SUCCEEDED);
         })
         .expectNextCount(1)
         .thenAwait(Duration.ofMillis(500))
         .thenRequest(Long.MAX_VALUE)
-        .thenConsumeWhile(p -> p.status() != TaskStatus.SUCCESS)
-        .assertNext(p -> assertThat(p.status()).isEqualTo(TaskStatus.SUCCESS))
+        .thenConsumeWhile(p -> p.status() != RunStatus.SUCCEEDED)
+        .assertNext(p -> assertThat(p.status()).isEqualTo(RunStatus.SUCCEEDED))
         .expectComplete()
         .verify(Duration.ofSeconds(10));
   }
@@ -561,13 +586,13 @@ class DefaultTaskTrackerServiceTest {
     slow.init();
     StepVerifier.create(slow.startWorkflow("late-1", "sess-late", "wf", List.of("n1")))
         .verifyComplete();
-    slow.emitWorkflowStatusEvent("late-1", TaskStatus.SUCCESS);
+    slow.emitWorkflowStatusEvent("late-1", RunStatus.SUCCEEDED);
     await()
         .atMost(5, TimeUnit.SECONDS)
-        .until(() -> TaskStatus.SUCCESS == slow.getProgressByExecutionId("late-1").status());
+        .until(() -> RunStatus.SUCCEEDED == slow.getProgressByExecutionId("late-1").status());
 
     StepVerifier.create(slow.getStatusStream("late-1", false))
-        .assertNext(p -> assertThat(p.status()).isEqualTo(TaskStatus.SUCCESS))
+        .assertNext(p -> assertThat(p.status()).isEqualTo(RunStatus.SUCCEEDED))
         .expectComplete()
         .verify(Duration.ofSeconds(5));
     StepVerifier.create(slow.getLogStream("late-1")).expectComplete().verify(Duration.ofSeconds(5));
@@ -595,7 +620,7 @@ class DefaultTaskTrackerServiceTest {
     final Map<String, Object> withNull = HashMap.newHashMap(2);
     withNull.put("exitCode", null);
     withNull.put("ok", "yes");
-    tracker.emitTaskStatusEvent("meta-1", "n1", "mod", TaskStatus.SUCCESS, withNull);
+    tracker.emitTaskStatusEvent("meta-1", "n1", "mod", RunStatus.SUCCEEDED, withNull);
 
     // the event is applied asynchronously: the null value is dropped, the other one kept
     await()
@@ -613,7 +638,7 @@ class DefaultTaskTrackerServiceTest {
       final String id = "exec-hist-" + i;
       StepVerifier.create(tracker.startWorkflow(id, "sess-hist", "wf-" + i, List.of("n1")))
           .verifyComplete();
-      tracker.emitWorkflowStatusEvent(id, TaskStatus.SUCCESS);
+      tracker.emitWorkflowStatusEvent(id, RunStatus.SUCCEEDED);
     }
 
     await()
@@ -627,13 +652,13 @@ class DefaultTaskTrackerServiceTest {
   void cleanup_testRunsDoNotPushRealRunsOutOfTheCap() {
     StepVerifier.create(tracker.startWorkflow("exec-real", "sess-mix", "wf", List.of("n1")))
         .verifyComplete();
-    tracker.emitWorkflowStatusEvent("exec-real", TaskStatus.SUCCESS);
+    tracker.emitWorkflowStatusEvent("exec-real", RunStatus.SUCCEEDED);
     final int total = DefaultTaskTrackerService.MAX_FINISHED_PER_SESSION + 5;
     for (int i = 0; i < total; i++) {
       final String id = "exec-mix-" + i;
       StepVerifier.create(tracker.startWorkflow(id, "sess-mix", "__test__." + i, List.of("n1")))
           .verifyComplete();
-      tracker.emitWorkflowStatusEvent(id, TaskStatus.SUCCESS);
+      tracker.emitWorkflowStatusEvent(id, RunStatus.SUCCEEDED);
     }
 
     await()
@@ -652,7 +677,7 @@ class DefaultTaskTrackerServiceTest {
 
     StepVerifier.create(tracker.getStatusStream(executionId))
         .then(() ->
-            tracker.emitTaskStatusEvent(executionId, "n1", "mod", TaskStatus.SUCCESS, Map.of()))
+            tracker.emitTaskStatusEvent(executionId, "n1", "mod", RunStatus.SUCCEEDED, Map.of()))
         .assertNext(progress -> assertThat(progress.workflowId()).isEqualTo("wf-1"))
         .thenCancel()
         .verify();
@@ -677,8 +702,8 @@ class DefaultTaskTrackerServiceTest {
 
   @Test
   void testEventsForUnknownExecution() {
-    tracker.emitTaskStatusEvent("unknown", "n", "m", TaskStatus.SUCCESS, Map.of());
-    tracker.emitWorkflowStatusEvent("unknown", TaskStatus.SUCCESS);
+    tracker.emitTaskStatusEvent("unknown", "n", "m", RunStatus.SUCCEEDED, Map.of());
+    tracker.emitWorkflowStatusEvent("unknown", RunStatus.SUCCEEDED);
     tracker.emitLogEvent("unknown", "system", "log");
     // Should not crash - test passes if no exception is thrown
     assertThat(true).isTrue();
@@ -698,7 +723,7 @@ class DefaultTaskTrackerServiceTest {
     assertThat(tracker.getStatusStream(executionId) != null).isTrue();
 
     // Emit terminal status event
-    tracker.emitWorkflowStatusEvent(executionId, TaskStatus.SUCCESS);
+    tracker.emitWorkflowStatusEvent(executionId, RunStatus.SUCCEEDED);
 
     // Wait for async cleanup to complete after CLEANUP_TTL (10 minutes)
     // Use virtual time to avoid waiting 10 minutes in tests
@@ -706,7 +731,7 @@ class DefaultTaskTrackerServiceTest {
             tracker
                 .getStatusStream(executionId)
                 .doOnSubscribe(
-                    _ -> tracker.emitWorkflowStatusEvent(executionId, TaskStatus.SUCCESS)))
+                    _ -> tracker.emitWorkflowStatusEvent(executionId, RunStatus.SUCCEEDED)))
         .thenCancel()
         .verify();
 
@@ -727,7 +752,7 @@ class DefaultTaskTrackerServiceTest {
 
     // Test 4-arg updateTaskStatus
     StepVerifier.create(
-            tracker.updateTaskStatus(executionId, "node1", "moduleB", TaskStatus.RUNNING))
+            tracker.updateTaskStatus(executionId, "node1", "moduleB", RunStatus.RUNNING))
         .verifyComplete();
 
     // Wait for event processing
@@ -738,11 +763,11 @@ class DefaultTaskTrackerServiceTest {
           final WorkflowProgress progress = tracker.getProgress(sessionId, executionId);
           return progress != null
               && !progress.tasks().isEmpty()
-              && TaskStatus.RUNNING == progress.tasks().getFirst().status();
+              && RunStatus.RUNNING == progress.tasks().getFirst().status();
         });
 
     final WorkflowProgress progress = tracker.getProgress(sessionId, executionId);
-    assertThat(progress.tasks().getFirst().status()).isEqualTo(TaskStatus.RUNNING);
+    assertThat(progress.tasks().getFirst().status()).isEqualTo(RunStatus.RUNNING);
     assertThat(progress.tasks().getFirst().module()).isEqualTo("moduleB");
   }
 
@@ -759,7 +784,8 @@ class DefaultTaskTrackerServiceTest {
     // Test 5-arg updateTaskStatus with metadata
     final Map<String, Object> metadata = Map.of("key1", "value1", "key2", 42);
     StepVerifier.create(
-            tracker.updateTaskStatus(executionId, "node1", "moduleC", TaskStatus.SUCCESS, metadata))
+            tracker.updateTaskStatus(
+                executionId, "node1", "moduleC", RunStatus.SUCCEEDED, metadata))
         .verifyComplete();
 
     // Wait for event processing
@@ -770,11 +796,11 @@ class DefaultTaskTrackerServiceTest {
           final WorkflowProgress progress = tracker.getProgress(sessionId, executionId);
           return progress != null
               && !progress.tasks().isEmpty()
-              && TaskStatus.SUCCESS == progress.tasks().getFirst().status();
+              && RunStatus.SUCCEEDED == progress.tasks().getFirst().status();
         });
 
     final WorkflowProgress progress = tracker.getProgress(sessionId, executionId);
-    assertThat(progress.tasks().getFirst().status()).isEqualTo(TaskStatus.SUCCESS);
+    assertThat(progress.tasks().getFirst().status()).isEqualTo(RunStatus.SUCCEEDED);
     assertThat(progress.tasks().getFirst().metadata().containsKey("key1")).isTrue();
     assertThat(progress.tasks().getFirst().metadata().get("key1")).isEqualTo("value1");
   }
@@ -790,7 +816,7 @@ class DefaultTaskTrackerServiceTest {
         .verifyComplete();
 
     // Test finishWorkflow
-    StepVerifier.create(tracker.finishWorkflow(executionId, TaskStatus.SUCCESS)).verifyComplete();
+    StepVerifier.create(tracker.finishWorkflow(executionId, RunStatus.SUCCEEDED)).verifyComplete();
 
     // Wait for event processing
     await()
@@ -798,11 +824,11 @@ class DefaultTaskTrackerServiceTest {
         .pollInterval(Duration.ofMillis(10))
         .until(() -> {
           final WorkflowProgress progress = tracker.getProgress(sessionId, executionId);
-          return progress != null && TaskStatus.SUCCESS == progress.status();
+          return progress != null && RunStatus.SUCCEEDED == progress.status();
         });
 
     final WorkflowProgress progress = tracker.getProgress(sessionId, executionId);
-    assertThat(progress.status()).isEqualTo(TaskStatus.SUCCESS);
+    assertThat(progress.status()).isEqualTo(RunStatus.SUCCEEDED);
     assertThat(progress.endTime()).isNotNull();
   }
 
@@ -886,10 +912,10 @@ class DefaultTaskTrackerServiceTest {
     StepVerifier.create(
             tracker.startWorkflow("exec-nodes", "sess-nodes", "wf", List.of("a", "b", "c", "d")))
         .verifyComplete();
-    tracker.emitTaskStatusEvent("exec-nodes", "a", "echo", TaskStatus.SUCCESS, Map.of());
-    tracker.emitTaskStatusEvent("exec-nodes", "b", "echo", TaskStatus.TIMED_OUT, Map.of());
-    tracker.emitTaskStatusEvent("exec-nodes", "c", "echo", TaskStatus.FAILURE, Map.of());
-    tracker.emitTaskStatusEvent("exec-nodes", "d", "echo", TaskStatus.RUNNING, Map.of());
+    tracker.emitTaskStatusEvent("exec-nodes", "a", "echo", RunStatus.SUCCEEDED, Map.of());
+    tracker.emitTaskStatusEvent("exec-nodes", "b", "echo", RunStatus.TIMED_OUT, Map.of());
+    tracker.emitTaskStatusEvent("exec-nodes", "c", "echo", RunStatus.FAILED, Map.of());
+    tracker.emitTaskStatusEvent("exec-nodes", "d", "echo", RunStatus.RUNNING, Map.of());
 
     await()
         .atMost(2, TimeUnit.SECONDS)
@@ -926,8 +952,7 @@ class DefaultTaskTrackerServiceTest {
         .verifyComplete();
 
     // Emit event for unknown node (should be silently ignored)
-    tracker.emitTaskStatusEvent(
-        executionId, "unknown-node", "module", TaskStatus.RUNNING, Map.of());
+    tracker.emitTaskStatusEvent(executionId, "unknown-node", "module", RunStatus.RUNNING, Map.of());
 
     // Wait and verify workflow is still intact
     await()
@@ -936,7 +961,7 @@ class DefaultTaskTrackerServiceTest {
         .pollInterval(Duration.ofMillis(10))
         .untilAsserted(() -> {
           final WorkflowProgress progress = tracker.getProgress(sessionId, executionId);
-          assertThat(progress.tasks().getFirst().status()).isEqualTo(TaskStatus.PENDING);
+          assertThat(progress.tasks().getFirst().status()).isEqualTo(RunStatus.PENDING);
         });
   }
 
@@ -951,7 +976,7 @@ class DefaultTaskTrackerServiceTest {
         .verifyComplete();
 
     // Emit ERROR status (should set endTime)
-    tracker.emitTaskStatusEvent(executionId, "node1", "module", TaskStatus.FAILURE, Map.of());
+    tracker.emitTaskStatusEvent(executionId, "node1", "module", RunStatus.FAILED, Map.of());
 
     // Wait for event processing
     await()
@@ -961,12 +986,12 @@ class DefaultTaskTrackerServiceTest {
           final WorkflowProgress progress = tracker.getProgress(sessionId, executionId);
           return progress != null
               && !progress.tasks().isEmpty()
-              && TaskStatus.FAILURE == progress.tasks().getFirst().status()
+              && RunStatus.FAILED == progress.tasks().getFirst().status()
               && progress.tasks().getFirst().endTime() != null;
         });
 
     final WorkflowProgress progress = tracker.getProgress(sessionId, executionId);
-    assertThat(progress.tasks().getFirst().status()).isEqualTo(TaskStatus.FAILURE);
+    assertThat(progress.tasks().getFirst().status()).isEqualTo(RunStatus.FAILED);
     assertThat(progress.tasks().getFirst().endTime()).isNotNull();
   }
 
@@ -985,7 +1010,7 @@ class DefaultTaskTrackerServiceTest {
     assertThat(progress1.tasks().getFirst().startTime()).isNull();
 
     // Emit RUNNING status (should set startTime)
-    tracker.emitTaskStatusEvent(executionId, "node1", "module", TaskStatus.RUNNING, Map.of());
+    tracker.emitTaskStatusEvent(executionId, "node1", "module", RunStatus.RUNNING, Map.of());
 
     // Wait for event processing
     await()
@@ -995,7 +1020,7 @@ class DefaultTaskTrackerServiceTest {
           final WorkflowProgress progress = tracker.getProgress(sessionId, executionId);
           return progress != null
               && !progress.tasks().isEmpty()
-              && TaskStatus.RUNNING == progress.tasks().getFirst().status()
+              && RunStatus.RUNNING == progress.tasks().getFirst().status()
               && progress.tasks().getFirst().startTime() != null;
         });
 
@@ -1013,8 +1038,8 @@ class DefaultTaskTrackerServiceTest {
     StepVerifier.create(tracker.startWorkflow(executionId, sessionId, workflowId, nodes))
         .verifyComplete();
 
-    // Emit first terminal status (SUCCESS)
-    tracker.emitTaskStatusEvent(executionId, "node1", "module", TaskStatus.SUCCESS, Map.of());
+    // Emit first terminal status (SUCCEEDED)
+    tracker.emitTaskStatusEvent(executionId, "node1", "module", RunStatus.SUCCEEDED, Map.of());
 
     // Wait for event processing
     await()
@@ -1024,15 +1049,15 @@ class DefaultTaskTrackerServiceTest {
           final WorkflowProgress progress = tracker.getProgress(sessionId, executionId);
           return progress != null
               && !progress.tasks().isEmpty()
-              && TaskStatus.SUCCESS == progress.tasks().getFirst().status();
+              && RunStatus.SUCCEEDED == progress.tasks().getFirst().status();
         });
 
     final WorkflowProgress progress1 = tracker.getProgress(sessionId, executionId);
     assertThat(progress1.tasks().getFirst().endTime()).isNotNull();
     final Instant firstEndTime = progress1.tasks().getFirst().endTime();
 
-    // Emit another status (FAILURE) — should not change endTime
-    tracker.emitTaskStatusEvent(executionId, "node1", "module", TaskStatus.FAILURE, Map.of());
+    // Emit another status (FAILED) — should not change endTime
+    tracker.emitTaskStatusEvent(executionId, "node1", "module", RunStatus.FAILED, Map.of());
 
     // Wait again
     await()
@@ -1061,7 +1086,7 @@ class DefaultTaskTrackerServiceTest {
         .verifyComplete();
 
     // Emit terminal status
-    shortTtlTracker.emitWorkflowStatusEvent(executionId, TaskStatus.SUCCESS);
+    shortTtlTracker.emitWorkflowStatusEvent(executionId, RunStatus.SUCCEEDED);
 
     // Wait for cleanup to occur (TTL + some buffer)
     await()
@@ -1107,7 +1132,7 @@ class DefaultTaskTrackerServiceTest {
 
     // Emit a task status event — should not crash despite the error
     trackerWithError.emitTaskStatusEvent(
-        "exec-id", "node-id", "module", TaskStatus.SUCCESS, Map.of());
+        "exec-id", "node-id", "module", RunStatus.SUCCEEDED, Map.of());
 
     settle();
 
@@ -1142,7 +1167,7 @@ class DefaultTaskTrackerServiceTest {
     trackerWithError.init();
 
     // Emit a workflow status event — should not crash
-    trackerWithError.emitWorkflowStatusEvent("exec-id", TaskStatus.SUCCESS);
+    trackerWithError.emitWorkflowStatusEvent("exec-id", RunStatus.SUCCEEDED);
 
     settle();
 
@@ -1194,7 +1219,7 @@ class DefaultTaskTrackerServiceTest {
         .verifyComplete();
 
     // Emit terminal status to trigger cleanup scheduling
-    tracker.emitWorkflowStatusEvent(executionId, TaskStatus.SUCCESS);
+    tracker.emitWorkflowStatusEvent(executionId, RunStatus.SUCCEEDED);
 
     // Wait for cleanup to complete (use short TTL from setUp)
     await()
@@ -1222,7 +1247,7 @@ class DefaultTaskTrackerServiceTest {
         .verifyComplete();
 
     // Emit task update
-    tracker.emitTaskStatusEvent(executionId, "node1", "module", TaskStatus.RUNNING, Map.of());
+    tracker.emitTaskStatusEvent(executionId, "node1", "module", RunStatus.RUNNING, Map.of());
 
     // Wait for processing
     await()
@@ -1232,11 +1257,11 @@ class DefaultTaskTrackerServiceTest {
           final WorkflowProgress progress = tracker.getProgress(sessionId, executionId);
           return progress != null
               && !progress.tasks().isEmpty()
-              && TaskStatus.RUNNING == progress.tasks().getFirst().status();
+              && RunStatus.RUNNING == progress.tasks().getFirst().status();
         });
 
     // Now emit workflow status with terminal status — should set endTime
-    tracker.emitWorkflowStatusEvent(executionId, TaskStatus.FAILURE);
+    tracker.emitWorkflowStatusEvent(executionId, RunStatus.FAILED);
 
     // Wait for processing
     await()
@@ -1244,11 +1269,11 @@ class DefaultTaskTrackerServiceTest {
         .pollInterval(Duration.ofMillis(10))
         .until(() -> {
           final WorkflowProgress progress = tracker.getProgress(sessionId, executionId);
-          return progress != null && TaskStatus.FAILURE == progress.status();
+          return progress != null && RunStatus.FAILED == progress.status();
         });
 
     final WorkflowProgress progress = tracker.getProgress(sessionId, executionId);
-    assertThat(progress.status()).isEqualTo(TaskStatus.FAILURE);
+    assertThat(progress.status()).isEqualTo(RunStatus.FAILED);
     assertThat(progress.endTime()).isNotNull();
   }
 
@@ -1266,7 +1291,7 @@ class DefaultTaskTrackerServiceTest {
     StepVerifier.create(tracker.getStatusStream(executionId).take(1))
         .then(() ->
             tracker.emitTaskStatusEvent(
-                executionId, "node1", "module", TaskStatus.SUCCESS, Map.of()))
+                executionId, "node1", "module", RunStatus.SUCCEEDED, Map.of()))
         .assertNext(progress -> assertThat(progress.workflowId()).isEqualTo(workflowId))
         .verifyComplete();
   }
@@ -1307,7 +1332,7 @@ class DefaultTaskTrackerServiceTest {
 
     // First update with metadata
     tracker.emitTaskStatusEvent(
-        executionId, "node1", "module1", TaskStatus.RUNNING, Map.of("key1", "value1"));
+        executionId, "node1", "module1", RunStatus.RUNNING, Map.of("key1", "value1"));
 
     // Wait for processing
     await()
@@ -1322,7 +1347,7 @@ class DefaultTaskTrackerServiceTest {
 
     // Second update with additional metadata
     tracker.emitTaskStatusEvent(
-        executionId, "node1", "module2", TaskStatus.SUCCESS, Map.of("key2", "value2"));
+        executionId, "node1", "module2", RunStatus.SUCCEEDED, Map.of("key2", "value2"));
 
     // Wait for processing
     await()
@@ -1354,7 +1379,7 @@ class DefaultTaskTrackerServiceTest {
 
     // Update with empty metadata Map
     tracker.emitTaskStatusEvent(
-        executionId, "node1", "module", TaskStatus.RUNNING, Collections.emptyMap());
+        executionId, "node1", "module", RunStatus.RUNNING, Collections.emptyMap());
 
     // Wait for processing
     await()
@@ -1364,11 +1389,11 @@ class DefaultTaskTrackerServiceTest {
           final WorkflowProgress progress = tracker.getProgress(sessionId, executionId);
           return progress != null
               && !progress.tasks().isEmpty()
-              && TaskStatus.RUNNING == progress.tasks().getFirst().status();
+              && RunStatus.RUNNING == progress.tasks().getFirst().status();
         });
 
     final WorkflowProgress progress = tracker.getProgress(sessionId, executionId);
-    assertThat(progress.tasks().getFirst().status()).isEqualTo(TaskStatus.RUNNING);
+    assertThat(progress.tasks().getFirst().status()).isEqualTo(RunStatus.RUNNING);
     assertThat(progress.tasks().getFirst().metadata().isEmpty()).isTrue();
   }
 
@@ -1384,11 +1409,11 @@ class DefaultTaskTrackerServiceTest {
 
     // Update multiple tasks
     tracker.emitTaskStatusEvent(
-        executionId, "node1", "mod1", TaskStatus.SUCCESS, Map.of("task", "1"));
+        executionId, "node1", "mod1", RunStatus.SUCCEEDED, Map.of("task", "1"));
     tracker.emitTaskStatusEvent(
-        executionId, "node2", "mod2", TaskStatus.RUNNING, Map.of("task", "2"));
+        executionId, "node2", "mod2", RunStatus.RUNNING, Map.of("task", "2"));
     tracker.emitTaskStatusEvent(
-        executionId, "node3", "mod3", TaskStatus.FAILURE, Map.of("task", "3"));
+        executionId, "node3", "mod3", RunStatus.FAILED, Map.of("task", "3"));
 
     // Wait for processing
     await()
@@ -1398,16 +1423,16 @@ class DefaultTaskTrackerServiceTest {
           final WorkflowProgress progress = tracker.getProgress(sessionId, executionId);
           return progress != null
               && progress.tasks().size() == 3
-              && TaskStatus.SUCCESS == progress.tasks().getFirst().status()
-              && TaskStatus.RUNNING == progress.tasks().get(1).status()
-              && TaskStatus.FAILURE == progress.tasks().get(2).status();
+              && RunStatus.SUCCEEDED == progress.tasks().getFirst().status()
+              && RunStatus.RUNNING == progress.tasks().get(1).status()
+              && RunStatus.FAILED == progress.tasks().get(2).status();
         });
 
     final WorkflowProgress progress = tracker.getProgress(sessionId, executionId);
     assertThat(progress.tasks().size()).isEqualTo(3);
-    assertThat(progress.tasks().getFirst().status()).isEqualTo(TaskStatus.SUCCESS);
-    assertThat(progress.tasks().get(1).status()).isEqualTo(TaskStatus.RUNNING);
-    assertThat(progress.tasks().get(2).status()).isEqualTo(TaskStatus.FAILURE);
+    assertThat(progress.tasks().getFirst().status()).isEqualTo(RunStatus.SUCCEEDED);
+    assertThat(progress.tasks().get(1).status()).isEqualTo(RunStatus.RUNNING);
+    assertThat(progress.tasks().get(2).status()).isEqualTo(RunStatus.FAILED);
   }
 
   @Test
@@ -1421,7 +1446,7 @@ class DefaultTaskTrackerServiceTest {
         .verifyComplete();
 
     // First update with one module
-    tracker.emitTaskStatusEvent(executionId, "node1", "module-a", TaskStatus.RUNNING, Map.of());
+    tracker.emitTaskStatusEvent(executionId, "node1", "module-a", RunStatus.RUNNING, Map.of());
 
     // Wait for processing
     await()
@@ -1435,7 +1460,7 @@ class DefaultTaskTrackerServiceTest {
         });
 
     // Update with different module
-    tracker.emitTaskStatusEvent(executionId, "node1", "module-b", TaskStatus.SUCCESS, Map.of());
+    tracker.emitTaskStatusEvent(executionId, "node1", "module-b", RunStatus.SUCCEEDED, Map.of());
 
     // Wait for processing
     await()
@@ -1504,7 +1529,7 @@ class DefaultTaskTrackerServiceTest {
         .verifyComplete();
 
     // Emit task event — notifyStatusChange will be called but sink might be removed
-    tracker.emitTaskStatusEvent(executionId, "node1", "module", TaskStatus.RUNNING, Map.of());
+    tracker.emitTaskStatusEvent(executionId, "node1", "module", RunStatus.RUNNING, Map.of());
 
     // Wait for async processing
     await()
@@ -1513,7 +1538,7 @@ class DefaultTaskTrackerServiceTest {
         .untilAsserted(() -> {
           // Verify the task was still updated
           final WorkflowProgress progress = tracker.getProgress(sessionId, executionId);
-          assertThat(progress.tasks().getFirst().status()).isEqualTo(TaskStatus.RUNNING);
+          assertThat(progress.tasks().getFirst().status()).isEqualTo(RunStatus.RUNNING);
         });
   }
 
@@ -1550,7 +1575,7 @@ class DefaultTaskTrackerServiceTest {
         .verifyComplete();
 
     // Emit with valid status first
-    tracker.emitTaskStatusEvent(executionId, "node1", "module", TaskStatus.RUNNING, Map.of());
+    tracker.emitTaskStatusEvent(executionId, "node1", "module", RunStatus.RUNNING, Map.of());
 
     // Wait for processing
     await()
@@ -1560,7 +1585,7 @@ class DefaultTaskTrackerServiceTest {
           final WorkflowProgress progress = tracker.getProgress(sessionId, executionId);
           return progress != null
               && !progress.tasks().isEmpty()
-              && TaskStatus.RUNNING == progress.tasks().getFirst().status();
+              && RunStatus.RUNNING == progress.tasks().getFirst().status();
         });
 
     final WorkflowProgress progress = tracker.getProgress(sessionId, executionId);
@@ -1578,7 +1603,7 @@ class DefaultTaskTrackerServiceTest {
         .verifyComplete();
 
     // PENDING -> RUNNING
-    tracker.emitTaskStatusEvent(executionId, "node1", "module", TaskStatus.RUNNING, Map.of());
+    tracker.emitTaskStatusEvent(executionId, "node1", "module", RunStatus.RUNNING, Map.of());
     await()
         .atMost(Duration.ofSeconds(5))
         .pollInterval(Duration.ofMillis(10))
@@ -1586,14 +1611,14 @@ class DefaultTaskTrackerServiceTest {
           final WorkflowProgress progress = tracker.getProgress(sessionId, executionId);
           return progress != null
               && !progress.tasks().isEmpty()
-              && TaskStatus.RUNNING == progress.tasks().getFirst().status();
+              && RunStatus.RUNNING == progress.tasks().getFirst().status();
         });
 
     final var prog1 = tracker.getProgress(sessionId, executionId);
     assertThat(prog1.tasks().getFirst().startTime()).isNotNull();
 
-    // RUNNING -> FAILURE
-    tracker.emitTaskStatusEvent(executionId, "node1", "module", TaskStatus.FAILURE, Map.of());
+    // RUNNING -> FAILED
+    tracker.emitTaskStatusEvent(executionId, "node1", "module", RunStatus.FAILED, Map.of());
     await()
         .atMost(Duration.ofSeconds(5))
         .pollInterval(Duration.ofMillis(10))
@@ -1601,7 +1626,7 @@ class DefaultTaskTrackerServiceTest {
           final WorkflowProgress progress = tracker.getProgress(sessionId, executionId);
           return progress != null
               && !progress.tasks().isEmpty()
-              && TaskStatus.FAILURE == progress.tasks().getFirst().status();
+              && RunStatus.FAILED == progress.tasks().getFirst().status();
         });
 
     final var prog2 = tracker.getProgress(sessionId, executionId);
@@ -1620,7 +1645,7 @@ class DefaultTaskTrackerServiceTest {
 
     // First update with metadata
     tracker.emitTaskStatusEvent(
-        executionId, "node1", "module1", TaskStatus.RUNNING, Map.of("key1", "value1"));
+        executionId, "node1", "module1", RunStatus.RUNNING, Map.of("key1", "value1"));
 
     // Wait for processing
     await()
@@ -1634,7 +1659,7 @@ class DefaultTaskTrackerServiceTest {
         });
 
     // Second update with empty Map (tests mergeMetadata null branch)
-    tracker.emitTaskStatusEvent(executionId, "node1", "module2", TaskStatus.SUCCESS, Map.of());
+    tracker.emitTaskStatusEvent(executionId, "node1", "module2", RunStatus.SUCCEEDED, Map.of());
 
     // Wait for processing
     await()
@@ -1644,7 +1669,7 @@ class DefaultTaskTrackerServiceTest {
           final WorkflowProgress progress = tracker.getProgress(sessionId, executionId);
           return progress != null
               && !progress.tasks().isEmpty()
-              && TaskStatus.SUCCESS == progress.tasks().getFirst().status();
+              && RunStatus.SUCCEEDED == progress.tasks().getFirst().status();
         });
 
     final WorkflowProgress progress = tracker.getProgress(sessionId, executionId);
@@ -1662,7 +1687,7 @@ class DefaultTaskTrackerServiceTest {
         .verifyComplete();
 
     // Emit terminal status to trigger cleanup scheduling
-    tracker.emitWorkflowStatusEvent(executionId, TaskStatus.SUCCESS);
+    tracker.emitWorkflowStatusEvent(executionId, RunStatus.SUCCEEDED);
 
     // Wait for async processing
     await()
@@ -1671,7 +1696,7 @@ class DefaultTaskTrackerServiceTest {
         .untilAsserted(() -> {
           // Verify workflow completed
           final WorkflowProgress progress = tracker.getProgress(sessionId, executionId);
-          assertThat(progress.status()).isEqualTo(TaskStatus.SUCCESS);
+          assertThat(progress.status()).isEqualTo(RunStatus.SUCCEEDED);
         });
   }
 
@@ -1686,7 +1711,7 @@ class DefaultTaskTrackerServiceTest {
         .verifyComplete();
 
     // First update to RUNNING
-    tracker.emitTaskStatusEvent(executionId, "node1", "module1", TaskStatus.RUNNING, Map.of());
+    tracker.emitTaskStatusEvent(executionId, "node1", "module1", RunStatus.RUNNING, Map.of());
 
     // Wait for processing
     await()
@@ -1696,7 +1721,7 @@ class DefaultTaskTrackerServiceTest {
           final WorkflowProgress progress = tracker.getProgress(sessionId, executionId);
           return progress != null
               && !progress.tasks().isEmpty()
-              && TaskStatus.RUNNING == progress.tasks().getFirst().status();
+              && RunStatus.RUNNING == progress.tasks().getFirst().status();
         });
 
     final var prog1 = tracker.getProgress(sessionId, executionId);
@@ -1704,7 +1729,7 @@ class DefaultTaskTrackerServiceTest {
     assertThat(firstStartTime).isNotNull();
 
     // Second update to RUNNING again — startTime should NOT change
-    tracker.emitTaskStatusEvent(executionId, "node1", "module2", TaskStatus.RUNNING, Map.of());
+    tracker.emitTaskStatusEvent(executionId, "node1", "module2", RunStatus.RUNNING, Map.of());
 
     await()
         .during(Duration.ofMillis(300))
@@ -1724,8 +1749,8 @@ class DefaultTaskTrackerServiceTest {
     StepVerifier.create(tracker.startWorkflow(executionId, sessionId, workflowId, nodes))
         .verifyComplete();
 
-    // Emit SUCCESS
-    tracker.emitTaskStatusEvent(executionId, "node1", "module", TaskStatus.SUCCESS, Map.of());
+    // Emit SUCCEEDED
+    tracker.emitTaskStatusEvent(executionId, "node1", "module", RunStatus.SUCCEEDED, Map.of());
 
     // Wait for processing
     await()
@@ -1735,7 +1760,7 @@ class DefaultTaskTrackerServiceTest {
           final WorkflowProgress progress = tracker.getProgress(sessionId, executionId);
           return progress != null
               && !progress.tasks().isEmpty()
-              && TaskStatus.SUCCESS == progress.tasks().getFirst().status();
+              && RunStatus.SUCCEEDED == progress.tasks().getFirst().status();
         });
 
     final var prog1 = tracker.getProgress(sessionId, executionId);
@@ -1743,7 +1768,7 @@ class DefaultTaskTrackerServiceTest {
     assertThat(firstEndTime).isNotNull();
 
     // Emit ERROR — endTime should NOT change (already terminal)
-    tracker.emitTaskStatusEvent(executionId, "node1", "module", TaskStatus.FAILURE, Map.of());
+    tracker.emitTaskStatusEvent(executionId, "node1", "module", RunStatus.FAILED, Map.of());
 
     await()
         .during(Duration.ofMillis(300))
@@ -1764,7 +1789,7 @@ class DefaultTaskTrackerServiceTest {
         .verifyComplete();
 
     // Emit an event - notifyStatusChange will be called
-    tracker.emitTaskStatusEvent(executionId, "node1", "module", TaskStatus.RUNNING, Map.of());
+    tracker.emitTaskStatusEvent(executionId, "node1", "module", RunStatus.RUNNING, Map.of());
 
     // Wait for processing
     await()
@@ -1774,12 +1799,12 @@ class DefaultTaskTrackerServiceTest {
           final WorkflowProgress progress = tracker.getProgress(sessionId, executionId);
           return progress != null
               && !progress.tasks().isEmpty()
-              && TaskStatus.RUNNING == progress.tasks().getFirst().status();
+              && RunStatus.RUNNING == progress.tasks().getFirst().status();
         });
 
     // Verify event was processed
     final WorkflowProgress progress = tracker.getProgress(sessionId, executionId);
-    assertThat(progress.tasks().getFirst().status()).isEqualTo(TaskStatus.RUNNING);
+    assertThat(progress.tasks().getFirst().status()).isEqualTo(RunStatus.RUNNING);
   }
 
   @Test
@@ -1795,7 +1820,7 @@ class DefaultTaskTrackerServiceTest {
     // Emit PENDING (no action expected on start times)
     // Then RUNNING to set startTime
     tracker.emitTaskStatusEvent(
-        executionId, "node1", "mod1", TaskStatus.RUNNING, Map.of("k1", "v1"));
+        executionId, "node1", "mod1", RunStatus.RUNNING, Map.of("k1", "v1"));
 
     await()
         .atMost(Duration.ofSeconds(5))
@@ -1809,11 +1834,10 @@ class DefaultTaskTrackerServiceTest {
 
     // Then emit non-terminal to test that path
     tracker.emitTaskStatusEvent(
-        executionId, "node1", "mod2", TaskStatus.PENDING, Map.of("k2", "v2"));
+        executionId, "node1", "mod2", RunStatus.PENDING, Map.of("k2", "v2"));
 
     // Then emit ERROR to set endTime
-    tracker.emitTaskStatusEvent(
-        executionId, "node1", "mod3", TaskStatus.FAILURE, Map.of("k3", "v3"));
+    tracker.emitTaskStatusEvent(executionId, "node1", "mod3", RunStatus.FAILED, Map.of("k3", "v3"));
 
     // Wait for processing
     await()
@@ -1846,7 +1870,7 @@ class DefaultTaskTrackerServiceTest {
 
     // Directly emit without going through updateTaskStatus Mono
     tracker.emitTaskStatusEvent(
-        executionId, "node1", "module", TaskStatus.SUCCESS, Map.of("test", "value"));
+        executionId, "node1", "module", RunStatus.SUCCEEDED, Map.of("test", "value"));
 
     // Wait for async processing
     await()
@@ -1856,11 +1880,11 @@ class DefaultTaskTrackerServiceTest {
           final WorkflowProgress progress = tracker.getProgress(sessionId, executionId);
           return progress != null
               && !progress.tasks().isEmpty()
-              && TaskStatus.SUCCESS == progress.tasks().getFirst().status();
+              && RunStatus.SUCCEEDED == progress.tasks().getFirst().status();
         });
 
     final WorkflowProgress progress = tracker.getProgress(sessionId, executionId);
-    assertThat(progress.tasks().getFirst().status()).isEqualTo(TaskStatus.SUCCESS);
+    assertThat(progress.tasks().getFirst().status()).isEqualTo(RunStatus.SUCCEEDED);
   }
 
   @Test
@@ -1877,7 +1901,7 @@ class DefaultTaskTrackerServiceTest {
     StepVerifier.create(tracker.getStatusStream(executionId).take(1))
         .then(() ->
             tracker.emitTaskStatusEvent(
-                executionId, "node1", "module", TaskStatus.RUNNING, Map.of()))
+                executionId, "node1", "module", RunStatus.RUNNING, Map.of()))
         .assertNext(progress -> {
           assertThat(progress.executionId()).isEqualTo(executionId);
           assertThat(progress.workflowId()).isEqualTo(workflowId);
@@ -1915,8 +1939,8 @@ class DefaultTaskTrackerServiceTest {
     StepVerifier.create(tracker.startWorkflow(executionId, sessionId, workflowId, nodes))
         .verifyComplete();
 
-    // Emit non-terminal workflow status (RUNNING is not in SUCCESS/FAILURE/ERROR)
-    tracker.emitWorkflowStatusEvent(executionId, TaskStatus.RUNNING);
+    // Emit non-terminal workflow status (RUNNING is not in SUCCEEDED/FAILED/ERROR)
+    tracker.emitWorkflowStatusEvent(executionId, RunStatus.RUNNING);
 
     // Wait for processing
     await()
@@ -1924,11 +1948,11 @@ class DefaultTaskTrackerServiceTest {
         .pollInterval(Duration.ofMillis(10))
         .until(() -> {
           final WorkflowProgress progress = tracker.getProgress(sessionId, executionId);
-          return progress != null && TaskStatus.RUNNING == progress.status();
+          return progress != null && RunStatus.RUNNING == progress.status();
         });
 
     final WorkflowProgress progress = tracker.getProgress(sessionId, executionId);
-    assertThat(progress.status()).isEqualTo(TaskStatus.RUNNING);
+    assertThat(progress.status()).isEqualTo(RunStatus.RUNNING);
     // Non-terminal status should NOT trigger cleanup
   }
 
@@ -1936,7 +1960,7 @@ class DefaultTaskTrackerServiceTest {
   void testNotifyStatusChangeWhenSinkIsNullAndStateIsNull() {
     // Emit event for non-existent execution - notifyStatusChange will be called with null sink
     tracker.emitTaskStatusEvent(
-        "non-existent-exec", "node1", "module", TaskStatus.SUCCESS, Map.of());
+        "non-existent-exec", "node1", "module", RunStatus.SUCCEEDED, Map.of());
 
     settle();
 
@@ -1956,7 +1980,7 @@ class DefaultTaskTrackerServiceTest {
 
     // First emit with metadata
     tracker.emitTaskStatusEvent(
-        executionId, "node1", "mod1", TaskStatus.RUNNING, Map.of("key1", "val1"));
+        executionId, "node1", "mod1", RunStatus.RUNNING, Map.of("key1", "val1"));
 
     await()
         .atMost(Duration.ofSeconds(5))
@@ -1969,7 +1993,7 @@ class DefaultTaskTrackerServiceTest {
         });
 
     // Now emit with empty map to test mergeMetadata preserves existing metadata
-    tracker.emitTaskStatusEvent(executionId, "node1", "mod2", TaskStatus.SUCCESS, Map.of());
+    tracker.emitTaskStatusEvent(executionId, "node1", "mod2", RunStatus.SUCCEEDED, Map.of());
 
     await()
         .atMost(Duration.ofSeconds(5))
@@ -1978,7 +2002,7 @@ class DefaultTaskTrackerServiceTest {
           final WorkflowProgress progress = tracker.getProgress(sessionId, executionId);
           return progress != null
               && !progress.tasks().isEmpty()
-              && TaskStatus.SUCCESS == progress.tasks().getFirst().status();
+              && RunStatus.SUCCEEDED == progress.tasks().getFirst().status();
         });
 
     // Metadata should still have key1 from before (merged from empty additional map)
@@ -1996,7 +2020,7 @@ class DefaultTaskTrackerServiceTest {
         .verifyComplete();
 
     // Emit terminal status to trigger cleanup scheduling
-    tracker.emitWorkflowStatusEvent(executionId, TaskStatus.SUCCESS);
+    tracker.emitWorkflowStatusEvent(executionId, RunStatus.SUCCEEDED);
 
     // Wait for async processing and cleanup
     await()
@@ -2005,7 +2029,7 @@ class DefaultTaskTrackerServiceTest {
         .untilAsserted(() -> {
           // Workflow should have completed
           final WorkflowProgress progress = tracker.getProgress(sessionId, executionId);
-          assertThat(progress.status()).isEqualTo(TaskStatus.SUCCESS);
+          assertThat(progress.status()).isEqualTo(RunStatus.SUCCEEDED);
         });
   }
 
@@ -2023,7 +2047,7 @@ class DefaultTaskTrackerServiceTest {
     assertThat(tracker.getStatusStream(executionId) != null).isTrue();
 
     // Emit terminal status to trigger cleanup
-    tracker.emitWorkflowStatusEvent(executionId, TaskStatus.FAILURE);
+    tracker.emitWorkflowStatusEvent(executionId, RunStatus.FAILED);
 
     // Wait for cleanup (using short TTL from setUp)
     await()
@@ -2052,7 +2076,7 @@ class DefaultTaskTrackerServiceTest {
 
     // Emit with metadata first
     tracker.emitTaskStatusEvent(
-        executionId, "node1", "mod1", TaskStatus.RUNNING, Map.of("key1", "val1"));
+        executionId, "node1", "mod1", RunStatus.RUNNING, Map.of("key1", "val1"));
 
     await()
         .atMost(Duration.ofSeconds(5))
@@ -2068,7 +2092,7 @@ class DefaultTaskTrackerServiceTest {
     // The null branch happens when additional == null, but API requires @NotNull
     // So we test with empty map which exercises the "if (additional != null)" path being false
     tracker.emitTaskStatusEvent(
-        executionId, "node1", "mod2", TaskStatus.SUCCESS, Collections.emptyMap());
+        executionId, "node1", "mod2", RunStatus.SUCCEEDED, Collections.emptyMap());
 
     await()
         .atMost(Duration.ofSeconds(5))
@@ -2077,7 +2101,7 @@ class DefaultTaskTrackerServiceTest {
           final WorkflowProgress progress = tracker.getProgress(sessionId, executionId);
           return progress != null
               && !progress.tasks().isEmpty()
-              && TaskStatus.SUCCESS == progress.tasks().getFirst().status();
+              && RunStatus.SUCCEEDED == progress.tasks().getFirst().status();
         });
 
     final WorkflowProgress progress = tracker.getProgress(sessionId, executionId);
@@ -2097,7 +2121,7 @@ class DefaultTaskTrackerServiceTest {
 
     // Try updating a non-existent node (old == null branch in updateTask)
     tracker.emitTaskStatusEvent(
-        executionId, "non-existent-node", "module", TaskStatus.SUCCESS, Map.of());
+        executionId, "non-existent-node", "module", RunStatus.SUCCEEDED, Map.of());
 
     // Wait for async processing
     await()
@@ -2123,7 +2147,7 @@ class DefaultTaskTrackerServiceTest {
         .verifyComplete();
 
     // Case 1: Empty metadata initially
-    tracker.emitTaskStatusEvent(executionId, "node1", "mod1", TaskStatus.RUNNING, Map.of());
+    tracker.emitTaskStatusEvent(executionId, "node1", "mod1", RunStatus.RUNNING, Map.of());
     await()
         .atMost(Duration.ofSeconds(5))
         .pollInterval(Duration.ofMillis(10))
@@ -2131,12 +2155,12 @@ class DefaultTaskTrackerServiceTest {
           final WorkflowProgress p = tracker.getProgress(sessionId, executionId);
           return p != null
               && !p.tasks().isEmpty()
-              && TaskStatus.RUNNING == p.tasks().getFirst().status();
+              && RunStatus.RUNNING == p.tasks().getFirst().status();
         });
 
     // Case 2: Add some metadata
     tracker.emitTaskStatusEvent(
-        executionId, "node1", "mod2", TaskStatus.SUCCESS, Map.of("a", 1, "b", 2));
+        executionId, "node1", "mod2", RunStatus.SUCCEEDED, Map.of("a", 1, "b", 2));
     await()
         .atMost(Duration.ofSeconds(5))
         .pollInterval(Duration.ofMillis(10))
@@ -2148,7 +2172,7 @@ class DefaultTaskTrackerServiceTest {
         });
 
     // Case 3: Update with additional metadata (tests putAll in mergeMetadata)
-    tracker.emitTaskStatusEvent(executionId, "node1", "mod3", TaskStatus.SUCCESS, Map.of("c", 3));
+    tracker.emitTaskStatusEvent(executionId, "node1", "mod3", RunStatus.SUCCEEDED, Map.of("c", 3));
     await()
         .atMost(Duration.ofSeconds(5))
         .pollInterval(Duration.ofMillis(10))
@@ -2177,33 +2201,33 @@ class DefaultTaskTrackerServiceTest {
     StepVerifier.create(tracker.startWorkflow(executionId1, sessionId, workflowId, List.of()))
         .verifyComplete();
 
-    tracker.emitWorkflowStatusEvent(executionId1, TaskStatus.PENDING);
+    tracker.emitWorkflowStatusEvent(executionId1, RunStatus.PENDING);
     await()
         .atMost(Duration.ofSeconds(5))
         .pollInterval(Duration.ofMillis(10))
         .until(() -> {
           final WorkflowProgress p = tracker.getProgress(sessionId, executionId1);
-          return p != null && TaskStatus.PENDING == p.status();
+          return p != null && RunStatus.PENDING == p.status();
         });
 
     // Test terminal workflow status (triggers cleanup)
     StepVerifier.create(tracker.startWorkflow(executionId2, sessionId, workflowId, List.of()))
         .verifyComplete();
 
-    tracker.emitWorkflowStatusEvent(executionId2, TaskStatus.SUCCESS);
+    tracker.emitWorkflowStatusEvent(executionId2, RunStatus.SUCCEEDED);
     await()
         .atMost(Duration.ofSeconds(5))
         .pollInterval(Duration.ofMillis(10))
         .until(() -> {
           final WorkflowProgress p = tracker.getProgress(sessionId, executionId2);
-          return p != null && TaskStatus.SUCCESS == p.status();
+          return p != null && RunStatus.SUCCEEDED == p.status();
         });
 
     // Both should exist
     final WorkflowProgress p1 = tracker.getProgress(sessionId, executionId1);
     final WorkflowProgress p2 = tracker.getProgress(sessionId, executionId2);
-    assertThat(p1.status()).isEqualTo(TaskStatus.PENDING);
-    assertThat(p2.status()).isEqualTo(TaskStatus.SUCCESS);
+    assertThat(p1.status()).isEqualTo(RunStatus.PENDING);
+    assertThat(p2.status()).isEqualTo(RunStatus.SUCCEEDED);
   }
 
   @Test
@@ -2222,14 +2246,14 @@ class DefaultTaskTrackerServiceTest {
         .verifyComplete();
 
     // Emit terminal status to trigger cleanup with short TTL
-    shortTtlTracker.emitWorkflowStatusEvent(executionId, TaskStatus.SUCCESS);
+    shortTtlTracker.emitWorkflowStatusEvent(executionId, RunStatus.SUCCEEDED);
 
     // Wait past the cleanup TTL, which closes the streams but keeps the run in the index
     await()
         .pollDelay(500, TimeUnit.MILLISECONDS)
         .atMost(Duration.ofSeconds(5))
         .until(() ->
-            TaskStatus.SUCCESS == shortTtlTracker.getProgressByExecutionId(executionId).status());
+            RunStatus.SUCCEEDED == shortTtlTracker.getProgressByExecutionId(executionId).status());
     // the state is gone: take it out of the index explicitly
     final Map<String, WorkflowState> index = field(shortTtlTracker, "executionIndex");
     assertThat(index.remove(executionId)).isNotNull();
@@ -2237,7 +2261,7 @@ class DefaultTaskTrackerServiceTest {
     // Now try to emit task status for the cleaned-up execution
     // notifyStatusChange will be called but state should be null
     shortTtlTracker.emitTaskStatusEvent(
-        executionId, "node1", "module", TaskStatus.SUCCESS, Map.of());
+        executionId, "node1", "module", RunStatus.SUCCEEDED, Map.of());
 
     settle();
 
@@ -2257,7 +2281,7 @@ class DefaultTaskTrackerServiceTest {
 
     // Emit with initial metadata
     tracker.emitTaskStatusEvent(
-        executionId, "node1", "mod1", TaskStatus.RUNNING, Map.of("key1", "val1"));
+        executionId, "node1", "mod1", RunStatus.RUNNING, Map.of("key1", "val1"));
 
     await()
         .atMost(Duration.ofSeconds(5))
@@ -2270,7 +2294,7 @@ class DefaultTaskTrackerServiceTest {
         });
 
     // Now emit with empty metadata to test the "additional != null" false branch
-    tracker.emitTaskStatusEvent(executionId, "node1", "mod2", TaskStatus.SUCCESS, Map.of());
+    tracker.emitTaskStatusEvent(executionId, "node1", "mod2", RunStatus.SUCCEEDED, Map.of());
 
     await()
         .atMost(Duration.ofSeconds(5))
@@ -2279,7 +2303,7 @@ class DefaultTaskTrackerServiceTest {
           final WorkflowProgress progress = tracker.getProgress(sessionId, executionId);
           return progress != null
               && !progress.tasks().isEmpty()
-              && TaskStatus.SUCCESS == progress.tasks().getFirst().status();
+              && RunStatus.SUCCEEDED == progress.tasks().getFirst().status();
         });
 
     // Verify metadata handling worked
@@ -2311,7 +2335,7 @@ class DefaultTaskTrackerServiceTest {
     assertThat(tracker.getActiveSessions().contains(sessionId)).isTrue();
 
     // updateTaskStatus 4-arg
-    StepVerifier.create(tracker.updateTaskStatus(executionId, "node1", "mod", TaskStatus.SUCCESS))
+    StepVerifier.create(tracker.updateTaskStatus(executionId, "node1", "mod", RunStatus.SUCCEEDED))
         .verifyComplete();
 
     await()
@@ -2321,12 +2345,12 @@ class DefaultTaskTrackerServiceTest {
           final WorkflowProgress p = tracker.getProgress(sessionId, executionId);
           return p != null
               && !p.tasks().isEmpty()
-              && TaskStatus.SUCCESS == p.tasks().getFirst().status();
+              && RunStatus.SUCCEEDED == p.tasks().getFirst().status();
         });
 
     // updateTaskStatus 5-arg
     StepVerifier.create(
-            tracker.updateTaskStatus(executionId, "node2", "mod", TaskStatus.FAILURE, Map.of()))
+            tracker.updateTaskStatus(executionId, "node2", "mod", RunStatus.FAILED, Map.of()))
         .verifyComplete();
 
     await()
@@ -2334,23 +2358,21 @@ class DefaultTaskTrackerServiceTest {
         .pollInterval(Duration.ofMillis(10))
         .until(() -> {
           final WorkflowProgress p = tracker.getProgress(sessionId, executionId);
-          return p != null
-              && p.tasks().size() > 1
-              && TaskStatus.FAILURE == p.tasks().get(1).status();
+          return p != null && p.tasks().size() > 1 && RunStatus.FAILED == p.tasks().get(1).status();
         });
 
     // appendLog
     StepVerifier.create(tracker.appendLog(executionId, "log")).verifyComplete();
 
     // finishWorkflow
-    StepVerifier.create(tracker.finishWorkflow(executionId, TaskStatus.SUCCESS)).verifyComplete();
+    StepVerifier.create(tracker.finishWorkflow(executionId, RunStatus.SUCCEEDED)).verifyComplete();
 
     await()
         .atMost(Duration.ofSeconds(5))
         .pollInterval(Duration.ofMillis(10))
         .until(() -> {
           final WorkflowProgress p = tracker.getProgress(sessionId, executionId);
-          return p != null && TaskStatus.SUCCESS == p.status();
+          return p != null && RunStatus.SUCCEEDED == p.status();
         });
 
     // getHistory
@@ -2363,7 +2385,7 @@ class DefaultTaskTrackerServiceTest {
 
     // getStatusStream
     StepVerifier.create(tracker.getStatusStream(executionId))
-        .assertNext(p -> assertThat(p.status()).isEqualTo(TaskStatus.SUCCESS))
+        .assertNext(p -> assertThat(p.status()).isEqualTo(RunStatus.SUCCEEDED))
         .verifyComplete();
 
     // removeSession
@@ -2385,7 +2407,7 @@ class DefaultTaskTrackerServiceTest {
     // getProgress
     final WorkflowProgress prog1 = tracker.getProgress(sessionId, executionId);
     assertThat(prog1).isNotNull();
-    assertThat(prog1.status()).isEqualTo(TaskStatus.RUNNING);
+    assertThat(prog1.status()).isEqualTo(RunStatus.RUNNING);
 
     // getLatestExecutionId
     final String latest = tracker.getLatestExecutionId(sessionId, workflowId);
@@ -2395,7 +2417,7 @@ class DefaultTaskTrackerServiceTest {
     assertThat(tracker.getActiveSessions().contains(sessionId)).isTrue();
 
     // updateTaskStatus (4-arg)
-    StepVerifier.create(tracker.updateTaskStatus(executionId, "n1", "mod1", TaskStatus.SUCCESS))
+    StepVerifier.create(tracker.updateTaskStatus(executionId, "n1", "mod1", RunStatus.SUCCEEDED))
         .verifyComplete();
 
     await()
@@ -2405,13 +2427,13 @@ class DefaultTaskTrackerServiceTest {
           final WorkflowProgress p = tracker.getProgress(sessionId, executionId);
           return p != null
               && !p.tasks().isEmpty()
-              && TaskStatus.SUCCESS == p.tasks().getFirst().status();
+              && RunStatus.SUCCEEDED == p.tasks().getFirst().status();
         });
 
     // updateTaskStatus (5-arg with metadata)
     StepVerifier.create(
             tracker.updateTaskStatus(
-                executionId, "n2", "mod2", TaskStatus.FAILURE, Map.of("error", "test")))
+                executionId, "n2", "mod2", RunStatus.FAILED, Map.of("error", "test")))
         .verifyComplete();
 
     await()
@@ -2419,23 +2441,21 @@ class DefaultTaskTrackerServiceTest {
         .pollInterval(Duration.ofMillis(10))
         .until(() -> {
           final WorkflowProgress p = tracker.getProgress(sessionId, executionId);
-          return p != null
-              && p.tasks().size() > 1
-              && TaskStatus.FAILURE == p.tasks().get(1).status();
+          return p != null && p.tasks().size() > 1 && RunStatus.FAILED == p.tasks().get(1).status();
         });
 
     // appendLog
     StepVerifier.create(tracker.appendLog(executionId, "test log")).verifyComplete();
 
     // finishWorkflow
-    StepVerifier.create(tracker.finishWorkflow(executionId, TaskStatus.SUCCESS)).verifyComplete();
+    StepVerifier.create(tracker.finishWorkflow(executionId, RunStatus.SUCCEEDED)).verifyComplete();
 
     await()
         .atMost(Duration.ofSeconds(5))
         .pollInterval(Duration.ofMillis(10))
         .until(() -> {
           final WorkflowProgress p = tracker.getProgress(sessionId, executionId);
-          return p != null && TaskStatus.SUCCESS == p.status();
+          return p != null && RunStatus.SUCCEEDED == p.status();
         });
   }
 
@@ -2450,14 +2470,14 @@ class DefaultTaskTrackerServiceTest {
         .verifyComplete();
 
     // 1. status == "RUNNING", current != null (already set)
-    tracker.emitTaskStatusEvent(executionId, "node1", "mod", TaskStatus.RUNNING, Map.of());
+    tracker.emitTaskStatusEvent(executionId, "node1", "mod", RunStatus.RUNNING, Map.of());
     await()
         .atMost(Duration.ofSeconds(5))
         .until(() ->
             tracker.getProgress(sessionId, executionId).tasks().getFirst().startTime() != null);
     final Instant firstStart =
         tracker.getProgress(sessionId, executionId).tasks().getFirst().startTime();
-    tracker.emitTaskStatusEvent(executionId, "node1", "mod", TaskStatus.RUNNING, Map.of());
+    tracker.emitTaskStatusEvent(executionId, "node1", "mod", RunStatus.RUNNING, Map.of());
     await()
         .during(Duration.ofMillis(200))
         .atMost(Duration.ofSeconds(5))
@@ -2466,14 +2486,14 @@ class DefaultTaskTrackerServiceTest {
                 .isEqualTo(firstStart));
 
     // 2. Terminal status, current != null (already terminal)
-    tracker.emitTaskStatusEvent(executionId, "node1", "mod", TaskStatus.SUCCESS, Map.of());
+    tracker.emitTaskStatusEvent(executionId, "node1", "mod", RunStatus.SUCCEEDED, Map.of());
     await()
         .atMost(Duration.ofSeconds(5))
         .until(
             () -> tracker.getProgress(sessionId, executionId).tasks().getFirst().endTime() != null);
     final Instant firstEnd =
         tracker.getProgress(sessionId, executionId).tasks().getFirst().endTime();
-    tracker.emitTaskStatusEvent(executionId, "node1", "mod", TaskStatus.FAILURE, Map.of());
+    tracker.emitTaskStatusEvent(executionId, "node1", "mod", RunStatus.FAILED, Map.of());
     await()
         .during(Duration.ofMillis(200))
         .atMost(Duration.ofSeconds(5))
@@ -2505,7 +2525,7 @@ class DefaultTaskTrackerServiceTest {
     assertThat(progress.executionId()).isEqualTo(executionId);
     assertThat(progress.sessionId()).isEqualTo(sessionId);
     assertThat(progress.workflowId()).isEqualTo(workflowId);
-    assertThat(progress.status()).isEqualTo(TaskStatus.RUNNING);
+    assertThat(progress.status()).isEqualTo(RunStatus.RUNNING);
     assertThat(progress.tasks().size()).isEqualTo(2);
   }
 
@@ -2527,7 +2547,7 @@ class DefaultTaskTrackerServiceTest {
         .verifyComplete();
 
     // Update task status
-    tracker.emitTaskStatusEvent(executionId, "node1", "module", TaskStatus.SUCCESS, Map.of());
+    tracker.emitTaskStatusEvent(executionId, "node1", "module", RunStatus.SUCCEEDED, Map.of());
 
     // Wait for processing
     await()
@@ -2537,7 +2557,7 @@ class DefaultTaskTrackerServiceTest {
           // getProgressByExecutionId should return updated progress
           final WorkflowProgress progress = tracker.getProgressByExecutionId(executionId);
           assertThat(progress).isNotNull();
-          assertThat(progress.tasks().getFirst().status()).isEqualTo(TaskStatus.SUCCESS);
+          assertThat(progress.tasks().getFirst().status()).isEqualTo(RunStatus.SUCCEEDED);
           assertThat(progress.tasks().getFirst().module()).isEqualTo("module");
         });
   }
@@ -2578,11 +2598,11 @@ class DefaultTaskTrackerServiceTest {
     StepVerifier.create(tracker.getStatusStream(executionId).take(1))
         .then(() ->
             tracker.emitTaskStatusEvent(
-                executionId, "node1", "module", TaskStatus.SUCCESS, Map.of()))
+                executionId, "node1", "module", RunStatus.SUCCEEDED, Map.of()))
         .assertNext(progress -> {
           assertThat(progress).isNotNull();
           assertThat(progress.executionId()).isEqualTo(executionId);
-          assertThat(progress.tasks().getFirst().status()).isEqualTo(TaskStatus.SUCCESS);
+          assertThat(progress.tasks().getFirst().status()).isEqualTo(RunStatus.SUCCEEDED);
         })
         .verifyComplete();
   }
@@ -2599,7 +2619,7 @@ class DefaultTaskTrackerServiceTest {
 
     // Don't subscribe to getStatusStream, so the sink is removed or never created
     // Emit task status event which will call notifyStatusChange with null sink
-    tracker.emitTaskStatusEvent(executionId, "node1", "module", TaskStatus.SUCCESS, Map.of());
+    tracker.emitTaskStatusEvent(executionId, "node1", "module", RunStatus.SUCCEEDED, Map.of());
 
     // Wait for async processing
     await()
@@ -2609,7 +2629,7 @@ class DefaultTaskTrackerServiceTest {
           // Verify task was still updated even though sink was null
           final WorkflowProgress progress = tracker.getProgress(sessionId, executionId);
           assertThat(progress).isNotNull();
-          assertThat(progress.tasks().getFirst().status()).isEqualTo(TaskStatus.SUCCESS);
+          assertThat(progress.tasks().getFirst().status()).isEqualTo(RunStatus.SUCCEEDED);
         });
   }
 
@@ -2618,7 +2638,7 @@ class DefaultTaskTrackerServiceTest {
     final String executionId = "exec-notify-null-state";
 
     // Try to emit event for execution that doesn't exist (state will be null)
-    tracker.emitTaskStatusEvent(executionId, "node1", "module", TaskStatus.SUCCESS, Map.of());
+    tracker.emitTaskStatusEvent(executionId, "node1", "module", RunStatus.SUCCEEDED, Map.of());
 
     // Wait for async processing
     await()
@@ -2653,7 +2673,7 @@ class DefaultTaskTrackerServiceTest {
     tracker.removeSession(sessionId);
 
     // Emit status event - sink exists but state is null
-    tracker.emitWorkflowStatusEvent(executionId, TaskStatus.SUCCESS);
+    tracker.emitWorkflowStatusEvent(executionId, RunStatus.SUCCEEDED);
 
     settle();
 
@@ -2802,14 +2822,14 @@ class DefaultTaskTrackerServiceTest {
         .then(() -> longTtlTracker.emitLogEvent(executionId, "system", "line before terminal"))
         .expectNext("line before terminal")
         .then(() -> {
-          longTtlTracker.emitWorkflowStatusEvent(executionId, TaskStatus.SUCCESS);
+          longTtlTracker.emitWorkflowStatusEvent(executionId, RunStatus.SUCCEEDED);
           await()
               .atMost(2, TimeUnit.SECONDS)
               .until(() -> {
                 final WorkflowProgress progress =
                     longTtlTracker.getProgressByExecutionId(executionId);
                 return progress != null
-                    && TaskStatus.SUCCESS == progress.status()
+                    && RunStatus.SUCCEEDED == progress.status()
                     && progress.endTime() != null;
               });
           longTtlTracker.emitLogEvent(executionId, "system", "line after terminal");
@@ -2833,8 +2853,8 @@ class DefaultTaskTrackerServiceTest {
         .verifyComplete();
 
     StepVerifier.create(longTtlTracker.getStatusStream(executionId))
-        .then(() -> longTtlTracker.emitWorkflowStatusEvent(executionId, TaskStatus.SUCCESS))
-        .assertNext(progress -> assertThat(progress.status()).isEqualTo(TaskStatus.SUCCESS))
+        .then(() -> longTtlTracker.emitWorkflowStatusEvent(executionId, RunStatus.SUCCEEDED))
+        .assertNext(progress -> assertThat(progress.status()).isEqualTo(RunStatus.SUCCEEDED))
         .expectComplete()
         .verify(Duration.ofSeconds(5));
   }
@@ -2851,14 +2871,14 @@ class DefaultTaskTrackerServiceTest {
 
     StepVerifier.create(tracker.getStatusStream(executionId, false))
         .then(() ->
-            tracker.emitTaskStatusEvent(executionId, "n1", "mod", TaskStatus.RUNNING, Map.of()))
+            tracker.emitTaskStatusEvent(executionId, "n1", "mod", RunStatus.RUNNING, Map.of()))
         .expectNextCount(1)
         .thenCancel()
         .verify();
   }
 
-  private Map<String, TaskStatus> finishAndReadNodeStatuses(
-      final String executionId, final TaskStatus runStatus, final Map<String, TaskStatus> before) {
+  private Map<String, RunStatus> finishAndReadNodeStatuses(
+      final String executionId, final RunStatus runStatus, final Map<String, RunStatus> before) {
     final List<String> nodes = List.of("a", "b", "c");
     StepVerifier.create(tracker.startWorkflow(executionId, "sess-sweep", "wf", nodes))
         .verifyComplete();
@@ -2869,7 +2889,7 @@ class DefaultTaskTrackerServiceTest {
     await()
         .atMost(5, TimeUnit.SECONDS)
         .until(() -> tracker.getProgress("sess-sweep", executionId).endTime() != null);
-    final Map<String, TaskStatus> result = new ConcurrentHashMap<>();
+    final Map<String, RunStatus> result = new ConcurrentHashMap<>();
     tracker
         .getProgress("sess-sweep", executionId)
         .tasks()
@@ -2882,13 +2902,13 @@ class DefaultTaskTrackerServiceTest {
     final var statuses =
         finishAndReadNodeStatuses(
             "exec-sweep-ok",
-            TaskStatus.SUCCESS,
-            Map.of("a", TaskStatus.SUCCESS, "b", TaskStatus.RUNNING));
+            RunStatus.SUCCEEDED,
+            Map.of("a", RunStatus.SUCCEEDED, "b", RunStatus.RUNNING));
 
     assertThat(statuses)
-        .containsEntry("a", TaskStatus.SUCCESS)
-        .containsEntry("b", TaskStatus.CANCELLED)
-        .containsEntry("c", TaskStatus.SKIPPED);
+        .containsEntry("a", RunStatus.SUCCEEDED)
+        .containsEntry("b", RunStatus.CANCELLED)
+        .containsEntry("c", RunStatus.SKIPPED);
   }
 
   @Test
@@ -2896,25 +2916,25 @@ class DefaultTaskTrackerServiceTest {
     final var statuses =
         finishAndReadNodeStatuses(
             "exec-sweep-fail",
-            TaskStatus.FAILURE,
-            Map.of("a", TaskStatus.TIMED_OUT, "b", TaskStatus.RUNNING));
+            RunStatus.FAILED,
+            Map.of("a", RunStatus.TIMED_OUT, "b", RunStatus.RUNNING));
 
     assertThat(statuses)
-        .containsEntry("a", TaskStatus.TIMED_OUT)
-        .containsEntry("b", TaskStatus.CANCELLED)
-        .containsEntry("c", TaskStatus.UPSTREAM_FAILED);
+        .containsEntry("a", RunStatus.TIMED_OUT)
+        .containsEntry("b", RunStatus.CANCELLED)
+        .containsEntry("c", RunStatus.UPSTREAM_FAILED);
   }
 
   @Test
   void finish_stopped_cancelsEverythingThatWasNotFinished() {
     final var statuses =
         finishAndReadNodeStatuses(
-            "exec-sweep-stop", TaskStatus.STOPPED, Map.of("a", TaskStatus.SUCCESS));
+            "exec-sweep-stop", RunStatus.CANCELLED, Map.of("a", RunStatus.SUCCEEDED));
 
     assertThat(statuses)
-        .containsEntry("a", TaskStatus.SUCCESS)
-        .containsEntry("b", TaskStatus.CANCELLED)
-        .containsEntry("c", TaskStatus.CANCELLED);
+        .containsEntry("a", RunStatus.SUCCEEDED)
+        .containsEntry("b", RunStatus.CANCELLED)
+        .containsEntry("c", RunStatus.CANCELLED);
   }
 
   @Test
@@ -2935,16 +2955,16 @@ class DefaultTaskTrackerServiceTest {
         .subscribe(last::set, e -> done.countDown(), done::countDown);
 
     for (final String node : nodes) {
-      tracker.emitTaskStatusEvent(executionId, node, "m", TaskStatus.RUNNING, Map.of());
-      tracker.emitTaskStatusEvent(executionId, node, "m", TaskStatus.SUCCESS, Map.of());
+      tracker.emitTaskStatusEvent(executionId, node, "m", RunStatus.RUNNING, Map.of());
+      tracker.emitTaskStatusEvent(executionId, node, "m", RunStatus.SUCCEEDED, Map.of());
     }
-    tracker.emitWorkflowStatusEvent(executionId, TaskStatus.SUCCESS);
+    tracker.emitWorkflowStatusEvent(executionId, RunStatus.SUCCEEDED);
 
     await().atMost(5, TimeUnit.SECONDS).until(() -> done.getCount() == 0);
-    assertThat(last.get().status()).isEqualTo(TaskStatus.SUCCESS);
+    assertThat(last.get().status()).isEqualTo(RunStatus.SUCCEEDED);
     assertThat(last.get().tasks())
         .extracting(TaskProgress::status)
-        .containsOnly(TaskStatus.SUCCESS);
+        .containsOnly(RunStatus.SUCCEEDED);
   }
 
   @Test
@@ -2990,14 +3010,14 @@ class DefaultTaskTrackerServiceTest {
     StepVerifier.create(traced.startWorkflow("r-exec", "r-sess", "r-wf", List.of("a")))
         .verifyComplete();
 
-    traced.emitTaskStatusEvent("r-exec", "a", "echo", TaskStatus.RUNNING, Map.of());
-    traced.emitTaskStatusEvent("r-exec", "a", "echo", TaskStatus.SUCCESS, Map.of());
-    traced.emitWorkflowStatusEvent("r-exec", TaskStatus.SUCCESS);
+    traced.emitTaskStatusEvent("r-exec", "a", "echo", RunStatus.RUNNING, Map.of());
+    traced.emitTaskStatusEvent("r-exec", "a", "echo", RunStatus.SUCCEEDED, Map.of());
+    traced.emitWorkflowStatusEvent("r-exec", RunStatus.SUCCEEDED);
 
     await()
         .atMost(2, TimeUnit.SECONDS)
-        .untilAsserted(
-            () -> assertThat(stopped).containsExactly("yukta.node:SUCCESS", "yukta.run:SUCCESS"));
+        .untilAsserted(() ->
+            assertThat(stopped).containsExactly("yukta.node:SUCCEEDED", "yukta.run:SUCCEEDED"));
     assertThat(parents).containsEntry("yukta.node", "yukta.run");
   }
 
@@ -3011,18 +3031,17 @@ class DefaultTaskTrackerServiceTest {
     StepVerifier.create(metered.startWorkflow("q-exec", "q-sess", "q-wf", List.of("a")))
         .verifyComplete();
 
-    metered.emitWorkflowStatusEvent("q-exec", TaskStatus.QUEUED);
-    metered.emitWorkflowStatusEvent("q-exec", TaskStatus.RUNNING);
+    metered.emitWorkflowStatusEvent("q-exec", RunStatus.QUEUED);
+    metered.emitWorkflowStatusEvent("q-exec", RunStatus.RUNNING);
     metered.recordRetry("echo");
     metered.recordRetry("echo");
-    metered.emitWorkflowStatusEvent("q-exec", TaskStatus.FAILURE);
+    metered.emitWorkflowStatusEvent("q-exec", RunStatus.FAILED);
 
     await()
         .atMost(2, TimeUnit.SECONDS)
         .untilAsserted(() -> {
           assertThat(meters.get("yukta.execution.queue.wait").timer().count()).isEqualTo(1);
-          assertThat(
-                  meters.get("yukta.execution.duration").tag("status", "FAILURE").timer().count())
+          assertThat(meters.get("yukta.execution.duration").tag("status", "FAILED").timer().count())
               .isEqualTo(1);
           assertThat(meters.get("yukta.node.retries").tag("module", "echo").counter().count())
               .isEqualTo(2.0);
@@ -3051,14 +3070,14 @@ class DefaultTaskTrackerServiceTest {
 
     tracker.emitBreakpointEvent(
         "bp-exec", "n1", new TaskProgress.Breakpoint("payload.kind", "error"));
-    tracker.emitTaskStatusEvent("bp-exec", "n1", "m", TaskStatus.RUNNING, Map.of());
+    tracker.emitTaskStatusEvent("bp-exec", "n1", "m", RunStatus.RUNNING, Map.of());
     tracker.emitBreakpointEvent("nobody", "n1", null); // unknown run: ignored
 
     await()
         .atMost(Duration.ofSeconds(5))
         .untilAsserted(() -> {
           final TaskProgress task = tracker.getProgressByExecutionId("bp-exec").tasks().getFirst();
-          assertThat(task.status()).isEqualTo(TaskStatus.RUNNING);
+          assertThat(task.status()).isEqualTo(RunStatus.RUNNING);
           assertThat(task.breakpoint())
               .isEqualTo(new TaskProgress.Breakpoint("payload.kind", "error"));
         });
@@ -3081,14 +3100,14 @@ class DefaultTaskTrackerServiceTest {
         .when(statusHistoryCache)
         .put(org.mockito.ArgumentMatchers.eq("bad-exec"), org.mockito.ArgumentMatchers.any());
 
-    tracker.emitControlStateEvent("bad-exec", ControlState.PAUSED);
-    tracker.emitControlStateEvent("ok-exec", ControlState.PAUSED);
+    tracker.emitControlStateEvent("bad-exec", RunControlState.PAUSED);
+    tracker.emitControlStateEvent("ok-exec", RunControlState.PAUSED);
 
     await()
         .atMost(Duration.ofSeconds(5))
         .untilAsserted(() ->
             assertThat(tracker.getProgressByExecutionId("ok-exec").controlState())
-                .isEqualTo("PAUSED"));
+                .isEqualTo(RunControlState.PAUSED));
   }
 
   @Test
@@ -3096,16 +3115,16 @@ class DefaultTaskTrackerServiceTest {
     StepVerifier.create(tracker.startWorkflow("ord-exec", "ord-sess", "ord-wf", List.of("n1")))
         .verifyComplete();
 
-    tracker.emitControlStateEvent("ord-exec", ControlState.PAUSED);
-    tracker.emitTaskStatusEvent("ord-exec", "n1", "m", TaskStatus.RUNNING, Map.of());
-    tracker.emitControlStateEvent("ord-exec", ControlState.RESUMED);
+    tracker.emitControlStateEvent("ord-exec", RunControlState.PAUSED);
+    tracker.emitTaskStatusEvent("ord-exec", "n1", "m", RunStatus.RUNNING, Map.of());
+    tracker.emitControlStateEvent("ord-exec", RunControlState.RESUMED);
 
     await()
         .atMost(Duration.ofSeconds(5))
         .untilAsserted(() -> {
           final WorkflowProgress progress = tracker.getProgressByExecutionId("ord-exec");
-          assertThat(progress.controlState()).isEqualTo("RESUMED");
-          assertThat(progress.tasks().getFirst().status()).isEqualTo(TaskStatus.RUNNING);
+          assertThat(progress.controlState()).isEqualTo(RunControlState.RESUMED);
+          assertThat(progress.tasks().getFirst().status()).isEqualTo(RunStatus.RUNNING);
         });
   }
 
@@ -3114,15 +3133,15 @@ class DefaultTaskTrackerServiceTest {
     StepVerifier.create(tracker.startWorkflow("known", "known-sess", "known-wf", List.of("a")))
         .verifyComplete();
 
-    tracker.emitControlStateEvent("nobody", ControlState.PAUSED);
+    tracker.emitControlStateEvent("nobody", RunControlState.PAUSED);
     // events are applied in order: once this one shows, the unknown one has been dealt with
-    tracker.emitControlStateEvent("known", ControlState.PAUSED);
+    tracker.emitControlStateEvent("known", RunControlState.PAUSED);
 
     await()
         .atMost(Duration.ofSeconds(5))
         .untilAsserted(() ->
             assertThat(tracker.getProgressByExecutionId("known").controlState())
-                .isEqualTo("PAUSED"));
+                .isEqualTo(RunControlState.PAUSED));
     assertThat(tracker.getProgressByExecutionId("nobody")).isNull();
   }
 
@@ -3141,7 +3160,7 @@ class DefaultTaskTrackerServiceTest {
         .expectNext("no state")
         .then(() -> {
           index.put("ls-exec", state);
-          state.setStatus(TaskStatus.SUCCESS); // ended status but no end time yet: keep streaming
+          state.setStatus(RunStatus.SUCCEEDED); // ended status but no end time yet: keep streaming
           tracker.appendLog("ls-exec", "no end time").block();
         })
         .expectNext("no end time")
@@ -3158,10 +3177,10 @@ class DefaultTaskTrackerServiceTest {
 
     StepVerifier.create(tracker.getStatusStream("ss-exec", false))
         .then(() -> {
-          state.setStatus(TaskStatus.SUCCESS); // terminal status, endTime still null
-          tracker.emitControlStateEvent("ss-exec", ControlState.PAUSED);
+          state.setStatus(RunStatus.SUCCEEDED); // terminal status, endTime still null
+          tracker.emitControlStateEvent("ss-exec", RunControlState.PAUSED);
         })
-        .assertNext(progress -> assertThat(progress.status()).isEqualTo(TaskStatus.SUCCESS))
+        .assertNext(progress -> assertThat(progress.status()).isEqualTo(RunStatus.SUCCEEDED))
         .thenCancel()
         .verify(Duration.ofSeconds(5));
   }
@@ -3173,13 +3192,13 @@ class DefaultTaskTrackerServiceTest {
     final Map<String, Sinks.Many<WorkflowProgress>> sinks = field(tracker, "statusSinks");
     sinks.remove("ns-exec");
 
-    tracker.emitControlStateEvent("ns-exec", ControlState.PAUSED);
+    tracker.emitControlStateEvent("ns-exec", RunControlState.PAUSED);
 
     await()
         .atMost(Duration.ofSeconds(5))
         .untilAsserted(() ->
             assertThat(tracker.getProgressByExecutionId("ns-exec").controlState())
-                .isEqualTo("PAUSED"));
+                .isEqualTo(RunControlState.PAUSED));
   }
 
   @Test
@@ -3190,7 +3209,7 @@ class DefaultTaskTrackerServiceTest {
     sessions.remove("cl-sess");
     final Map<String, WorkflowState> index = field(tracker, "executionIndex");
 
-    tracker.emitWorkflowStatusEvent("cl-exec", TaskStatus.SUCCESS);
+    tracker.emitWorkflowStatusEvent("cl-exec", RunStatus.SUCCEEDED);
 
     await().atMost(3, TimeUnit.SECONDS).untilAsserted(() -> assertThat(index).isEmpty());
     assertThat(tracker.getActiveSessions()).isEmpty();
@@ -3200,11 +3219,11 @@ class DefaultTaskTrackerServiceTest {
   void maxSessions_evictsTheOldestFinishedSession_butNeverOneThatIsRunning() {
     tracker = withSessions(2);
     StepVerifier.create(tracker.startWorkflow("e1", "s1", "w", List.of("a"))).verifyComplete();
-    tracker.emitWorkflowStatusEvent("e1", TaskStatus.SUCCESS);
+    tracker.emitWorkflowStatusEvent("e1", RunStatus.SUCCEEDED);
     StepVerifier.create(tracker.startWorkflow("e2", "s2", "w", List.of("a"))).verifyComplete();
     await()
         .atMost(3, TimeUnit.SECONDS)
-        .until(() -> TaskStatus.SUCCESS == tracker.getProgress("s1", "e1").status());
+        .until(() -> RunStatus.SUCCEEDED == tracker.getProgress("s1", "e1").status());
 
     StepVerifier.create(tracker.startWorkflow("e3", "s3", "w", List.of("a"))).verifyComplete();
 
@@ -3248,10 +3267,10 @@ class DefaultTaskTrackerServiceTest {
   private void finishRun(final String execution, final String session) {
     StepVerifier.create(tracker.startWorkflow(execution, session, "w", List.of("a")))
         .verifyComplete();
-    tracker.emitWorkflowStatusEvent(execution, TaskStatus.SUCCESS);
+    tracker.emitWorkflowStatusEvent(execution, RunStatus.SUCCEEDED);
     await()
         .atMost(3, TimeUnit.SECONDS)
-        .until(() -> TaskStatus.SUCCESS == tracker.getProgress(session, execution).status());
+        .until(() -> RunStatus.SUCCEEDED == tracker.getProgress(session, execution).status());
   }
 
   @Test
@@ -3285,7 +3304,7 @@ class DefaultTaskTrackerServiceTest {
     StepVerifier.create(tracker.startWorkflow("e1", "s1", "w", List.of("a"))).verifyComplete();
     now.addAndGet(Duration.ofHours(1).toNanos());
 
-    tracker.emitWorkflowStatusEvent("e1", TaskStatus.SUCCESS);
+    tracker.emitWorkflowStatusEvent("e1", RunStatus.SUCCEEDED);
     final Map<String, Long> used = field(tracker, "sessionUsed");
     await().atMost(3, TimeUnit.SECONDS).until(() -> used.get("s1") == now.get());
     tracker.evictExpiredSessions();
@@ -3306,7 +3325,7 @@ class DefaultTaskTrackerServiceTest {
     timed.init();
     try {
       StepVerifier.create(timed.startWorkflow("e1", "s1", "w", List.of("a"))).verifyComplete();
-      timed.emitWorkflowStatusEvent("e1", TaskStatus.SUCCESS);
+      timed.emitWorkflowStatusEvent("e1", RunStatus.SUCCEEDED);
 
       await().atMost(10, TimeUnit.SECONDS).until(() -> !timed.getActiveSessions().contains("s1"));
     } finally {
@@ -3454,12 +3473,12 @@ class DefaultTaskTrackerServiceTest {
     final var subscription = feed.latencies().subscribe(seen::add);
     await().atMost(5, TimeUnit.SECONDS).until(() -> feed.subscriberCount() >= 0);
 
-    timed.emitWorkflowStatusEvent("t-exec", TaskStatus.RUNNING);
+    timed.emitWorkflowStatusEvent("t-exec", RunStatus.RUNNING);
     await()
         .atMost(2, TimeUnit.SECONDS)
         .untilAsserted(() ->
             assertThat(timed.getProgressByExecutionId("t-exec").status())
-                .isEqualTo(TaskStatus.RUNNING));
+                .isEqualTo(RunStatus.RUNNING));
     await()
         .atMost(5, TimeUnit.SECONDS)
         .untilAsserted(() -> {
@@ -3512,8 +3531,8 @@ class DefaultTaskTrackerServiceTest {
         "old-exec",
         "old-sess",
         "old-wf",
-        TaskStatus.FAILURE,
-        Map.of("a", TaskStatus.SUCCESS, "b", TaskStatus.FAILURE),
+        RunStatus.FAILED,
+        Map.of("a", RunStatus.SUCCEEDED, "b", RunStatus.FAILED),
         started,
         ended,
         "v1",
@@ -3524,7 +3543,7 @@ class DefaultTaskTrackerServiceTest {
         .satisfies(run -> {
           assertThat(run.executionId()).isEqualTo("old-exec");
           assertThat(run.workflowId()).isEqualTo("old-wf");
-          assertThat(run.status()).isEqualTo(TaskStatus.FAILURE);
+          assertThat(run.status()).isEqualTo(RunStatus.FAILED);
           assertThat(run.startTime()).isEqualTo(started);
           assertThat(run.endTime()).isEqualTo(ended);
           assertThat(run.initiator()).isEqualTo("yk check");
@@ -3541,7 +3560,7 @@ class DefaultTaskTrackerServiceTest {
         .verifyComplete();
 
     tracker.emitTaskStatusEvent(
-        "meta-secret", "n1", "mod", TaskStatus.FAILURE, Map.of("error", "401 for hunter2-value"));
+        "meta-secret", "n1", "mod", RunStatus.FAILED, Map.of("error", "401 for hunter2-value"));
 
     await()
         .atMost(5, TimeUnit.SECONDS)

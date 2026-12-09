@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.infenia.yukta.message.DefaultMessage;
 import com.infenia.yukta.message.Message;
+import com.infenia.yukta.plugin.control.RunStatus;
 import com.infenia.yukta.plugin.core.NodeConfig;
 import java.util.ArrayList;
 import java.util.List;
@@ -71,6 +72,6 @@ class StubPluginsTest {
 
     assertThat(spec.expect().reached()).containsExactly("a");
     assertThat(spec.input()).containsEntry("k", "v");
-    assertThat(new TestReport(true, "SUCCESS", List.of()).assertions()).isEmpty();
+    assertThat(new TestReport(true, RunStatus.SUCCEEDED, List.of()).assertions()).isEmpty();
   }
 }

@@ -11,16 +11,14 @@ const RANGE_MS: Record<string, number> = {
   '7d': 604_800_000,
 };
 
-/** Statuses a run can end in or be in; the server compares the status text, ignoring case. */
+/** Statuses a run can end in or be in; the server refuses any other name. */
 export const RUN_STATUSES = [
   'RUNNING',
   'QUEUED',
-  'PAUSED',
-  'SUCCESS',
-  'FAILURE',
-  'ERROR',
+  'SUCCEEDED',
+  'FAILED',
   'TIMED_OUT',
-  'STOPPED',
+  'CANCELLED',
   'ABORTED',
 ] as const;
 
@@ -53,7 +51,10 @@ export function parseFilters(params: URLSearchParams): RunFilters {
   return {
     session: params.get('session') ?? '',
     workflow: params.get('workflow') ?? '',
-    status: params.get('status') ?? '',
+    // an old link may name a status the server no longer knows
+    status: statusList(params.get('status') ?? '')
+      .filter((s) => (RUN_STATUSES as readonly string[]).includes(s))
+      .join(','),
     text: params.get('text') ?? '',
     range: (RANGES as readonly string[]).includes(range)
       ? (range as Range)

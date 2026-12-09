@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Infenia Private Limited
 package com.infenia.yukta.model.execution;
 
-import com.infenia.yukta.plugin.control.TaskStatus;
+import com.infenia.yukta.plugin.control.RunStatus;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.time.Instant;
 import org.jspecify.annotations.Nullable;
@@ -24,7 +24,7 @@ import org.jspecify.annotations.Nullable;
 public record WorkflowExecutionSummary(
     @Schema(description = "The unique execution identifier") String executionId,
     @Schema(description = "The workflow identifier") String workflowId,
-    @Schema(description = "The execution status") TaskStatus status,
+    @Schema(description = "The execution status") RunStatus status,
     @Schema(description = "The start time of the execution, with the server's UTC offset")
         Instant startTime,
     @Schema(

@@ -53,7 +53,7 @@ func (c *Client) GetExecution(executionID string) (WorkflowProgress, error) {
 	return response.Data, nil
 }
 
-// RetryNode restarts an execution from a node that ended FAILURE or TIMED_OUT. The response
+// RetryNode restarts an execution from a node that ended FAILED or TIMED_OUT. The response
 // carries the id of the new execution.
 func (c *Client) RetryNode(executionID, nodeID string) (WorkflowStartResponse, error) {
 	if executionID == "" || nodeID == "" {

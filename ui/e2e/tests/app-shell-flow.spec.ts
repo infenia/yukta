@@ -17,9 +17,9 @@ test.describe('App shell - routes and redirects', () => {
   test('an old /history link lands on the Runs page with its query', async ({
     page,
   }) => {
-    await page.goto('/history?session=build&status=FAILURE');
+    await page.goto('/history?session=build&status=FAILED');
 
-    await expect(page).toHaveURL(/\/runs\?session=build&status=FAILURE$/);
+    await expect(page).toHaveURL(/\/runs\?session=build&status=FAILED$/);
     await expect(
       page.getByRole('heading', { level: 1, name: 'Runs' })
     ).toBeVisible();

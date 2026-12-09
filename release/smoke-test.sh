@@ -44,5 +44,5 @@ for _ in $(seq 1 30); do
   [[ "$run" =~ \"status\":\"([A-Z_]+)\" ]] && status="${BASH_REMATCH[1]}"
   case "$status" in RUNNING | PENDING | STARTING | "") sleep 1 ;; *) break ;; esac
 done
-[[ "$status" == "SUCCESS" ]] || die "smoke test: the Quickstart run ended as '$status', not SUCCESS (execution $execution)"
+[[ "$status" == "SUCCEEDED" ]] || die "smoke test: the Quickstart run ended as '$status', not SUCCEEDED (execution $execution)"
 log "smoke test passed: Quickstart workflow succeeded"

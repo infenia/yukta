@@ -16,7 +16,7 @@ class DecideTest(unittest.TestCase):
                 "kind": "EVENT",
                 "signal": {
                     "id": "e7",
-                    "event": {"executionId": "run1", "nodeId": "build", "status": "FAILURE"},
+                    "event": {"executionId": "run1", "nodeId": "build", "status": "FAILED"},
                 },
             }
         )
@@ -33,7 +33,7 @@ class DecideTest(unittest.TestCase):
 
     def test_other_signals_need_nothing(self):
         self.assertIsNone(
-            agent.decide({"cursor": 2, "kind": "EVENT", "signal": {"event": {"status": "SUCCESS"}}})
+            agent.decide({"cursor": 2, "kind": "EVENT", "signal": {"event": {"status": "SUCCEEDED"}}})
         )
         self.assertIsNone(agent.decide({"cursor": 3, "kind": "TICK", "signal": {}}))
 

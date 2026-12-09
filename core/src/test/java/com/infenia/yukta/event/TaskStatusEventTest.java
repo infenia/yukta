@@ -4,7 +4,7 @@ package com.infenia.yukta.event;
 
 import static org.assertj.core.api.Assertions.*;
 
-import com.infenia.yukta.plugin.control.TaskStatus;
+import com.infenia.yukta.plugin.control.RunStatus;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
@@ -33,7 +33,7 @@ class TaskStatusEventTest {
   private static final String MODULE1 = "module1";
 
   /** Success status constant. */
-  private static final TaskStatus SUCCESS = TaskStatus.SUCCESS;
+  private static final RunStatus SUCCEEDED = RunStatus.SUCCEEDED;
 
   /** Secondary execution ID constant for tests. */
   private static final String EXEC2 = "exec2";
@@ -41,12 +41,13 @@ class TaskStatusEventTest {
   @Test
   void create_withValidMetadata_returnsEventWithAllFields() {
     final Map<String, Object> metadata = Map.of(KEY, VALUE, "count", 42);
-    final TaskStatusEvent event = TaskStatusEvent.create(EXEC1, NODE1, MODULE1, SUCCESS, metadata);
+    final TaskStatusEvent event =
+        TaskStatusEvent.create(EXEC1, NODE1, MODULE1, SUCCEEDED, metadata);
 
     assertThat(event.executionId()).isEqualTo(EXEC1);
     assertThat(event.nodeId()).isEqualTo(NODE1);
     assertThat(event.module()).isEqualTo(MODULE1);
-    assertThat(event.status()).isEqualTo(SUCCESS);
+    assertThat(event.status()).isEqualTo(SUCCEEDED);
     assertThat(event.metadata()).isEqualTo(metadata);
     assertThat(event.timestamp()).isNotNull();
   }
@@ -54,12 +55,12 @@ class TaskStatusEventTest {
   @Test
   void create_withNullMetadata_normalizesToEmptyMap() {
     final TaskStatusEvent event =
-        TaskStatusEvent.create(EXEC1, NODE1, MODULE1, TaskStatus.FAILURE, null);
+        TaskStatusEvent.create(EXEC1, NODE1, MODULE1, RunStatus.FAILED, null);
 
     assertThat(event.executionId()).isEqualTo(EXEC1);
     assertThat(event.nodeId()).isEqualTo(NODE1);
     assertThat(event.module()).isEqualTo(MODULE1);
-    assertThat(event.status()).isEqualTo(TaskStatus.FAILURE);
+    assertThat(event.status()).isEqualTo(RunStatus.FAILED);
     assertThat(event.metadata()).isEqualTo(Map.of());
     assertThat(event.timestamp()).isNotNull();
   }
@@ -69,12 +70,12 @@ class TaskStatusEventTest {
     final Instant now = Instant.now();
     final Map<String, Object> metadata = Map.of("key1", "val1");
     final TaskStatusEvent event =
-        new TaskStatusEvent(EXEC2, "node2", "module2", TaskStatus.PENDING, metadata, now);
+        new TaskStatusEvent(EXEC2, "node2", "module2", RunStatus.PENDING, metadata, now);
 
     assertThat(event.executionId()).isEqualTo(EXEC2);
     assertThat(event.nodeId()).isEqualTo("node2");
     assertThat(event.module()).isEqualTo("module2");
-    assertThat(event.status()).isEqualTo(TaskStatus.PENDING);
+    assertThat(event.status()).isEqualTo(RunStatus.PENDING);
     assertThat(event.metadata()).isEqualTo(metadata);
     assertThat(event.timestamp()).isEqualTo(now);
   }
@@ -83,12 +84,12 @@ class TaskStatusEventTest {
   void directConstructor_withNullMetadata_normalizesToEmptyMap() {
     final Instant now = Instant.now();
     final TaskStatusEvent event =
-        new TaskStatusEvent("exec3", "node3", "module3", TaskStatus.RUNNING, null, now);
+        new TaskStatusEvent("exec3", "node3", "module3", RunStatus.RUNNING, null, now);
 
     assertThat(event.executionId()).isEqualTo("exec3");
     assertThat(event.nodeId()).isEqualTo("node3");
     assertThat(event.module()).isEqualTo("module3");
-    assertThat(event.status()).isEqualTo(TaskStatus.RUNNING);
+    assertThat(event.status()).isEqualTo(RunStatus.RUNNING);
     assertThat(event.metadata()).isEqualTo(Map.of());
     assertThat(event.timestamp()).isEqualTo(now);
   }
@@ -98,7 +99,7 @@ class TaskStatusEventTest {
     final Map<String, Object> mutableMetadata = new HashMap<>();
     mutableMetadata.put(KEY, VALUE);
     final TaskStatusEvent event =
-        TaskStatusEvent.create("exec4", "node4", "module4", SUCCESS, mutableMetadata);
+        TaskStatusEvent.create("exec4", "node4", "module4", SUCCEEDED, mutableMetadata);
 
     assertThatThrownBy(() -> event.metadata().put("newKey", "newValue"))
         .isInstanceOf(UnsupportedOperationException.class);
@@ -109,7 +110,7 @@ class TaskStatusEventTest {
     final Map<String, Object> metadata =
         Map.of("status_code", 200, "duration_ms", 500, "request_id", "req-123");
     final TaskStatusEvent event =
-        TaskStatusEvent.create("exec5", "node5", "module5", TaskStatus.SUCCESS, metadata);
+        TaskStatusEvent.create("exec5", "node5", "module5", RunStatus.SUCCEEDED, metadata);
 
     assertThat(event.metadata()).hasSize(3);
     assertThat(event.metadata().get("status_code")).isEqualTo(200);
@@ -122,9 +123,9 @@ class TaskStatusEventTest {
     final Instant timestamp = LocalDateTime.of(2026, 6, 21, 10, 30, 0).toInstant(ZoneOffset.UTC);
     final Map<String, Object> metadata = Map.of("key", "value");
     final TaskStatusEvent event1 =
-        new TaskStatusEvent("exec1", "node1", "module1", TaskStatus.SUCCESS, metadata, timestamp);
+        new TaskStatusEvent("exec1", "node1", "module1", RunStatus.SUCCEEDED, metadata, timestamp);
     final TaskStatusEvent event2 =
-        new TaskStatusEvent("exec1", "node1", "module1", TaskStatus.SUCCESS, metadata, timestamp);
+        new TaskStatusEvent("exec1", "node1", "module1", RunStatus.SUCCEEDED, metadata, timestamp);
 
     assertThat(event1).isEqualTo(event2);
   }
@@ -134,9 +135,9 @@ class TaskStatusEventTest {
     final Instant timestamp = LocalDateTime.of(2026, 6, 21, 10, 30, 0).toInstant(ZoneOffset.UTC);
     final Map<String, Object> metadata = Map.of("key", "value");
     final TaskStatusEvent event1 =
-        new TaskStatusEvent("exec1", "node1", "module1", TaskStatus.SUCCESS, metadata, timestamp);
+        new TaskStatusEvent("exec1", "node1", "module1", RunStatus.SUCCEEDED, metadata, timestamp);
     final TaskStatusEvent event2 =
-        new TaskStatusEvent("exec2", "node1", "module1", TaskStatus.SUCCESS, metadata, timestamp);
+        new TaskStatusEvent("exec2", "node1", "module1", RunStatus.SUCCEEDED, metadata, timestamp);
 
     assertThat(event1).isNotEqualTo(event2);
   }
@@ -146,9 +147,9 @@ class TaskStatusEventTest {
     final Instant timestamp = LocalDateTime.of(2026, 6, 21, 10, 30, 0).toInstant(ZoneOffset.UTC);
     final Map<String, Object> metadata = Map.of("key", "value");
     final TaskStatusEvent event1 =
-        new TaskStatusEvent("exec1", "node1", "module1", TaskStatus.SUCCESS, metadata, timestamp);
+        new TaskStatusEvent("exec1", "node1", "module1", RunStatus.SUCCEEDED, metadata, timestamp);
     final TaskStatusEvent event2 =
-        new TaskStatusEvent("exec1", "node2", "module1", TaskStatus.SUCCESS, metadata, timestamp);
+        new TaskStatusEvent("exec1", "node2", "module1", RunStatus.SUCCEEDED, metadata, timestamp);
 
     assertThat(event1).isNotEqualTo(event2);
   }
@@ -158,9 +159,9 @@ class TaskStatusEventTest {
     final Instant timestamp = LocalDateTime.of(2026, 6, 21, 10, 30, 0).toInstant(ZoneOffset.UTC);
     final Map<String, Object> metadata = Map.of("key", "value");
     final TaskStatusEvent event1 =
-        new TaskStatusEvent("exec1", "node1", "module1", TaskStatus.SUCCESS, metadata, timestamp);
+        new TaskStatusEvent("exec1", "node1", "module1", RunStatus.SUCCEEDED, metadata, timestamp);
     final TaskStatusEvent event2 =
-        new TaskStatusEvent("exec1", "node1", "module1", TaskStatus.FAILURE, metadata, timestamp);
+        new TaskStatusEvent("exec1", "node1", "module1", RunStatus.FAILED, metadata, timestamp);
 
     assertThat(event1).isNotEqualTo(event2);
   }
@@ -170,9 +171,9 @@ class TaskStatusEventTest {
     final Instant timestamp = LocalDateTime.of(2026, 6, 21, 10, 30, 0).toInstant(ZoneOffset.UTC);
     final Map<String, Object> metadata = Map.of("key", "value");
     final TaskStatusEvent event1 =
-        new TaskStatusEvent("exec1", "node1", "module1", TaskStatus.SUCCESS, metadata, timestamp);
+        new TaskStatusEvent("exec1", "node1", "module1", RunStatus.SUCCEEDED, metadata, timestamp);
     final TaskStatusEvent event2 =
-        new TaskStatusEvent("exec1", "node1", "module1", TaskStatus.SUCCESS, metadata, timestamp);
+        new TaskStatusEvent("exec1", "node1", "module1", RunStatus.SUCCEEDED, metadata, timestamp);
 
     assertThat(event1.hashCode()).isEqualTo(event2.hashCode());
   }
@@ -182,9 +183,9 @@ class TaskStatusEventTest {
     final Instant timestamp = LocalDateTime.of(2026, 6, 21, 10, 30, 0).toInstant(ZoneOffset.UTC);
     final Map<String, Object> metadata = Map.of("key", "value");
     final TaskStatusEvent event1 =
-        new TaskStatusEvent("exec1", "node1", "module1", TaskStatus.SUCCESS, metadata, timestamp);
+        new TaskStatusEvent("exec1", "node1", "module1", RunStatus.SUCCEEDED, metadata, timestamp);
     final TaskStatusEvent event2 =
-        new TaskStatusEvent("exec2", "node1", "module1", TaskStatus.SUCCESS, metadata, timestamp);
+        new TaskStatusEvent("exec2", "node1", "module1", RunStatus.SUCCEEDED, metadata, timestamp);
 
     assertThat(event1.hashCode()).isNotEqualTo(event2.hashCode());
   }
@@ -194,14 +195,14 @@ class TaskStatusEventTest {
     final Instant timestamp = LocalDateTime.of(2026, 6, 21, 10, 30, 0).toInstant(ZoneOffset.UTC);
     final TaskStatusEvent event =
         new TaskStatusEvent(
-            "exec1", "node1", "module1", TaskStatus.SUCCESS, Map.of("k", "v"), timestamp);
+            "exec1", "node1", "module1", RunStatus.SUCCEEDED, Map.of("k", "v"), timestamp);
 
     final String toString = event.toString();
     assertThat(toString)
         .contains("exec1")
         .contains("node1")
         .contains("module1")
-        .contains("SUCCESS");
+        .contains("SUCCEEDED");
   }
 
   @Test
@@ -209,7 +210,7 @@ class TaskStatusEventTest {
     final Instant before = Instant.now();
     final TaskStatusEvent event =
         TaskStatusEvent.create(
-            "exec1", "node1", "module1", TaskStatus.SUCCESS, Map.of("key", "value"));
+            "exec1", "node1", "module1", RunStatus.SUCCEEDED, Map.of("key", "value"));
     final Instant after = Instant.now();
 
     assertThat(event.timestamp())
@@ -220,9 +221,9 @@ class TaskStatusEventTest {
   @Test
   void emptyMetadata_createsDifferentInstanceThanNullMetadata() {
     final TaskStatusEvent eventWithNull =
-        TaskStatusEvent.create("exec1", "node1", "module1", TaskStatus.SUCCESS, null);
+        TaskStatusEvent.create("exec1", "node1", "module1", RunStatus.SUCCEEDED, null);
     final TaskStatusEvent eventWithEmpty =
-        TaskStatusEvent.create("exec1", "node1", "module1", TaskStatus.SUCCESS, Map.of());
+        TaskStatusEvent.create("exec1", "node1", "module1", RunStatus.SUCCEEDED, Map.of());
 
     assertThat(eventWithNull.metadata()).isEqualTo(eventWithEmpty.metadata());
   }
@@ -232,12 +233,12 @@ class TaskStatusEventTest {
     final Instant timestamp = LocalDateTime.of(2026, 6, 21, 10, 30, 0).toInstant(ZoneOffset.UTC);
     final Map<String, Object> metadata = Map.of("key", "value");
     final TaskStatusEvent event =
-        new TaskStatusEvent("exec1", "node1", "module1", TaskStatus.SUCCESS, metadata, timestamp);
+        new TaskStatusEvent("exec1", "node1", "module1", RunStatus.SUCCEEDED, metadata, timestamp);
 
     assertThat(event.executionId()).isInstanceOf(String.class);
     assertThat(event.nodeId()).isInstanceOf(String.class);
     assertThat(event.module()).isInstanceOf(String.class);
-    assertThat(event.status()).isInstanceOf(TaskStatus.class);
+    assertThat(event.status()).isInstanceOf(RunStatus.class);
     assertThat(event.metadata()).isNotNull().isEqualTo(metadata);
     assertThat(event.timestamp()).isInstanceOf(Instant.class);
   }

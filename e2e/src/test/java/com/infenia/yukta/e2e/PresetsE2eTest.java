@@ -148,7 +148,7 @@ class PresetsE2eTest {
                     "event",
                     "NodeStatusChanged",
                     "status",
-                    "FAILURE",
+                    "FAILED",
                     "count",
                     1,
                     "withinSeconds",

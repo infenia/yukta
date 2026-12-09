@@ -35,14 +35,14 @@ Every event of a run goes into one ordered queue, and progress, history, logs, t
     yukta-cli workflow status <session-id> <execution-id>
     ```
 
-    This shows the run's status and times. Add `-o json` for every node's status. A node that ended `FAILURE` or `TIMED_OUT` carries its reason, so you can often skip the logs. Nodes behind a failed one end `UPSTREAM_FAILED`: look for the node that failed, not for them. Over REST this is `GET /api/v1/executions/{executionId}`.
+    This shows the run's status and times. Add `-o json` for every node's status. A node that ended `FAILED` or `TIMED_OUT` carries its reason, so you can often skip the logs. Nodes behind a failed one end `UPSTREAM_FAILED`: look for the node that failed, not for them. Over REST this is `GET /api/v1/executions/{executionId}`.
   </Step>
   <Step title="Follow it live">
     ```bash
     yukta-cli controlbus watch --execution <execution-id> --until-done
     ```
 
-    You get one line per event: `NODE compile RUNNING`, `LOG compile: ...`, `WORKFLOW SUCCESS`. Add `--quiet` to see only problems and the end. Start the watch before the run: the feed does not replay old events. `--until-done` exits with `0` whatever the outcome, so read the last `WORKFLOW` line. For a progress snapshot at every change, use `yukta-cli workflow status-stream <session-id> <execution-id>` (REST: `GET /api/v1/executions/{executionId}/status/stream`).
+    You get one line per event: `NODE compile RUNNING`, `LOG compile: ...`, `WORKFLOW SUCCEEDED`. Add `--quiet` to see only problems and the end. Start the watch before the run: the feed does not replay old events. `--until-done` exits with `0` whatever the outcome, so read the last `WORKFLOW` line. For a progress snapshot at every change, use `yukta-cli workflow status-stream <session-id> <execution-id>` (REST: `GET /api/v1/executions/{executionId}/status/stream`).
   </Step>
   <Step title="Read the logs">
     ```bash
@@ -104,7 +104,7 @@ The server publishes metrics for every governance and execution decision: node e
     | `yukta.tracker.log.append.failed` above 0 | The execution log is missing entries |
     | `yukta.checkpoint.errors` above 0 | Some nodes cannot be resumed and run again on resume |
     | `yukta.execution.log.lost` above 0 (PostgreSQL) | Log events never reached the database. A lost start or end event stops a run from being resumed |
-    | `yukta.node.executions` with `status` `FAILURE` or `TIMED_OUT` | The node failure rate |
+    | `yukta.node.executions` with `status` `FAILED` or `TIMED_OUT` | The node failure rate |
     | `yukta.leader` not exactly one `1` across servers | No leader, or more than one |
     | `yukta.worker.slots` at 0 | Placed nodes will fail until workers free up |
     | Process memory or threads rising without leveling off | Something is growing |

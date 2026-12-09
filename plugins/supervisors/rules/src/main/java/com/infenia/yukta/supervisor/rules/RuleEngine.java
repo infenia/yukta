@@ -104,7 +104,7 @@ public final class RuleEngine implements SupervisorEngine {
                       "event",
                       "NodeStatusChanged",
                       "status",
-                      "FAILURE",
+                      "FAILED",
                       "count",
                       3,
                       "withinSeconds",
@@ -395,7 +395,7 @@ public final class RuleEngine implements SupervisorEngine {
                   rule.command(probe, UUID.randomUUID().toString()),
                   Cause.tick(),
                   rule.reason(),
-                  run.status().name()));
+                  run.status()));
         }
       }
     }

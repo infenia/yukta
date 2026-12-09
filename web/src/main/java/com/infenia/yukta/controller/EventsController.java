@@ -80,9 +80,13 @@ public class EventsController implements DisposableBean {
 
   private final Disposable subscription;
 
+  /** The version of {@link Envelope}; new fields and event kinds are additions within it. */
+  public static final int VERSION = 1;
+
   /**
    * One event on the wire.
    *
+   * @param v the version of the envelope, {@link #VERSION}
    * @param type the event kind
    * @param severity how serious it is
    * @param rootExecutionId the run at the top of the event's tree of runs (the run itself when it
@@ -91,6 +95,7 @@ public class EventsController implements DisposableBean {
    * @param event the event
    */
   public record Envelope(
+      int v,
       String type,
       EventSeverity severity,
       String rootExecutionId,
@@ -154,12 +159,14 @@ public class EventsController implements DisposableBean {
     return new Numbered(
         seq,
         true,
-        new Envelope(event.typeName(), EventSeverity.of(event), event.executionId(), 0, event));
+        new Envelope(
+            VERSION, event.typeName(), EventSeverity.of(event), event.executionId(), 0, event));
   }
 
   private Envelope envelope(final ExecutionEvent event) {
     final TaskTrackerService.Lineage lineage = tracker.lineage(event.executionId());
     return new Envelope(
+        VERSION,
         event.typeName(),
         EventSeverity.of(event),
         lineage.rootExecutionId(),

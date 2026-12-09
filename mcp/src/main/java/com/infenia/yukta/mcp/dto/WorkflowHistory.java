@@ -4,10 +4,10 @@ package com.infenia.yukta.mcp.dto;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.infenia.yukta.model.execution.WorkflowExecutionSummary;
+import com.infenia.yukta.plugin.control.RunStatus;
 import java.time.Instant;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Locale;
 import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -61,11 +61,7 @@ public record WorkflowHistory(List<ExecutionSummary> executions, int omitted) {
     final List<WorkflowExecutionSummary> matching =
         executions.stream()
             .filter(run ->
-                status == null
-                    || status.isBlank()
-                    || run.status()
-                        .name()
-                        .equalsIgnoreCase(status.strip().toUpperCase(Locale.ROOT)))
+                status == null || status.isBlank() || run.status() == RunStatus.named(status))
             .toList();
     final Set<WorkflowExecutionSummary> newest =
         matching.stream()

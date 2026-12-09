@@ -7,6 +7,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
@@ -21,7 +22,7 @@ import com.infenia.yukta.model.workflow.PreparedWorkflow;
 import com.infenia.yukta.model.workflow.WorkflowDefinition;
 import com.infenia.yukta.model.workflow.WorkflowNode;
 import com.infenia.yukta.model.workflow.WorkflowTemplate;
-import com.infenia.yukta.plugin.control.TaskStatus;
+import com.infenia.yukta.plugin.control.RunStatus;
 import com.infenia.yukta.plugin.store.NodeCheckpointStore;
 import com.infenia.yukta.service.archive.ExecutionArchive;
 import com.infenia.yukta.service.archive.ExecutionArchiveFixture;
@@ -93,7 +94,7 @@ class WorkflowOrchestratorTest {
         .when(checkpointStore.finishedAsync(anyString(), anyString()))
         .thenReturn(Mono.just(false));
     lenient()
-        .when(tracker.finishWorkflow(anyString(), any(TaskStatus.class)))
+        .when(tracker.finishWorkflow(anyString(), any(RunStatus.class)))
         .thenReturn(Mono.empty());
     orchestrator =
         new WorkflowOrchestrator(
@@ -323,8 +324,8 @@ class WorkflowOrchestratorTest {
     StepVerifier.create(orchestrator.execute(sessionId, workflowId, executionId, prepared, payload))
         .verifyComplete();
 
-    verify(tracker).finishWorkflow(executionId, TaskStatus.STOPPED);
-    verify(tracker, never()).finishWorkflow(executionId, TaskStatus.SUCCESS);
+    verify(tracker).finishWorkflow(executionId, RunStatus.CANCELLED);
+    verify(tracker, never()).finishWorkflow(executionId, RunStatus.SUCCEEDED);
   }
 
   @Test
@@ -343,7 +344,8 @@ class WorkflowOrchestratorTest {
         .thenCancel()
         .verify();
 
-    verify(tracker).finishWorkflow(executionId, TaskStatus.CANCELLED);
+    // the cleanup stops the run as well; the tracker keeps the first end
+    verify(tracker, atLeastOnce()).finishWorkflow(executionId, RunStatus.CANCELLED);
     verify(executionControlStore, timeout(5000)).remove(executionId);
   }
 
@@ -367,8 +369,8 @@ class WorkflowOrchestratorTest {
 
     StepVerifier.create(execution).then(() -> safeStop.tryEmitEmpty()).verifyComplete();
 
-    verify(tracker).finishWorkflow(executionId, TaskStatus.STOPPED);
-    verify(tracker, never()).finishWorkflow(executionId, TaskStatus.SUCCESS);
+    verify(tracker).finishWorkflow(executionId, RunStatus.CANCELLED);
+    verify(tracker, never()).finishWorkflow(executionId, RunStatus.SUCCEEDED);
 
     verify(executionControlStore, timeout(5000)).remove(executionId);
     verify(checkpointStore, never()).clearAsync(executionId);
@@ -561,8 +563,8 @@ class WorkflowOrchestratorTest {
 
     StepVerifier.create(restart).then(() -> safeStop.tryEmitEmpty()).verifyComplete();
 
-    verify(tracker).finishWorkflow(newExecId, TaskStatus.STOPPED);
-    verify(tracker, never()).finishWorkflow(newExecId, TaskStatus.SUCCESS);
+    verify(tracker).finishWorkflow(newExecId, RunStatus.CANCELLED);
+    verify(tracker, never()).finishWorkflow(newExecId, RunStatus.SUCCEEDED);
 
     verify(executionControlStore, timeout(5000)).remove(newExecId);
     verify(checkpointStore, never()).clearAsync(newExecId);
@@ -789,13 +791,13 @@ class WorkflowOrchestratorTest {
     StepVerifier.create(queued.execute("s", "w", "e-queued", prepared, Map.of()))
         .expectSubscription()
         .then(() -> {
-          verify(tracker).emitWorkflowStatusEvent("e-queued", TaskStatus.QUEUED);
-          verify(tracker, never()).emitWorkflowStatusEvent("e-queued", TaskStatus.RUNNING);
+          verify(tracker).emitWorkflowStatusEvent("e-queued", RunStatus.QUEUED);
+          verify(tracker, never()).emitWorkflowStatusEvent("e-queued", RunStatus.RUNNING);
           holder.release();
         })
         .verifyComplete();
 
-    verify(tracker).emitWorkflowStatusEvent("e-queued", TaskStatus.RUNNING);
+    verify(tracker).emitWorkflowStatusEvent("e-queued", RunStatus.RUNNING);
     assertThat(limited.running()).isZero();
   }
 
@@ -827,8 +829,8 @@ class WorkflowOrchestratorTest {
 
     StepVerifier.create(immediate.execute("s", "w", "e-free", prepared, Map.of())).verifyComplete();
 
-    verify(tracker).emitWorkflowStatusEvent("e-free", TaskStatus.RUNNING);
-    verify(tracker, never()).emitWorkflowStatusEvent("e-free", TaskStatus.QUEUED);
+    verify(tracker).emitWorkflowStatusEvent("e-free", RunStatus.RUNNING);
+    verify(tracker, never()).emitWorkflowStatusEvent("e-free", RunStatus.QUEUED);
   }
 
   @Test
@@ -863,7 +865,7 @@ class WorkflowOrchestratorTest {
         .expectError(QueueTimeoutException.class)
         .verify(Duration.ofSeconds(5));
 
-    verify(tracker).finishWorkflow("e-late", TaskStatus.TIMED_OUT);
+    verify(tracker).finishWorkflow("e-late", RunStatus.TIMED_OUT);
   }
 
   @Test
@@ -1037,7 +1039,7 @@ class WorkflowOrchestratorTest {
 
     // The run itself moves to another thread once the slot is granted.
     done.orTimeout(5, java.util.concurrent.TimeUnit.SECONDS).join();
-    verify(tracker).emitWorkflowStatusEvent("e-wait", TaskStatus.QUEUED);
+    verify(tracker).emitWorkflowStatusEvent("e-wait", RunStatus.QUEUED);
     assertThat(limited.running()).isZero();
   }
 
@@ -1118,7 +1120,7 @@ class WorkflowOrchestratorTest {
         .expectError(java.util.concurrent.TimeoutException.class)
         .verify();
 
-    verify(tracker).finishWorkflow("e-slow", TaskStatus.TIMED_OUT);
+    verify(tracker).finishWorkflow("e-slow", RunStatus.TIMED_OUT);
   }
 
   private PreparedWorkflow buildPreparedWorkflow(final List<String> nodeIds) {

@@ -21,7 +21,7 @@ func answerDone(w http.ResponseWriter, r *http.Request) bool {
 	if strings.Count(r.URL.Path, "/") != 4 {
 		return false
 	}
-	_, _ = w.Write([]byte(`{"data":{"status":"SUCCESS"}}`))
+	_, _ = w.Write([]byte(`{"data":{"status":"SUCCEEDED"}}`))
 	return true
 }
 
@@ -49,7 +49,7 @@ func TestLogs_reconnectWithLastEventID_untilTheExecutionIsDone(t *testing.T) {
 		if strings.Count(r.URL.Path, "/") == 4 {
 			status := "RUNNING"
 			if connections.Load() >= 2 {
-				status = "SUCCESS"
+				status = "SUCCEEDED"
 			}
 			fmt.Fprintf(w, `{"data":{"status":%q}}`, status)
 			return
@@ -101,7 +101,7 @@ func TestStream_silentConnectionIsDroppedAfterTheIdleTimeout(t *testing.T) {
 	var connections atomic.Int32
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if strings.Count(r.URL.Path, "/") == 4 {
-			_, _ = w.Write([]byte(`{"data":{"status":"SUCCESS"}}`))
+			_, _ = w.Write([]byte(`{"data":{"status":"SUCCEEDED"}}`))
 			return
 		}
 		w.Header().Set("Content-Type", "text/event-stream")

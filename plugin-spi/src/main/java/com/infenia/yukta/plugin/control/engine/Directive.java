@@ -5,6 +5,7 @@ package com.infenia.yukta.plugin.control.engine;
 import com.infenia.yukta.plugin.control.ApprovalNeed;
 import com.infenia.yukta.plugin.control.DelegationKind;
 import com.infenia.yukta.plugin.control.ExecutionControlCommand;
+import com.infenia.yukta.plugin.control.RunStatus;
 import java.util.Map;
 import java.util.Objects;
 import org.jspecify.annotations.Nullable;
@@ -30,7 +31,7 @@ public sealed interface Directive {
       ExecutionControlCommand command,
       Cause cause,
       @Nullable String reason,
-      @Nullable String ifStatus)
+      @Nullable RunStatus ifStatus)
       implements Directive {
 
     /** Checks the parts. */

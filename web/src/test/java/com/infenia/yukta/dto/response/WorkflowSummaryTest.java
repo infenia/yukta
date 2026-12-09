@@ -22,8 +22,8 @@ class WorkflowSummaryTest {
   private static final String TEST_DESC = "test";
 
   /** Status constant. */
-  private static final com.infenia.yukta.plugin.control.TaskStatus STATUS_SUCCESS =
-      com.infenia.yukta.plugin.control.TaskStatus.SUCCESS;
+  private static final com.infenia.yukta.plugin.control.RunStatus STATUS_SUCCESS =
+      com.infenia.yukta.plugin.control.RunStatus.SUCCEEDED;
 
   @Test
   void constructor_validInputs_createsRecord() {

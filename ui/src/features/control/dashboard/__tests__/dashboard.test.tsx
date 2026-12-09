@@ -94,7 +94,7 @@ const server = setupServer(
           lastRun: {
             executionId: 'x',
             workflowId: 'wf-last',
-            status: 'SUCCESS',
+            status: 'SUCCEEDED',
           },
         },
       ],
@@ -133,7 +133,7 @@ const server = setupServer(
       series: names.startsWith('runs')
         ? {
             'runs.finished': [{ timeEpochMs: minute, value: 4 }],
-            'runs.SUCCESS': [{ timeEpochMs: minute, value: 3 }],
+            'runs.SUCCEEDED': [{ timeEpochMs: minute, value: 3 }],
           }
         : names.startsWith('overhead')
           ? {
@@ -213,7 +213,7 @@ describe('the Mission Control dashboard', () => {
     renderWithProviders(<DashboardView />);
 
     expect(await screen.findByTestId('runs-chart')).toHaveTextContent(
-      'runs.finished,runs.SUCCESS'
+      'runs.finished,runs.SUCCEEDED'
     );
     expect(await screen.findByTestId('overhead-chart')).toHaveTextContent(
       'overhead.handoff.p95'

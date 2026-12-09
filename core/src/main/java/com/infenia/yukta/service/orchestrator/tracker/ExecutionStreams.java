@@ -6,7 +6,7 @@ import com.infenia.yukta.event.WorkflowLogEvent;
 import com.infenia.yukta.logging.api.LogStream;
 import com.infenia.yukta.logging.api.PluginLogEntry;
 import com.infenia.yukta.model.execution.WorkflowProgress;
-import com.infenia.yukta.plugin.control.TaskStatus;
+import com.infenia.yukta.plugin.control.RunStatus;
 import com.infenia.yukta.service.streaming.StatusHistoryCache;
 import com.infenia.yukta.util.SinkEmit;
 import java.time.Duration;
@@ -221,7 +221,7 @@ final class ExecutionStreams {
 
   /** A workflow is over when its status is terminal and its end time is set. */
   private static boolean isWorkflowTerminal(final WorkflowProgress progress) {
-    final TaskStatus status = progress.status();
+    final RunStatus status = progress.status();
     final Instant endTime = progress.endTime();
     if (status.isTerminal() && endTime != null) {
       log.atDebug()

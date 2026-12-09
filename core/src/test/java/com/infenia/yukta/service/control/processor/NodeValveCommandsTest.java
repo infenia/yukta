@@ -7,7 +7,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import com.infenia.yukta.model.execution.ControlState;
+import com.infenia.yukta.model.execution.NodeControlState;
 import com.infenia.yukta.plugin.control.ExecutionControlCommand.DisableStepModeCommand;
 import com.infenia.yukta.plugin.control.ExecutionControlCommand.EnableStepModeCommand;
 import com.infenia.yukta.plugin.control.ExecutionControlCommand.PauseNodeCommand;
@@ -45,23 +45,23 @@ class NodeValveCommandsTest {
   void process_pauseThenResume_flipsValveAndEmitsState() {
     StepVerifier.create(commands.process(new PauseNodeCommand(RUN, NODE))).verifyComplete();
     assertThat(valve.isPaused()).isTrue();
-    verify(tracker).emitControlStateEvent(RUN, ControlState.NODE_PAUSED);
+    verify(tracker).emitNodeControlStateEvent(RUN, NODE, NodeControlState.PAUSED);
 
     StepVerifier.create(commands.process(new ResumeNodeCommand(RUN, NODE))).verifyComplete();
     assertThat(valve.isPaused()).isFalse();
-    verify(tracker).emitControlStateEvent(RUN, ControlState.NODE_RESUMED);
+    verify(tracker).emitNodeControlStateEvent(RUN, NODE, NodeControlState.RESUMED);
   }
 
   @Test
   void process_stepModeOnStepOff_emitsEachState() {
     StepVerifier.create(commands.process(new EnableStepModeCommand(RUN, NODE))).verifyComplete();
-    verify(tracker).emitControlStateEvent(RUN, ControlState.STEP_MODE_ENABLED);
+    verify(tracker).emitNodeControlStateEvent(RUN, NODE, NodeControlState.STEP_MODE_ENABLED);
 
     StepVerifier.create(commands.process(new StepNodeCommand(RUN, NODE))).verifyComplete();
-    verify(tracker).emitControlStateEvent(RUN, ControlState.NODE_STEPPED);
+    verify(tracker).emitNodeControlStateEvent(RUN, NODE, NodeControlState.STEPPED);
 
     StepVerifier.create(commands.process(new DisableStepModeCommand(RUN, NODE))).verifyComplete();
-    verify(tracker).emitControlStateEvent(RUN, ControlState.STEP_MODE_DISABLED);
+    verify(tracker).emitNodeControlStateEvent(RUN, NODE, NodeControlState.STEP_MODE_DISABLED);
   }
 
   @Test

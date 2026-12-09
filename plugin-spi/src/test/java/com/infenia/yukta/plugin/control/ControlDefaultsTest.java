@@ -38,7 +38,7 @@ class ControlDefaultsTest {
 
   private static ExecutionEvent.NodeStatusChanged node(final Map<String, Object> metadata) {
     return new ExecutionEvent.NodeStatusChanged(
-        "e", "s", "w", "n", "m", TaskStatus.SUCCESS, metadata, Instant.EPOCH);
+        "e", "s", "w", "n", "m", RunStatus.SUCCEEDED, metadata, Instant.EPOCH);
   }
 
   @Test

@@ -308,7 +308,7 @@ Builds the get_control_bus_status snapshot: sessions with active run counts, the
 
 - The optional filter picks one part: sessions, executions, plugins or health. Anything else is refused with the list of valid filters. With no filter, all four parts are built. Parts not asked for come back empty, and the memory block shows '0', '0', '0s' placeholders.
 - It reads every session once, a few at a time (8 concurrently): the config for the workflow count and the execution history. One pass feeds both the sessions list and the recent executions, so a session is not read twice. A session that fails to load is skipped with a warning.
-- A run counts as active unless its status is terminal. The check uses core's own status names and also the older names COMPLETED, FAILED and WORKFLOW_STOPPED. An earlier version compared against names core never emits and so reported every run as active.
+- A run counts as active unless its status is terminal. The check is `RunStatus.isTerminal()`. An earlier version compared against names core never emits and so reported every run as active.
 - Recent executions are sorted by start time (newest first, unknown start last) and cut to 20. Duration is 'running' for an open run, otherwise milliseconds.
 - Every plugin is listed with status 'ACTIVE'. That value is fixed text, not a health check.
 - Memory is used and maximum heap in MB and uptime from the JVM.

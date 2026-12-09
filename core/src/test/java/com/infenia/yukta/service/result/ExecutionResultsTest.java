@@ -4,6 +4,7 @@ package com.infenia.yukta.service.result;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.infenia.yukta.plugin.control.RunStatus;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -44,7 +45,7 @@ class ExecutionResultsTest {
     return new ExecutionResults(
         "e1",
         true,
-        "SUCCESS",
+        RunStatus.SUCCEEDED,
         false,
         1,
         List.of(
@@ -95,7 +96,7 @@ class ExecutionResultsTest {
         new ExecutionResults(
             "e1",
             true,
-            "SUCCESS",
+            RunStatus.SUCCEEDED,
             false,
             1,
             List.of(

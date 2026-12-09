@@ -26,7 +26,7 @@ The test file is a JSON object: "workflowId" names the workflow, and the rest is
   { "workflowId": "deploy", "input": {"env": "prod"},
     "stubs": { "build": [{"payload": {"exitCode": 0}, "port": "success"}] },
     "expect": { "reached": ["notify"], "notReached": ["rollback"],
-                "nodes": { "notify": {"payload.status": "ok"} }, "status": "SUCCESS" } }
+                "nodes": { "notify": {"payload.status": "ok"} }, "status": "SUCCEEDED" } }
 
 Triggers emit "input" (or their stub), terminals do nothing, and a processor with a stub emits
 it instead of running. Any other processor runs for real, so stub every node with a side effect

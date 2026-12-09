@@ -20,6 +20,7 @@ import org.jspecify.annotations.Nullable;
  * @param supervision {@code defaultSupervisor}: whether people control what nobody owns; {@code
  *     owners}: how many supervisors own something the caller can reach. A refusal naming a
  *     supervisor is its decision, not an error to retry.
+ * @param features what this server can do, by name (as {@code GET /api/v1/meta})
  */
 @SuppressWarnings("PMD.NullAssignment")
 @JsonInclude(JsonInclude.Include.NON_NULL)
@@ -30,12 +31,14 @@ public record WhoamiResult(
     @Nullable List<String> sessions,
     boolean authEnabled,
     Map<String, Boolean> permissions,
-    @Nullable Map<String, Object> supervision) {
+    @Nullable Map<String, Object> supervision,
+    List<String> features) {
 
   /** Compact constructor to ensure immutability. */
   public WhoamiResult {
     sessions = sessions == null ? null : List.copyOf(sessions);
     permissions = Map.copyOf(permissions);
+    features = List.copyOf(features);
     supervision = supervision == null ? null : Map.copyOf(supervision);
   }
 }

@@ -135,7 +135,7 @@ test.describe('examples from the UI on a real server', () => {
     await expect(
       page.getByText('Hello, Lovelace! Digit 8 is even.').first()
     ).toBeVisible();
-    await expect.poll(() => status(page, executionId)).toBe('SUCCESS');
+    await expect.poll(() => status(page, executionId)).toBe('SUCCEEDED');
     expect(errors).toEqual([]);
   });
 
@@ -148,7 +148,7 @@ test.describe('examples from the UI on a real server', () => {
     await expect(
       page.getByText('Hello, Yukta! Digit 5 is odd.').first()
     ).toBeVisible();
-    await expect.poll(() => status(page, executionId)).toBe('SUCCESS');
+    await expect.poll(() => status(page, executionId)).toBe('SUCCEEDED');
     expect(errors).toEqual([]);
   });
 
@@ -161,7 +161,7 @@ test.describe('examples from the UI on a real server', () => {
       page,
       example('1-standalone/04-dependency-updates/patch-bump.json')
     );
-    await expect.poll(() => status(page, executionId)).toBe('SUCCESS');
+    await expect.poll(() => status(page, executionId)).toBe('SUCCEEDED');
     expect(errors).toEqual([]);
   });
 
@@ -189,7 +189,7 @@ test.describe('examples from the UI on a real server', () => {
     await expect(
       page.getByText('No input requests are waiting.')
     ).toBeVisible();
-    await expect.poll(() => status(page, executionId)).toBe('SUCCESS');
+    await expect.poll(() => status(page, executionId)).toBe('SUCCEEDED');
     expect(errors).toEqual([]);
   });
 });

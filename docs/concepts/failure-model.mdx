@@ -49,7 +49,7 @@ With retry or error routing on, whatever an attempt emitted before it failed is 
 
 ## How a failure spreads
 
-A node that fails ends `FAILURE`. Nodes behind it end `UPSTREAM_FAILED`. The first terminal to fail ends the whole run and cancels the other branches.
+A node that fails ends `FAILED`. Nodes behind it end `UPSTREAM_FAILED`. The first terminal to fail ends the whole run and cancels the other branches.
 
 You can change this at a join. When a node has several parents, its **join rule** says what a failed parent means:
 
@@ -59,7 +59,7 @@ You can change this at a join. When a node has several parents, its **join rule*
 | All done | Carry on with the parents that worked |
 | One success | Carry on, but fail if every parent failed |
 
-This is how you build "send the report even if one optional check failed". The consequence to keep in mind: a run can end `SUCCESS` with a failed branch inside it. Look at node statuses, not only the run status.
+This is how you build "send the report even if one optional check failed". The consequence to keep in mind: a run can end `SUCCEEDED` with a failed branch inside it. Look at node statuses, not only the run status.
 
 ## Failure is not only errors: time
 

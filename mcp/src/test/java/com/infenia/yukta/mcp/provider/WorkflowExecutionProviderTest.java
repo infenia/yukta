@@ -15,7 +15,7 @@ import com.infenia.yukta.model.execution.TaskProgress;
 import com.infenia.yukta.model.execution.WorkflowExecutionSummary;
 import com.infenia.yukta.model.execution.WorkflowProgress;
 import com.infenia.yukta.model.workflow.WorkflowDefinition;
-import com.infenia.yukta.plugin.control.TaskStatus;
+import com.infenia.yukta.plugin.control.RunStatus;
 import com.infenia.yukta.plugin.gateway.ReplyGateway;
 import com.infenia.yukta.security.ApiKeys;
 import com.infenia.yukta.security.ApiRole;
@@ -190,7 +190,7 @@ class WorkflowExecutionProviderTest {
   void testGetWorkflowStatusReturnsProgressSnapshot() {
     WorkflowProgress progress =
         Fixtures.workflowProgress(
-            "e1", "sess-1", "w1", TaskStatus.RUNNING, List.of(), Instant.now(), null);
+            "e1", "sess-1", "w1", RunStatus.RUNNING, List.of(), Instant.now(), null);
     when(controlBus.getProgress("sess-1", "e1")).thenReturn(progress);
 
     StepVerifier.create(provider.getWorkflowStatus("sess-1", "e1"))
@@ -198,16 +198,16 @@ class WorkflowExecutionProviderTest {
         .verifyComplete();
   }
 
-  private static WorkflowProgress progress(final TaskStatus status) {
+  private static WorkflowProgress progress(final RunStatus status) {
     return Fixtures.workflowProgress("e1", "sess-1", "w1", status, List.of(), Instant.EPOCH, null);
   }
 
   @Test
   void testWaitReturnsTheFirstChangedSnapshot() {
-    when(controlBus.getProgress("sess-1", "e1")).thenReturn(progress(TaskStatus.RUNNING));
-    final WorkflowProgress done = progress(TaskStatus.SUCCESS);
+    when(controlBus.getProgress("sess-1", "e1")).thenReturn(progress(RunStatus.RUNNING));
+    final WorkflowProgress done = progress(RunStatus.SUCCEEDED);
     when(controlBus.watchExecution("e1", false))
-        .thenReturn(reactor.core.publisher.Flux.just(progress(TaskStatus.RUNNING), done));
+        .thenReturn(reactor.core.publisher.Flux.just(progress(RunStatus.RUNNING), done));
 
     StepVerifier.create(provider.getWorkflowStatus("sess-1", "e1", 10))
         .expectNext(done)
@@ -216,7 +216,7 @@ class WorkflowExecutionProviderTest {
 
   @Test
   void testWaitWithoutChangeAnswersWithTheSnapshotWhenTimeIsUp() {
-    final WorkflowProgress running = progress(TaskStatus.RUNNING);
+    final WorkflowProgress running = progress(RunStatus.RUNNING);
     when(controlBus.getProgress("sess-1", "e1")).thenReturn(running);
     when(controlBus.watchExecution("e1", false)).thenReturn(reactor.core.publisher.Flux.never());
 
@@ -231,15 +231,15 @@ class WorkflowExecutionProviderTest {
   @Test
   void testWaitSeesNodeStatusChange() {
     final TaskProgress node =
-        new TaskProgress("n1", "mod", TaskStatus.RUNNING, null, null, Map.of(), null);
+        new TaskProgress("n1", "mod", RunStatus.RUNNING, null, null, Map.of(), null, null);
     final TaskProgress nodeDone =
-        new TaskProgress("n1", "mod", TaskStatus.SUCCESS, null, null, Map.of(), null);
+        new TaskProgress("n1", "mod", RunStatus.SUCCEEDED, null, null, Map.of(), null, null);
     final WorkflowProgress before =
         Fixtures.workflowProgress(
-            "e1", "sess-1", "w1", TaskStatus.RUNNING, List.of(node), Instant.EPOCH, null);
+            "e1", "sess-1", "w1", RunStatus.RUNNING, List.of(node), Instant.EPOCH, null);
     final WorkflowProgress after =
         Fixtures.workflowProgress(
-            "e1", "sess-1", "w1", TaskStatus.RUNNING, List.of(nodeDone), Instant.EPOCH, null);
+            "e1", "sess-1", "w1", RunStatus.RUNNING, List.of(nodeDone), Instant.EPOCH, null);
     when(controlBus.getProgress("sess-1", "e1")).thenReturn(before);
     when(controlBus.watchExecution("e1", false))
         .thenReturn(reactor.core.publisher.Flux.just(after));
@@ -264,7 +264,7 @@ class WorkflowExecutionProviderTest {
 
   @Test
   void testWaitWithNoTimeAnswersWithTheSnapshotAtOnce() {
-    final WorkflowProgress running = progress(TaskStatus.RUNNING);
+    final WorkflowProgress running = progress(RunStatus.RUNNING);
     when(controlBus.getProgress("sess-1", "e1")).thenReturn(running);
 
     StepVerifier.create(provider.getWorkflowStatus("sess-1", "e1", null))
@@ -278,7 +278,7 @@ class WorkflowExecutionProviderTest {
 
   @Test
   void testWaitOnFinishedRunAnswersAtOnce() {
-    final WorkflowProgress done = progress(TaskStatus.SUCCESS);
+    final WorkflowProgress done = progress(RunStatus.SUCCEEDED);
     when(controlBus.getProgress("sess-1", "e1")).thenReturn(done);
 
     StepVerifier.create(provider.getWorkflowStatus("sess-1", "e1", 10))
@@ -312,7 +312,7 @@ class WorkflowExecutionProviderTest {
   @Test
   void testGetWorkflowHistory() {
     WorkflowExecutionSummary summary =
-        Fixtures.summary("e1", "w1", TaskStatus.SUCCESS, Instant.now(), Instant.now());
+        Fixtures.summary("e1", "w1", RunStatus.SUCCEEDED, Instant.now(), Instant.now());
     final var config =
         new com.infenia.yukta.model.session.SessionConfigResponse(
             "sess-1", "Test Session", "desc", "initiator", Map.of(), "/path", Map.of());

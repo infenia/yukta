@@ -49,7 +49,7 @@ describe('useExecutionResults', () => {
         event({ kind: 'RESULT', sequence: 0, payload: 'answer' })
       );
       MockEventSource.latest().emit(
-        event({ kind: 'NODE_END', sequence: 1, status: 'SUCCESS' })
+        event({ kind: 'NODE_END', sequence: 1, status: 'SUCCEEDED' })
       );
     });
 
@@ -63,13 +63,13 @@ describe('useExecutionResults', () => {
           kind: 'EXECUTION_END',
           sequence: 2,
           nodeId: null,
-          status: 'SUCCESS',
+          status: 'SUCCEEDED',
         })
       )
     );
 
     expect(result.current.complete).toBe(true);
-    expect(result.current.executionStatus).toBe('SUCCESS');
+    expect(result.current.executionStatus).toBe('SUCCEEDED');
     expect(result.current.isStreaming).toBe(false);
   });
 
@@ -105,7 +105,7 @@ describe('useExecutionResults', () => {
           event({
             kind: 'NODE_END',
             sequence: 2 * sequence + 1,
-            status: 'SUCCESS',
+            status: 'SUCCEEDED',
           })
         );
       }

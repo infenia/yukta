@@ -12,7 +12,7 @@ if ! api GET /api/v1/plugins/AGENT_SESSION | jq -e '[.. | strings] | any(test("f
   exit 3
 fi
 apply_session session.json
-run_workflow . chain SUCCESS "reading the review"
+run_workflow . chain SUCCEEDED "reading the review"
 
 echo "--> the conversations of the run"
 count=$(api GET "/api/v1/conversations?sessionId=example-16-agent-console" | jq '.data.items | length')

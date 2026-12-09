@@ -15,8 +15,8 @@ test('a finished run is listed in history with its status', async ({
   const execution = await api.startWorkflow(id);
   await expect
     .poll(async () => (await api.execution(execution)).status)
-    .toBe('SUCCESS');
+    .toBe('SUCCEEDED');
   const runs = new RunsPage(page);
-  await runs.gotoHistory('SUCCESS', execution);
+  await runs.gotoHistory('SUCCEEDED', execution);
   await expect(runs.run(execution.slice(0, 8)).first()).toBeVisible();
 });

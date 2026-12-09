@@ -30,7 +30,7 @@ data: {"executionId":"550e8400-e29b-41d4-a716-446655440000","status":"RUNNING"}
 : ping
 
 id: 1
-data: {"executionId":"550e8400-e29b-41d4-a716-446655440000","status":"SUCCESS"}
+data: {"executionId":"550e8400-e29b-41d4-a716-446655440000","status":"SUCCEEDED"}
 ```
 
 The `data` of the example above is shortened. The sections below show the full shape of each stream.
@@ -113,7 +113,7 @@ data: {"kind":"RESULT","nodeId":"end","sequence":0,"payload":{"greeting":"Hello,
 
 id: 2
 event: EXECUTION_END
-data: {"kind":"EXECUTION_END","sequence":2,"status":"SUCCESS","truncated":false,"timestamp":"2026-07-19T10:15:29.101Z"}
+data: {"kind":"EXECUTION_END","sequence":2,"status":"SUCCEEDED","truncated":false,"timestamp":"2026-07-19T10:15:29.101Z"}
 ```
 
 ## Stream events of all runs
@@ -129,7 +129,7 @@ A live feed of what happens across the server, for monitors and external supervi
 | `type` | Only these kinds, comma-separated: `NodeStatusChanged`, `WorkflowStatusChanged`, `ControlOutcome`, `LogLine`, `EventsMissed`, `InputRequested`, `InputEscalated`, `InputAnswered`, `InputExpired`, `InputCancelled`, `AgentConversationChanged`. Not case sensitive |
 | `severity` | Only this severity or higher: `INFO`, `WARN` or `ERROR`. An invalid value answers `400` |
 
-Each event is named after its type. Its `data` is an envelope with the event `type`, its `severity` and the `event` itself.
+Each event is named after its type. Its `data` is an envelope with its version `v` (`1`), the event `type`, its `severity`, `rootExecutionId`, `depth` and the `event` itself. New fields and new event types are additions within a version: ignore the ones you do not know.
 
 | Type | Fields of `event` |
 |---|---|
@@ -138,7 +138,7 @@ Each event is named after its type. Its `data` is an envelope with the event `ty
 | `ControlOutcome` | `executionId`, `command`, `actor`, `applied`, `reason`, `timestamp` |
 | `LogLine` | `executionId`, `nodeId`, `line`, `level`, `timestamp` |
 
-**Severity.** A node or run that ends `FAILURE`, `TIMED_OUT` or `ABORTED` is `ERROR`. One that ends `CANCELLED` is `WARN`. A node that ends `UPSTREAM_FAILED` stays `INFO`, because it only reflects the node before it. A control command that was not applied is `WARN`. A log line has a `level` (`DEBUG`, `INFO`, `WARN` or `ERROR`) and takes it as its severity, `DEBUG` counting as `INFO`. A plugin may report the level of a line. Otherwise the server rates each line once, as it is logged: `ERROR` if it contains words such as `error`, `failed`, `failure`, `exception` or `What went wrong` (and the few lines after that one), `WARN` if it contains `warn`, `warning` or `deprecat`, and `INFO` otherwise. A multi-line message becomes one `LogLine` per line. The metadata of a failed node has `problems`, the `{level, line}` pairs the server rated in its `error` text, next to the text itself.
+**Severity.** A node or run that ends `FAILED`, `TIMED_OUT` or `ABORTED` is `ERROR`. One that ends `CANCELLED` is `WARN`. A node that ends `UPSTREAM_FAILED` stays `INFO`, because it only reflects the node before it. A control command that was not applied is `WARN`. A log line has a `level` (`DEBUG`, `INFO`, `WARN` or `ERROR`) and takes it as its severity, `DEBUG` counting as `INFO`. A plugin may report the level of a line. Otherwise the server rates each line once, as it is logged: `ERROR` if it contains words such as `error`, `failed`, `failure`, `exception` or `What went wrong` (and the few lines after that one), `WARN` if it contains `warn`, `warning` or `deprecat`, and `INFO` otherwise. A multi-line message becomes one `LogLine` per line. The metadata of a failed node has `problems`, the `{level, line}` pairs the server rated in its `error` text, next to the text itself.
 
 ```http
 GET /api/v1/events/stream?executionId=550e8400-e29b-41d4-a716-446655440000&severity=WARN
@@ -148,7 +148,7 @@ Accept: text/event-stream
 ```text
 id: 1785924000000-17
 event: NodeStatusChanged
-data: {"type":"NodeStatusChanged","severity":"ERROR","event":{"executionId":"550e8400-e29b-41d4-a716-446655440000","workflowId":"build","nodeId":"compile","module":"PROCESS_EXECUTOR","status":"FAILURE","metadata":{"error":"exit code 1"},"timestamp":"2026-07-19T10:15:29.500Z"}}
+data: {"v":1,"type":"NodeStatusChanged","severity":"ERROR","rootExecutionId":"550e8400-e29b-41d4-a716-446655440000","depth":0,"event":{"executionId":"550e8400-e29b-41d4-a716-446655440000","workflowId":"build","nodeId":"compile","module":"PROCESS_EXECUTOR","status":"FAILED","metadata":{"error":"exit code 1"},"timestamp":"2026-07-19T10:15:29.500Z"}}
 ```
 
 ## Next steps

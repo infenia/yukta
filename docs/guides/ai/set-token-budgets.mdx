@@ -70,7 +70,7 @@ curl -s localhost:9858/api/v1/executions/$EXEC
 curl -s "localhost:9858/api/v1/executions/$EXEC/nodes/plan/output?tail=20"
 ```
 
-With the tiny test budget, the first call succeeds and the second does not run: the run ends in a failed status with a budget error in the log, and no further model call is billed. Without `hardStop`, the second node ends `FAILURE` and the rest of the graph reacts as for any failure. With your real budget the node output includes `usage` and, with `prices`, `cost`. The **Control** dashboard shows tokens and spend per provider: [Use the Control dashboard](/guides/supervise/use-the-control-dashboard).
+With the tiny test budget, the first call succeeds and the second does not run: the run ends in a failed status with a budget error in the log, and no further model call is billed. Without `hardStop`, the second node ends `FAILED` and the rest of the graph reacts as for any failure. With your real budget the node output includes `usage` and, with `prices`, `cost`. The **Control** dashboard shows tokens and spend per provider: [Use the Control dashboard](/guides/supervise/use-the-control-dashboard).
 
 ## Variations
 

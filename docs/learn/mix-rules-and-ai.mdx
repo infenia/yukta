@@ -163,7 +163,7 @@ We call the first kind a **deterministic step**: same input, same output. The se
 
     ```text
     [{"subject":"Site down","action":"page the on-call engineer","decidedBy":"rule"}]
-    [{"nodeId":"ticket","status":"SUCCESS"},{"nodeId":"check","status":"SUCCESS"},{"nodeId":"route","status":"SUCCESS"},{"nodeId":"rejected","status":"SKIPPED"},{"nodeId":"page","status":"SUCCESS"},{"nodeId":"draft","status":"SKIPPED"},{"nodeId":"reply-model","status":"SKIPPED"},{"nodeId":"reply-canned","status":"SKIPPED"},{"nodeId":"end","status":"SUCCESS"}]
+    [{"nodeId":"ticket","status":"SUCCEEDED"},{"nodeId":"check","status":"SUCCEEDED"},{"nodeId":"route","status":"SUCCEEDED"},{"nodeId":"rejected","status":"SKIPPED"},{"nodeId":"page","status":"SUCCEEDED"},{"nodeId":"draft","status":"SKIPPED"},{"nodeId":"reply-model","status":"SKIPPED"},{"nodeId":"reply-canned","status":"SKIPPED"},{"nodeId":"end","status":"SUCCEEDED"}]
     ```
 
     > **Stuck?** If the helper hangs, `jq` is missing or the server needs a key: run the `curl` start call by hand and read its answer.
@@ -180,10 +180,10 @@ We call the first kind a **deterministic step**: same input, same output. The se
 
     ```text
     [{"subject":"only a subject"}]
-    [{"nodeId":"ticket","status":"SUCCESS"},{"nodeId":"check","status":"SUCCESS"},{"nodeId":"route","status":"SKIPPED"},{"nodeId":"rejected","status":"SUCCESS"},{"nodeId":"page","status":"SKIPPED"},{"nodeId":"draft","status":"SKIPPED"},{"nodeId":"reply-model","status":"SKIPPED"},{"nodeId":"reply-canned","status":"SKIPPED"},{"nodeId":"end","status":"SKIPPED"}]
+    [{"nodeId":"ticket","status":"SUCCEEDED"},{"nodeId":"check","status":"SUCCEEDED"},{"nodeId":"route","status":"SKIPPED"},{"nodeId":"rejected","status":"SUCCEEDED"},{"nodeId":"page","status":"SKIPPED"},{"nodeId":"draft","status":"SKIPPED"},{"nodeId":"reply-model","status":"SKIPPED"},{"nodeId":"reply-canned","status":"SKIPPED"},{"nodeId":"end","status":"SKIPPED"}]
     ```
 
-    The run itself is `SUCCESS`: setting a bad ticket aside is something the workflow was built to do.
+    The run itself is `SUCCEEDED`: setting a bad ticket aside is something the workflow was built to do.
   </Step>
 
   <Step title="Send a normal ticket: the AI step runs">
@@ -210,9 +210,9 @@ We call the first kind a **deterministic step**: same input, same output. The se
       </Tab>
     </Tabs>
 
-    Either way the run ends `SUCCESS` with an answer the customer can be sent. `decidedBy` records who made the decision, so you can always tell a model's answer from a rule's.
+    Either way the run ends `SUCCEEDED` with an answer the customer can be sent. `decidedBy` records who made the decision, so you can always tell a model's answer from a rule's.
 
-    > **Stuck?** If the run itself ends `FAILURE`, the `draft` node failed before the call was made, for example because it is configured with a key that is not set (`decrypted:<key>` reads the environment variable `YUKTA_SECRET_<KEY>`). `curl http://localhost:9858/api/v1/executions/$EXEC` names the failed node.
+    > **Stuck?** If the run itself ends `FAILED`, the `draft` node failed before the call was made, for example because it is configured with a key that is not set (`decrypted:<key>` reads the environment variable `YUKTA_SECRET_<KEY>`). `curl http://localhost:9858/api/v1/executions/$EXEC` names the failed node.
   </Step>
 </Steps>
 

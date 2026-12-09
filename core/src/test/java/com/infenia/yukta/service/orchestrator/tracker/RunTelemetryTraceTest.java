@@ -5,7 +5,7 @@ package com.infenia.yukta.service.orchestrator.tracker;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.infenia.yukta.event.TaskStatusEvent;
-import com.infenia.yukta.plugin.control.TaskStatus;
+import com.infenia.yukta.plugin.control.RunStatus;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import io.micrometer.observation.Observation;
 import io.micrometer.observation.ObservationHandler;
@@ -84,15 +84,15 @@ class RunTelemetryTraceTest {
     assertThat(run).isNotNull();
 
     telemetry.traceNode(
-        TaskStatusEvent.create("e1", "n", "MOD", TaskStatus.RUNNING, java.util.Map.of()), false);
+        TaskStatusEvent.create("e1", "n", "MOD", RunStatus.RUNNING, java.util.Map.of()), false);
     assertThat(telemetry.observation("e1", "n")).isNotNull().isNotSameAs(run);
     assertThat(telemetry.observation("e1", "other")).isSameAs(run);
 
     telemetry.traceNode(
-        TaskStatusEvent.create("e1", "n", "MOD", TaskStatus.SUCCESS, java.util.Map.of()), true);
+        TaskStatusEvent.create("e1", "n", "MOD", RunStatus.SUCCEEDED, java.util.Map.of()), true);
     assertThat(telemetry.observation("e1", "n")).isSameAs(run);
     final java.time.Instant now = java.time.Instant.now();
-    telemetry.runStatus("e1", TaskStatus.SUCCESS, true, now.minusSeconds(1), now);
+    telemetry.runStatus("e1", RunStatus.SUCCEEDED, true, now.minusSeconds(1), now);
     assertThat(telemetry.observation("e1", "n")).isNull();
   }
 }
