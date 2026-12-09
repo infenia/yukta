@@ -1203,7 +1203,7 @@ export interface paths {
         };
         /**
          * Show the server and API version
-         * @description Returns the release of the server, the major version of the REST API, the oldest yukta-cli release that works with it and its optional features. Needs no key.
+         * @description Returns the release of the server, the major version of the REST API, the oldest yukta-cli release that works with it, its optional features and, per contract, the major versions it accepts. Needs no key.
          */
         get: operations["show_1"];
         put?: never;
@@ -5625,6 +5625,9 @@ export interface components {
         ServerMeta: {
             /** Format: int32 */
             apiVersion?: number;
+            contracts?: {
+                [key: string]: number[];
+            };
             features?: string[];
             minClientVersion?: string;
             serverVersion?: string;

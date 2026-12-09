@@ -265,6 +265,7 @@ Needs no key, so a client can check that it fits the server before it signs in. 
 | `apiVersion` | number | The major version of the REST API, `1` |
 | `minClientVersion` | string | The oldest `yukta-cli` release that works with this server |
 | `features` | array | The optional features present, as in the edition |
+| `contracts` | object | For each contract (`rest`, `pluginSpi`, `pluginWire`, `supervisor`, `workflow`), the major versions this server accepts, for example `{"rest": [1]}` |
 
 ## Next steps
 

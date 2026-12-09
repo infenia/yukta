@@ -5068,6 +5068,16 @@
             "format" : "int32",
             "type" : "integer"
           },
+          "contracts" : {
+            "additionalProperties" : {
+              "items" : {
+                "format" : "int32",
+                "type" : "integer"
+              },
+              "type" : "array"
+            },
+            "type" : "object"
+          },
           "features" : {
             "items" : {
               "type" : "string"
@@ -9129,7 +9139,7 @@
     },
     "/api/v1/meta" : {
       "get" : {
-        "description" : "Returns the release of the server, the major version of the REST API, the oldest yukta-cli release that works with it and its optional features. Needs no key.",
+        "description" : "Returns the release of the server, the major version of the REST API, the oldest yukta-cli release that works with it, its optional features and, per contract, the major versions it accepts. Needs no key.",
         "operationId" : "show_1",
         "responses" : {
           "200" : {
