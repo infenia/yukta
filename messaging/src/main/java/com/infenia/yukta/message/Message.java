@@ -27,6 +27,7 @@ import java.util.Map;
  * JSON values.
  *
  * @param <T> the type of the payload
+ * @since 0.1.0
  */
 @SuppressWarnings("PMD.TooManyMethods")
 public sealed interface Message<T> permits DefaultMessage {

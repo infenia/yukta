@@ -96,9 +96,9 @@ The `Contract compatibility` workflow compares each pull request with its base b
 
 Additions pass: a new field, endpoint, tool or optional input, or a new enum value in a response. A removed or renamed field, path, tool or enum value, a changed type, a new required input, or a response field that is no longer always sent fails the check. For a deliberate break, serve a new major version next to the old one and add the `api:breaking-approved` label.
 
-The Java SPI has its own gate: `yk gradle :plugin-spi:spiCompat`, part of `check`, runs japicmp against `plugin-spi/baseline/plugin-spi.jar` and fails on any binary or source break. So:
+The Java SPI has its own gate: `yk gradle :plugin-spi:spiCompat`, part of `check`, runs japicmp against `plugin-spi/baseline/plugin-spi.jar`, and `:messaging:spiCompat` against `messaging/baseline/messaging.jar`, and fails on any binary or source break. So:
 
 - Add interface methods as `default` methods.
 - Keep existing constructors and record components. Add a constructor or a factory method rather than changing one.
 - Give every public type `@since <version>`, and deprecate with `@Deprecated(since = "<version>", forRemoval = true)`. `SpiConventionsTest` checks both.
-- Remove deprecated members only in a new major, then refresh the baseline with `yk gradle :plugin-spi:updateSpiBaseline`.
+- Remove deprecated members only in a new major, then refresh the baseline with `yk gradle :<module>:updateSpiBaseline`.

@@ -19,7 +19,11 @@ class SpiConventionsTest {
       Pattern.compile("@Deprecated\\b(?!\\(since = \"[^\"]+\", forRemoval = true\\))");
 
   private static List<Path> sources() throws IOException {
-    try (Stream<Path> files = Files.walk(Path.of("src/main/java"))) {
+    // messaging is part of the SPI: plugins see its Message
+    try (Stream<Path> files =
+        Stream.concat(
+            Files.walk(Path.of("src/main/java")),
+            Files.walk(Path.of("../messaging/src/main/java")))) {
       return files
           .filter(p -> p.toString().endsWith(".java"))
           .filter(p -> !p.endsWith("package-info.java"))
