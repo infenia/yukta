@@ -23,6 +23,7 @@ import java.util.Set;
  * @param usagePattern when to use it
  * @param uiDesign the icon and colour, empty for the default
  * @param exampleSettings settings that pass validation, shown as the example
+ * @since 0.1.0
  */
 public record EngineDescriptor(
     String name,

@@ -7,7 +7,11 @@ import java.time.Duration;
 import java.util.List;
 import reactor.core.publisher.Mono;
 
-/** Base interface for all workflow plugins. */
+/**
+ * Base interface for all workflow plugins.
+ *
+ * @since 0.1.0
+ */
 public interface Plugin extends AutoCloseable {
 
   /**

@@ -14,6 +14,8 @@ import reactor.core.publisher.Mono;
 /**
  * What an engine may read: the executions and open input requests of what its supervisor owns,
  * newest first and bounded. It never returns node outputs or message payloads.
+ *
+ * @since 0.1.0
  */
 public interface EngineReads {
 

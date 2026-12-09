@@ -2,7 +2,11 @@
 // SPDX-FileCopyrightText: 2026 Infenia Private Limited
 package com.infenia.yukta.plugin.core;
 
-/** Interface for reporting plugin execution metrics. */
+/**
+ * Interface for reporting plugin execution metrics.
+ *
+ * @since 0.1.0
+ */
 @FunctionalInterface
 public interface PluginMetricsReporter {
 

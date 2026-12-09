@@ -14,6 +14,7 @@ import lombok.Builder;
  * @param description what the plugin does
  * @param usagePattern the expected configuration fields and input/output message structures
  * @param uiDesign how the node is drawn in the UI, empty for the default design
+ * @since 0.1.0
  */
 @Builder(toBuilder = true)
 public record PluginDescriptor(

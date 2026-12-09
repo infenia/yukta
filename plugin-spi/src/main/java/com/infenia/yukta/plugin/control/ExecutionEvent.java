@@ -19,6 +19,8 @@ import org.jspecify.annotations.Nullable;
  * <p>The feed is best effort: a supervisor that cannot keep up misses events. It is told with an
  * {@link EventsMissed} before the next event it receives, and a rule that must not miss a case
  * reads the durable execution log from that point.
+ *
+ * @since 0.1.0
  */
 public sealed interface ExecutionEvent {
 

@@ -16,6 +16,8 @@ import reactor.core.scheduler.Schedulers;
  *
  * <p>Implementations must be thread-safe; the default in-memory implementation uses {@link
  * java.util.concurrent.ConcurrentHashMap}.
+ *
+ * @since 0.1.0
  */
 public interface NodeCheckpointStore {
 

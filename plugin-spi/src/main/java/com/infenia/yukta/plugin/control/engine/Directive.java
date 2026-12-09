@@ -13,6 +13,8 @@ import org.jspecify.annotations.Nullable;
 /**
  * What an engine returns. The supervisor checks each directive before it has any effect; the engine
  * never sees the checks, only the outcome the contract promises.
+ *
+ * @since 0.1.0
  */
 public sealed interface Directive {
 

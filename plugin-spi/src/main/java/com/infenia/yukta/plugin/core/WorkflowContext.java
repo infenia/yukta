@@ -8,6 +8,8 @@ import java.util.List;
  * Minimal graph context passed to plugins for workflow-level validation. Contains the edges
  * adjacent to a given node, allowing plugins to validate DAG constraints without direct access to
  * the full WorkflowDefinition.
+ *
+ * @since 0.1.0
  */
 public record WorkflowContext(
     String nodeId, List<WorkflowEdge> outgoingEdges, List<WorkflowEdge> incomingEdges) {

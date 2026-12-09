@@ -8,6 +8,8 @@ import java.io.Serial;
  * A plugin's order to end the whole run, for example because a hard budget is used up. Unlike an
  * ordinary failure it is never retried, dropped ({@code onError} CONTINUE) or routed to a dead
  * letter, and a plugin's own {@code failureMode} does not absorb it.
+ *
+ * @since 0.1.0
  */
 public class RunAbortedException extends WorkflowExecutionException {
 

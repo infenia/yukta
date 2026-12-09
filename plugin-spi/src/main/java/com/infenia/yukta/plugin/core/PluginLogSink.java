@@ -8,6 +8,8 @@ import org.jspecify.annotations.Nullable;
  * Receives log lines a plugin produces while it runs, so they reach the execution log live instead
  * of after the node finishes. A plugin finds its sink in the Reactor context under {@link
  * WorkflowContext#LOG_SINK_KEY}; it is absent outside a workflow run.
+ *
+ * @since 0.1.0
  */
 @FunctionalInterface
 public interface PluginLogSink {

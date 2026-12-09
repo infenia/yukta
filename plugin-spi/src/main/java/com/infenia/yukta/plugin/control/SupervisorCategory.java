@@ -2,7 +2,11 @@
 // SPDX-FileCopyrightText: 2026 Infenia Private Limited
 package com.infenia.yukta.plugin.control;
 
-/** Groups the decision makers in the catalog, by where the decision is made. */
+/**
+ * Groups the decision makers in the catalog, by where the decision is made.
+ *
+ * @since 0.1.0
+ */
 public enum SupervisorCategory {
   /** Rules written in the supervisor's settings decide. */
   RULES,

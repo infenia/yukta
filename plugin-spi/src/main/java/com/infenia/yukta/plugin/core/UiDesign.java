@@ -13,6 +13,7 @@ import lombok.Builder;
  * @param label the short title shown on the node
  * @param width the preferred width of the node in pixels
  * @param height the preferred height of the node in pixels
+ * @since 0.1.0
  */
 @Builder(toBuilder = true)
 public record UiDesign(String color, String icon, String label, int width, int height) {}

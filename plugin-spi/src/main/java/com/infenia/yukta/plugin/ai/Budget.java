@@ -12,6 +12,7 @@ import org.jspecify.annotations.Nullable;
  * @param maxCalls most calls
  * @param agent the agent whose use is counted apart from the rest of the run, or {@code null}
  * @param hardStop whether a used-up budget ends the run instead of failing the message
+ * @since 0.1.0
  */
 public record Budget(
     @Nullable Long maxTokens,

@@ -24,6 +24,8 @@ import java.util.Map;
  *   <li>Consistent ordering via Control Bus message queue
  *   <li>No race conditions from multiple access paths
  * </ul>
+ *
+ * @since 0.1.0
  */
 @SuppressWarnings("PMD.AvoidDuplicateLiterals")
 public sealed interface ExecutionControlCommand

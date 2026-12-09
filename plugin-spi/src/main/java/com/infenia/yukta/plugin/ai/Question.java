@@ -10,6 +10,8 @@ import java.util.Map;
 /**
  * A constrained question for a decision model: pick an option, answer yes or no, rate, or fill a
  * schema.
+ *
+ * @since 0.1.0
  */
 public sealed interface Question {
 

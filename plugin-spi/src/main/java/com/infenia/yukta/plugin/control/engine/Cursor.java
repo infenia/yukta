@@ -10,6 +10,7 @@ import com.fasterxml.jackson.annotation.JsonValue;
  * the wire it is a plain string.
  *
  * @param value the place
+ * @since 0.1.0
  */
 public record Cursor(@JsonValue String value) {
 

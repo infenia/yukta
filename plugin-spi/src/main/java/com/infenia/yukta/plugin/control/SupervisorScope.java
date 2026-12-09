@@ -16,6 +16,8 @@ import org.jspecify.annotations.Nullable;
  * workflow, so only a {@link Server} supervisor reviews or sends it. An item that belongs to a
  * whole run (a workflow event, a workflow command) names no node, so a {@link Section} supervisor
  * does not see, review or send it.
+ *
+ * @since 0.1.0
  */
 @SuppressWarnings("PMD.TooManyMethods")
 public sealed interface SupervisorScope {

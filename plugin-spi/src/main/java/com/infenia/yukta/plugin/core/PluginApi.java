@@ -12,6 +12,8 @@ import org.jspecify.annotations.Nullable;
  * (a new default method, a new optional field), so a plugin built against {@code 1.0} runs on a
  * {@code 1.3} server; a major release may break plugins. A plugin built outside this repository
  * reports what it was built against by overriding {@link Plugin#apiVersion()}.
+ *
+ * @since 0.1.0
  */
 @UtilityClass
 public class PluginApi {

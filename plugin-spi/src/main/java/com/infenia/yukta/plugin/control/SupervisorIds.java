@@ -12,6 +12,8 @@ import lombok.experimental.UtilityClass;
  * <p>An id matches {@value #RULE}. The colon and every whitespace or control character are
  * excluded, so an id can never look like an actor of another kind, such as {@code key:<name>} or
  * {@code token:<tier>}, in the audit log, in metric tags or in the UI.
+ *
+ * @since 0.1.0
  */
 @UtilityClass
 public class SupervisorIds {

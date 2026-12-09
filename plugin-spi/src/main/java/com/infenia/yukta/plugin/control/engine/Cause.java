@@ -11,6 +11,7 @@ import org.jspecify.annotations.Nullable;
  *
  * @param kind the kind of cause
  * @param id the event or request it answers, for {@link Kind#EVENT} and {@link Kind#ANSWERS}
+ * @since 0.1.0
  */
 public record Cause(Kind kind, @Nullable String id) {
 

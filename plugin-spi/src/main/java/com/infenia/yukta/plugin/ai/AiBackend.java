@@ -9,6 +9,8 @@ import java.util.List;
  * A way to reach a model or an agent. A plugin selects one by its {@link #kind()}; the list of
  * backends, with their options, is served at {@code GET /api/v1/ai/backends} and by the {@code
  * list_ai_backends} MCP tool, so a client can configure one without other documentation.
+ *
+ * @since 0.1.0
  */
 public interface AiBackend {
 

@@ -8,7 +8,11 @@ import com.infenia.yukta.plugin.core.Plugin;
 import com.infenia.yukta.plugin.core.PluginCategory;
 import reactor.core.publisher.Flux;
 
-/** Logic for transforming, filtering, or splitting data. */
+/**
+ * Logic for transforming, filtering, or splitting data.
+ *
+ * @since 0.1.0
+ */
 public interface ProcessorPlugin extends Plugin {
   @Override
   default PluginCategory getCategory() {

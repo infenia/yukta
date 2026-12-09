@@ -13,6 +13,7 @@ import java.util.Objects;
  * @param name the preset name
  * @param description what it does
  * @param settings the settings to start from
+ * @since 0.1.0
  */
 public record SupervisorPreset(String name, String description, Map<String, Object> settings) {
 

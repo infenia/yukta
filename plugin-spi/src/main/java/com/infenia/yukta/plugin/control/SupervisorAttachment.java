@@ -20,6 +20,7 @@ import org.jspecify.annotations.Nullable;
  * @param locked whether only a lock holder may change or remove it ({@code
  *     yukta.supervisor.lock-holders}), so an administrator key alone cannot take away the
  *     supervisor that protects a workflow
+ * @since 0.1.0
  */
 public record SupervisorAttachment(
     String id,

@@ -7,7 +7,11 @@ import java.util.List;
 import java.util.Locale;
 import org.jspecify.annotations.Nullable;
 
-/** Status of a run and of each of its nodes. */
+/**
+ * Status of a run and of each of its nodes.
+ *
+ * @since 0.1.0
+ */
 public enum RunStatus {
   PENDING,
   /** The run waits for a free execution slot (see the execution scheduler). */

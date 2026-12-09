@@ -9,6 +9,7 @@ package com.infenia.yukta.plugin.store;
  * @param sessionId the session the run belongs to
  * @param workflowId the workflow being run
  * @param nodeId the node that resolves the value
+ * @since 0.1.0
  */
 public record SecretContext(String tenant, String sessionId, String workflowId, String nodeId) {
 

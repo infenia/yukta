@@ -9,6 +9,7 @@ import java.util.Map;
  * The settings of an engine, held by the supervisor.
  *
  * @param settings the settings the factory's schema describes
+ * @since 0.1.0
  */
 @SuppressFBWarnings(
     value = "EI_EXPOSE_REP",

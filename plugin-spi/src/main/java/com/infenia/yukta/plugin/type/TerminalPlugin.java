@@ -10,7 +10,11 @@ import java.util.Map;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
-/** Logic for side-effects. */
+/**
+ * Logic for side-effects.
+ *
+ * @since 0.1.0
+ */
 public interface TerminalPlugin extends Plugin {
   @Override
   default PluginCategory getCategory() {
