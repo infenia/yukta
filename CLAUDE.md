@@ -71,6 +71,7 @@ Checked-in generated or vendored files that would fill the context are denied to
 |---|---|---|
 | `**/pnpm-lock.yaml` | UI lockfile (210 KB) | `pnpm why`, `pnpm list` via `yk tool -C ui` |
 | `**/openapi.json` | API snapshots `ui/openapi.json`, `docs/api/openapi.json` (200 KB each) | the controllers; `docs/api/*.mdx` |
+| `mcp/tools.json` | MCP tool input and output schemas (130 KB), compared additive-only by `contract-compat.yml` | `AppMcpTools` and the `mcp/dto` records; refresh with `ToolSnapshotTest` (`mcp/CLAUDE.md`) |
 | `**/*.generated.*` | `ui/src/types/api.generated.ts` (180 KB) | the hand-written types in `ui/src/types/` |
 | `**/META-INF/native-image/**/*` | `boot` reflection config (115 KB, regenerate with the agent, see `boot/CLAUDE.md`) | `@RegisterReflectionForBinding` |
 

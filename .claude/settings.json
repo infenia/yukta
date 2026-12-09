@@ -19,6 +19,7 @@
     "deny": [
       "Read(./**/pnpm-lock.yaml)",
       "Read(./**/openapi.json)",
+      "Read(./mcp/tools.json)",
       "Read(./**/*.generated.*)",
       "Read(./**/META-INF/native-image/**/*)"
     ]
