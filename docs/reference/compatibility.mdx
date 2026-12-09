@@ -53,3 +53,13 @@ Mono<...> list(...) { ... }
 ```
 
 `sunset` must be at least 6 months after `since`; a shorter window fails the OpenAPI snapshot test. Add the deprecation to the changelog of the contract in the same pull request.
+
+## For contributors: the breaking-change gate
+
+The `Contract compatibility` workflow compares each pull request with its base branch:
+
+- **REST:** `oasdiff breaking` on `ui/openapi.json`.
+- **Plugin and supervisor wire:** the JSON Schemas under `plugin-spi/src/main/resources/schema/`.
+- **MCP tools:** `mcp/tools.json`, the input and output schema of every tool. Refresh it with `yk gradle :mcp:test --tests "*ToolSnapshotTest" -Pyukta.mcp.update=true`.
+
+Additions pass: a new field, endpoint, tool or optional input, or a new enum value in a response. A removed or renamed field, path, tool or enum value, a changed type, a new required input, or a response field that is no longer always sent fails the check. For a deliberate break, serve a new major version next to the old one and add the `api:breaking-approved` label.
