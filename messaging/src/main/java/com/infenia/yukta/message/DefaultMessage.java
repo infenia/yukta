@@ -41,6 +41,7 @@ import lombok.extern.slf4j.Slf4j;
  * @param sourceNodeId the ID of the node that emitted the message
  * @param workflowId the ID of the workflow context
  * @param <T> the type of the payload
+ * @since 0.1.0
  */
 @Slf4j
 @Builder(toBuilder = true)

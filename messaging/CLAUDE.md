@@ -8,6 +8,9 @@ Message-based inter-node communication framework:
 - **`Message`**: Generic interface for an atomic data packet (header + payload).
 - **`NodeMessageChannel`**: Transport abstraction between workflow nodes — `DirectNodeMessageChannel` (in-memory pass-through) is the only implementation. Register your own `NodeMessageChannelProvider` bean to override it.
 
+## Compatibility
+Plugins see `Message`, so this module is frozen like `plugin-spi`: `spiCompat` (in `check`) runs japicmp against `baseline/messaging.jar`; see `../plugin-spi/CLAUDE.md`.
+
 ## Key Files
 - `src/main/java/com/infenia/yukta/message/Message.java`
 - `src/main/java/com/infenia/yukta/message/channel/NodeMessageChannel.java` (+ `DirectNodeMessageChannel`)
