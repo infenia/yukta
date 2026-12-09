@@ -245,6 +245,16 @@ Dependabot PRs are skipped.
 
 ---
 
+### `contract-compat.yml` — Contract compatibility
+
+**Purpose**: Fail a PR that breaks a client of a frozen contract (E4 of `design/plans/beta-interface-freeze.md`).
+
+Runs on PRs that change `ui/openapi.json`, `mcp/tools.json` or the wire schemas in `plugin-spi`, and
+compares them with the PR's base branch: `oasdiff breaking` for the REST API, and
+`.github/scripts/contract-compat.py` for the plugin and supervisor JSON Schemas and the MCP tool schemas.
+Additions pass. A deliberate break needs the `api:breaking-approved` label, which skips the job, and a
+new major version served next to the old one (`docs/reference/compatibility.mdx`).
+
 ### `released.yml` — Release follow-up
 
 **Purpose**: Close the loop on fixed issues.
