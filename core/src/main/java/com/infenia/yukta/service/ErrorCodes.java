@@ -48,6 +48,7 @@ public class ErrorCodes {
       case NotLeaderException _ -> "NOT_LEADER";
       case ExecutionRejectedException _ -> "LIMIT_REACHED";
       case OwnershipConflictException _ -> OwnershipConflictException.CODE;
+      case PreconditionFailedException _ -> "PRECONDITION_FAILED";
       case ConflictException _ -> "CONFLICT";
       case NotFoundException _ -> "NOT_FOUND";
       case SettingsValidationException _ -> VALIDATION_FAILED;

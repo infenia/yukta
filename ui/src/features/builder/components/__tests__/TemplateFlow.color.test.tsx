@@ -8,8 +8,8 @@ import { TemplateFlow } from '../TemplateFlow';
 
 const flow = flowLayout(
   [
-    { nodeId: 'a', type: 'API_TRIGGER', color: 'sky' },
-    { nodeId: 'b', type: 'MAPPER', color: 'not-a-color' },
+    { nodeId: 'a', type: 'API_TRIGGER', ui: { color: 'sky' } },
+    { nodeId: 'b', type: 'MAPPER', ui: { color: 'not-a-color' } },
     { nodeId: 'c', type: 'CONSOLE_TERMINAL' },
   ],
   [

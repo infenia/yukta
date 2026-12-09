@@ -27,8 +27,8 @@ The schema is in alpha and may change.
   "initiator": "platform-team",
   "projectPath": "/srv/triage",
   "tags": { "team": "platform" },
-  "workflows": {
-    "triage": {
+  "workflows": [
+    {
       "workflowId": "triage",
       "description": "Classify, then update",
       "nodes": [
@@ -44,7 +44,7 @@ The schema is in alpha and may change.
         { "source": "classify", "target": "dead", "sourcePort": "error" }
       ]
     }
-  }
+  ]
 }
 ```
 
@@ -53,7 +53,7 @@ The schema is in alpha and may change.
 ### `sessionId`
 - **Type:** `string`
 - **Required:** yes
-- **Description:** Identifier of the session; at most 256 characters, no `/`, no `\`, no `..`.
+- **Description:** Identifier of the session: 1 to 128 letters, digits, `.`, `_` or `-`, starting with a letter or digit; no `..`; not `summaries` or `validate`.
 
 ### `name`
 - **Type:** `string`
@@ -82,9 +82,9 @@ The schema is in alpha and may change.
 - **Description:** Free labels on the session.
 
 ### `workflows`
-- **Type:** `object` of workflow id to workflow
+- **Type:** `array` of [workflow](#workflow)
 - **Required:** yes
-- **Description:** The workflows of the session; at least one.
+- **Description:** The workflows of the session; at least one, each with its own `workflowId`. The older object form, workflow id to workflow, is accepted on input.
 
 ### `assignments`
 - **Type:** `array` of [supervisor reference](#supervisor-reference)
@@ -103,7 +103,7 @@ The schema is in alpha and may change.
 ### `workflowId`
 - **Type:** `string`
 - **Required:** yes
-- **Description:** Identifier inside the session; same rules as `sessionId`.
+- **Description:** Identifier inside the session; at most 256 characters, no `/`, no `\`, no `..`.
 
 ### `description`
 - **Type:** `string`
@@ -126,11 +126,10 @@ The schema is in alpha and may change.
 - **Required:** no
 - **Description:** Supervisors that own this workflow or a section of it; at most 20. The alias `supervisors` is accepted on input.
 
-### `groupColors`
-- **Type:** `object` of group name to palette color
-- **Default:** `{}`
+### `ui`
+- **Type:** `object`
 - **Required:** no
-- **Description:** Display color per group name, at most 500 entries; one of `teal`, `sky`, `violet`, `magenta`, `stone`. No workflow meaning.
+- **Description:** How the workflow is drawn; runs do not use it. `ui.groupColors` maps a group name to its color, at most 500 entries; one of `teal`, `sky`, `violet`, `magenta`, `stone`. The older top-level `groupColors` is accepted on input.
 
 ## Node
 
@@ -153,12 +152,12 @@ The schema is in alpha and may change.
 ### `group`
 - **Type:** `string`
 - **Required:** no
-- **Description:** Stage the node belongs to, for display only. Without it, nodes group by the node id prefix before the first dot (`lint`, `lint.fail`, `lint.heal` form the stage `lint`).
+- **Description:** Stage the node belongs to. The UI draws the nodes of a stage together, and a supervisor can own a stage as `group:<name>`. Without it, nodes group by the node id prefix before the first dot (`lint`, `lint.fail`, `lint.heal` form the stage `lint`).
 
-### `color`
-- **Type:** `string`
+### `ui`
+- **Type:** `object`
 - **Required:** no
-- **Description:** Display color of the node: `teal`, `sky`, `violet`, `magenta` or `stone`. Any other value fails validation.
+- **Description:** How the node is drawn; runs do not use it. `ui.color` is `teal`, `sky`, `violet`, `magenta` or `stone`; any other value fails validation. The older top-level `color` is accepted on input.
 
 ## Edge
 

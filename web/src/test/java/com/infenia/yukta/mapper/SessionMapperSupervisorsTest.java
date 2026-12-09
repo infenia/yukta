@@ -47,14 +47,16 @@ class SessionMapperSupervisorsTest {
             "i",
             Map.of(),
             "/tmp",
-            Map.of(
-                WORKFLOW_ID_1,
-                new WorkflowDefinitionRequest(
-                    WORKFLOW_ID_1,
-                    "w",
-                    List.of(new NodeRequest(NODE_ID_1, PROCESSOR_PLUGIN, Map.of())),
-                    List.of(),
-                    List.of(section))),
+            List.copyOf(
+                Map.of(
+                        WORKFLOW_ID_1,
+                        new WorkflowDefinitionRequest(
+                            WORKFLOW_ID_1,
+                            "w",
+                            List.of(new NodeRequest(NODE_ID_1, PROCESSOR_PLUGIN, Map.of())),
+                            List.of(),
+                            List.of(section)))
+                    .values()),
             List.of(whole));
 
     final SessionConfigData result = mapper.configRequestToSessionConfigData(request);

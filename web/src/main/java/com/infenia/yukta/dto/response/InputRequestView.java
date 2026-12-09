@@ -47,6 +47,8 @@ import org.jspecify.annotations.Nullable;
  * @param tier the tier that should answer now
  * @param advice what the last escalation suggested, or {@code null}
  * @param deadline when the request times out, or {@code null}
+ * @param tierDeadline when it moves to the next tier, or {@code null}
+ * @param targets who the current tier asks
  * @param createdAt when it was asked
  * @param updatedAt when it last changed
  * @param answer the answer, once the request is answered and the answer is still kept
@@ -75,6 +77,8 @@ public record InputRequestView(
     String tier,
     @Nullable String advice,
     @Nullable Instant deadline,
+    @Nullable Instant tierDeadline,
+    List<String> targets,
     Instant createdAt,
     Instant updatedAt,
     @Nullable InputAnswerView answer,
@@ -86,6 +90,7 @@ public record InputRequestView(
     // Map.copyOf rejects null values, and a value in the context may be null
     context = Collections.unmodifiableMap(new LinkedHashMap<>(context));
     options = List.copyOf(options);
+    targets = List.copyOf(targets);
   }
 
   /**
@@ -173,6 +178,8 @@ public record InputRequestView(
         request.tier(),
         request.advice(),
         request.deadline(),
+        request.tierDeadline(),
+        request.targets(),
         request.createdAt(),
         request.updatedAt(),
         response == null ? null : InputAnswerView.from(response),

@@ -18,7 +18,7 @@ echo "v1.4.0" >"$STATE/live"   # what runs in production before the release
 
 # --- helpers (local to this example) -------------------------------------------------------
 require_process() {  # SKIP (exit 3) when the server refuses to run commands
-  local probe='{"sessionId":"example-uc-probe","name":"probe","description":"probe","initiator":"examples","projectPath":"/tmp","workflows":{"p":{"workflowId":"p","description":"p","nodes":[{"nodeId":"t","type":"CONSTANT_SOURCE","config":{}},{"nodeId":"e","type":"PROCESS_EXECUTOR","config":{"command":["sh","-c","echo ok"]}},{"nodeId":"x","type":"CONSOLE_TERMINAL","config":{}}],"edges":[{"source":"t","target":"e"},{"source":"e","target":"x"}]}}}'
+  local probe='{"sessionId":"example-uc-probe","name":"probe","description":"probe","initiator":"examples","projectPath":"/tmp","workflows":[{"workflowId":"p","description":"p","nodes":[{"nodeId":"t","type":"CONSTANT_SOURCE","config":{}},{"nodeId":"e","type":"PROCESS_EXECUTOR","config":{"command":["sh","-c","echo ok"]}},{"nodeId":"x","type":"CONSOLE_TERMINAL","config":{}}],"edges":[{"source":"t","target":"e"},{"source":"e","target":"x"}]}]}'
   local eid st i
   api POST /api/v1/sessions "$probe" >/dev/null
   eid=$(api POST /api/v1/sessions/example-uc-probe/workflows/p/executions '{}' | jq -r .data.executionId)
@@ -84,7 +84,7 @@ check() {  # NAME [!] COMMAND...: fail the example when the command's result is 
 require_process
 # The supervisor must exist before a session declares it. session.json stays a plain template; the declaration is added here.
 apply_supervisor supervisor.json
-jq '.workflows.release.assignments = [{supervisor: "example-02-release-guard"}]' session.json >"$STATE/supervised.json"
+jq '(.workflows[] | select(.workflowId == "release")).assignments = [{supervisor: "example-02-release-guard"}]' session.json >"$STATE/supervised.json"
 apply_session "$STATE/supervised.json"
 
 echo "--> happy path: build, test, staging, approve, deploy, smoke check"
@@ -122,7 +122,7 @@ check no-deploy ! node_ran deploy
 expect rejected rejected FAILED v1.5.0 ""
 
 echo "--> nobody approves in time (window shortened to 2 s for the test)"
-jq '.workflows.release.nodes |= map(if .nodeId == "approve" then .config.timeoutSeconds = 2 else . end)' "$STATE/supervised.json" >"$STATE/fast.json"
+jq '(.workflows[] | select(.workflowId == "release")).nodes |= map(if .nodeId == "approve" then .config.timeoutSeconds = 2 else . end)' "$STATE/supervised.json" >"$STATE/fast.json"
 api POST /api/v1/sessions "$(cat "$STATE/fast.json")" >/dev/null
 start_run v1.9.0; wait_done
 check no-deploy ! node_ran deploy

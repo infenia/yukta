@@ -752,7 +752,7 @@ export const LIVE_RUNS: LiveRun[] = [
     executionId: EXECUTION_ID,
     sessionId: SESSION_ID,
     workflowId: WORKFLOW_ID,
-    startedAt: NOW.getTime() - 8 * 60_000,
+    startedAtEpochMs: NOW.getTime() - 8 * 60_000,
     elapsedMs: 8 * 60_000,
     nodesDone: 6,
     nodesSeen: 9,

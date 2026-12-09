@@ -55,8 +55,10 @@ Branch on `code` or `status`, not on the text of `detail`. Details are written f
 | `NOT_FOUND` | `404` | It does not exist, or it belongs to another session |
 | `METHOD_NOT_ALLOWED` | `405` | The path does not take this method |
 | `CONFLICT` | `409` | The current state does not allow it |
+| `IDEMPOTENCY_IN_PROGRESS` | `409` | The first request with this `Idempotency-Key` still runs |
 | `CONTROLLED_BY_SUPERVISOR` | `409` | A supervisor owns this; `errors` names it |
 | `OWNERSHIP_CONFLICT` | `409` | Another supervisor already owns the unit; `errors` names it |
+| `PRECONDITION_FAILED` | `412` | It changed since you read it; see [Change only what you read](/api/overview#change-only-what-you-read) |
 | `INPUT_ANSWERED` | `409` | Already answered; `errors` has the `decision` and `responder` |
 | `NOT_LIVE`, `UNSUPPORTED` | `409` | The agent has ended, or lacks the `capability` in `errors` |
 | `CONTENT_TOO_LARGE`, `TOO_LARGE` | `413` | The body, or the message to an agent, is too large |
@@ -88,7 +90,7 @@ A `400` caused by invalid input lists each problem in `errors`. Each entry names
 }
 ```
 
-A request body with a field the API does not know is rejected the same way, with the field name and the message `Unknown field: '<name>'`.
+A workflow definition with a field the API does not know is rejected the same way, with the field name and the message `Unknown field: '<name>'`.
 
 ```json
 {
@@ -96,7 +98,7 @@ A request body with a field the API does not know is rejected the same way, with
   "title": "Bad Request",
   "status": 400,
   "detail": "Invalid request body",
-  "instance": "/api/v1/sessions/{sessionId}/workflows/{workflowId}/executions",
+  "instance": "/api/v1/sessions",
   "code": "UNKNOWN_FIELD",
   "errors": [{ "field": "workflowID", "message": "Unknown field: 'workflowID'" }]
 }
@@ -106,7 +108,7 @@ A request body with a field the API does not know is rejected the same way, with
 
 | Status | Cause | What to do |
 |---|---|---|
-| `400` Bad Request | Invalid input: a field fails validation, the body is not valid JSON or has an unknown field, a required query parameter is missing or has the wrong type, or the workflow failed validation (for example a cycle, an unknown plugin type, or no trigger node). Also an action that does not apply, such as skipping a node that is not a processor, or restarting from an unknown node | Read `detail` and `errors`, fix the request and send it again. Use `POST /api/v1/sessions/validate` to check a workflow before you save it |
+| `400` Bad Request | Invalid input: a field fails validation, the body is not valid JSON, a workflow definition has an unknown field, a required query parameter is missing or has the wrong type, or the workflow failed validation (for example a cycle, an unknown plugin type, or no trigger node). Also an action that does not apply, such as skipping a node that is not a processor, or restarting from an unknown node | Read `detail` and `errors`, fix the request and send it again. Use `POST /api/v1/sessions/validate` to check a workflow before you save it |
 | `401` Unauthorized | A key is required and none, or an unknown one, was sent. The response carries `WWW-Authenticate: Bearer` | Send the key as `Authorization: Bearer <key>` or `X-API-Key: <key>` |
 | `403` Forbidden | One of: the key's role is too low for the call; the key is limited to other sessions; the `Host` or `Origin` check failed on a server without a key; a supervisor or rule refused a control command; or a command sent to a node carried an approval signal | Use a key with a higher role, a key for the session, or the right host name. For a refused command, read `detail` and the [control audit](/api/control#list-control-commands) |
 | `404` Not Found | The session, workflow, execution, node, plugin type or workflow version does not exist. An execution that belongs to another session is reported the same way, so one session cannot probe another | Check the identifiers. Run ids are only kept as long as the history keeps them |

@@ -7,23 +7,23 @@
   "tags": {
     "example": "12-alert-triage"
   },
-  "workflows": {
-    "alert": {
+  "workflows": [
+    {
       "workflowId": "alert",
-      "groupColors": { "Intake": "sky", "Auto-fix": "teal", "Escalate": "violet", "On-call": "magenta" },
+      "ui": { "groupColors": { "Intake": "sky", "Auto-fix": "teal", "Escalate": "violet", "On-call": "magenta" } },
       "description": "Severity routing, bounded auto-remediation, page and incident when it still fails",
       "nodes": [
         {
           "nodeId": "alert-in",
           "type": "API_TRIGGER",
-          "color": "sky",
+          "ui": { "color": "sky" },
           "group": "Intake",
           "config": {}
         },
         {
           "nodeId": "by-severity",
           "type": "BRANCH",
-          "color": "violet",
+          "ui": { "color": "violet" },
           "group": "Intake",
           "config": {
             "mode": "SELECT_KEY",
@@ -38,7 +38,7 @@
         {
           "nodeId": "format-low",
           "type": "MAPPER",
-          "color": "sky",
+          "ui": { "color": "sky" },
           "group": "Auto-fix",
           "config": {
             "mode": "PROJECTION",
@@ -51,7 +51,7 @@
         {
           "nodeId": "try-fix",
           "type": "LOOP_PREDICATE",
-          "color": "violet",
+          "ui": { "color": "violet" },
           "group": "Auto-fix",
           "config": {
             "targetPluginId": "SUB_WORKFLOW",
@@ -72,7 +72,7 @@
         {
           "nodeId": "did-it-heal",
           "type": "BRANCH",
-          "color": "violet",
+          "ui": { "color": "violet" },
           "group": "Auto-fix",
           "config": {
             "mode": "EXPRESSION",
@@ -85,7 +85,7 @@
         {
           "nodeId": "format-resolved",
           "type": "MAPPER",
-          "color": "sky",
+          "ui": { "color": "sky" },
           "group": "Auto-fix",
           "config": {
             "mode": "PROJECTION",
@@ -98,7 +98,7 @@
         {
           "nodeId": "write-record",
           "type": "FILE_WRITE",
-          "color": "teal",
+          "ui": { "color": "teal" },
           "group": "Auto-fix",
           "config": {
             "baseDir": "/tmp/yukta-examples/alert-triage",
@@ -108,14 +108,14 @@
         {
           "nodeId": "end",
           "type": "CONSOLE_TERMINAL",
-          "color": "stone",
+          "ui": { "color": "stone" },
           "group": "Auto-fix",
           "config": {}
         },
         {
           "nodeId": "escalate",
           "type": "RECIPIENT_LIST",
-          "color": "sky",
+          "ui": { "color": "sky" },
           "group": "Escalate",
           "config": {
             "mode": "STATIC",
@@ -129,7 +129,7 @@
         {
           "nodeId": "format-page",
           "type": "MAPPER",
-          "color": "sky",
+          "ui": { "color": "sky" },
           "group": "Escalate",
           "config": {
             "mode": "PROJECTION",
@@ -141,7 +141,7 @@
         {
           "nodeId": "page-oncall",
           "type": "NOTIFY_TERMINAL",
-          "color": "stone",
+          "ui": { "color": "stone" },
           "group": "Escalate",
           "config": {
             "url": "http://127.0.0.1:9877/page",
@@ -152,7 +152,7 @@
         {
           "nodeId": "format-incident",
           "type": "MAPPER",
-          "color": "sky",
+          "ui": { "color": "sky" },
           "group": "Escalate",
           "config": {
             "mode": "PROJECTION",
@@ -165,7 +165,7 @@
         {
           "nodeId": "open-incident",
           "type": "FILE_WRITE",
-          "color": "teal",
+          "ui": { "color": "teal" },
           "group": "Escalate",
           "config": {
             "baseDir": "/tmp/yukta-examples/alert-triage",
@@ -176,7 +176,7 @@
         {
           "nodeId": "wait-ack",
           "type": "WAIT_FOR_SIGNAL",
-          "color": "magenta",
+          "ui": { "color": "magenta" },
           "group": "On-call",
           "config": {
             "signal": "ack",
@@ -188,7 +188,7 @@
         {
           "nodeId": "format-ack",
           "type": "MAPPER",
-          "color": "sky",
+          "ui": { "color": "sky" },
           "group": "On-call",
           "config": {
             "mode": "PROJECTION",
@@ -272,20 +272,20 @@
         }
       ]
     },
-    "restart-and-check": {
+    {
       "workflowId": "restart-and-check",
       "description": "One remediation attempt: restart the service, then check it. Stand-ins for two PROCESS_EXECUTOR commands.",
       "nodes": [
         {
           "nodeId": "attempt",
           "type": "API_TRIGGER",
-          "color": "sky",
+          "ui": { "color": "sky" },
           "config": {}
         },
         {
           "nodeId": "restart-service",
           "type": "PROCESS_EXECUTOR",
-          "color": "teal",
+          "ui": { "color": "teal" },
           "config": {
             "command": [
               "sh",
@@ -301,7 +301,7 @@
         {
           "nodeId": "check-health",
           "type": "PROCESS_EXECUTOR",
-          "color": "teal",
+          "ui": { "color": "teal" },
           "config": {
             "command": [
               "sh",
@@ -319,7 +319,7 @@
         {
           "nodeId": "result-up",
           "type": "MAPPER",
-          "color": "sky",
+          "ui": { "color": "sky" },
           "config": {
             "mode": "PROJECTION",
             "mapping": {
@@ -334,7 +334,7 @@
         {
           "nodeId": "result-down",
           "type": "MAPPER",
-          "color": "sky",
+          "ui": { "color": "sky" },
           "config": {
             "mode": "PROJECTION",
             "mapping": {
@@ -349,7 +349,7 @@
         {
           "nodeId": "end",
           "type": "CONSOLE_TERMINAL",
-          "color": "stone",
+          "ui": { "color": "stone" },
           "config": {}
         }
       ],
@@ -382,5 +382,5 @@
         }
       ]
     }
-  }
+  ]
 }

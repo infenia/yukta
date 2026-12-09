@@ -84,15 +84,26 @@ class ConfigRequestTest {
   }
 
   @Test
-  void validationShouldFailWhenWorkflowKeyDiffersFromWorkflowId() {
-    final var workflows = Map.of("a", createWorkflowDefinitionRequest("b", WORKFLOW_DESC));
+  void validationShouldFailWhenTwoWorkflowsHaveTheSameId() {
+    final var workflows =
+        Map.of(
+            "a",
+            createWorkflowDefinitionRequest("b", WORKFLOW_DESC),
+            "b",
+            createWorkflowDefinitionRequest("b", "another"));
     final var request =
         new ConfigRequest(
-            SESSION_ID, "test", WORKFLOW_DESC, INITIATOR, null, PROJECT_PATH, workflows);
+            SESSION_ID,
+            "test",
+            WORKFLOW_DESC,
+            INITIATOR,
+            null,
+            PROJECT_PATH,
+            List.copyOf(workflows.values()));
     assertThat(validator.validate(request))
-        .as("a key that differs from the workflowId is rejected")
+        .as("a workflowId used twice is rejected")
         .extracting(ConstraintViolation::getMessage)
-        .contains("Each workflows key must equal the workflowId of its definition");
+        .contains("Two workflows have the same workflowId");
   }
 
   @ParameterizedTest
@@ -102,7 +113,13 @@ class ConfigRequestTest {
         Map.of(WORKFLOW_ID, createWorkflowDefinitionRequest(WORKFLOW_ID, WORKFLOW_DESC));
     final var request =
         new ConfigRequest(
-            sessionId, "test", WORKFLOW_DESC, INITIATOR, null, PROJECT_PATH, workflows);
+            sessionId,
+            "test",
+            WORKFLOW_DESC,
+            INITIATOR,
+            null,
+            PROJECT_PATH,
+            List.copyOf(workflows.values()));
     final var result = validator.validateProperty(request, "sessionId");
     assertThat(result).isEmpty();
   }
@@ -116,7 +133,13 @@ class ConfigRequestTest {
         Map.of(WORKFLOW_ID, createWorkflowDefinitionRequest(WORKFLOW_ID, WORKFLOW_DESC));
     final var request =
         new ConfigRequest(
-            sessionId, "test", WORKFLOW_DESC, INITIATOR, null, PROJECT_PATH, workflows);
+            sessionId,
+            "test",
+            WORKFLOW_DESC,
+            INITIATOR,
+            null,
+            PROJECT_PATH,
+            List.copyOf(workflows.values()));
     final var result = validator.validateProperty(request, "sessionId");
     assertThat(result).isNotEmpty();
   }
@@ -127,7 +150,13 @@ class ConfigRequestTest {
         Map.of(WORKFLOW_ID, createWorkflowDefinitionRequest(WORKFLOW_ID, WORKFLOW_DESC));
     final var request =
         new ConfigRequest(
-            "../session", "test", WORKFLOW_DESC, INITIATOR, null, PROJECT_PATH, workflows);
+            "../session",
+            "test",
+            WORKFLOW_DESC,
+            INITIATOR,
+            null,
+            PROJECT_PATH,
+            List.copyOf(workflows.values()));
     final var result = validator.validateProperty(request, "sessionId");
     assertThat(result).isNotEmpty();
   }
@@ -139,7 +168,13 @@ class ConfigRequestTest {
         Map.of(WORKFLOW_ID, createWorkflowDefinitionRequest(WORKFLOW_ID, WORKFLOW_DESC));
     final var request =
         new ConfigRequest(
-            SESSION_ID, name, WORKFLOW_DESC, INITIATOR, null, PROJECT_PATH, workflows);
+            SESSION_ID,
+            name,
+            WORKFLOW_DESC,
+            INITIATOR,
+            null,
+            PROJECT_PATH,
+            List.copyOf(workflows.values()));
     final var result = validator.validateProperty(request, "name");
     assertThat(result).isEmpty();
   }
@@ -151,7 +186,9 @@ class ConfigRequestTest {
   void blankOptionalFieldsGetDefaults(final String blank) {
     final var workflows =
         Map.of(WORKFLOW_ID, createWorkflowDefinitionRequest(WORKFLOW_ID, WORKFLOW_DESC));
-    final var request = new ConfigRequest(SESSION_ID, blank, blank, blank, null, blank, workflows);
+    final var request =
+        new ConfigRequest(
+            SESSION_ID, blank, blank, blank, null, blank, List.copyOf(workflows.values()));
 
     assertThat(request.name()).isEqualTo(SESSION_ID);
     assertThat(request.description()).isEqualTo(SESSION_ID);
@@ -165,7 +202,8 @@ class ConfigRequestTest {
     final var workflows =
         Map.of(WORKFLOW_ID, createWorkflowDefinitionRequest(WORKFLOW_ID, WORKFLOW_DESC));
     final var request =
-        new ConfigRequest(SESSION_ID, "n", "d", "me", null, PROJECT_PATH, workflows);
+        new ConfigRequest(
+            SESSION_ID, "n", "d", "me", null, PROJECT_PATH, List.copyOf(workflows.values()));
 
     assertThat(request.description()).isEqualTo("d");
     assertThat(request.initiator()).isEqualTo("me");
@@ -179,7 +217,13 @@ class ConfigRequestTest {
     final var tooLongName = "a".repeat(257);
     final var request =
         new ConfigRequest(
-            SESSION_ID, tooLongName, WORKFLOW_DESC, INITIATOR, null, PROJECT_PATH, workflows);
+            SESSION_ID,
+            tooLongName,
+            WORKFLOW_DESC,
+            INITIATOR,
+            null,
+            PROJECT_PATH,
+            List.copyOf(workflows.values()));
     final var result = validator.validateProperty(request, "name");
     assertThat(result).isNotEmpty();
   }
@@ -191,7 +235,13 @@ class ConfigRequestTest {
         Map.of(WORKFLOW_ID, createWorkflowDefinitionRequest(WORKFLOW_ID, WORKFLOW_DESC));
     final var request =
         new ConfigRequest(
-            SESSION_ID, "test", description, INITIATOR, null, PROJECT_PATH, workflows);
+            SESSION_ID,
+            "test",
+            description,
+            INITIATOR,
+            null,
+            PROJECT_PATH,
+            List.copyOf(workflows.values()));
     final var result = validator.validateProperty(request, DESCRIPTION_FIELD);
     assertThat(result).isEmpty();
   }
@@ -203,7 +253,13 @@ class ConfigRequestTest {
     final var tooLongDescription = "a".repeat(257);
     final var request =
         new ConfigRequest(
-            SESSION_ID, "test", tooLongDescription, INITIATOR, null, PROJECT_PATH, workflows);
+            SESSION_ID,
+            "test",
+            tooLongDescription,
+            INITIATOR,
+            null,
+            PROJECT_PATH,
+            List.copyOf(workflows.values()));
     final var result = validator.validateProperty(request, DESCRIPTION_FIELD);
     assertThat(result).isNotEmpty();
   }
@@ -215,7 +271,13 @@ class ConfigRequestTest {
         Map.of(WORKFLOW_ID, createWorkflowDefinitionRequest(WORKFLOW_ID, WORKFLOW_DESC));
     final var request =
         new ConfigRequest(
-            SESSION_ID, "test", WORKFLOW_DESC, initiator, null, PROJECT_PATH, workflows);
+            SESSION_ID,
+            "test",
+            WORKFLOW_DESC,
+            initiator,
+            null,
+            PROJECT_PATH,
+            List.copyOf(workflows.values()));
     final var result = validator.validateProperty(request, INITIATOR);
     assertThat(result).isEmpty();
   }
@@ -227,7 +289,13 @@ class ConfigRequestTest {
         Map.of(WORKFLOW_ID, createWorkflowDefinitionRequest(WORKFLOW_ID, WORKFLOW_DESC));
     final var request =
         new ConfigRequest(
-            SESSION_ID, "test", WORKFLOW_DESC, INITIATOR, null, projectPath, workflows);
+            SESSION_ID,
+            "test",
+            WORKFLOW_DESC,
+            INITIATOR,
+            null,
+            projectPath,
+            List.copyOf(workflows.values()));
     final var result = validator.validateProperty(request, "projectPath");
     assertThat(result).isEmpty();
   }
@@ -239,7 +307,13 @@ class ConfigRequestTest {
     final var tooLongPath = "/path" + "/a".repeat(512);
     final var request =
         new ConfigRequest(
-            SESSION_ID, "test", WORKFLOW_DESC, INITIATOR, null, tooLongPath, workflows);
+            SESSION_ID,
+            "test",
+            WORKFLOW_DESC,
+            INITIATOR,
+            null,
+            tooLongPath,
+            List.copyOf(workflows.values()));
     final var result = validator.validateProperty(request, "projectPath");
     assertThat(result).isNotEmpty();
   }
@@ -254,15 +328,20 @@ class ConfigRequestTest {
             createWorkflowDefinitionRequest("wf2", WORKFLOW_DESC));
     final var request =
         new ConfigRequest(
-            SESSION_ID, "test", WORKFLOW_DESC, INITIATOR, null, PROJECT_PATH, workflows);
+            SESSION_ID,
+            "test",
+            WORKFLOW_DESC,
+            INITIATOR,
+            null,
+            PROJECT_PATH,
+            List.copyOf(workflows.values()));
     final var result = validator.validateProperty(request, "workflows");
     assertThat(result).isEmpty();
   }
 
   @ParameterizedTest
   @NullSource
-  void validationShouldFailWithNullWorkflows(
-      final Map<String, WorkflowDefinitionRequest> workflows) {
+  void validationShouldFailWithNullWorkflows(final List<WorkflowDefinitionRequest> workflows) {
     final var request =
         new ConfigRequest(
             SESSION_ID, "test", WORKFLOW_DESC, INITIATOR, null, PROJECT_PATH, workflows);
@@ -275,7 +354,13 @@ class ConfigRequestTest {
     final var workflows = Map.<String, WorkflowDefinitionRequest>of();
     final var request =
         new ConfigRequest(
-            SESSION_ID, "test", WORKFLOW_DESC, INITIATOR, null, PROJECT_PATH, workflows);
+            SESSION_ID,
+            "test",
+            WORKFLOW_DESC,
+            INITIATOR,
+            null,
+            PROJECT_PATH,
+            List.copyOf(workflows.values()));
     final var result = validator.validateProperty(request, "workflows");
     assertThat(result).isNotEmpty();
   }
@@ -286,7 +371,13 @@ class ConfigRequestTest {
         Map.of(WORKFLOW_ID, createWorkflowDefinitionRequest(WORKFLOW_ID, WORKFLOW_DESC));
     final var request =
         new ConfigRequest(
-            SESSION_ID, "test", WORKFLOW_DESC, INITIATOR, null, PROJECT_PATH, workflows);
+            SESSION_ID,
+            "test",
+            WORKFLOW_DESC,
+            INITIATOR,
+            null,
+            PROJECT_PATH,
+            List.copyOf(workflows.values()));
     assertThat(request.tags()).isEmpty();
   }
 
@@ -297,7 +388,13 @@ class ConfigRequestTest {
         Map.of(WORKFLOW_ID, createWorkflowDefinitionRequest(WORKFLOW_ID, WORKFLOW_DESC));
     final var request =
         new ConfigRequest(
-            SESSION_ID, "test", WORKFLOW_DESC, INITIATOR, tags, PROJECT_PATH, workflows);
+            SESSION_ID,
+            "test",
+            WORKFLOW_DESC,
+            INITIATOR,
+            tags,
+            PROJECT_PATH,
+            List.copyOf(workflows.values()));
     assertThat(request.tags()).isEqualTo(tags);
     assertThat(request.tags()).containsExactlyEntriesOf(tags);
   }
@@ -308,8 +405,14 @@ class ConfigRequestTest {
     final var workflows = Map.of(WORKFLOW_ID, workflowDefinition);
     final var request =
         new ConfigRequest(
-            SESSION_ID, "test", WORKFLOW_DESC, INITIATOR, null, PROJECT_PATH, workflows);
-    assertThat(request.workflows()).containsEntry(WORKFLOW_ID, workflowDefinition);
+            SESSION_ID,
+            "test",
+            WORKFLOW_DESC,
+            INITIATOR,
+            null,
+            PROJECT_PATH,
+            List.copyOf(workflows.values()));
+    assertThat(request.workflows()).containsExactly(workflowDefinition);
     assertThat(request.workflows()).hasSize(1);
   }
 }

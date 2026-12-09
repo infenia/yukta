@@ -90,8 +90,8 @@ describe('ThroughputPanel', () => {
   it('labels marks by command, actor and whether they were applied', () => {
     annotations.mockReturnValue(
       ok([
-        { time: 1, command: 'pause', actor: 'ops', applied: true },
-        { time: 2, command: 'stop', applied: false },
+        { timeEpochMs: 1, command: 'pause', actor: 'ops', applied: true },
+        { timeEpochMs: 2, command: 'stop', applied: false },
       ]) as never
     );
     renderWithProviders(<ThroughputPanel scope="global" range="1h" live />);
@@ -103,13 +103,13 @@ describe('ThroughputPanel', () => {
     annotations.mockReturnValue(
       ok([
         {
-          time: 1,
+          timeEpochMs: 1,
           command: 'pause',
           applied: true,
           sessionId: 's1',
           workflowId: 'w1',
         },
-        { time: 2, command: 'stop', applied: true },
+        { timeEpochMs: 2, command: 'stop', applied: true },
       ]) as never
     );
     renderWithProviders(<ThroughputPanel scope="global" range="1h" live />);
@@ -177,7 +177,7 @@ describe('ThroughputPanel unknown mark', () => {
     annotations.mockReturnValue(
       ok([
         {
-          time: 1,
+          timeEpochMs: 1,
           command: 'pause',
           applied: true,
           sessionId: 's1',
@@ -277,7 +277,9 @@ describe('ThroughputPanel with no runs in the range', () => {
   });
 
   it('says when the last run finished and offers the whole day', () => {
-    heat.mockReturnValue(ok([{ time: 1_000_000 - 3 * 3_600_000, runs: 2 }]));
+    heat.mockReturnValue(
+      ok([{ timeEpochMs: 1_000_000 - 3 * 3_600_000, runs: 2 }])
+    );
     renderWithProviders(<ThroughputPanel scope="global" range="1h" live />);
     expect(
       screen.getByText(/The last run finished 3 h ago\./)
@@ -287,7 +289,7 @@ describe('ThroughputPanel with no runs in the range', () => {
   });
 
   it('does not offer the day when it is already shown', () => {
-    heat.mockReturnValue(ok([{ time: 1_000_000 - 60_000, runs: 1 }]));
+    heat.mockReturnValue(ok([{ timeEpochMs: 1_000_000 - 60_000, runs: 1 }]));
     renderWithProviders(<ThroughputPanel scope="global" range="24h" live />);
     expect(
       screen.getByText(/The last run finished 1 min ago\./)
@@ -303,7 +305,7 @@ describe('ThroughputPanel with no runs in the range', () => {
     expect(screen.queryByText(/last run finished/)).toBeNull();
     unmount();
 
-    heat.mockReturnValue(ok([{ time: 1, runs: 1 }]));
+    heat.mockReturnValue(ok([{ timeEpochMs: 1, runs: 1 }]));
     series.mockReturnValue({
       isPending: true,
       error: null,

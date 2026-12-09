@@ -125,9 +125,9 @@ public class SessionInfoProvider {
     final String configurationStructure =
         """
         A session configuration is a JSON object with 'sessionId', 'name', 'description', \
-        'initiator', 'projectPath' (an existing directory) and a 'workflows' object that maps a \
-        workflow id to its definition. Optionally 'supervisors' lists the supervisors to attach \
-        to the whole session, each as {"supervisor": "<id>", "enabled": true}. Unknown \
+        'initiator', 'projectPath' (an existing directory) and a 'workflows' list of \
+        workflow definitions. Optionally 'assignments' lists the supervisors that own the whole \
+        session, each as {"supervisor": "<id>", "enabled": true}. Unknown \
         properties are rejected, so use exactly the field names of the example.\
         """;
 
@@ -139,8 +139,8 @@ public class SessionInfoProvider {
           "description": "Greet a user",
           "initiator": "me",
           "projectPath": "/tmp",
-          "workflows": {
-            "greet": {
+          "workflows": [
+            {
               "workflowId": "greet",
               "description": "Map the request payload into a greeting",
               "nodes": [
@@ -160,7 +160,7 @@ public class SessionInfoProvider {
                 { "source": "map", "target": "end" }
               ]
             }
-          }
+          ]
         }\
         """;
 

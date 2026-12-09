@@ -250,17 +250,19 @@ public class ConversationsController {
         .flatMap(reaches -> run(executionId, reaches).thenReturn(reaches))
         .flatMapMany(reaches ->
             SseStreams.named(
-                queries
-                    .follow(
-                        new AgentConversationQueries.Follow(
-                            executionId,
-                            tree,
-                            conversationId,
-                            wanted,
-                            terminal,
-                            resumeAfter(lastEventId),
-                            reaches))
-                    .map(this::toEvent),
+                SseStreams.thenEnd(
+                    queries
+                        .follow(
+                            new AgentConversationQueries.Follow(
+                                executionId,
+                                tree,
+                                conversationId,
+                                wanted,
+                                terminal,
+                                Math.max(0, SseStreams.parse(lastEventId)),
+                                reaches))
+                        .map(this::toEvent),
+                    access.over(executionId)),
                 SseStreams.HEARTBEAT,
                 MAX_STREAMS_PER_KEY));
   }
@@ -308,18 +310,6 @@ public class ConversationsController {
       case AgentChange.EventAppended appended ->
           event.event("event").data(mapper.toResponse(appended.event())).build();
     };
-  }
-
-  /** The number a reconnecting client holds; 0 when the header is missing or not a number. */
-  private static long resumeAfter(final String lastEventId) {
-    if (lastEventId == null) {
-      return 0;
-    }
-    try {
-      return Math.max(0, Long.parseLong(lastEventId.trim()));
-    } catch (final NumberFormatException e) {
-      return 0;
-    }
   }
 
   /** The run of the request; 404 when it is unknown or of a session the caller does not reach. */

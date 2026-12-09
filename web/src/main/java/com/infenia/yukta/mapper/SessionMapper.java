@@ -10,11 +10,17 @@ import com.infenia.yukta.model.session.SessionConfigData;
 import com.infenia.yukta.model.session.SessionConfigResponse;
 import com.infenia.yukta.model.workflow.WorkflowDefinition;
 import com.infenia.yukta.model.workflow.WorkflowDefinition.Edge;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 
 /** MapStruct mapper for converting between web DTOs and core domain session models. */
 @Mapper(componentModel = "spring")
+@SuppressWarnings("PMD.AvoidDuplicateLiterals") // mapping targets
 public interface SessionMapper {
 
   /**
@@ -83,4 +89,47 @@ public interface SessionMapper {
       target = "workflowIds",
       expression = "java(java.util.List.copyOf(response.workflows().keySet()))")
   SessionDetails sessionConfigResponseToSessionDetails(SessionConfigResponse response);
+
+  /**
+   * The workflows of a session by id, the form core keeps.
+   *
+   * @param workflows the workflows, with distinct ids
+   * @return the definitions by workflow id
+   */
+  default Map<String, WorkflowDefinition> byId(final List<WorkflowDefinitionRequest> workflows) {
+    return workflows.stream()
+        .map(this::workflowDefinitionRequestToWorkflowDefinition)
+        .collect(Collectors.toMap(WorkflowDefinition::workflowId, Function.identity()));
+  }
+
+  /**
+   * A session in the form it is saved with, so a client can change it and send it back.
+   *
+   * @param config the session
+   * @return its wire form, workflows by id
+   */
+  @Mapping(target = "supervisors", expression = "java(config.supervisors())")
+  ConfigRequest toConfig(SessionConfigResponse config);
+
+  /**
+   * A workflow in the form it is saved with.
+   *
+   * @param definition the workflow
+   * @return its wire form
+   */
+  @Mapping(target = "supervisors", expression = "java(definition.supervisors())")
+  WorkflowDefinitionRequest toWorkflow(WorkflowDefinition definition);
+
+  /**
+   * The workflows of a session in the order of their ids.
+   *
+   * @param workflows the definitions by workflow id
+   * @return their wire form
+   */
+  default List<WorkflowDefinitionRequest> inOrder(final Map<String, WorkflowDefinition> workflows) {
+    return workflows.values().stream()
+        .sorted(Comparator.comparing(WorkflowDefinition::workflowId))
+        .map(this::toWorkflow)
+        .toList();
+  }
 }

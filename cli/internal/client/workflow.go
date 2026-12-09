@@ -82,9 +82,20 @@ type WorkflowStartRequest struct {
 	Payload map[string]any `json:"payload,omitempty"`
 }
 
-// WorkflowStartResponse contains the execution ID of a started workflow.
+// WorkflowStartResponse is the answer to a start or a control command. A command that a supervisor
+// holds has no effect yet: ApprovalRequestID names the input request that decides.
 type WorkflowStartResponse struct {
-	ExecutionID string `json:"executionId"`
+	ExecutionID       string `json:"executionId"`
+	State             string `json:"state,omitempty"`
+	ApprovalRequestID string `json:"approvalRequestId,omitempty"`
+}
+
+// Held says what a held command waits for; empty when it was applied.
+func (r WorkflowStartResponse) Held() string {
+	if r.ApprovalRequestID == "" {
+		return ""
+	}
+	return "Not applied yet: waits for approval in input request " + r.ApprovalRequestID
 }
 
 // WorkflowStopResponse contains the list of execution IDs that were stopped.

@@ -22,7 +22,7 @@ import org.jspecify.annotations.Nullable;
  * @param omitted how many runs were left out by the status filter or the limit
  */
 @JsonInclude(JsonInclude.Include.NON_NULL)
-public record WorkflowHistory(List<WorkflowExecutionSummary> executions, int omitted) {
+public record WorkflowHistory(List<ExecutionSummary> executions, int omitted) {
 
   /** Runs listed when no limit is given. */
   public static final int DEFAULT_LIMIT = 50;
@@ -35,7 +35,7 @@ public record WorkflowHistory(List<WorkflowExecutionSummary> executions, int omi
    *
    * @param executions the execution summaries
    */
-  public WorkflowHistory(final List<WorkflowExecutionSummary> executions) {
+  public WorkflowHistory(final List<ExecutionSummary> executions) {
     this(executions, 0);
   }
 
@@ -75,7 +75,8 @@ public record WorkflowHistory(List<WorkflowExecutionSummary> executions, int omi
                     .reversed())
             .limit(max)
             .collect(Collectors.toSet());
-    final List<WorkflowExecutionSummary> kept = matching.stream().filter(newest::contains).toList();
+    final List<ExecutionSummary> kept =
+        matching.stream().filter(newest::contains).map(ExecutionSummary::from).toList();
     return new WorkflowHistory(kept, executions.size() - kept.size());
   }
 }

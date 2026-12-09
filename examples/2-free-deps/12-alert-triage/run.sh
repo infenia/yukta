@@ -69,7 +69,7 @@ hasnt() { ! grep -qF -- "$2" "$1" 2>/dev/null; }
 
 # The supervisor must exist before a session declares it. session.json stays a plain template; the declaration is added here.
 apply_supervisor supervisor.json
-jq '.workflows.alert.assignments = [{supervisor: "example-12-ack-advice", nodes: ["wait-ack"]}]' session.json > "$TMPD/supervised.json"
+jq '(.workflows[] | select(.workflowId == "alert")).assignments = [{supervisor: "example-12-ack-advice", nodes: ["wait-ack"]}]' session.json > "$TMPD/supervised.json"
 apply_session "$TMPD/supervised.json"
 
 echo "== 1. low and unknown severity are only logged"
@@ -105,7 +105,7 @@ decide "$e" wait-ack ack reject;                wait_status "$e" FAILURE
 check "incident stays open, no update line" hasnt "$SANDBOX/incidents.log" "ACKNOWLEDGED by on-call | INCIDENT OPENED status=open alert=D4-$RUN"
 
 echo "== 5. critical alert, nobody answers (ack wait shortened from 900 s to 3 s)"
-jq '.workflows.alert.nodes |= map(if .nodeId == "wait-ack" then .config.timeoutSeconds = 3 else . end)' "$TMPD/supervised.json" > "$TMPD/session.json"
+jq '(.workflows[] | select(.workflowId == "alert")).nodes |= map(if .nodeId == "wait-ack" then .config.timeoutSeconds = 3 else . end)' "$TMPD/supervised.json" > "$TMPD/session.json"
 apply_session "$TMPD/session.json"
 e=$(start_alert "D3-$RUN" dead-search critical); wait_status "$e" SUCCESS
 check "no-ack recorded" has "$SANDBOX/incidents.log" "INCIDENT NO-ACK, paging secondary on-call | INCIDENT OPENED status=open alert=D3-$RUN"

@@ -37,19 +37,19 @@ Because workflows can run processes, scripts and SQL, applying a session needs t
 
 | Field | Type | Required | Notes |
 |---|---|---|---|
-| `sessionId` | string | yes | Up to 256 characters. Must not contain `/`, `\` or `..` |
+| `sessionId` | string | yes | 1 to 128 letters, digits, `.`, `_` or `-`, starting with a letter or digit; no `..`; not `summaries` or `validate` |
 | `name` | string | yes | Up to 256 characters |
 | `description` | string | yes | Up to 256 characters |
 | `initiator` | string | yes | The person or system that applies the session |
 | `projectPath` | string | yes | Absolute path on the server, up to 1024 characters |
 | `tags` | object | no | String keys with string values. Empty when omitted |
-| `workflows` | object | yes | At least one entry. Keys are workflow ids; values are workflow definitions |
+| `workflows` | array | yes | At least one workflow definition. The older object form, keyed by workflow id, is accepted too |
 
 **Workflow definition**
 
 | Field | Type | Required | Notes |
 |---|---|---|---|
-| `workflowId` | string | yes | Use the same value as the key in `workflows` |
+| `workflowId` | string | yes | Unique within the session |
 | `description` | string | yes | Up to 256 characters |
 | `nodes` | array | yes | At least one node |
 | `nodes[].nodeId` | string | yes | Unique within the workflow |
@@ -77,8 +77,8 @@ Content-Type: application/json
   "initiator": "docs",
   "projectPath": "/tmp",
   "tags": { "team": "platform" },
-  "workflows": {
-    "greet": {
+  "workflows": [
+    {
       "workflowId": "greet",
       "description": "Build a greeting",
       "nodes": [
@@ -95,7 +95,7 @@ Content-Type: application/json
         { "source": "map", "target": "end" }
       ]
     }
-  }
+  ]
 }
 ```
 
@@ -106,6 +106,16 @@ Content-Type: application/json
   "message": "Configuration applied successfully"
 }
 ```
+
+## Save one workflow
+
+`PUT /api/v1/sessions/{sessionId}/workflows/{workflowId}` creates or replaces one workflow; the others stay as they are. Needs an `ADMIN` key.
+
+**Request body**: one workflow definition, whose `workflowId` is the one in the path.
+
+**Response** `200`: no `data`.
+
+**Errors**: `400` for an invalid workflow or another `workflowId`, `404` for an unknown session, `412` when `If-Match` no longer holds (see [Change only what you read](/api/overview#change-only-what-you-read)).
 
 ## Validate a draft workflow
 

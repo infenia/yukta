@@ -3,16 +3,16 @@
 package com.infenia.yukta.dto.request;
 
 import com.fasterxml.jackson.annotation.JsonAlias;
+import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.infenia.yukta.model.supervisor.SupervisorRef;
 import com.infenia.yukta.model.workflow.WorkflowAdmission;
-import com.infenia.yukta.model.workflow.WorkflowDefinition.Palette;
+import com.infenia.yukta.model.workflow.WorkflowDefinition;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import java.util.List;
 import java.util.Map;
@@ -30,7 +30,7 @@ import org.jspecify.annotations.Nullable;
  * @param nodes the list of nodes in the DAG
  * @param edges the list of edges connecting the nodes
  * @param supervisors the supervisors declared for this workflow, attached when it is saved
- * @param groupColors the palette color of a group (by group name), for display only
+ * @param ui how the workflow is drawn, or null
  * @param admission how runs are admitted on top of the server's limits, or null for nothing more
  * @param durable whether an interrupted run may be resumed; null means yes
  * @param schemaVersion the version of the definition format, null for the current one
@@ -58,13 +58,8 @@ public record WorkflowDefinitionRequest(
         @JsonAlias("supervisors")
         @Size(max = 20, message = "A workflow declares at most 20 assignments")
         List<@Valid @NotNull(message = "Assignment cannot be null") SupervisorRef> supervisors,
-    @Schema(
-            description =
-                "Palette color of a group by group name, for display only: " + Palette.NAMES,
-            nullable = true)
-        @Size(max = 500, message = "At most 500 group colors")
-        Map<@NotBlank String, @Pattern(regexp = Palette.REGEX, message = Palette.MESSAGE) String>
-            groupColors,
+    @Schema(description = "How the workflow is drawn; runs do not use it", nullable = true) @Valid
+        WorkflowDefinition.@Nullable WorkflowUi ui,
     @Schema(description = "How runs are admitted on top of the server's limits", nullable = true)
         @Valid
         @Nullable WorkflowAdmission admission,
@@ -100,7 +95,16 @@ public record WorkflowDefinitionRequest(
       final List<SupervisorRef> supervisors,
       final Map<String, String> groupColors,
       @Nullable final WorkflowAdmission admission) {
-    this(workflowId, description, nodes, edges, supervisors, groupColors, admission, null, null);
+    this(
+        workflowId,
+        description,
+        nodes,
+        edges,
+        supervisors,
+        WorkflowDefinition.WorkflowUi.of(groupColors),
+        admission,
+        null,
+        null);
   }
 
   /**
@@ -120,7 +124,7 @@ public record WorkflowDefinitionRequest(
       final List<EdgeRequest> edges,
       final List<SupervisorRef> supervisors,
       final Map<String, String> groupColors) {
-    this(workflowId, description, nodes, edges, supervisors, groupColors, null, null, null);
+    this(workflowId, description, nodes, edges, supervisors, groupColors, null);
   }
 
   /**
@@ -163,7 +167,46 @@ public record WorkflowDefinitionRequest(
     description = description == null || description.isBlank() ? workflowId : description;
     nodes = nodes != null ? List.copyOf(nodes) : List.of();
     edges = edges != null ? List.copyOf(edges) : List.of();
-    groupColors = groupColors != null ? Map.copyOf(groupColors) : Map.of();
+  }
+
+  /**
+   * Reads JSON, also of the form before schema version 1 was final: {@code groupColors} beside the
+   * nodes and {@code supervisors} for the assignments.
+   *
+   * @param workflowId the workflow id
+   * @param description its description
+   * @param nodes its nodes
+   * @param edges its edges
+   * @param supervisors its assignments
+   * @param ui how it is drawn
+   * @param admission how its runs are admitted
+   * @param durable whether an interrupted run may be resumed
+   * @param schemaVersion the version of the format
+   * @param groupColors the old place of the group colors
+   */
+  @JsonCreator
+  @SuppressWarnings("PMD.ExcessiveParameterList")
+  public WorkflowDefinitionRequest(
+      @JsonProperty("workflowId") final String workflowId,
+      @JsonProperty("description") final String description,
+      @JsonProperty("nodes") final List<NodeRequest> nodes,
+      @JsonProperty("edges") final List<EdgeRequest> edges,
+      @JsonProperty("assignments") @JsonAlias("supervisors") final List<SupervisorRef> supervisors,
+      @JsonProperty("ui") final WorkflowDefinition.@Nullable WorkflowUi ui,
+      @JsonProperty("admission") final @Nullable WorkflowAdmission admission,
+      @JsonProperty("durable") final @Nullable Boolean durable,
+      @JsonProperty("schemaVersion") final @Nullable Integer schemaVersion,
+      @JsonProperty("groupColors") final @Nullable Map<String, String> groupColors) {
+    this(
+        workflowId,
+        description,
+        nodes,
+        edges,
+        supervisors,
+        ui == null ? WorkflowDefinition.WorkflowUi.of(groupColors) : ui,
+        admission,
+        durable,
+        schemaVersion);
   }
 
   /**
@@ -173,7 +216,7 @@ public record WorkflowDefinitionRequest(
    * @param type the type of plugin to use
    * @param config configuration for the plugin
    * @param group the stage the node belongs to, for display only; null when undeclared
-   * @param color the palette color of the node, for display only; null for the default look
+   * @param ui how the node is drawn, or null
    * @param description what the node does, for display only; null shows the plugin description
    */
   @Schema(description = "A single node in the workflow DAG")
@@ -189,11 +232,8 @@ public record WorkflowDefinitionRequest(
       @Schema(description = "Plugin configuration") Map<String, Object> config,
       @Schema(description = "The stage the node belongs to, for display only", nullable = true)
           @Nullable String group,
-      @Schema(
-              description = "Palette color of the node, for display only: " + Palette.NAMES,
-              nullable = true)
-          @Pattern(regexp = Palette.REGEX, message = Palette.MESSAGE)
-          @Nullable String color,
+      @Schema(description = "How the node is drawn; runs do not use it", nullable = true) @Valid
+          WorkflowDefinition.@Nullable NodeUi ui,
       @Schema(
               description =
                   "Optional description of what this node does; the UI info button shows it",
@@ -209,7 +249,7 @@ public record WorkflowDefinitionRequest(
      * @param config configuration for the plugin
      */
     public NodeRequest(final String nodeId, final String type, final Map<String, Object> config) {
-      this(nodeId, type, config, null, null, null);
+      this(nodeId, type, config, null, (String) null);
     }
 
     /**
@@ -219,7 +259,7 @@ public record WorkflowDefinitionRequest(
      * @param type the type of plugin to use
      * @param config configuration for the plugin
      * @param group the stage of the node, or null
-     * @param color the palette color of the node, or null
+     * @param color palette color of the node, or null for the default look
      */
     public NodeRequest(
         final String nodeId,
@@ -227,12 +267,41 @@ public record WorkflowDefinitionRequest(
         final Map<String, Object> config,
         final @Nullable String group,
         final @Nullable String color) {
-      this(nodeId, type, config, group, color, null);
+      this(nodeId, type, config, group, WorkflowDefinition.NodeUi.of(color), null);
     }
 
     /** Compact constructor. */
     public NodeRequest {
       config = config != null ? Map.copyOf(config) : Map.of();
+    }
+
+    /**
+     * Reads JSON, also of the form with {@code color} beside the other fields.
+     *
+     * @param nodeId the node id
+     * @param type its plugin type
+     * @param config its plugin configuration
+     * @param group its stage
+     * @param ui how it is drawn
+     * @param description what it does
+     * @param color the old place of the color
+     */
+    @JsonCreator
+    public NodeRequest(
+        @JsonProperty("nodeId") final String nodeId,
+        @JsonProperty("type") final String type,
+        @JsonProperty("config") final Map<String, Object> config,
+        @JsonProperty("group") final @Nullable String group,
+        @JsonProperty("ui") final WorkflowDefinition.@Nullable NodeUi ui,
+        @JsonProperty("description") final @Nullable String description,
+        @JsonProperty("color") final @Nullable String color) {
+      this(
+          nodeId,
+          type,
+          config,
+          group,
+          ui == null ? WorkflowDefinition.NodeUi.of(color) : ui,
+          description);
     }
   }
 

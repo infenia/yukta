@@ -771,11 +771,6 @@ export const CATALOG: ConfigOption[] = [
       default: 'https://api.anthropic.com/v1/messages',
       purpose: 'Where the assistant relay sends Anthropic requests.',
     },
-    {
-      key: 'yukta.mcp.start-dedupe-window',
-      default: '30s',
-      purpose: 'Identical start calls inside this window return the same run.',
-    },
   ]),
   ...group('Logging and observability', [
     {

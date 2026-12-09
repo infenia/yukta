@@ -59,8 +59,8 @@ import { Diagram } from "/snippets/diagram.jsx";
       "sessionId": "uptime-watch", "name": "Uptime watch",
       "description": "Probe a URL every minute and notify on failure",
       "initiator": "docs", "projectPath": "/tmp",
-      "workflows": {
-        "probe": {
+      "workflows": [
+        {
           "workflowId": "probe", "description": "Runs until stopped",
           "nodes": [
             { "nodeId": "every-minute", "type": "SCHEDULE_TRIGGER",
@@ -78,7 +78,7 @@ import { Diagram } from "/snippets/diagram.jsx";
             { "source": "check", "target": "alert", "sourcePort": "failure" }
           ]
         }
-      }
+      ]
     }
     ```
   </Step>

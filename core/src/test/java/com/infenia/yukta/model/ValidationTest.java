@@ -104,20 +104,11 @@ class ValidationTest {
   }
 
   @Test
-  void testSessionIdAcceptsUnicodeAndSurrogatePairs() {
-    final WorkflowDefinition def =
-        Fixtures.workflow(
-            "test-workflow", "desc", List.of(Fixtures.node("n1", "gradle", Map.of())), List.of());
-    final SessionConfigData data =
-        new SessionConfigData(
-            "sess-é-" + new String(Character.toChars(0x1F600)),
-            "n",
-            "desc",
-            "initiator-1",
-            Map.of(),
-            "/path",
-            Map.of("w1", def));
-    assertThat(validator.validate(data)).isEmpty();
+  void testReadingStillAcceptsUnicodeAndSurrogatePairs() {
+    record Holder(@com.infenia.yukta.validation.SessionId String id) {}
+
+    assertThat(validator.validate(new Holder("sess-é-" + new String(Character.toChars(0x1F600)))))
+        .isEmpty();
   }
 
   @Test

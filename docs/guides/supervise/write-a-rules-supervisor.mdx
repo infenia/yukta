@@ -145,7 +145,7 @@ curl -s -X POST "localhost:9858/api/v1/executions/$EXEC/stop?mode=KILL"
 { "status": 403, "detail": "use DRAIN or CANCEL", "code": "CONTROL_REJECTED" }
 ```
 
-The run keeps going. A `DRAIN` stop passes the veto and ends it. For a held command (here `prod-stop` on a workflow named `prod-deploy`) the answer is `202` with `{"status":"AWAITING_APPROVAL","requestId":"..."}` and an input request of risk `HIGH` that only a person can approve ([Ask for input](/guides/ai/ask-for-input)). To see what the supervisor did, list its decisions:
+The run keeps going. A `DRAIN` stop passes the veto and ends it. For a held command (here `prod-stop` on a workflow named `prod-deploy`) the answer is `202` with `{"executionId":"...","state":"AWAITING_APPROVAL","approvalRequestId":"..."}` and an input request of risk `HIGH` that only a person can approve ([Ask for input](/guides/ai/ask-for-input)). To see what the supervisor did, list its decisions:
 
 ```bash
 curl -s "localhost:9858/api/v1/supervisors/decisions?supervisor=ci-guard"

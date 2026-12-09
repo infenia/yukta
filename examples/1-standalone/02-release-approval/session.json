@@ -7,23 +7,23 @@
   "tags": {
     "example": "02-release-approval"
   },
-  "workflows": {
-    "release": {
+  "workflows": [
+    {
       "workflowId": "release",
-      "groupColors": { "Build and test": "sky", "Staging": "teal", "Approval": "magenta", "Production": "violet", "Rollback": "stone", "Result": "stone" },
+      "ui": { "groupColors": { "Build and test": "sky", "Staging": "teal", "Approval": "magenta", "Production": "violet", "Rollback": "stone", "Result": "stone" } },
       "description": "Build, test, staging, approval gate, deploy, smoke check, rollback",
       "nodes": [
         {
           "nodeId": "trigger",
           "type": "API_TRIGGER",
-          "color": "sky",
+          "ui": { "color": "sky" },
           "group": "Build and test",
           "config": {}
         },
         {
           "nodeId": "build",
           "type": "PROCESS_EXECUTOR",
-          "color": "teal",
+          "ui": { "color": "teal" },
           "group": "Build and test",
           "config": {
             "command": [
@@ -40,7 +40,7 @@
         {
           "nodeId": "test",
           "type": "PROCESS_EXECUTOR",
-          "color": "teal",
+          "ui": { "color": "teal" },
           "group": "Build and test",
           "config": {
             "command": [
@@ -59,7 +59,7 @@
         {
           "nodeId": "staging",
           "type": "PROCESS_EXECUTOR",
-          "color": "teal",
+          "ui": { "color": "teal" },
           "group": "Staging",
           "config": {
             "command": [
@@ -76,7 +76,7 @@
         {
           "nodeId": "blocked",
           "type": "MAPPER",
-          "color": "sky",
+          "ui": { "color": "sky" },
           "group": "Staging",
           "config": {
             "mode": "PROJECTION",
@@ -89,7 +89,7 @@
         {
           "nodeId": "approve",
           "type": "WAIT_FOR_SIGNAL",
-          "color": "magenta",
+          "ui": { "color": "magenta" },
           "group": "Approval",
           "config": {
             "signal": "approve-release",
@@ -104,7 +104,7 @@
         {
           "nodeId": "after-approval",
           "type": "BRANCH",
-          "color": "violet",
+          "ui": { "color": "violet" },
           "group": "Approval",
           "config": {
             "mode": "EXPRESSION",
@@ -118,7 +118,7 @@
         {
           "nodeId": "expired",
           "type": "MAPPER",
-          "color": "sky",
+          "ui": { "color": "sky" },
           "group": "Approval",
           "config": {
             "mode": "PROJECTION",
@@ -131,7 +131,7 @@
         {
           "nodeId": "deploy",
           "type": "PROCESS_EXECUTOR",
-          "color": "teal",
+          "ui": { "color": "teal" },
           "group": "Production",
           "config": {
             "command": [
@@ -148,7 +148,7 @@
         {
           "nodeId": "smoke",
           "type": "PROCESS_EXECUTOR",
-          "color": "teal",
+          "ui": { "color": "teal" },
           "group": "Production",
           "config": {
             "command": [
@@ -165,7 +165,7 @@
         {
           "nodeId": "live",
           "type": "MAPPER",
-          "color": "sky",
+          "ui": { "color": "sky" },
           "group": "Production",
           "config": {
             "mode": "PROJECTION",
@@ -178,7 +178,7 @@
         {
           "nodeId": "rollback",
           "type": "PROCESS_EXECUTOR",
-          "color": "teal",
+          "ui": { "color": "teal" },
           "group": "Rollback",
           "config": {
             "command": [
@@ -194,7 +194,7 @@
         {
           "nodeId": "rolled-back",
           "type": "MAPPER",
-          "color": "sky",
+          "ui": { "color": "sky" },
           "group": "Rollback",
           "config": {
             "mode": "PROJECTION",
@@ -207,7 +207,7 @@
         {
           "nodeId": "outbox",
           "type": "FILE_WRITE",
-          "color": "teal",
+          "ui": { "color": "teal" },
           "group": "Result",
           "config": {
             "baseDir": "/tmp/yukta-examples/release-approval",
@@ -219,7 +219,7 @@
         {
           "nodeId": "finish",
           "type": "BRANCH",
-          "color": "violet",
+          "ui": { "color": "violet" },
           "group": "Result",
           "config": {
             "mode": "SELECT_KEY",
@@ -236,7 +236,7 @@
         {
           "nodeId": "released",
           "type": "OUTCOME_TERMINAL",
-          "color": "stone",
+          "ui": { "color": "stone" },
           "group": "Result",
           "config": {
             "outcome": "SUCCESS",
@@ -246,7 +246,7 @@
         {
           "nodeId": "not-released",
           "type": "OUTCOME_TERMINAL",
-          "color": "stone",
+          "ui": { "color": "stone" },
           "group": "Result",
           "config": {
             "outcome": "FAILED",
@@ -256,7 +256,7 @@
         {
           "nodeId": "needs-owner",
           "type": "OUTCOME_TERMINAL",
-          "color": "stone",
+          "ui": { "color": "stone" },
           "group": "Result",
           "config": {
             "outcome": "ESCALATE",
@@ -266,7 +266,7 @@
         {
           "nodeId": "rejected",
           "type": "OUTCOME_TERMINAL",
-          "color": "stone",
+          "ui": { "color": "stone" },
           "group": "Result",
           "config": {
             "outcome": "FAILED",
@@ -389,5 +389,5 @@
         }
       ]
     }
-  }
+  ]
 }

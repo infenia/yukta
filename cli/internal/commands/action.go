@@ -36,6 +36,10 @@ func Action[R any](spec ActionSpec[R]) *cobra.Command {
 				output.PrintJSON(resp)
 				return nil
 			}
+			if r, ok := any(resp).(interface{ Held() string }); ok && r.Held() != "" {
+				fmt.Println(r.Held())
+				return nil
+			}
 			fmt.Println(spec.Msg(resp, args))
 			return nil
 		},

@@ -2,7 +2,9 @@
 // SPDX-FileCopyrightText: 2026 Infenia Private Limited
 package com.infenia.yukta.controller;
 
-import com.infenia.yukta.dto.response.WorkflowStartResponse;
+import com.infenia.yukta.dto.response.ControlResult;
+import com.infenia.yukta.dto.response.DrainState;
+import com.infenia.yukta.dto.response.LimitsChanged;
 import com.infenia.yukta.model.api.ApiResponse;
 import com.infenia.yukta.model.control.SchedulerLimits;
 import com.infenia.yukta.service.control.SupervisedControl;
@@ -12,7 +14,6 @@ import com.infenia.yukta.service.runtime.ExecutionScheduler;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import java.util.Map;
 import java.util.function.Supplier;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -68,7 +69,7 @@ public class ExecutionControlController {
       description =
           "Pauses a specific workflow execution via global backpressure; with tree=true also every"
               + " run it started as a sub-workflow.")
-  public Mono<ApiResponse<WorkflowStartResponse>> pauseWorkflow(
+  public Mono<ApiResponse<ControlResult>> pauseWorkflow(
       @Parameter(description = EXECUTION_ID) @PathVariable final String executionId,
       @Parameter(description = TREE) @RequestParam(defaultValue = "false") final boolean tree) {
     return signal(
@@ -83,7 +84,7 @@ public class ExecutionControlController {
       summary = "Resume a workflow execution",
       description =
           "Resumes a specific paused workflow execution; with tree=true also every run it started")
-  public Mono<ApiResponse<WorkflowStartResponse>> resumeWorkflow(
+  public Mono<ApiResponse<ControlResult>> resumeWorkflow(
       @Parameter(description = EXECUTION_ID) @PathVariable final String executionId,
       @Parameter(description = TREE) @RequestParam(defaultValue = "false") final boolean tree) {
     return signal(
@@ -101,20 +102,20 @@ public class ExecutionControlController {
               + " replayed from their recorded output, the rest run again. Needs the file"
               + " execution log and checkpoint directories. Answers 409 if the run was not"
               + " aborted, was already resumed or its workflow changed.")
-  public Mono<ApiResponse<WorkflowStartResponse>> recoverExecution(
+  public Mono<ApiResponse<ControlResult>> recoverExecution(
       @Parameter(description = EXECUTION_ID) @PathVariable final String executionId) {
     return access
         .require(null, executionId)
         .then(Mono.defer(() -> control.recover(executionId)))
         .map(newId ->
             ApiResponse.success(
-                200, "Execution recovered as a new run", new WorkflowStartResponse(newId)));
+                200, "Execution recovered as a new run", ControlResult.applied(newId)));
   }
 
   /** Pause a node. */
   @PostMapping({"/executions/{executionId}/nodes/{nodeId}/pause"})
   @Operation(summary = "Pause a node", description = "Pauses a single node via backpressure.")
-  public Mono<ApiResponse<WorkflowStartResponse>> pauseNode(
+  public Mono<ApiResponse<ControlResult>> pauseNode(
       @Parameter(description = EXECUTION_ID) @PathVariable final String executionId,
       @Parameter(description = NODE_ID) @PathVariable final String nodeId) {
     return signal(
@@ -124,7 +125,7 @@ public class ExecutionControlController {
   /** Resume a node. */
   @PostMapping({"/executions/{executionId}/nodes/{nodeId}/resume"})
   @Operation(summary = "Resume a node", description = "Resumes a single paused node.")
-  public Mono<ApiResponse<WorkflowStartResponse>> resumeNode(
+  public Mono<ApiResponse<ControlResult>> resumeNode(
       @Parameter(description = EXECUTION_ID) @PathVariable final String executionId,
       @Parameter(description = NODE_ID) @PathVariable final String nodeId) {
     return signal(
@@ -136,7 +137,7 @@ public class ExecutionControlController {
   @Operation(
       summary = "Stop a node",
       description = "Stops a single node, immediately or after draining inflight work.")
-  public Mono<ApiResponse<WorkflowStartResponse>> stopNode(
+  public Mono<ApiResponse<ControlResult>> stopNode(
       @Parameter(description = EXECUTION_ID) @PathVariable final String executionId,
       @Parameter(description = NODE_ID) @PathVariable final String nodeId,
       @Parameter(description = "True for hard stop, false for drain & stop")
@@ -158,7 +159,7 @@ public class ExecutionControlController {
       description =
           "Marks a node as skipped (passthrough). Core currently rejects this for running"
               + " executions.")
-  public Mono<ApiResponse<WorkflowStartResponse>> skipNode(
+  public Mono<ApiResponse<ControlResult>> skipNode(
       @Parameter(description = EXECUTION_ID) @PathVariable final String executionId,
       @Parameter(description = NODE_ID) @PathVariable final String nodeId) {
     return signal(
@@ -173,7 +174,7 @@ public class ExecutionControlController {
       summary = "Unskip a node",
       description =
           "Marks a node as not skipped. Core currently rejects this for running executions.")
-  public Mono<ApiResponse<WorkflowStartResponse>> unskipNode(
+  public Mono<ApiResponse<ControlResult>> unskipNode(
       @Parameter(description = EXECUTION_ID) @PathVariable final String executionId,
       @Parameter(description = NODE_ID) @PathVariable final String nodeId) {
     return signal(
@@ -187,7 +188,7 @@ public class ExecutionControlController {
   @Operation(
       summary = "Enable step mode on a node",
       description = "Enables step-through debug mode on a node.")
-  public Mono<ApiResponse<WorkflowStartResponse>> enableStepMode(
+  public Mono<ApiResponse<ControlResult>> enableStepMode(
       @Parameter(description = EXECUTION_ID) @PathVariable final String executionId,
       @Parameter(description = NODE_ID) @PathVariable final String nodeId) {
     return signal(
@@ -201,7 +202,7 @@ public class ExecutionControlController {
   @Operation(
       summary = "Disable step mode on a node",
       description = "Disables step-through debug mode on a node.")
-  public Mono<ApiResponse<WorkflowStartResponse>> disableStepMode(
+  public Mono<ApiResponse<ControlResult>> disableStepMode(
       @Parameter(description = EXECUTION_ID) @PathVariable final String executionId,
       @Parameter(description = NODE_ID) @PathVariable final String nodeId) {
     return signal(
@@ -215,7 +216,7 @@ public class ExecutionControlController {
   @Operation(
       summary = "Step a node",
       description = "Lets exactly one element through a node in step-through mode.")
-  public Mono<ApiResponse<WorkflowStartResponse>> stepNode(
+  public Mono<ApiResponse<ControlResult>> stepNode(
       @Parameter(description = EXECUTION_ID) @PathVariable final String executionId,
       @Parameter(description = NODE_ID) @PathVariable final String nodeId) {
     return signal(
@@ -227,14 +228,14 @@ public class ExecutionControlController {
   @Operation(
       summary = "Retry a failed node",
       description = "Restarts the execution from a node that failed. Returns the new execution.")
-  public Mono<ApiResponse<WorkflowStartResponse>> retryNode(
+  public Mono<ApiResponse<ControlResult>> retryNode(
       @Parameter(description = EXECUTION_ID) @PathVariable final String executionId,
       @Parameter(description = NODE_ID) @PathVariable final String nodeId) {
     return access
         .require(null, executionId)
         .then(Mono.defer(() -> control.retryNode(executionId, nodeId)))
-        .map(newId ->
-            ApiResponse.success(200, "Node retry accepted", new WorkflowStartResponse(newId)));
+        .map(
+            newId -> ApiResponse.success(200, "Node retry accepted", ControlResult.applied(newId)));
   }
 
   /** Set a breakpoint on a node. */
@@ -245,7 +246,7 @@ public class ExecutionControlController {
           "Pauses the node when the given payload field equals the given value, for example"
               + " field=payload.status&equals=error")
   @SuppressWarnings("PMD.UseObjectForClearerAPI")
-  public Mono<ApiResponse<WorkflowStartResponse>> addBreakpoint(
+  public Mono<ApiResponse<ControlResult>> addBreakpoint(
       @Parameter(description = EXECUTION_ID) @PathVariable final String executionId,
       @Parameter(description = NODE_ID) @PathVariable final String nodeId,
       @Parameter(description = "Field to compare, for example payload.status") @RequestParam
@@ -261,7 +262,7 @@ public class ExecutionControlController {
   /** Clear a node's breakpoint. */
   @DeleteMapping("/executions/{executionId}/nodes/{nodeId}/breakpoint")
   @Operation(summary = "Clear a breakpoint on a node")
-  public Mono<ApiResponse<WorkflowStartResponse>> clearBreakpoint(
+  public Mono<ApiResponse<ControlResult>> clearBreakpoint(
       @Parameter(description = EXECUTION_ID) @PathVariable final String executionId,
       @Parameter(description = NODE_ID) @PathVariable final String nodeId) {
     return signal(
@@ -273,7 +274,7 @@ public class ExecutionControlController {
   @Operation(
       summary = "Change the priority of a queued execution",
       description = "Rejected unless the execution is waiting for a slot")
-  public Mono<ApiResponse<WorkflowStartResponse>> changePriority(
+  public Mono<ApiResponse<ControlResult>> changePriority(
       @Parameter(description = EXECUTION_ID) @PathVariable final String executionId,
       @Parameter(description = "New priority; higher runs first") @RequestParam
           final int priority) {
@@ -299,7 +300,7 @@ public class ExecutionControlController {
   /** Change how many executions may run at once. */
   @PostMapping("/scheduler/limits")
   @Operation(summary = "Change the execution limits")
-  public Mono<ApiResponse<Map<String, Integer>>> changeLimits(
+  public Mono<ApiResponse<LimitsChanged>> changeLimits(
       @Parameter(description = "Most executions running at once") @RequestParam
           final int maxConcurrent,
       @Parameter(description = "Most executions of one workflow running at once") @RequestParam
@@ -312,9 +313,7 @@ public class ExecutionControlController {
         .changeLimits(maxConcurrent, maxPerWorkflow)
         .thenReturn(
             ApiResponse.success(
-                200,
-                "Limits changed",
-                Map.of("maxConcurrent", maxConcurrent, "maxPerWorkflow", maxPerWorkflow)));
+                200, "Limits changed", new LimitsChanged(maxConcurrent, maxPerWorkflow)));
   }
 
   /** Refuse new starts so the server can be swapped; the runs already going are not touched. */
@@ -324,43 +323,35 @@ public class ExecutionControlController {
       description =
           "Refuses new starts (HTTP 429) while running ones carry on. Poll GET until idle is true,"
               + " then swap the server; DELETE admits starts again. Admin keys only.")
-  public Mono<ApiResponse<Map<String, Object>>> drain() {
+  public Mono<ApiResponse<DrainState>> drain() {
     return control.drain(true).then(Mono.defer(this::drainStatus));
   }
 
   /** Admit new starts again after a drain. */
   @DeleteMapping("/admin/drain")
   @Operation(summary = "Stop draining the server")
-  public Mono<ApiResponse<Map<String, Object>>> undrain() {
+  public Mono<ApiResponse<DrainState>> undrain() {
     return control.drain(false).then(Mono.defer(this::drainStatus));
   }
 
   /** Whether the server drains and whether anything is still running or waiting. */
   @GetMapping("/admin/drain")
   @Operation(summary = "Drain state", description = "idle is true once nothing runs or waits")
-  public Mono<ApiResponse<Map<String, Object>>> drainStatus() {
+  public Mono<ApiResponse<DrainState>> drainStatus() {
     final int running = scheduler.running();
     final int queued = scheduler.queued();
     return Mono.just(
         ApiResponse.success(
             200,
             "Drain state",
-            Map.of(
-                "draining",
-                scheduler.isDraining(),
-                "running",
-                running,
-                "queued",
-                queued,
-                "idle",
-                running + queued == 0)));
+            new DrainState(scheduler.isDraining(), running, queued, running + queued == 0)));
   }
 
-  private Mono<ApiResponse<WorkflowStartResponse>> signal(
+  private Mono<ApiResponse<ControlResult>> signal(
       final String executionId, final String message, final Supplier<Mono<Void>> action) {
     return access
         .require(null, executionId)
         .then(Mono.defer(action))
-        .thenReturn(ApiResponse.success(200, message, new WorkflowStartResponse(executionId)));
+        .thenReturn(ApiResponse.success(200, message, ControlResult.applied(executionId)));
   }
 }

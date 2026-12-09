@@ -144,9 +144,7 @@ public final class WorkflowEngine implements AttachedEngine {
 
   /** The commands for one event; empty for no opinion. */
   /* default */ Mono<List<ExecutionControlCommand>> decide(final ExecutionEvent event) {
-    if (!settings.events().contains(event.getClass().getSimpleName())
-        || !matches(event)
-        || !fresh(event)) {
+    if (!settings.events().contains(event.typeName()) || !matches(event) || !fresh(event)) {
       return Mono.empty();
     }
     return internal

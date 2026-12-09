@@ -79,7 +79,6 @@ State is durable only in PostgreSQL (`yukta.session.store-type=postgres`), which
 | `yukta.stop.drain-timeout` | duration | `30s` | How long a `DRAIN` stop waits. |
 | `yukta.start.idempotency-ttl` | duration | `10m` | Window in which a repeated `Idempotency-Key` returns the first run id. |
 | `yukta.start.idempotency-max-keys` | long | `100000` | Idempotency key cache size. |
-| `yukta.mcp.start-dedupe-window` | duration | `30s` | MCP `start_workflow` without a key: a repeat for the same session and workflow within it returns the first run id. `0` turns it off. |
 | `yukta.concurrency.groups.<name>` | int | unset (no limit) | Limit of nodes with `engine.concurrencyGroup=<name>` running at once. |
 | `yukta.priority`, `yukta.version` (start payload keys) | number, string | `0`, latest | Run priority (higher first) and saved version to run. Both need the ADMIN role, or no key configured. |
 
@@ -290,7 +289,7 @@ Conversations with AI agents (the agent console). With `yukta.agents.enabled=fal
 | `spring.ai.mcp.server.name` | string | `yukta` | Server name sent to clients. |
 | `yukta.mcp.result-max-chars` | int | `32000` | Most payload characters one `get_execution_result` call returns; `0` for no cap. |
 
-The MCP rate limits, log limits and `yukta.mcp.start-dedupe-window` are under [Admission and run limits](#admission-and-run-limits) and [Security and access](#security-and-access).
+The MCP rate limits and log limits are under [Admission and run limits](#admission-and-run-limits) and [Security and access](#security-and-access).
 
 ## Plus edition info
 

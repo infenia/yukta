@@ -20,6 +20,8 @@ import { renderWithProviders } from '@/test/utils/testUtils';
 import { SessionImportPage } from '../SessionImportPage';
 import { diffWorkflow, parseSession } from '../../importSession';
 import type { DraftWorkflow } from '../../types';
+import type { SessionDraft } from '../../types';
+import { fromWire } from '../../api';
 
 const ok = (data: unknown) =>
   HttpResponse.json({
@@ -74,7 +76,7 @@ const server = setupServer(
       : HttpResponse.json({ detail: 'none' }, { status: existingStatus })
   ),
   http.post('/api/v1/sessions', async ({ request }) => {
-    saved = await request.json();
+    saved = fromWire((await request.json()) as SessionDraft);
     return saveFails
       ? HttpResponse.json({ detail: 'refused' }, { status: 409 })
       : ok({});

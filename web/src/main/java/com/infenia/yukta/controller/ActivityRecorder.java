@@ -68,11 +68,7 @@ public class ActivityRecorder {
     final EventSeverity severity = EventSeverity.of(event);
     final EventsController.Envelope envelope =
         new EventsController.Envelope(
-            event.getClass().getSimpleName(),
-            severity,
-            lineage.rootExecutionId(),
-            lineage.depth(),
-            event);
+            event.typeName(), severity, lineage.rootExecutionId(), lineage.depth(), event);
     return new ActivityEntry(
         0,
         event.timestamp(),

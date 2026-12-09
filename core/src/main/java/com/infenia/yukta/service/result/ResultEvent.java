@@ -2,6 +2,8 @@
 // SPDX-FileCopyrightText: 2026 Infenia Private Limited
 package com.infenia.yukta.service.result;
 
+import com.infenia.yukta.plugin.control.TaskStatus;
+import io.swagger.v3.oas.annotations.media.Schema;
 import java.time.Instant;
 
 /**
@@ -21,7 +23,7 @@ public record ResultEvent(
     String nodeId,
     long sequence,
     Object payload,
-    String status,
+    @Schema(implementation = TaskStatus.class) String status,
     boolean truncated,
     Instant timestamp) {
 

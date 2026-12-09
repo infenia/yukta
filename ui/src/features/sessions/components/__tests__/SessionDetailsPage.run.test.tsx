@@ -27,7 +27,7 @@ const config = {
   initiator: 'ui',
   tags: {},
   projectPath: '/p',
-  workflows: {},
+  workflows: [],
 };
 const started: unknown[] = [];
 

@@ -63,7 +63,7 @@ test.describe('Edit session', () => {
     // the edit page's own URL matches too, so wait for the POST itself
     await expect.poll(() => saved?.name).toBe('Build and release');
     expect(saved?.sessionId).toBe('session-1');
-    expect(saved?.workflows.build.nodes).toHaveLength(2);
+    expect(saved).toMatchObject({ workflows: Object.values(config.workflows) });
   });
 
   test('says so when the session cannot be loaded', async ({ page }) => {

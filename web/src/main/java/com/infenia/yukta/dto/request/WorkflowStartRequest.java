@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Infenia Private Limited
 package com.infenia.yukta.dto.request;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.infenia.yukta.service.control.StartOptions;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.Valid;
@@ -18,6 +19,7 @@ import java.util.Map;
  * @param options optional queue priority and workflow version; ADMIN keys only
  */
 @Schema(description = "Request object for starting a workflow")
+@JsonIgnoreProperties(ignoreUnknown = true)
 public record WorkflowStartRequest(
     @Schema(description = "Optional trigger payload passed to the workflow's trigger node")
         Map<String, Object> payload,

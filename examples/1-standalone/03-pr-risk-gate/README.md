@@ -68,7 +68,7 @@ supervisor first and adds the declaration:
 ```bash
 curl -X PUT localhost:9858/api/v1/supervisors/example-03-reviewer-advice -H 'Content-Type: application/json' -d @supervisor.json
 curl -X POST localhost:9858/api/v1/sessions -H 'Content-Type: application/json' \
-  -d "$(jq '.workflows.pr.assignments = [{supervisor: "example-03-reviewer-advice", nodes: ["reviewer"]}]' session.json)"
+  -d "$(jq '(.workflows[] | select(.workflowId == "pr")).assignments = [{supervisor: "example-03-reviewer-advice", nodes: ["reviewer"]}]' session.json)"
 ```
 
 `run.sh` reads the open request (`GET /api/v1/sessions/<s>/inputs?state=ESCALATED`) and checks the advice before it answers. Make it yours: add

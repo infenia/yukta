@@ -62,6 +62,8 @@ com.infenia.yukta.filter.ApiRequestMetricsFilter
 com.infenia.yukta.filter.ControlViaFilter
 com.infenia.yukta.filter.DeprecationFilter
 com.infenia.yukta.filter.HostOriginFilter
+com.infenia.yukta.filter.IdempotencyFilter
+com.infenia.yukta.filter.IfMatchFilter
 com.infenia.yukta.filter.RequestLoggingFilter
 com.infenia.yukta.filter.RequestTracingFilter
 com.infenia.yukta.filter.SecurityHeadersFilter

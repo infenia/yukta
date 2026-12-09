@@ -69,7 +69,7 @@ class ReplyE2eTest {
             "projectPath",
             "/tmp",
             "workflows",
-            Map.of("w", workflow)));
+            List.of(workflow)));
   }
 
   private Reply start(final String session, final String query) {

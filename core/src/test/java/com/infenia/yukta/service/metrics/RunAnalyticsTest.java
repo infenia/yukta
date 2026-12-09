@@ -923,16 +923,6 @@ class RunAnalyticsTest {
         });
   }
 
-  @Test
-  void liveRunKeepsEveryFieldWhenTheNodeTotalIsFilledIn() {
-    final var run =
-        new RunAnalytics.LiveRun("e", "s", "w", 1L, 2L, 3, 4, 5.0, true, List.of("n"), null);
-
-    assertThat(run.withNodesTotal(9))
-        .isEqualTo(
-            new RunAnalytics.LiveRun("e", "s", "w", 1L, 2L, 3, 4, 5.0, true, List.of("n"), 9));
-  }
-
   private void latency(final EngineLatency.Stage stage, final double ms) {
     analytics.onLatency(new EngineLatency("e", "s1", "w1", stage, ms));
   }

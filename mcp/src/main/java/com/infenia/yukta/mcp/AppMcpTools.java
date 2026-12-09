@@ -8,6 +8,7 @@ import com.infenia.yukta.mcp.dto.ControlActionResult;
 import com.infenia.yukta.mcp.dto.ControlBusStatus;
 import com.infenia.yukta.mcp.dto.ExecutionLogs;
 import com.infenia.yukta.mcp.dto.ExecutionResultView;
+import com.infenia.yukta.mcp.dto.ExecutionStatus;
 import com.infenia.yukta.mcp.dto.FailureDigestResult;
 import com.infenia.yukta.mcp.dto.LogSearchResult;
 import com.infenia.yukta.mcp.dto.MarkedRead;
@@ -22,6 +23,7 @@ import com.infenia.yukta.mcp.dto.PluginList;
 import com.infenia.yukta.mcp.dto.SchedulerLimitsResult;
 import com.infenia.yukta.mcp.dto.SessionCreationGuide;
 import com.infenia.yukta.mcp.dto.SessionCreationResult;
+import com.infenia.yukta.mcp.dto.SessionDefinition;
 import com.infenia.yukta.mcp.dto.SessionDetails;
 import com.infenia.yukta.mcp.dto.SessionList;
 import com.infenia.yukta.mcp.dto.SupervisionAnswer;
@@ -63,7 +65,6 @@ import com.infenia.yukta.mcp.provider.WorkflowControlProvider;
 import com.infenia.yukta.mcp.provider.WorkflowExecutionProvider;
 import com.infenia.yukta.mcp.provider.WorkflowVersionProvider;
 import com.infenia.yukta.model.execution.WorkflowProgress;
-import com.infenia.yukta.model.session.SessionConfigData;
 import com.infenia.yukta.model.workflow.WorkflowDefinition;
 import com.infenia.yukta.plugin.control.StopMode;
 import com.infenia.yukta.service.diagnosis.LogSearchMode;
@@ -83,7 +84,7 @@ import reactor.core.publisher.Mono;
  */
 @Component
 // create_session binds its config argument by record components, which a native image needs hinted
-@RegisterReflectionForBinding(SessionConfigData.class)
+@RegisterReflectionForBinding(SessionDefinition.class)
 @RequiredArgsConstructor
 @SuppressWarnings({
   "PMD.CouplingBetweenObjects",
@@ -850,6 +851,7 @@ public class AppMcpTools {
    * @param workflowId the workflow identifier
    * @param idempotencyKey optional key that makes a repeated start return the first execution
    * @param payload optional payload the trigger emits
+   * @param waitSeconds how long to wait for the run's reply
    * @return Mono containing the start result with the new execution ID
    */
   @McpTool(
@@ -860,12 +862,10 @@ public class AppMcpTools {
               + "get_execution_status and get_execution_logs. Pass the same idempotencyKey when "
               + "you repeat a start whose answer you did not get: the first execution is returned "
               + "instead of a second run being started; the key is remembered for the server's "
-              + "yukta.start.idempotency-ttl (10 minutes unless configured). Without a key, a "
-              + "repeat start of the same workflow within yukta.mcp.start-dedupe-window (30 "
-              + "seconds unless configured) with the same payload also returns the earlier run, "
-              + "with reusedExecution "
-              + "true, so a deliberate second run inside that window needs a fresh "
-              + "idempotencyKey, and a retry after it starts a new run.",
+              + "yukta.start.idempotency-ttl (10 minutes unless configured). Without a key, "
+              + "every call starts a new run. With waitSeconds the call waits for the workflow's "
+              + "REPLY terminal and returns its answer in reply; when none comes in time you get "
+              + "only the execution ID.",
       generateOutputSchema = true,
       annotations =
           @McpTool.McpAnnotations(
@@ -888,9 +888,16 @@ public class AppMcpTools {
               description =
                   "Optional JSON object the workflow's trigger emits as its first message, the "
                       + "same payload a REST start takes")
-          final Map<String, Object> payload) {
+          final Map<String, Object> payload,
+      @McpToolParam(
+              required = false,
+              description =
+                  "Seconds to wait for the workflow's REPLY terminal (capped by "
+                      + "yukta.reply.max-wait, 30 by default); leave out to return at once")
+          final Integer waitSeconds) {
     return Refusals.named(
-        workflowExecutionProvider.startWorkflow(sessionId, workflowId, idempotencyKey, payload));
+        workflowExecutionProvider.startWorkflow(
+            sessionId, workflowId, idempotencyKey, payload, waitSeconds));
   }
 
   /**
@@ -913,7 +920,7 @@ public class AppMcpTools {
               + " leave out the nodes that succeeded.",
       generateOutputSchema = true,
       annotations = @McpTool.McpAnnotations(readOnlyHint = true, openWorldHint = false))
-  public Mono<WorkflowProgress> getWorkflowStatus(
+  public Mono<ExecutionStatus> getWorkflowStatus(
       @McpToolParam(required = true, description = SESSION_ID_DESC) final String sessionId,
       @McpToolParam(required = true, description = EXECUTION_ID_DESC) final String executionId,
       @McpToolParam(
@@ -928,14 +935,16 @@ public class AppMcpTools {
     final Mono<WorkflowProgress> progress =
         workflowExecutionProvider.getWorkflowStatus(sessionId, executionId, waitSeconds);
     return Refusals.named(
-        Boolean.TRUE.equals(hideSucceeded)
-            ? progress.map(p ->
-                p.withTasks(
-                    p.tasks().stream()
-                        .filter(task ->
-                            task.status() != com.infenia.yukta.plugin.control.TaskStatus.SUCCESS)
-                        .toList()))
-            : progress);
+        (Boolean.TRUE.equals(hideSucceeded)
+                ? progress.map(p ->
+                    p.withTasks(
+                        p.tasks().stream()
+                            .filter(task ->
+                                task.status()
+                                    != com.infenia.yukta.plugin.control.TaskStatus.SUCCESS)
+                            .toList()))
+                : progress)
+            .map(ExecutionStatus::from));
   }
 
   /**
@@ -1862,14 +1871,15 @@ public class AppMcpTools {
       @McpToolParam(
               required = true,
               description = "Session configuration (sessionId, name, description, workflows, ...)")
-          final SessionConfigData config,
+          final SessionDefinition config,
       @McpToolParam(
               required = false,
               description =
                   "true to replace an existing session with the same sessionId (default false)")
           final Boolean overwrite) {
     return Refusals.named(
-        sessionInfoProvider.createSession(config, Boolean.TRUE.equals(overwrite)));
+        Mono.defer(() ->
+            sessionInfoProvider.createSession(config.toData(), Boolean.TRUE.equals(overwrite))));
   }
 
   /**

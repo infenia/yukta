@@ -45,6 +45,7 @@ import org.junit.jupiter.api.Test;
     sometimes = {
       "ERROR org.springframework.ai.mcp.server.webflux.transport.WebFluxStatelessServerTransport -"
           + " ",
+      "ERROR com.infenia.yukta.service.orchestrator.validator.WorkflowValidator - ",
       "ERROR com.infenia.yukta.plugin.core.transformer.MapperProcessor - ",
       "ERROR com.infenia.yukta.service.control.ControlBusService - ",
       "ERROR com.infenia.yukta.service.session.SessionService - ",
@@ -69,9 +70,9 @@ class BoundaryFuzzE2eTest {
       """;
   private static final String SESSION =
       "{\"sessionId\":\"fuzz\",\"name\":\"Fuzz\",\"description\":\"d\",\"initiator\":\"me\","
-          + "\"projectPath\":\"/tmp\",\"workflows\":{\"w\":"
+          + "\"projectPath\":\"/tmp\",\"workflows\":["
           + WORKFLOW.strip()
-          + "}}";
+          + "]}";
   private static final String START = "{\"payload\":{\"n\":1}}";
   private static final String MCP_CREATE =
       "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\","

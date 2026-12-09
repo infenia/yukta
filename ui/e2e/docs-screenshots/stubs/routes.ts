@@ -275,7 +275,7 @@ export const control: Stub = async (page) => {
   await get(page, /\/api\/v1\/sessions\/summaries/, SESSIONS);
   const now = NOW.getTime();
   await get(page, /\/api\/v1\/metrics\/snapshot(\?|$)/, {
-    time: now,
+    timeEpochMs: now,
     values: METRIC_VALUES,
   });
   await get(page, /\/api\/v1\/metrics\/catalog$/, {
@@ -290,7 +290,7 @@ export const control: Stub = async (page) => {
         .map(([key, value]) => [
           key,
           Array.from({ length: 24 }, (_, i) => ({
-            time: now - (23 - i) * 150_000,
+            timeEpochMs: now - (23 - i) * 150_000,
             // a believable wobble around the value, deterministic
             value:
               value * (0.55 + 0.45 * ((i + 1) / 24) + 0.12 * Math.sin(i * 1.7)),

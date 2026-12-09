@@ -2,9 +2,11 @@
 // SPDX-FileCopyrightText: 2026 Infenia Private Limited
 package com.infenia.yukta.controller;
 
+import com.infenia.yukta.dto.response.ExecutionSummaryResponse;
 import com.infenia.yukta.model.api.ApiResponse;
 import com.infenia.yukta.model.api.Page;
 import com.infenia.yukta.model.execution.WorkflowExecutionSummary;
+import com.infenia.yukta.plugin.control.TaskStatus;
 import com.infenia.yukta.service.control.gateway.ControlBusGateway;
 import com.infenia.yukta.service.session.SessionService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -59,10 +61,10 @@ public class ExecutionSearchController {
       String sessionId,
       String executionId,
       String workflowId,
-      String status,
+      TaskStatus status,
       Instant startTime,
       Instant endTime,
-      @Schema(nullable = true) WorkflowExecutionSummary.@Nullable Nodes nodes,
+      @Schema(nullable = true) ExecutionSummaryResponse.@Nullable Nodes nodes,
       @Schema(nullable = true) @Nullable String initiator) {}
 
   /**
@@ -182,10 +184,10 @@ public class ExecutionSearchController {
         sessionId,
         run.executionId(),
         run.workflowId(),
-        run.status().name(),
+        run.status(),
         run.startTime(),
         run.endTime(),
-        run.nodes(),
+        ExecutionSummaryResponse.Nodes.from(run.nodes()),
         run.initiator());
   }
 }

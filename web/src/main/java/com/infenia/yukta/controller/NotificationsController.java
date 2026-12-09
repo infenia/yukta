@@ -5,6 +5,7 @@ package com.infenia.yukta.controller;
 import com.infenia.yukta.dto.request.NotificationPreferencesRequest;
 import com.infenia.yukta.dto.request.NotificationReadRequest;
 import com.infenia.yukta.dto.response.InputRequestView;
+import com.infenia.yukta.dto.response.MarkedReadResponse;
 import com.infenia.yukta.dto.response.NotificationEvent;
 import com.infenia.yukta.dto.response.NotificationSummary;
 import com.infenia.yukta.dto.response.NotificationView;
@@ -205,7 +206,7 @@ public class NotificationsController {
           "Marks the listed ids, or with all=true everything the caller sees (up to upToSeq when"
               + " given), as read for the caller. An id the caller cannot see is ignored."
               + " Returns how many were marked.")
-  public Mono<ApiResponse<Map<String, Integer>>> read(
+  public Mono<ApiResponse<MarkedReadResponse>> read(
       @RequestBody final NotificationReadRequest body) {
     final List<String> listed = body.ids();
     final Long cap = body.upToSeq();
@@ -226,7 +227,7 @@ public class NotificationsController {
                         .markRead(me.recipient(), ids)
                         .thenReturn(
                             ApiResponse.success(
-                                200, "Marked read", Map.of("marked", ids.size())))));
+                                200, "Marked read", new MarkedReadResponse(ids.size())))));
   }
 
   /** Hides a notification for the caller. */
@@ -304,12 +305,11 @@ public class NotificationsController {
   @Operation(
       summary = "Stream my notifications",
       description =
-          "created, updated, resolved and receipt events for the caller (the type is in the data;"
-              + " the events have no SSE name, so a browser EventSource delivers them to"
-              + " onmessage), with ids <epoch>-<seq>. A reconnect with Last-Event-ID replays the"
-              + " changes after it (at most 500); a position of another epoch (the server"
-              + " restarted) or too far back gets one reset event, and the client loads the list"
-              + " again. At most 8 streams per key; 503 on a standby server.")
+          "created, updated, resolved and receipt events for the caller (each named after its"
+              + " type), with ids <epoch>-<seq>. A reconnect with Last-Event-ID replays the changes"
+              + " after it (at most 500); a position of another epoch (the server restarted) or too"
+              + " far back gets one reset event, and the client loads the list again. At most 8"
+              + " streams per key; 503 on a standby server.")
   public Flux<ServerSentEvent<NotificationEvent>> stream(
       @RequestHeader(value = "Last-Event-ID", required = false)
           final @Nullable String lastEventId) {
@@ -355,20 +355,11 @@ public class NotificationsController {
     if (lastEventId == null || lastEventId.isBlank()) {
       return Flux.empty();
     }
-    final int dash = lastEventId.lastIndexOf('-');
-    long since = -1;
-    if (dash > 0) {
-      try {
-        since = Long.parseLong(lastEventId.substring(dash + 1).strip());
-      } catch (NumberFormatException bad) {
-        since = -1;
-      }
-    }
-    if (since < 0 || !epoch.equals(lastEventId.substring(0, dash))) {
+    final long since = SseStreams.sequence(epoch, lastEventId);
+    if (since < 0) {
       return Flux.just(reset());
     }
-    final long from = since;
-    return mine(me, NotificationQuery.since(from))
+    return mine(me, NotificationQuery.since(since))
         .collectList()
         .flatMapMany(items -> {
           if (items.size() > MAX_REPLAY) {
@@ -394,6 +385,7 @@ public class NotificationsController {
 
   private ServerSentEvent<NotificationEvent> reset() {
     return ServerSentEvent.<NotificationEvent>builder()
+        .event(RESET_EVENT)
         .data(new NotificationEvent(RESET_EVENT, null, null, null, null))
         .build();
   }
@@ -402,6 +394,7 @@ public class NotificationsController {
       final String epoch, final String type, final NotificationView view, final Notification n) {
     return ServerSentEvent.<NotificationEvent>builder()
         .id(epoch + "-" + n.seq())
+        .event(type)
         .data(new NotificationEvent(type, view, null, null, null))
         .build();
   }
@@ -429,6 +422,7 @@ public class NotificationsController {
       return Objects.requireNonNull(receipt).recipient().equals(me.recipient())
           ? Flux.just(
               ServerSentEvent.<NotificationEvent>builder()
+                  .event("receipt")
                   .data(
                       new NotificationEvent(
                           "receipt",

@@ -84,7 +84,7 @@ public class WorkflowTestRunner {
         nodes,
         def.edges(),
         def.supervisors(),
-        def.groupColors(),
+        def.ui(),
         def.admission(),
         def.durable(),
         def.schemaVersion());
@@ -140,7 +140,7 @@ public class WorkflowTestRunner {
                     : Map.of("payload", payloadOf(stub), "port", stub.port()))
             .toList();
     return new WorkflowDefinition.Node(
-        node.nodeId(), type, Map.of("emit", emit), node.group(), node.color(), node.description());
+        node.nodeId(), type, Map.of("emit", emit), node.group(), node.ui(), node.description());
   }
 
   private static Object payloadOf(final WorkflowTestSpec.Stub stub) {

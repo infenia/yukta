@@ -29,6 +29,7 @@ import java.util.Map;
 import lombok.NoArgsConstructor;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.http.codec.ServerSentEvent;
 import org.springframework.test.web.reactive.server.WebTestClient;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
@@ -37,6 +38,7 @@ import reactor.core.publisher.Mono;
 @NoArgsConstructor
 @SuppressWarnings({
   "PMD.UnitTestShouldIncludeAssert",
+  "PMD.ExcessiveImports",
   "PMD.TooManyStaticImports",
   "PMD.TooManyMethods"
 })
@@ -308,29 +310,41 @@ class ExecutionControllerTest {
     verify(controlBus, never()).watchExecution("e1", false);
   }
 
+  private List<ServerSentEvent<Map<String, Object>>> resumedStatusStream() {
+    return client
+        .get()
+        .uri("/api/v1/executions/e1/status/stream")
+        .header("Last-Event-ID", "41")
+        .exchange()
+        .expectStatus()
+        .isOk()
+        .returnResult(
+            new org.springframework.core.ParameterizedTypeReference<
+                ServerSentEvent<Map<String, Object>>>() {})
+        .getResponseBody()
+        .collectList()
+        .blockOptional()
+        .orElseThrow();
+  }
+
   @Test
-  void testStatusStreamIgnoresLastEventId() {
-    when(controlBus.getCurrentProgress("e1")).thenReturn(progress("s1", TaskStatus.RUNNING));
+  void resumedStatusStreamStartsAtTheCurrentStateAndEndsWithTheRun() {
+    when(controlBus.getCurrentProgress("e1"))
+        .thenReturn(progress("s1", TaskStatus.RUNNING), progress("s1", TaskStatus.SUCCESS));
     when(controlBus.watchExecution("e1", false))
-        .thenReturn(
-            Flux.just(progress("s1", TaskStatus.RUNNING), progress("s1", TaskStatus.SUCCESS)));
+        .thenReturn(Flux.just(progress("s1", TaskStatus.SUCCESS)));
 
-    final String body =
-        String.join(
-            "\n",
-            client
-                .get()
-                .uri("/api/v1/executions/e1/status/stream?includeHistory=false")
-                .header("Last-Event-ID", "41")
-                .exchange()
-                .expectStatus()
-                .isOk()
-                .returnResult(String.class)
-                .getResponseBody()
-                .collectList()
-                .blockOptional()
-                .orElseThrow());
+    final var events = resumedStatusStream();
 
-    assertThat(body).contains("RUNNING").contains("SUCCESS");
+    assertThat(events).extracting(ServerSentEvent::id).containsExactly("42", "43", null);
+    assertThat(events).extracting(ServerSentEvent::event).containsExactly(null, null, "end");
+  }
+
+  @Test
+  void resumedStatusStreamOfFinishedRunSendsItsStateOnce() {
+    when(controlBus.getCurrentProgress("e1")).thenReturn(progress("s1", TaskStatus.SUCCESS));
+
+    assertThat(resumedStatusStream()).extracting(ServerSentEvent::id).containsExactly("42", null);
+    verify(controlBus, never()).watchExecution("e1", false);
   }
 }

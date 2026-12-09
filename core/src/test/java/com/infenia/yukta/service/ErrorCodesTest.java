@@ -37,6 +37,7 @@ class ErrorCodesTest {
             Map.entry(NotLeaderException.class, "NOT_LEADER"),
             Map.entry(ExecutionRejectedException.class, "LIMIT_REACHED"),
             Map.entry(OwnershipConflictException.class, "OWNERSHIP_CONFLICT"),
+            Map.entry(PreconditionFailedException.class, "PRECONDITION_FAILED"),
             Map.entry(ConflictException.class, "CONFLICT"),
             Map.entry(NotFoundException.class, "NOT_FOUND"),
             Map.entry(SettingsValidationException.class, "VALIDATION_FAILED"),

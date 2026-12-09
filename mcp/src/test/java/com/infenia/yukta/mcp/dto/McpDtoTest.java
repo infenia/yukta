@@ -120,7 +120,7 @@ class McpDtoTest {
 
     final WorkflowHistory failed = WorkflowHistory.select(runs, " failure ", 5);
     assertThat(failed.executions())
-        .extracting(com.infenia.yukta.model.execution.WorkflowExecutionSummary::executionId)
+        .extracting(ExecutionSummary::executionId)
         .containsExactly("r50", "r52", "r54", "r56", "r58");
     assertThat(failed.omitted()).isEqualTo(55);
 
@@ -174,5 +174,16 @@ class McpDtoTest {
                     "c", "s", "e", "n", "h", "JSONL", null, "RUNNING", null, 0, 0, null)
                 .capabilities())
         .isEmpty();
+  }
+
+  @Test
+  void runSummaryCarriesItsNodeCounts() {
+    final var run = run("r1", "FAILURE", null);
+    org.mockito.Mockito.when(run.nodes())
+        .thenReturn(
+            new com.infenia.yukta.model.execution.WorkflowExecutionSummary.Nodes(1, 2, "n1"));
+
+    assertThat(ExecutionSummary.from(run).nodes())
+        .isEqualTo(new ExecutionSummary.Nodes(1, 2, "n1"));
   }
 }

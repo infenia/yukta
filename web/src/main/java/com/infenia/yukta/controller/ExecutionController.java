@@ -2,10 +2,11 @@
 // SPDX-FileCopyrightText: 2026 Infenia Private Limited
 package com.infenia.yukta.controller;
 
+import com.infenia.yukta.dto.response.ControlResult;
+import com.infenia.yukta.dto.response.ExecutionResponse;
+import com.infenia.yukta.dto.response.ExecutionSummaryResponse;
 import com.infenia.yukta.dto.response.StartPayloadResponse;
-import com.infenia.yukta.dto.response.WorkflowStartResponse;
 import com.infenia.yukta.model.api.ApiResponse;
-import com.infenia.yukta.model.execution.WorkflowExecutionSummary;
 import com.infenia.yukta.model.execution.WorkflowProgress;
 import com.infenia.yukta.plugin.control.StopMode;
 import com.infenia.yukta.service.control.SupervisedControl;
@@ -70,7 +71,7 @@ public class ExecutionController {
   @Operation(
       summary = "Stop a specific execution",
       description = "With tree=true also every unfinished run it started as a sub-workflow.")
-  public Mono<ApiResponse<WorkflowStartResponse>> stopExecution(
+  public Mono<ApiResponse<ControlResult>> stopExecution(
       @Parameter(description = EXECUTION_ID) @PathVariable final String executionId,
       @Parameter(description = "Also the runs it started as sub-workflows, at any depth")
           @RequestParam(defaultValue = "false")
@@ -98,11 +99,17 @@ public class ExecutionController {
       description =
           "The execution and every run it started as a sub-workflow, at any depth, oldest first,"
               + " each with its parentExecutionId and status")
-  public Mono<ApiResponse<List<WorkflowExecutionSummary>>> getTree(
+  public Mono<ApiResponse<List<ExecutionSummaryResponse>>> getTree(
       @Parameter(description = EXECUTION_ID) @PathVariable final String executionId) {
     return access
         .require(null, executionId)
-        .map(_ -> ApiResponse.success(200, "Tree retrieved", tracker.getTree(executionId)));
+        .map(_ ->
+            ApiResponse.success(
+                200,
+                "Tree retrieved",
+                tracker.getTree(executionId).stream()
+                    .map(ExecutionSummaryResponse::from)
+                    .toList()));
   }
 
   /**
@@ -139,7 +146,7 @@ public class ExecutionController {
       summary = "Restart a workflow execution",
       description =
           "Stops the execution and restarts the workflow with the original trigger payload.")
-  public Mono<ApiResponse<WorkflowStartResponse>> restartWorkflow(
+  public Mono<ApiResponse<ControlResult>> restartWorkflow(
       @Parameter(description = EXECUTION_ID) @PathVariable final String executionId) {
     return control.restartWorkflow(executionId).map(id -> started("Workflow restart accepted", id));
   }
@@ -155,7 +162,7 @@ public class ExecutionController {
   @Operation(
       summary = "Restart a workflow execution from a node",
       description = "Restarts from a node, replaying the last checkpoints of its parents.")
-  public Mono<ApiResponse<WorkflowStartResponse>> restartFromNode(
+  public Mono<ApiResponse<ControlResult>> restartFromNode(
       @Parameter(description = EXECUTION_ID) @PathVariable final String executionId,
       @Parameter(description = "Node ID to restart from") @PathVariable final String fromNodeId) {
     return control
@@ -177,7 +184,7 @@ public class ExecutionController {
       description =
           "Pass sessionId to read a run older than the execution index from its session's"
               + " history.")
-  public Mono<ApiResponse<WorkflowProgress>> getWorkflowStatus(
+  public Mono<ApiResponse<ExecutionResponse>> getWorkflowStatus(
       @Parameter(description = "Session ID, to read from the session's history")
           @RequestParam(name = "sessionId", required = false)
           final String session,
@@ -185,7 +192,8 @@ public class ExecutionController {
     return access
         .require(session, executionId)
         .map(progress ->
-            ApiResponse.success(200, "Workflow status retrieved successfully", progress));
+            ApiResponse.success(
+                200, "Workflow status retrieved successfully", ExecutionResponse.from(progress)));
   }
 
   /**
@@ -204,7 +212,7 @@ public class ExecutionController {
   @Operation(
       summary = "Stream workflow execution status",
       description = "Streams progress via SSE.")
-  public Flux<ServerSentEvent<WorkflowProgress>> streamWorkflowStatus(
+  public Flux<ServerSentEvent<ExecutionResponse>> streamWorkflowStatus(
       @Parameter(description = EXECUTION_ID) @PathVariable final String executionId,
       @Parameter(description = "Include historical status updates (last N minutes)")
           @RequestParam(defaultValue = "true")
@@ -212,15 +220,28 @@ public class ExecutionController {
       @RequestHeader(value = "Last-Event-ID", required = false) final String lastEventId) {
     return access
         .require(null, executionId)
-        .flatMapMany(_ ->
-            SseStreams.events(
-                controlBus.watchExecution(executionId, includeHistory),
-                null,
-                SseStreams.HEARTBEAT));
+        .flatMapMany(progress -> {
+          // a snapshot is the whole state, so a resumed stream starts at the current one
+          final long next = SseStreams.parse(lastEventId) + 1;
+          final Flux<WorkflowProgress> updates =
+              next == 0
+                  ? controlBus.watchExecution(executionId, includeHistory)
+                  : progress.status().isTerminal()
+                      ? Flux.just(progress)
+                      : controlBus.watchExecution(executionId, false).startWith(progress);
+          return SseStreams.named(
+              SseStreams.thenEnd(
+                  updates.index((i, update) ->
+                      SseStreams.event(
+                          String.valueOf(next + i), null, ExecutionResponse.from(update))),
+                  access.over(executionId)),
+              SseStreams.HEARTBEAT,
+              SseStreams.DEFAULT_MAX_PER_KEY);
+        });
   }
 
-  private static ApiResponse<WorkflowStartResponse> started(
+  private static ApiResponse<ControlResult> started(
       final String message, final String executionId) {
-    return ApiResponse.success(200, message, new WorkflowStartResponse(executionId));
+    return ApiResponse.success(200, message, ControlResult.applied(executionId));
   }
 }

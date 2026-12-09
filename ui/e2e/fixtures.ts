@@ -387,7 +387,7 @@ export const test = base.extend<TestFixtures>({
       []
     );
     await quiet(/\/api\/v1\/metrics\/snapshot(\?|$)/, 200, {
-      time: 0,
+      timeEpochMs: 0,
       values: {},
     });
     await quiet(/\/api\/v1\/metrics\/series(\?|$)/, 200, {

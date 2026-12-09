@@ -15,6 +15,7 @@ import {
   dismissNotification,
   listNotifications,
   markNotificationsRead,
+  NOTIFICATION_EVENTS,
   NOTIFICATIONS_STREAM,
   type AppNotification,
   type NotificationEvent,
@@ -158,7 +159,8 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
   const { status } = useSharedEventStream<NotificationEvent>(
     NOTIFICATIONS_STREAM,
     onEvent,
-    load
+    load,
+    NOTIFICATION_EVENTS
   );
   const connected = status === 'open';
 

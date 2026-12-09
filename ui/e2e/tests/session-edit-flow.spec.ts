@@ -179,7 +179,7 @@ test.describe('Edit session - saving', () => {
       projectPath: '/srv/repos/app',
       tags: { team: 'core', urgent: '' },
     });
-    expect(saves[0].workflows).toEqual(CONFIG.workflows);
+    expect(saves[0].workflows).toEqual(Object.values(CONFIG.workflows));
   });
 
   test('tags can be removed and added', async ({ page, mockSessionsApi }) => {
@@ -249,7 +249,7 @@ test.describe('Edit session - saving', () => {
     expect(saves).toHaveLength(1);
     expect(saves[0].name).toBe('My edit');
     // the edits are on top of the newer version
-    expect(saves[0].workflows).toEqual(CONFIG.workflows);
+    expect(saves[0].workflows).toEqual(Object.values(CONFIG.workflows));
   });
 });
 

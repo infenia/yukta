@@ -29,8 +29,8 @@ import { ReaderState } from "/snippets/reader-state.jsx";
       "sessionId": "supervisors",
       "name": "Supervisor workflows",
       "tags": { "yukta.internal": "true" },
-      "workflows": {
-        "low-risk-answers": {
+      "workflows": [
+        {
           "workflowId": "low-risk-answers",
           "description": "Approve a LOW risk request; hand anything else up",
           "nodes": [
@@ -67,7 +67,7 @@ import { ReaderState } from "/snippets/reader-state.jsx";
             { "source": "approve", "target": "answered" }
           ]
         }
-      }
+      ]
     }
     ```
 

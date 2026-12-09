@@ -89,7 +89,7 @@ class PresetsE2eTest {
             "projectPath",
             "/tmp",
             "workflows",
-            Map.of(WORKFLOW, workflow)));
+            List.of(workflow)));
   }
 
   /** A rule document holding one rule. */
@@ -195,7 +195,7 @@ class PresetsE2eTest {
     // the owner lets people send a restart, and asks for approval before it runs
     final Reply restart = api.call("POST", "/api/v1/executions/" + executionId + "/restart", null);
     assertThat(restart.status()).as(restart.body()).isEqualTo(202);
-    assertThat(restart.body()).contains("requestId");
+    assertThat(restart.body()).contains("approvalRequestId", "AWAITING_APPROVAL");
     // a stop is never parked for a person
     stop(api, session);
   }

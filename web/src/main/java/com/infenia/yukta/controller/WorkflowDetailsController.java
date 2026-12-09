@@ -2,12 +2,12 @@
 // SPDX-FileCopyrightText: 2026 Infenia Private Limited
 package com.infenia.yukta.controller;
 
+import com.infenia.yukta.dto.response.ExecutionSummaryResponse;
 import com.infenia.yukta.dto.response.WorkflowGraph;
 import com.infenia.yukta.dto.response.WorkflowGraphNode;
 import com.infenia.yukta.mapper.WorkflowMapper;
 import com.infenia.yukta.model.api.ApiResponse;
 import com.infenia.yukta.model.api.Page;
-import com.infenia.yukta.model.execution.WorkflowExecutionSummary;
 import com.infenia.yukta.model.workflow.WorkflowDefinition;
 import com.infenia.yukta.service.NotFoundException;
 import com.infenia.yukta.service.control.gateway.ControlBusGateway;
@@ -91,7 +91,7 @@ public class WorkflowDetailsController {
       description =
           "Execution summaries of a single workflow, most recent first. An empty list means the"
               + " workflow has never been executed. Paged with limit and cursor.")
-  public Mono<ApiResponse<Page<WorkflowExecutionSummary>>> getWorkflowExecutions(
+  public Mono<ApiResponse<Page<ExecutionSummaryResponse>>> getWorkflowExecutions(
       @Parameter(description = SESSION_ID) @PathVariable final String sessionId,
       @Parameter(description = WORKFLOW_ID) @PathVariable final String workflowId,
       @RequestParam(required = false) final Integer limit,
@@ -103,10 +103,10 @@ public class WorkflowDetailsController {
                 200,
                 "Workflow executions retrieved",
                 Pagination.page(
-                    executions,
+                    executions.stream().map(ExecutionSummaryResponse::from).toList(),
                     Pagination.size(limit),
                     cursor,
-                    WorkflowExecutionSummary::executionId)));
+                    ExecutionSummaryResponse::executionId)));
   }
 
   private Mono<WorkflowDefinition> definition(final String sessionId, final String workflowId) {
@@ -129,6 +129,7 @@ public class WorkflowDetailsController {
     final List<WorkflowGraphNode> nodes =
         definition.nodes().stream()
             .map(node -> {
+              final var ui = node.ui();
               final var enriched = workflowGraphService.enrichNode(node);
               return new WorkflowGraphNode(
                   enriched.nodeId(),
@@ -139,15 +140,16 @@ public class WorkflowDetailsController {
                   enriched.outputPorts(),
                   node.group(),
                   subWorkflowId(node),
-                  node.color());
+                  ui == null ? null : ui.color());
             })
             .toList();
+    final var ui = definition.ui();
     return new WorkflowGraph(
         definition.workflowId(),
         definition.description(),
         nodes,
         workflowMapper.toGraphEdges(definition.edges()),
         workflowGraphService.computeTopologicalOrder(definition),
-        definition.groupColors());
+        ui == null ? null : ui.groupColors());
   }
 }

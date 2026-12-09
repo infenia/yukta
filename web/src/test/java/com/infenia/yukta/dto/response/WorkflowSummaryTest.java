@@ -22,7 +22,8 @@ class WorkflowSummaryTest {
   private static final String TEST_DESC = "test";
 
   /** Status constant. */
-  private static final String STATUS_SUCCESS = "SUCCESS";
+  private static final com.infenia.yukta.plugin.control.TaskStatus STATUS_SUCCESS =
+      com.infenia.yukta.plugin.control.TaskStatus.SUCCESS;
 
   @Test
   void constructor_validInputs_createsRecord() {
@@ -77,6 +78,6 @@ class WorkflowSummaryTest {
         .contains(DESC)
         .contains("5")
         .contains("4")
-        .contains(STATUS_SUCCESS);
+        .contains(STATUS_SUCCESS.name());
   }
 }

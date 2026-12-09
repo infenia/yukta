@@ -182,8 +182,8 @@ All three live in `com.infenia.yukta.plugin.type` and extend `Plugin` in `com.in
     {
       "sessionId": "shout-demo",
       "name": "Shout demo",
-      "workflows": {
-        "main": {
+      "workflows": [
+        {
           "workflowId": "main",
           "nodes": [
             { "nodeId": "start", "type": "API_TRIGGER", "config": {} },
@@ -195,7 +195,7 @@ All three live in `com.infenia.yukta.plugin.type` and extend `Plugin` in `com.in
             { "source": "shout", "target": "end" }
           ]
         }
-      }
+      ]
     }
     ```
 

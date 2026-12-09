@@ -39,7 +39,7 @@ public class MetricsProvider {
     return sampled.map(sample -> {
       final Map<String, Double> values = new ConcurrentHashMap<>(sample.values());
       values.putAll(analytics.snapshot(wanted));
-      return new MetricsSnapshot(wanted, sample.time(), values);
+      return new MetricsSnapshot(wanted, sample.timeEpochMs(), values);
     });
   }
 }

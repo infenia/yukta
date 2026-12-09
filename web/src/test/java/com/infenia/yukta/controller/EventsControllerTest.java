@@ -36,7 +36,12 @@ import reactor.core.publisher.Flux;
 
 /** Tests for the behaviour described by {@link EventsController}. */
 @NoArgsConstructor
-@SuppressWarnings({"PMD.ExcessiveImports", "PMD.TooManyMethods", "PMD.TooManyStaticImports"})
+@SuppressWarnings({
+  "PMD.AvoidDuplicateLiterals",
+  "PMD.ExcessiveImports",
+  "PMD.TooManyMethods",
+  "PMD.TooManyStaticImports"
+})
 class EventsControllerTest {
 
   /** Answers which runs lie within a tree, for the tree filter. */
@@ -88,7 +93,7 @@ class EventsControllerTest {
       final String type,
       final String severity) {
     final Flux<ServerSentEvent<EventsController.Envelope>> stream =
-        new EventsController(feed, tracker).stream(executionId, tree, type, severity);
+        new EventsController(feed, tracker).stream(executionId, tree, type, severity, null);
     final var received =
         stream
             .filter(event -> event.data() != null)
@@ -142,7 +147,7 @@ class EventsControllerTest {
   void stream_withUnknownSeverity_isRejected() {
     final var controller = new EventsController(new ExecutionEventFeed(), tracker);
 
-    assertThatThrownBy(() -> controller.stream(null, false, null, "loud"))
+    assertThatThrownBy(() -> controller.stream(null, false, null, "loud", null))
         .isInstanceOf(IllegalArgumentException.class)
         .hasMessageContaining("loud");
   }
@@ -187,7 +192,7 @@ class EventsControllerTest {
     final var feed = new ExecutionEventFeed();
     final var received =
         new EventsController(feed, tracker)
-            .stream("e1", true, null, null)
+            .stream("e1", true, null, null, null)
                 .filter(event -> event.data() != null)
                 .map(ServerSentEvent::data)
                 .timeout(IDLE, Flux.empty())
@@ -249,7 +254,7 @@ class EventsControllerTest {
     final var feed = new ExecutionEventFeed();
     final var received =
         new EventsController(feed, tracker)
-            .stream(null, false, type, null)
+            .stream(null, false, type, null, null)
                 .mapNotNull(ServerSentEvent::data)
                 .map(EventsController.Envelope::type)
                 // A stalled runner must not end the wait before the first event (#1904).
@@ -297,7 +302,7 @@ class EventsControllerTest {
   void stream_withUnknownType_isRejectedWithTheValidTypes() {
     final var controller = new EventsController(new ExecutionEventFeed(), tracker);
 
-    assertThatThrownBy(() -> controller.stream(null, false, "InputRequested,Nope", null))
+    assertThatThrownBy(() -> controller.stream(null, false, "InputRequested,Nope", null, null))
         .isInstanceOf(IllegalArgumentException.class)
         .hasMessageContaining("Unknown event type: Nope")
         .hasMessageContaining(String.join(", ", EventsController.TYPES));
@@ -310,5 +315,54 @@ class EventsControllerTest {
             Stream.of(ExecutionEvent.class.getPermittedSubclasses())
                 .map(Class::getSimpleName)
                 .toList());
+  }
+
+  private static List<ServerSentEvent<EventsController.Envelope>> resume(
+      final EventsController controller, final String severity, final String lastEventId) {
+    return controller.stream(null, false, null, severity, lastEventId)
+        .filter(event -> event.data() != null)
+        .timeout(IDLE, Flux.empty())
+        .collectList()
+        .block(FIRST_EVENT_DEADLINE);
+  }
+
+  @Test
+  void stream_resumesAfterTheLastEventAndTellsOfGap() {
+    final var feed = new ExecutionEventFeed();
+    final var controller = new EventsController(feed, tracker);
+    final var first =
+        controller.stream(null, false, null, null, null)
+            .filter(event -> event.data() != null)
+            .next()
+            .toFuture();
+    feed.publish(workflow("r1", "RUNNING"));
+    feed.publish(workflow("r2", "RUNNING"));
+    final var seen = first.join();
+    assertThat(seen.event()).isEqualTo(WORKFLOW_STATUS);
+
+    final var missed = resume(controller, null, seen.id());
+    assertThat(missed)
+        .extracting(event -> java.util.Objects.requireNonNull(event.data()).event().executionId())
+        .containsExactly("r2");
+
+    // an id of another server run: how many were missed is not known
+    final var restarted = resume(controller, "ERROR", "1-1");
+    assertThat(restarted).extracting(ServerSentEvent::event).containsExactly("EventsMissed");
+
+    for (int i = 0; i < 2500; i++) {
+      feed.publish(workflow("more", "RUNNING"));
+    }
+    resume(controller, null, null); // returns once the feed went quiet
+    final var gap = resume(controller, "ERROR", seen.id());
+    assertThat(gap)
+        .singleElement()
+        .satisfies(event -> {
+          assertThat(event.data().event())
+              .isInstanceOfSatisfying(
+                  ExecutionEvent.EventsMissed.class, e -> assertThat(e.count()).isEqualTo(501));
+        });
+
+    controller.destroy();
+    assertThat(feed.subscriberCount()).isZero();
   }
 }

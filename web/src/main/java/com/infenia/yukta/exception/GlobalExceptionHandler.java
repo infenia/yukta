@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Infenia Private Limited
 package com.infenia.yukta.exception;
 
+import com.infenia.yukta.dto.response.ControlResult;
 import com.infenia.yukta.filter.RequestTracingFilter;
 import com.infenia.yukta.model.api.ApiResponse;
 import com.infenia.yukta.model.api.Problem;
@@ -13,6 +14,7 @@ import com.infenia.yukta.service.ConflictException;
 import com.infenia.yukta.service.ErrorCodes;
 import com.infenia.yukta.service.ExecutionRejectedException;
 import com.infenia.yukta.service.NotFoundException;
+import com.infenia.yukta.service.PreconditionFailedException;
 import com.infenia.yukta.service.agent.AgentSteeringException;
 import com.infenia.yukta.service.input.InputAnsweredException;
 import com.infenia.yukta.service.input.token.InvalidAnswerTokenException;
@@ -24,7 +26,6 @@ import com.infenia.yukta.service.supervisor.SettingsValidationException;
 import com.infenia.yukta.service.supervisor.ownership.OwnershipConflictException;
 import jakarta.validation.ConstraintViolationException;
 import java.util.List;
-import java.util.Map;
 import java.util.Objects;
 import lombok.NoArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -305,17 +306,16 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
    * @return {@code 202 Accepted} with the status and the id of the approval request
    */
   @ExceptionHandler(ControlAwaitingApprovalException.class)
-  public ResponseEntity<ApiResponse<Map<String, String>>> handleAwaitingApproval(
+  public ResponseEntity<ApiResponse<ControlResult>> handleAwaitingApproval(
       final ControlAwaitingApprovalException exception, final ServerHttpRequest request) {
     return ResponseEntity.accepted()
         .body(
             ApiResponse.success(
                 HttpStatus.ACCEPTED.value(),
                 "Command awaits approval",
-                Map.of(
-                    "status",
-                    ControlAwaitingApprovalException.STATUS,
-                    "requestId",
+                new ControlResult(
+                    exception.getExecutionId(),
+                    ControlResult.State.AWAITING_APPROVAL,
                     exception.getRequestId())));
   }
 
@@ -481,6 +481,19 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
   public ResponseEntity<Problem> handleConflict(
       final ConflictException exception, final ServerHttpRequest request) {
     return problem(HttpStatus.CONFLICT, exception, request, List.of());
+  }
+
+  /**
+   * Handles a write whose {@code If-Match} no longer holds as 412.
+   *
+   * @param exception the exception
+   * @param request the current request
+   * @return structured 412 response
+   */
+  @ExceptionHandler(PreconditionFailedException.class)
+  public ResponseEntity<Problem> handlePreconditionFailed(
+      final PreconditionFailedException exception, final ServerHttpRequest request) {
+    return problem(HttpStatus.PRECONDITION_FAILED, exception, request, List.of());
   }
 
   /**

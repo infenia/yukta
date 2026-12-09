@@ -42,7 +42,7 @@ class ErrorContractE2eTest {
   @Test
   void validationIs400() {
     final String path = "/api/v1/sessions/e2e-nope/workflows/w/executions";
-    assertProblem(call("POST", path, "{\"sessionId\":\"s\"}"), 400, path);
+    assertProblem(call("POST", path, "{\"payload\":\"text\"}"), 400, path);
   }
 
   @Test

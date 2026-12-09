@@ -43,6 +43,14 @@ export interface NotificationEvent {
 }
 
 export const NOTIFICATIONS_STREAM = '/api/v1/notifications/stream';
+/** The server names each event of the stream after its type. */
+export const NOTIFICATION_EVENTS = [
+  'created',
+  'updated',
+  'resolved',
+  'receipt',
+  'reset',
+];
 
 export const listNotifications = () =>
   fetchItems<AppNotification>('/api/v1/notifications?limit=200');

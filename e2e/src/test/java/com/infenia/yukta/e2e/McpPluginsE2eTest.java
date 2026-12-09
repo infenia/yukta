@@ -67,7 +67,7 @@ class McpPluginsE2eTest {
                 "projectPath",
                 "/tmp",
                 "workflows",
-                Map.of("w", workflow))));
+                List.of(workflow))));
     final String execution =
         scenarios.startWorkflow(session, "w", Map.of("key", YuktaServer.key(ApiRole.ADMIN)));
     assertThat(scenarios.awaitTerminal(execution, Duration.ofSeconds(30)).path("status").asString())

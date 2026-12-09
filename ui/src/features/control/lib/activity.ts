@@ -60,6 +60,11 @@ export const GROUPS = [
   { id: 'logs', label: 'Logs', types: ['LogLine'] },
   { id: 'gaps', label: 'Gaps', types: ['EventsMissed'] },
 ] as const;
+/** Every kind of event the server names on the feed. */
+export const EVENT_TYPES: readonly string[] = [
+  ...GROUPS.flatMap((g) => g.types),
+  'AgentConversationChanged',
+];
 export type GroupId = (typeof GROUPS)[number]['id'];
 
 /** What is shown when no group was chosen: everything but the log lines. */

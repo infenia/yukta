@@ -25,8 +25,10 @@ import com.infenia.yukta.plugin.control.SupervisorDescriptor;
 import com.infenia.yukta.plugin.control.SupervisorScope;
 import com.infenia.yukta.plugin.control.TaskStatus;
 import com.infenia.yukta.plugin.core.ConfigField;
+import com.infenia.yukta.service.ConditionalWrites;
 import com.infenia.yukta.service.ConflictException;
 import com.infenia.yukta.service.NotFoundException;
+import com.infenia.yukta.service.PreconditionFailedException;
 import com.infenia.yukta.service.leader.LeaderElection;
 import com.infenia.yukta.service.leader.NotLeaderException;
 import com.infenia.yukta.service.log.InMemoryExecutionLogStore;
@@ -1339,5 +1341,24 @@ class SupervisorServiceTest {
         .expectNext(1)
         .verifyComplete();
     assertThat(closed).isTrue();
+  }
+
+  @Test
+  void saveThatNamesAnotherTagIsRefused() {
+    final Supervisor saved =
+        service.saveSupervisor(new Supervisor("tagged", TYPE, Map.of(), false)).block();
+    final String tag = service.etag(java.util.Objects.requireNonNull(saved));
+
+    StepVerifier.create(
+            service
+                .saveSupervisor(saved)
+                .contextWrite(Context.of(ConditionalWrites.CONTEXT_KEY, List.of("\"old\""))))
+        .verifyError(PreconditionFailedException.class);
+    StepVerifier.create(
+            service
+                .saveSupervisor(saved)
+                .contextWrite(Context.of(ConditionalWrites.CONTEXT_KEY, List.of(tag))))
+        .expectNextCount(1)
+        .verifyComplete();
   }
 }

@@ -4,6 +4,7 @@ package com.infenia.yukta.controller;
 
 import static com.infenia.yukta.controller.MetricsRanges.withRange;
 
+import com.infenia.yukta.dto.response.MetricsRows;
 import com.infenia.yukta.model.api.ApiResponse;
 import com.infenia.yukta.model.execution.WorkflowProgress;
 import com.infenia.yukta.service.metrics.MetricSample;
@@ -37,11 +38,11 @@ import reactor.core.publisher.Mono;
   MetricsSampler.Point.class,
   MetricsController.Series.class,
   MetricsController.Catalog.class,
-  RunAnalytics.Annotation.class,
-  RunAnalytics.HeatCell.class,
-  RunAnalytics.ModuleRow.class,
-  RunAnalytics.NodeRow.class,
-  RunAnalytics.LiveRun.class
+  MetricsRows.Annotation.class,
+  MetricsRows.HeatCell.class,
+  MetricsRows.ModuleRow.class,
+  MetricsRows.NodeRow.class,
+  MetricsRows.LiveRun.class
 })
 public class MetricsController {
 
@@ -141,7 +142,7 @@ public class MetricsController {
       final Map<String, Double> values = new ConcurrentHashMap<>(sample.values());
       values.putAll(analytics.snapshot(scope));
       return ApiResponse.success(
-          200, "Metric snapshot retrieved", new MetricSample(sample.time(), values));
+          200, "Metric snapshot retrieved", new MetricSample(sample.timeEpochMs(), values));
     });
   }
 
@@ -154,11 +155,14 @@ public class MetricsController {
    */
   @GetMapping("/heatmap")
   @Operation(summary = "Runs per minute", description = "Runs and failures per minute")
-  public Mono<ApiResponse<List<RunAnalytics.HeatCell>>> heatmap(
+  public Mono<ApiResponse<List<MetricsRows.HeatCell>>> heatmap(
       @RequestParam(defaultValue = "24h") final String range,
       @RequestParam(defaultValue = RunAnalytics.GLOBAL) final String scope) {
     return withRange(
-        range, duration -> analytics.heatmap(scope, duration), "Run heat map retrieved");
+        range,
+        duration ->
+            analytics.heatmap(scope, duration).stream().map(MetricsRows.HeatCell::from).toList(),
+        "Run heat map retrieved");
   }
 
   /**
@@ -170,11 +174,14 @@ public class MetricsController {
    */
   @GetMapping("/modules")
   @Operation(summary = "Plugin leaderboard", description = "Executions, failures, mean duration")
-  public Mono<ApiResponse<List<RunAnalytics.ModuleRow>>> modules(
+  public Mono<ApiResponse<List<MetricsRows.ModuleRow>>> modules(
       @RequestParam(defaultValue = "1h") final String range,
       @RequestParam(defaultValue = RunAnalytics.GLOBAL) final String scope) {
     return withRange(
-        range, duration -> analytics.modules(scope, duration), "Module stats retrieved");
+        range,
+        duration ->
+            analytics.modules(scope, duration).stream().map(MetricsRows.ModuleRow::from).toList(),
+        "Module stats retrieved");
   }
 
   /**
@@ -189,13 +196,16 @@ public class MetricsController {
   @Operation(
       summary = "Slowest nodes",
       description = "Runs, failures and duration percentiles per node of a workflow of a session")
-  public Mono<ApiResponse<List<RunAnalytics.NodeRow>>> nodes(
+  public Mono<ApiResponse<List<MetricsRows.NodeRow>>> nodes(
       @RequestParam(defaultValue = "1h") final String range,
       @RequestParam(defaultValue = RunAnalytics.GLOBAL) final String scope,
       @RequestParam(defaultValue = "10") final int limit) {
     return withRange(
         range,
-        duration -> analytics.nodes(scope, duration, Math.clamp(limit, 1, 100)),
+        duration ->
+            analytics.nodes(scope, duration, Math.clamp(limit, 1, 100)).stream()
+                .map(MetricsRows.NodeRow::from)
+                .toList(),
         "Node stats retrieved");
   }
 
@@ -208,11 +218,16 @@ public class MetricsController {
    */
   @GetMapping("/annotations")
   @Operation(summary = "Control annotations", description = "Control commands, applied or rejected")
-  public Mono<ApiResponse<List<RunAnalytics.Annotation>>> annotations(
+  public Mono<ApiResponse<List<MetricsRows.Annotation>>> annotations(
       @RequestParam(defaultValue = "1h") final String range,
       @RequestParam(defaultValue = RunAnalytics.GLOBAL) final String scope) {
     return withRange(
-        range, duration -> analytics.annotations(scope, duration), "Annotations retrieved");
+        range,
+        duration ->
+            analytics.annotations(scope, duration).stream()
+                .map(MetricsRows.Annotation::from)
+                .toList(),
+        "Annotations retrieved");
   }
 
   /**
@@ -222,7 +237,7 @@ public class MetricsController {
    */
   @GetMapping("/runs/live")
   @Operation(summary = "Live runs", description = "Running runs with progress and p95 baseline")
-  public Mono<ApiResponse<List<RunAnalytics.LiveRun>>> liveRuns() {
+  public Mono<ApiResponse<List<MetricsRows.LiveRun>>> liveRuns() {
     return Mono.fromSupplier(() ->
         ApiResponse.success(
             200,
@@ -231,7 +246,8 @@ public class MetricsController {
                 .map(run -> {
                   final WorkflowProgress progress =
                       tracker.getProgressByExecutionId(run.executionId());
-                  return progress == null ? run : run.withNodesTotal(progress.tasks().size());
+                  return MetricsRows.LiveRun.from(
+                      run, progress == null ? null : progress.tasks().size());
                 })
                 .toList()));
   }
@@ -246,7 +262,10 @@ public class MetricsController {
   @Operation(summary = "Stream metric samples")
   public Flux<ServerSentEvent<MetricSample>> stream(
       @RequestHeader(name = "Last-Event-ID", required = false) final String lastEventId) {
-    // a reconnect starts again at the current sample, so IDs restart and nothing is skipped
-    return SseStreams.events(sampler.stream(), null, SseStreams.HEARTBEAT);
+    return SseStreams.named(
+        sampler.stream(SseStreams.parse(lastEventId))
+            .map(sample -> SseStreams.event(String.valueOf(sample.timeEpochMs()), null, sample)),
+        SseStreams.HEARTBEAT,
+        SseStreams.DEFAULT_MAX_PER_KEY);
   }
 }

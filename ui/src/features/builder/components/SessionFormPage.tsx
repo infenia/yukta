@@ -26,7 +26,7 @@ import {
 import { PageHeader } from '@/components/layout/PageHeader';
 import { ApiError } from '@/lib/apiClient';
 import { Tabs, type TabItem } from '@/components/ui/tabs';
-import { checkProjectPath, getSessionDraft, saveSession } from '../api';
+import { toWire, checkProjectPath, getSessionDraft, saveSession } from '../api';
 import type { SessionDraft, TemplateDetail } from '../types';
 import { newSession, slugify, templatePath } from './SessionFormPage.helpers';
 import { TemplateGallery } from './TemplateGallery';
@@ -62,7 +62,7 @@ function ScriptedPanel({ session }: { session: SessionDraft }) {
           label="command"
           code={toCommand(
             format,
-            { kind: 'createSession', session },
+            { kind: 'createSession', session: toWire(session) },
             window.location.origin
           )}
         />

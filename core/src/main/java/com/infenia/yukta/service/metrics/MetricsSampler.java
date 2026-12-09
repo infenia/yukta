@@ -302,7 +302,7 @@ public class MetricsSampler {
       s.values()
           .forEach((k, v) -> {
             if (wanted.stream().anyMatch(k::startsWith)) {
-              out.computeIfAbsent(k, _ -> new ArrayList<>()).add(new Point(s.time(), v));
+              out.computeIfAbsent(k, _ -> new ArrayList<>()).add(new Point(s.timeEpochMs(), v));
             }
           });
     }
@@ -313,7 +313,7 @@ public class MetricsSampler {
     final Deque<MetricSample> source =
         range.compareTo(properties.fineRetention()) <= 0 ? fine : coarse;
     final long from = now - range.toMillis();
-    return source.stream().filter(sample -> sample.time() >= from).toList();
+    return source.stream().filter(sample -> sample.timeEpochMs() >= from).toList();
   }
 
   /**
@@ -327,19 +327,26 @@ public class MetricsSampler {
   }
 
   /**
-   * Samples as they are taken, starting with the newest one so a reconnecting client has a value.
+   * The samples as they are taken.
    *
+   * @param after time of the last sample the reader has, to send the kept ones after it first; -1
+   *     to start with the newest
    * @return the samples
    */
-  public Flux<MetricSample> stream() {
-    return Flux.concat(snapshot(), live.asFlux());
+  public Flux<MetricSample> stream(final long after) {
+    return Flux.concat(after < 0 ? snapshot() : since(after), live.asFlux());
+  }
+
+  private Flux<MetricSample> since(final long after) {
+    // an empty range that ends just after the last one: every fine sample from there on
+    return Flux.defer(() -> Flux.fromIterable(recent(Duration.ZERO, after + 1)));
   }
 
   /**
    * One value of a series.
    *
-   * @param time epoch milliseconds
+   * @param timeEpochMs epoch milliseconds
    * @param value the value
    */
-  public record Point(long time, double value) {}
+  public record Point(long timeEpochMs, double value) {}
 }

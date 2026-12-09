@@ -147,4 +147,19 @@ describe('executionControl api', () => {
       'PUT /api/v1/executions/e1/nodes/n1/step-mode',
     ]);
   });
+
+  it('reports a command that a supervisor holds as not applied', async () => {
+    server.use(
+      http.post('/api/v1/executions/:id/pause', () =>
+        ok({
+          executionId: 'e1',
+          state: 'AWAITING_APPROVAL',
+          approvalRequestId: 'r1',
+        })
+      )
+    );
+    await expect(runAction('e1', 'pause')).rejects.toThrow(
+      'waits for approval in input request r1'
+    );
+  });
 });

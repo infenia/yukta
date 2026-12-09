@@ -34,7 +34,7 @@
           "sessionId" : {
             "type" : "string"
           },
-          "time" : {
+          "timeEpochMs" : {
             "format" : "int64",
             "type" : "integer"
           },
@@ -79,11 +79,63 @@
         },
         "type" : "object"
       },
+      "ApiResponseConfigRequest" : {
+        "description" : "The envelope of a successful answer",
+        "properties" : {
+          "data" : {
+            "$ref" : "#/components/schemas/ConfigRequest",
+            "description" : "The response data"
+          },
+          "message" : {
+            "description" : "A human-readable message",
+            "example" : "Operation successful",
+            "type" : "string"
+          },
+          "status" : {
+            "description" : "The HTTP status code",
+            "example" : 200,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "timestamp" : {
+            "description" : "The time the response was generated",
+            "format" : "date-time",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "ApiResponseContractView" : {
         "description" : "The envelope of a successful answer",
         "properties" : {
           "data" : {
             "$ref" : "#/components/schemas/ContractView",
+            "description" : "The response data"
+          },
+          "message" : {
+            "description" : "A human-readable message",
+            "example" : "Operation successful",
+            "type" : "string"
+          },
+          "status" : {
+            "description" : "The HTTP status code",
+            "example" : 200,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "timestamp" : {
+            "description" : "The time the response was generated",
+            "format" : "date-time",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "ApiResponseControlResult" : {
+        "description" : "The envelope of a successful answer",
+        "properties" : {
+          "data" : {
+            "$ref" : "#/components/schemas/ControlResult",
             "description" : "The response data"
           },
           "message" : {
@@ -183,11 +235,63 @@
         },
         "type" : "object"
       },
+      "ApiResponseDrainState" : {
+        "description" : "The envelope of a successful answer",
+        "properties" : {
+          "data" : {
+            "$ref" : "#/components/schemas/DrainState",
+            "description" : "The response data"
+          },
+          "message" : {
+            "description" : "A human-readable message",
+            "example" : "Operation successful",
+            "type" : "string"
+          },
+          "status" : {
+            "description" : "The HTTP status code",
+            "example" : 200,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "timestamp" : {
+            "description" : "The time the response was generated",
+            "format" : "date-time",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "ApiResponseEditionInfo" : {
         "description" : "The envelope of a successful answer",
         "properties" : {
           "data" : {
             "$ref" : "#/components/schemas/EditionInfo",
+            "description" : "The response data"
+          },
+          "message" : {
+            "description" : "A human-readable message",
+            "example" : "Operation successful",
+            "type" : "string"
+          },
+          "status" : {
+            "description" : "The HTTP status code",
+            "example" : 200,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "timestamp" : {
+            "description" : "The time the response was generated",
+            "format" : "date-time",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "ApiResponseExecutionResponse" : {
+        "description" : "The envelope of a successful answer",
+        "properties" : {
+          "data" : {
+            "$ref" : "#/components/schemas/ExecutionResponse",
             "description" : "The response data"
           },
           "message" : {
@@ -266,6 +370,32 @@
         "properties" : {
           "data" : {
             "$ref" : "#/components/schemas/IssuedView",
+            "description" : "The response data"
+          },
+          "message" : {
+            "description" : "A human-readable message",
+            "example" : "Operation successful",
+            "type" : "string"
+          },
+          "status" : {
+            "description" : "The HTTP status code",
+            "example" : 200,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "timestamp" : {
+            "description" : "The time the response was generated",
+            "format" : "date-time",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "ApiResponseLimitsChanged" : {
+        "description" : "The envelope of a successful answer",
+        "properties" : {
+          "data" : {
+            "$ref" : "#/components/schemas/LimitsChanged",
             "description" : "The response data"
           },
           "message" : {
@@ -403,6 +533,35 @@
         },
         "type" : "object"
       },
+      "ApiResponseListExecutionSummaryResponse" : {
+        "description" : "The envelope of a successful answer",
+        "properties" : {
+          "data" : {
+            "description" : "The response data",
+            "items" : {
+              "$ref" : "#/components/schemas/ExecutionSummaryResponse"
+            },
+            "type" : "array"
+          },
+          "message" : {
+            "description" : "A human-readable message",
+            "example" : "Operation successful",
+            "type" : "string"
+          },
+          "status" : {
+            "description" : "The HTTP status code",
+            "example" : 200,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "timestamp" : {
+            "description" : "The time the response was generated",
+            "format" : "date-time",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "ApiResponseListHeatCell" : {
         "description" : "The envelope of a successful answer",
         "properties" : {
@@ -461,13 +620,13 @@
         },
         "type" : "object"
       },
-      "ApiResponseListInputRequest" : {
+      "ApiResponseListInputRequestView" : {
         "description" : "The envelope of a successful answer",
         "properties" : {
           "data" : {
             "description" : "The response data",
             "items" : {
-              "$ref" : "#/components/schemas/InputRequest"
+              "$ref" : "#/components/schemas/InputRequestView"
             },
             "type" : "array"
           },
@@ -606,13 +765,13 @@
         },
         "type" : "object"
       },
-      "ApiResponseListReplayDecision" : {
+      "ApiResponseListReplayDecisionResponse" : {
         "description" : "The envelope of a successful answer",
         "properties" : {
           "data" : {
             "description" : "The response data",
             "items" : {
-              "$ref" : "#/components/schemas/ReplayDecision"
+              "$ref" : "#/components/schemas/ReplayDecisionResponse"
             },
             "type" : "array"
           },
@@ -925,35 +1084,6 @@
         },
         "type" : "object"
       },
-      "ApiResponseListWorkflowExecutionSummary" : {
-        "description" : "The envelope of a successful answer",
-        "properties" : {
-          "data" : {
-            "description" : "The response data",
-            "items" : {
-              "$ref" : "#/components/schemas/WorkflowExecutionSummary"
-            },
-            "type" : "array"
-          },
-          "message" : {
-            "description" : "A human-readable message",
-            "example" : "Operation successful",
-            "type" : "string"
-          },
-          "status" : {
-            "description" : "The HTTP status code",
-            "example" : 200,
-            "format" : "int32",
-            "type" : "integer"
-          },
-          "timestamp" : {
-            "description" : "The time the response was generated",
-            "format" : "date-time",
-            "type" : "string"
-          }
-        },
-        "type" : "object"
-      },
       "ApiResponseListWorkflowRow" : {
         "description" : "The envelope of a successful answer",
         "properties" : {
@@ -1041,72 +1171,12 @@
         },
         "type" : "object"
       },
-      "ApiResponseMapStringInteger" : {
+      "ApiResponseMarkedReadResponse" : {
         "description" : "The envelope of a successful answer",
         "properties" : {
           "data" : {
-            "additionalProperties" : {
-              "format" : "int32",
-              "type" : "integer"
-            },
-            "description" : "The response data",
-            "type" : "object"
-          },
-          "message" : {
-            "description" : "A human-readable message",
-            "example" : "Operation successful",
-            "type" : "string"
-          },
-          "status" : {
-            "description" : "The HTTP status code",
-            "example" : 200,
-            "format" : "int32",
-            "type" : "integer"
-          },
-          "timestamp" : {
-            "description" : "The time the response was generated",
-            "format" : "date-time",
-            "type" : "string"
-          }
-        },
-        "type" : "object"
-      },
-      "ApiResponseMapStringObject" : {
-        "description" : "The envelope of a successful answer",
-        "properties" : {
-          "data" : {
-            "additionalProperties" : { },
-            "description" : "The response data",
-            "type" : "object"
-          },
-          "message" : {
-            "description" : "A human-readable message",
-            "example" : "Operation successful",
-            "type" : "string"
-          },
-          "status" : {
-            "description" : "The HTTP status code",
-            "example" : 200,
-            "format" : "int32",
-            "type" : "integer"
-          },
-          "timestamp" : {
-            "description" : "The time the response was generated",
-            "format" : "date-time",
-            "type" : "string"
-          }
-        },
-        "type" : "object"
-      },
-      "ApiResponseMapStringString" : {
-        "description" : "The envelope of a successful answer",
-        "properties" : {
-          "data" : {
-            "additionalProperties" : {
-              "type" : "string"
-            },
-            "description" : "The response data",
-            "type" : "object"
+            "$ref" : "#/components/schemas/MarkedReadResponse",
+            "description" : "The response data"
           },
           "message" : {
             "description" : "A human-readable message",
@@ -1464,6 +1534,32 @@
         },
         "type" : "object"
       },
+      "ApiResponsePageExecutionSummaryResponse" : {
+        "description" : "The envelope of a successful answer",
+        "properties" : {
+          "data" : {
+            "$ref" : "#/components/schemas/PageExecutionSummaryResponse",
+            "description" : "The response data"
+          },
+          "message" : {
+            "description" : "A human-readable message",
+            "example" : "Operation successful",
+            "type" : "string"
+          },
+          "status" : {
+            "description" : "The HTTP status code",
+            "example" : 200,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "timestamp" : {
+            "description" : "The time the response was generated",
+            "format" : "date-time",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "ApiResponsePageHit" : {
         "description" : "The envelope of a successful answer",
         "properties" : {
@@ -1599,32 +1695,6 @@
         "properties" : {
           "data" : {
             "$ref" : "#/components/schemas/PageSupervisorDecision",
-            "description" : "The response data"
-          },
-          "message" : {
-            "description" : "A human-readable message",
-            "example" : "Operation successful",
-            "type" : "string"
-          },
-          "status" : {
-            "description" : "The HTTP status code",
-            "example" : 200,
-            "format" : "int32",
-            "type" : "integer"
-          },
-          "timestamp" : {
-            "description" : "The time the response was generated",
-            "format" : "date-time",
-            "type" : "string"
-          }
-        },
-        "type" : "object"
-      },
-      "ApiResponsePageWorkflowExecutionSummary" : {
-        "description" : "The envelope of a successful answer",
-        "properties" : {
-          "data" : {
-            "$ref" : "#/components/schemas/PageWorkflowExecutionSummary",
             "description" : "The response data"
           },
           "message" : {
@@ -1859,32 +1929,6 @@
         "properties" : {
           "data" : {
             "$ref" : "#/components/schemas/ServerMeta",
-            "description" : "The response data"
-          },
-          "message" : {
-            "description" : "A human-readable message",
-            "example" : "Operation successful",
-            "type" : "string"
-          },
-          "status" : {
-            "description" : "The HTTP status code",
-            "example" : 200,
-            "format" : "int32",
-            "type" : "integer"
-          },
-          "timestamp" : {
-            "description" : "The time the response was generated",
-            "format" : "date-time",
-            "type" : "string"
-          }
-        },
-        "type" : "object"
-      },
-      "ApiResponseSessionConfigResponse" : {
-        "description" : "The envelope of a successful answer",
-        "properties" : {
-          "data" : {
-            "$ref" : "#/components/schemas/SessionConfigResponse",
             "description" : "The response data"
           },
           "message" : {
@@ -2243,11 +2287,11 @@
         },
         "type" : "object"
       },
-      "ApiResponseWorkflowDefinition" : {
+      "ApiResponseWorkflowDefinitionRequest" : {
         "description" : "The envelope of a successful answer",
         "properties" : {
           "data" : {
-            "$ref" : "#/components/schemas/WorkflowDefinition",
+            "$ref" : "#/components/schemas/WorkflowDefinitionRequest",
             "description" : "The response data"
           },
           "message" : {
@@ -2300,32 +2344,6 @@
         "properties" : {
           "data" : {
             "$ref" : "#/components/schemas/WorkflowGraph",
-            "description" : "The response data"
-          },
-          "message" : {
-            "description" : "A human-readable message",
-            "example" : "Operation successful",
-            "type" : "string"
-          },
-          "status" : {
-            "description" : "The HTTP status code",
-            "example" : 200,
-            "format" : "int32",
-            "type" : "integer"
-          },
-          "timestamp" : {
-            "description" : "The time the response was generated",
-            "format" : "date-time",
-            "type" : "string"
-          }
-        },
-        "type" : "object"
-      },
-      "ApiResponseWorkflowProgress" : {
-        "description" : "The envelope of a successful answer",
-        "properties" : {
-          "data" : {
-            "$ref" : "#/components/schemas/WorkflowProgress",
             "description" : "The response data"
           },
           "message" : {
@@ -2404,6 +2422,32 @@
         "properties" : {
           "data" : {
             "$ref" : "#/components/schemas/WorkflowValidationResult",
+            "description" : "The response data"
+          },
+          "message" : {
+            "description" : "A human-readable message",
+            "example" : "Operation successful",
+            "type" : "string"
+          },
+          "status" : {
+            "description" : "The HTTP status code",
+            "example" : 200,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "timestamp" : {
+            "description" : "The time the response was generated",
+            "format" : "date-time",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "ApiResponseWorkflowVersionResponse" : {
+        "description" : "The envelope of a successful answer",
+        "properties" : {
+          "data" : {
+            "$ref" : "#/components/schemas/WorkflowVersionResponse",
             "description" : "The response data"
           },
           "message" : {
@@ -2696,7 +2740,7 @@
             "example" : "session-123",
             "maxLength" : 256,
             "minLength" : 0,
-            "pattern" : "^(?!.*\\.\\.)[^/\\\\\\p{Cntrl}\\p{Cs}]*$",
+            "pattern" : "^(?!(?:summaries|validate)$)(?!.*\\.\\.)[A-Za-z0-9][A-Za-z0-9._-]{0,127}$",
             "type" : "string"
           },
           "tags" : {
@@ -2711,12 +2755,12 @@
             "type" : "object"
           },
           "workflows" : {
-            "additionalProperties" : {
+            "description" : "The workflows of the session, each with its own workflowId",
+            "items" : {
               "$ref" : "#/components/schemas/WorkflowDefinitionRequest"
             },
-            "description" : "A map of workflow definition requests keyed by workflow ID",
-            "minProperties" : 1,
-            "type" : "object"
+            "minItems" : 1,
+            "type" : "array"
           }
         },
         "required" : [ "name", "sessionId", "workflows" ],
@@ -2785,6 +2829,25 @@
             "type" : "string"
           },
           "workflowId" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "ControlResult" : {
+        "description" : "What became of a control command",
+        "properties" : {
+          "approvalRequestId" : {
+            "description" : "The input request that decides, while the command waits",
+            "type" : "string"
+          },
+          "executionId" : {
+            "description" : "The run the command acts on; for an applied restart, retry or recover the new run",
+            "type" : "string"
+          },
+          "state" : {
+            "description" : "Whether it was applied, or waits for approval (status 202)",
+            "enum" : [ "APPLIED", "AWAITING_APPROVAL" ],
             "type" : "string"
           }
         },
@@ -3075,25 +3138,24 @@
         },
         "type" : "object"
       },
-      "Edge" : {
-        "description" : "A connection between two nodes",
+      "DrainState" : {
+        "description" : "Whether the server refuses new runs, and what is left",
         "properties" : {
-          "source" : {
-            "description" : "Source node ID",
-            "minLength" : 1,
-            "type" : "string"
+          "draining" : {
+            "type" : "boolean"
           },
-          "sourcePort" : {
-            "description" : "Source port name (optional; omit to route all messages)",
-            "type" : [ "string", "null" ]
+          "idle" : {
+            "type" : "boolean"
           },
-          "target" : {
-            "description" : "Target node ID",
-            "minLength" : 1,
-            "type" : "string"
+          "queued" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "running" : {
+            "format" : "int32",
+            "type" : "integer"
           }
         },
-        "required" : [ "source", "target" ],
         "type" : "object"
       },
       "EdgeRequest" : {
@@ -3149,6 +3211,57 @@
         },
         "type" : "object"
       },
+      "ExecutionResponse" : {
+        "description" : "The state of a run and its nodes",
+        "properties" : {
+          "controlState" : {
+            "type" : [ "string", "null" ]
+          },
+          "definitionVersion" : {
+            "type" : [ "string", "null" ]
+          },
+          "endTime" : {
+            "format" : "date-time",
+            "type" : [ "string", "null" ]
+          },
+          "executionId" : {
+            "type" : "string"
+          },
+          "parentExecutionId" : {
+            "type" : [ "string", "null" ]
+          },
+          "restartOf" : {
+            "type" : [ "string", "null" ]
+          },
+          "rootExecutionId" : {
+            "type" : [ "string", "null" ]
+          },
+          "sessionId" : {
+            "type" : "string"
+          },
+          "startTime" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "status" : {
+            "enum" : [ "PENDING", "QUEUED", "RUNNING", "SUCCESS", "FAILURE", "STOPPED", "CANCELLED", "TIMED_OUT", "SKIPPED", "UPSTREAM_FAILED", "ABORTED" ],
+            "type" : "string"
+          },
+          "tasks" : {
+            "items" : {
+              "$ref" : "#/components/schemas/TaskProgress"
+            },
+            "type" : "array"
+          },
+          "traceId" : {
+            "type" : [ "string", "null" ]
+          },
+          "workflowId" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "ExecutionResults" : {
         "properties" : {
           "complete" : {
@@ -3172,6 +3285,53 @@
           },
           "truncated" : {
             "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
+      "ExecutionSummaryResponse" : {
+        "description" : "One run in a list",
+        "properties" : {
+          "endTime" : {
+            "description" : "When it ended, in UTC; null while it runs",
+            "format" : "date-time",
+            "type" : [ "string", "null" ]
+          },
+          "executionId" : {
+            "type" : "string"
+          },
+          "initiator" : {
+            "description" : "Who or what started the run",
+            "type" : [ "string", "null" ]
+          },
+          "nodes" : {
+            "$ref" : "#/components/schemas/Nodes",
+            "description" : "How far the run got through its nodes",
+            "type" : "null"
+          },
+          "parentExecutionId" : {
+            "description" : "The run that started this one as a sub-workflow",
+            "type" : [ "string", "null" ]
+          },
+          "restartOf" : {
+            "description" : "The run this one restarts",
+            "type" : [ "string", "null" ]
+          },
+          "rootExecutionId" : {
+            "description" : "The top of this run's tree of runs (itself when it has no parent)",
+            "type" : [ "string", "null" ]
+          },
+          "startTime" : {
+            "description" : "When it started, in UTC",
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "status" : {
+            "enum" : [ "PENDING", "QUEUED", "RUNNING", "SUCCESS", "FAILURE", "STOPPED", "CANCELLED", "TIMED_OUT", "SKIPPED", "UPSTREAM_FAILED", "ABORTED" ],
+            "type" : "string"
+          },
+          "workflowId" : {
+            "type" : "string"
           }
         },
         "type" : "object"
@@ -3329,7 +3489,7 @@
             "format" : "int32",
             "type" : "integer"
           },
-          "time" : {
+          "timeEpochMs" : {
             "format" : "int64",
             "type" : "integer"
           }
@@ -3382,6 +3542,7 @@
             "type" : "string"
           },
           "status" : {
+            "enum" : [ "PENDING", "QUEUED", "RUNNING", "SUCCESS", "FAILURE", "STOPPED", "CANCELLED", "TIMED_OUT", "SKIPPED", "UPSTREAM_FAILED", "ABORTED" ],
             "type" : "string"
           },
           "workflowId" : {
@@ -3720,7 +3881,17 @@
             "enum" : [ "OPEN", "ESCALATED", "ANSWERED", "EXPIRED", "CANCELLED" ],
             "type" : "string"
           },
+          "targets" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
           "tier" : {
+            "type" : "string"
+          },
+          "tierDeadline" : {
+            "format" : "date-time",
             "type" : "string"
           },
           "updatedAt" : {
@@ -3750,6 +3921,20 @@
         "type" : "object"
       },
       "JsonNode" : { },
+      "LimitsChanged" : {
+        "description" : "The execution limits just set; 0 means unlimited",
+        "properties" : {
+          "maxConcurrent" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "maxPerWorkflow" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
       "Line" : {
         "properties" : {
           "number" : {
@@ -3799,12 +3984,22 @@
           "sessionId" : {
             "type" : "string"
           },
-          "startedAt" : {
+          "startedAtEpochMs" : {
             "format" : "int64",
             "type" : "integer"
           },
           "workflowId" : {
             "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "MarkedReadResponse" : {
+        "description" : "How many notifications were marked read",
+        "properties" : {
+          "marked" : {
+            "format" : "int32",
+            "type" : "integer"
           }
         },
         "type" : "object"
@@ -3868,7 +4063,7 @@
       },
       "MetricSample" : {
         "properties" : {
-          "time" : {
+          "timeEpochMs" : {
             "format" : "int64",
             "type" : "integer"
           },
@@ -3925,43 +4120,6 @@
             "type" : "string"
           }
         },
-        "type" : "object"
-      },
-      "Node" : {
-        "description" : "A single node in the workflow DAG",
-        "properties" : {
-          "color" : {
-            "description" : "Palette color of the node, for display only: teal, sky, violet, magenta, stone",
-            "pattern" : "teal|sky|violet|magenta|stone",
-            "type" : [ "string", "null" ]
-          },
-          "config" : {
-            "additionalProperties" : { },
-            "description" : "Plugin configuration",
-            "type" : "object"
-          },
-          "description" : {
-            "description" : "Optional description of what this node does; the UI info button shows it. Without it, the plugin description is shown",
-            "maxLength" : 1000,
-            "minLength" : 0,
-            "type" : [ "string", "null" ]
-          },
-          "group" : {
-            "description" : "The stage the node belongs to, for display only: the UI groups nodes of one stage. Without it, nodes group by node-ID prefix (before the first dot)",
-            "type" : [ "string", "null" ]
-          },
-          "nodeId" : {
-            "description" : "Unique ID for the node",
-            "minLength" : 1,
-            "type" : "string"
-          },
-          "type" : {
-            "description" : "Plugin type",
-            "minLength" : 1,
-            "type" : "string"
-          }
-        },
-        "required" : [ "nodeId", "type" ],
         "type" : "object"
       },
       "NodeCommandResponse" : {
@@ -4040,9 +4198,8 @@
         "description" : "A single node in the workflow DAG",
         "properties" : {
           "color" : {
-            "description" : "Palette color of the node, for display only: teal, sky, violet, magenta, stone",
-            "pattern" : "teal|sky|violet|magenta|stone",
-            "type" : [ "string", "null" ]
+            "type" : "string",
+            "writeOnly" : true
           },
           "config" : {
             "additionalProperties" : { },
@@ -4068,6 +4225,11 @@
             "description" : "Plugin type",
             "minLength" : 1,
             "type" : "string"
+          },
+          "ui" : {
+            "$ref" : "#/components/schemas/NodeUi",
+            "description" : "How the node is drawn; runs do not use it",
+            "type" : "null"
           }
         },
         "required" : [ "nodeId", "type" ],
@@ -4109,6 +4271,17 @@
         },
         "type" : "object"
       },
+      "NodeUi" : {
+        "description" : "How a node is drawn",
+        "properties" : {
+          "color" : {
+            "description" : "Palette color of the node: teal, sky, violet, magenta, stone",
+            "pattern" : "teal|sky|violet|magenta|stone",
+            "type" : [ "string", "null" ]
+          }
+        },
+        "type" : "object"
+      },
       "NodeView" : {
         "properties" : {
           "group" : {
@@ -4127,16 +4300,14 @@
         "description" : "How far a run got through its nodes",
         "properties" : {
           "done" : {
-            "description" : "Nodes in a final state",
             "format" : "int32",
             "type" : "integer"
           },
           "failed" : {
-            "description" : "The first node that failed, if any",
+            "description" : "The first node that failed",
             "type" : [ "string", "null" ]
           },
           "total" : {
-            "description" : "Nodes in the run",
             "format" : "int32",
             "type" : "integer"
           }
@@ -4402,6 +4573,29 @@
         "required" : [ "items" ],
         "type" : "object"
       },
+      "PageExecutionSummaryResponse" : {
+        "description" : "One page of a list",
+        "properties" : {
+          "items" : {
+            "description" : "The items of this page",
+            "items" : {
+              "$ref" : "#/components/schemas/ExecutionSummaryResponse"
+            },
+            "type" : "array"
+          },
+          "nextCursor" : {
+            "description" : "Pass it as cursor to read the next page; absent on the last page",
+            "type" : "string"
+          },
+          "total" : {
+            "description" : "How many items the whole list has; absent when that is not counted",
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "items" ],
+        "type" : "object"
+      },
       "PageHit" : {
         "description" : "One page of a list",
         "properties" : {
@@ -4540,29 +4734,6 @@
         "required" : [ "items" ],
         "type" : "object"
       },
-      "PageWorkflowExecutionSummary" : {
-        "description" : "One page of a list",
-        "properties" : {
-          "items" : {
-            "description" : "The items of this page",
-            "items" : {
-              "$ref" : "#/components/schemas/WorkflowExecutionSummary"
-            },
-            "type" : "array"
-          },
-          "nextCursor" : {
-            "description" : "Pass it as cursor to read the next page; absent on the last page",
-            "type" : "string"
-          },
-          "total" : {
-            "description" : "How many items the whole list has; absent when that is not counted",
-            "format" : "int32",
-            "type" : "integer"
-          }
-        },
-        "required" : [ "items" ],
-        "type" : "object"
-      },
       "Permissions" : {
         "properties" : {
           "changeLimits" : {
@@ -4588,7 +4759,7 @@
       },
       "Point" : {
         "properties" : {
-          "time" : {
+          "timeEpochMs" : {
             "format" : "int64",
             "type" : "integer"
           },
@@ -4657,7 +4828,8 @@
         },
         "type" : "object"
       },
-      "ReplayDecision" : {
+      "ReplayDecisionResponse" : {
+        "description" : "What a supervisor would have done on a past run",
         "properties" : {
           "allowed" : {
             "type" : "boolean"
@@ -4695,6 +4867,7 @@
             "type" : "integer"
           },
           "status" : {
+            "enum" : [ "PENDING", "QUEUED", "RUNNING", "SUCCESS", "FAILURE", "STOPPED", "CANCELLED", "TIMED_OUT", "SKIPPED", "UPSTREAM_FAILED", "ABORTED" ],
             "type" : "string"
           },
           "timestamp" : {
@@ -4906,6 +5079,7 @@
         "type" : "object"
       },
       "ServerSentEventEnvelope" : { },
+      "ServerSentEventExecutionResponse" : { },
       "ServerSentEventLogEntryResponse" : { },
       "ServerSentEventMetricSample" : { },
       "ServerSentEventNotificationEvent" : { },
@@ -4913,45 +5087,6 @@
       "ServerSentEventResultEvent" : { },
       "ServerSentEventSignalEnvelope" : { },
       "ServerSentEventString" : { },
-      "ServerSentEventWorkflowProgress" : { },
-      "SessionConfigResponse" : {
-        "properties" : {
-          "assignments" : {
-            "items" : {
-              "$ref" : "#/components/schemas/SupervisorRef"
-            },
-            "type" : "array"
-          },
-          "description" : {
-            "type" : "string"
-          },
-          "initiator" : {
-            "type" : "string"
-          },
-          "name" : {
-            "type" : "string"
-          },
-          "projectPath" : {
-            "type" : "string"
-          },
-          "sessionId" : {
-            "type" : "string"
-          },
-          "tags" : {
-            "additionalProperties" : {
-              "type" : "string"
-            },
-            "type" : "object"
-          },
-          "workflows" : {
-            "additionalProperties" : {
-              "$ref" : "#/components/schemas/WorkflowDefinition"
-            },
-            "type" : "object"
-          }
-        },
-        "type" : "object"
-      },
       "SessionDetails" : {
         "description" : "Details of a session including metadata and workflows",
         "properties" : {
@@ -5012,7 +5147,7 @@
             "type" : "string"
           },
           "lastRun" : {
-            "$ref" : "#/components/schemas/WorkflowExecutionSummary",
+            "$ref" : "#/components/schemas/ExecutionSummaryResponse",
             "description" : "The session's newest run, null when it has none",
             "type" : "null"
           },
@@ -5482,6 +5617,7 @@
         "type" : "object"
       },
       "TaskProgress" : {
+        "description" : "The state of one node of a run",
         "properties" : {
           "breakpoint" : {
             "$ref" : "#/components/schemas/Breakpoint"
@@ -5878,74 +6014,6 @@
         },
         "type" : "object"
       },
-      "WorkflowDefinition" : {
-        "description" : "Definition of a reactive workflow DAG",
-        "properties" : {
-          "admission" : {
-            "$ref" : "#/components/schemas/WorkflowAdmission",
-            "description" : "How runs are admitted on top of the server's limits",
-            "type" : "null"
-          },
-          "assignments" : {
-            "description" : "What supervisors own in this workflow; assigned when it is saved",
-            "items" : {
-              "$ref" : "#/components/schemas/SupervisorRef"
-            },
-            "maxItems" : 20,
-            "minItems" : 0,
-            "type" : "array"
-          },
-          "description" : {
-            "description" : "A human-readable description of the workflow",
-            "example" : "Nightly report",
-            "maxLength" : 256,
-            "minLength" : 0,
-            "type" : "string"
-          },
-          "durable" : {
-            "description" : "Whether an interrupted run of this workflow may be resumed after a restart (default true); false for a workflow that must not run twice",
-            "type" : [ "boolean", "null" ]
-          },
-          "edges" : {
-            "description" : "Edges connecting the nodes",
-            "items" : {
-              "$ref" : "#/components/schemas/Edge"
-            },
-            "maxItems" : 2000,
-            "minItems" : 0,
-            "type" : "array"
-          },
-          "groupColors" : {
-            "additionalProperties" : {
-              "type" : "string"
-            },
-            "description" : "Palette color of a group by group name, for display only: teal, sky, violet, magenta, stone. Groups without an entry keep the default look",
-            "type" : [ "object", "null" ]
-          },
-          "nodes" : {
-            "description" : "Nodes in the workflow",
-            "items" : {
-              "$ref" : "#/components/schemas/Node"
-            },
-            "maxItems" : 500,
-            "minItems" : 1,
-            "type" : "array"
-          },
-          "schemaVersion" : {
-            "description" : "Version of the definition format; absent counts as 1, a later one is refused",
-            "example" : 1,
-            "format" : "int32",
-            "type" : "integer"
-          },
-          "workflowId" : {
-            "description" : "Unique workflow identifier",
-            "minLength" : 1,
-            "type" : "string"
-          }
-        },
-        "required" : [ "description", "edges", "nodes", "workflowId" ],
-        "type" : "object"
-      },
       "WorkflowDefinitionRequest" : {
         "description" : "Definition of a reactive workflow DAG",
         "properties" : {
@@ -5985,8 +6053,8 @@
             "additionalProperties" : {
               "type" : "string"
             },
-            "description" : "Palette color of a group by group name, for display only: teal, sky, violet, magenta, stone",
-            "type" : [ "object", "null" ]
+            "type" : "object",
+            "writeOnly" : true
           },
           "nodes" : {
             "description" : "Nodes in the workflow",
@@ -6001,6 +6069,11 @@
             "example" : 1,
             "format" : "int32",
             "type" : [ "integer", "null" ]
+          },
+          "ui" : {
+            "$ref" : "#/components/schemas/WorkflowUi",
+            "description" : "How the workflow is drawn; runs do not use it",
+            "type" : "null"
           },
           "workflowId" : {
             "description" : "Unique workflow identifier",
@@ -6057,56 +6130,6 @@
               "type" : "string"
             },
             "type" : "array"
-          }
-        },
-        "type" : "object"
-      },
-      "WorkflowExecutionSummary" : {
-        "description" : "Summary of a workflow execution",
-        "properties" : {
-          "endTime" : {
-            "description" : "The end time of the execution, with the server's UTC offset",
-            "format" : "date-time",
-            "type" : [ "string", "null" ]
-          },
-          "executionId" : {
-            "description" : "The unique execution identifier",
-            "type" : "string"
-          },
-          "initiator" : {
-            "description" : "Who or what started the run (a name given at the start, or the key that started it), if known",
-            "type" : [ "string", "null" ]
-          },
-          "nodes" : {
-            "$ref" : "#/components/schemas/Nodes",
-            "description" : "How far the run got through its nodes",
-            "type" : "null"
-          },
-          "parentExecutionId" : {
-            "description" : "The run that started this one as a sub-workflow, if any",
-            "type" : [ "string", "null" ]
-          },
-          "restartOf" : {
-            "description" : "The run this one restarts, if any",
-            "type" : [ "string", "null" ]
-          },
-          "rootExecutionId" : {
-            "description" : "The top of this run's tree of runs (itself when it has no parent)",
-            "type" : [ "string", "null" ]
-          },
-          "startTime" : {
-            "description" : "The start time of the execution, with the server's UTC offset",
-            "format" : "date-time",
-            "type" : "string"
-          },
-          "status" : {
-            "description" : "The execution status",
-            "enum" : [ "PENDING", "QUEUED", "RUNNING", "SUCCESS", "FAILURE", "STOPPED", "CANCELLED", "TIMED_OUT", "SKIPPED", "UPSTREAM_FAILED", "ABORTED" ],
-            "type" : "string"
-          },
-          "workflowId" : {
-            "description" : "The workflow identifier",
-            "type" : "string"
           }
         },
         "type" : "object"
@@ -6218,56 +6241,6 @@
         },
         "type" : "object"
       },
-      "WorkflowProgress" : {
-        "properties" : {
-          "controlState" : {
-            "type" : [ "string", "null" ]
-          },
-          "definitionVersion" : {
-            "type" : [ "string", "null" ]
-          },
-          "endTime" : {
-            "format" : "date-time",
-            "type" : [ "string", "null" ]
-          },
-          "executionId" : {
-            "type" : "string"
-          },
-          "parentExecutionId" : {
-            "type" : [ "string", "null" ]
-          },
-          "restartOf" : {
-            "type" : [ "string", "null" ]
-          },
-          "rootExecutionId" : {
-            "type" : [ "string", "null" ]
-          },
-          "sessionId" : {
-            "type" : "string"
-          },
-          "startTime" : {
-            "format" : "date-time",
-            "type" : "string"
-          },
-          "status" : {
-            "enum" : [ "PENDING", "QUEUED", "RUNNING", "SUCCESS", "FAILURE", "STOPPED", "CANCELLED", "TIMED_OUT", "SKIPPED", "UPSTREAM_FAILED", "ABORTED" ],
-            "type" : "string"
-          },
-          "tasks" : {
-            "items" : {
-              "$ref" : "#/components/schemas/TaskProgress"
-            },
-            "type" : "array"
-          },
-          "traceId" : {
-            "type" : [ "string", "null" ]
-          },
-          "workflowId" : {
-            "type" : "string"
-          }
-        },
-        "type" : "object"
-      },
       "WorkflowRef" : {
         "properties" : {
           "sessionId" : {
@@ -6373,8 +6346,8 @@
             "type" : "integer"
           },
           "status" : {
-            "description" : "Latest execution status (PENDING, RUNNING, SUCCESS, FAILURE, ERROR), or null if the workflow has never been executed",
-            "example" : "SUCCESS",
+            "description" : "Latest execution status, or null if the workflow has never been executed",
+            "enum" : [ "PENDING", "QUEUED", "RUNNING", "SUCCESS", "FAILURE", "STOPPED", "CANCELLED", "TIMED_OUT", "SKIPPED", "UPSTREAM_FAILED", "ABORTED" ],
             "type" : [ "string", "null" ]
           },
           "workflowId" : {
@@ -6412,6 +6385,19 @@
           "timeoutSeconds" : {
             "format" : "int32",
             "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "WorkflowUi" : {
+        "description" : "How a workflow is drawn",
+        "properties" : {
+          "groupColors" : {
+            "additionalProperties" : {
+              "type" : "string"
+            },
+            "description" : "Palette color of a group by group name: teal, sky, violet, magenta, stone. Groups without an entry keep the default look",
+            "type" : "object"
           }
         },
         "type" : "object"
@@ -6457,6 +6443,21 @@
               "$ref" : "#/components/schemas/Warning"
             },
             "type" : "array"
+          }
+        },
+        "type" : "object"
+      },
+      "WorkflowVersionResponse" : {
+        "description" : "The saved version a call changed or made current",
+        "properties" : {
+          "note" : {
+            "type" : [ "string", "null" ]
+          },
+          "version" : {
+            "type" : "string"
+          },
+          "workflowId" : {
+            "type" : "string"
           }
         },
         "type" : "object"
@@ -6577,6 +6578,13 @@
             "default" : -1,
             "format" : "int64",
             "type" : "integer"
+          }
+        }, {
+          "in" : "header",
+          "name" : "Last-Event-ID",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
           }
         } ],
         "responses" : {
@@ -6715,7 +6723,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/ApiResponseListInputRequest"
+                  "$ref" : "#/components/schemas/ApiResponseListInputRequestView"
                 }
               }
             },
@@ -6930,7 +6938,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/ApiResponseMapStringObject"
+                  "$ref" : "#/components/schemas/ApiResponseDrainState"
                 }
               }
             },
@@ -6948,7 +6956,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/ApiResponseMapStringObject"
+                  "$ref" : "#/components/schemas/ApiResponseDrainState"
                 }
               }
             },
@@ -6966,7 +6974,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/ApiResponseMapStringObject"
+                  "$ref" : "#/components/schemas/ApiResponseDrainState"
                 }
               }
             },
@@ -7361,7 +7369,7 @@
     },
     "/api/v1/events/stream" : {
       "get" : {
-        "description" : "Live node and workflow status changes, control command outcomes, log lines and input request changes of all executions, each with a severity (INFO, WARN, ERROR). type takes a comma-separated list of kinds; an unknown kind is a 400 that lists the valid ones.",
+        "description" : "Live node and workflow status changes, control command outcomes, log lines and input request changes of all executions, each with a severity (INFO, WARN, ERROR). type takes a comma-separated list of kinds; an unknown kind is a 400 that lists the valid ones. Each event is named after its type. Last-Event-ID resumes while the server still keeps the events; otherwise an EventsMissed comes first.",
         "operationId" : "stream_2",
         "parameters" : [ {
           "description" : "Only events of this execution",
@@ -7392,6 +7400,13 @@
           "description" : "Only events of this severity or above: INFO, WARN or ERROR",
           "in" : "query",
           "name" : "severity",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "header",
+          "name" : "Last-Event-ID",
           "required" : false,
           "schema" : {
             "type" : "string"
@@ -7530,7 +7545,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/ApiResponseWorkflowProgress"
+                  "$ref" : "#/components/schemas/ApiResponseExecutionResponse"
                 }
               }
             },
@@ -8065,7 +8080,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/ApiResponseWorkflowStartResponse"
+                  "$ref" : "#/components/schemas/ApiResponseControlResult"
                 }
               }
             },
@@ -8116,7 +8131,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/ApiResponseWorkflowStartResponse"
+                  "$ref" : "#/components/schemas/ApiResponseControlResult"
                 }
               }
             },
@@ -8252,7 +8267,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/ApiResponseWorkflowStartResponse"
+                  "$ref" : "#/components/schemas/ApiResponseControlResult"
                 }
               }
             },
@@ -8289,7 +8304,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/ApiResponseWorkflowStartResponse"
+                  "$ref" : "#/components/schemas/ApiResponseControlResult"
                 }
               }
             },
@@ -8326,7 +8341,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/ApiResponseWorkflowStartResponse"
+                  "$ref" : "#/components/schemas/ApiResponseControlResult"
                 }
               }
             },
@@ -8363,7 +8378,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/ApiResponseWorkflowStartResponse"
+                  "$ref" : "#/components/schemas/ApiResponseControlResult"
                 }
               }
             },
@@ -8398,7 +8413,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/ApiResponseWorkflowStartResponse"
+                  "$ref" : "#/components/schemas/ApiResponseControlResult"
                 }
               }
             },
@@ -8435,7 +8450,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/ApiResponseWorkflowStartResponse"
+                  "$ref" : "#/components/schemas/ApiResponseControlResult"
                 }
               }
             },
@@ -8470,7 +8485,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/ApiResponseWorkflowStartResponse"
+                  "$ref" : "#/components/schemas/ApiResponseControlResult"
                 }
               }
             },
@@ -8507,7 +8522,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/ApiResponseWorkflowStartResponse"
+                  "$ref" : "#/components/schemas/ApiResponseControlResult"
                 }
               }
             },
@@ -8562,7 +8577,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/ApiResponseWorkflowStartResponse"
+                  "$ref" : "#/components/schemas/ApiResponseControlResult"
                 }
               }
             },
@@ -8600,7 +8615,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/ApiResponseWorkflowStartResponse"
+                  "$ref" : "#/components/schemas/ApiResponseControlResult"
                 }
               }
             },
@@ -8638,7 +8653,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/ApiResponseWorkflowStartResponse"
+                  "$ref" : "#/components/schemas/ApiResponseControlResult"
                 }
               }
             },
@@ -8667,7 +8682,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/ApiResponseWorkflowStartResponse"
+                  "$ref" : "#/components/schemas/ApiResponseControlResult"
                 }
               }
             },
@@ -8696,7 +8711,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/ApiResponseWorkflowStartResponse"
+                  "$ref" : "#/components/schemas/ApiResponseControlResult"
                 }
               }
             },
@@ -8733,7 +8748,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/ApiResponseWorkflowStartResponse"
+                  "$ref" : "#/components/schemas/ApiResponseControlResult"
                 }
               }
             },
@@ -8849,7 +8864,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/ApiResponseWorkflowStartResponse"
+                  "$ref" : "#/components/schemas/ApiResponseControlResult"
                 }
               }
             },
@@ -8924,7 +8939,7 @@
               "text/event-stream" : {
                 "schema" : {
                   "items" : {
-                    "$ref" : "#/components/schemas/ServerSentEventWorkflowProgress"
+                    "$ref" : "#/components/schemas/ServerSentEventExecutionResponse"
                   },
                   "type" : "array"
                 }
@@ -8974,7 +8989,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/ApiResponseWorkflowStartResponse"
+                  "$ref" : "#/components/schemas/ApiResponseControlResult"
                 }
               }
             },
@@ -9003,7 +9018,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/ApiResponseListWorkflowExecutionSummary"
+                  "$ref" : "#/components/schemas/ApiResponseListExecutionSummaryResponse"
                 }
               }
             },
@@ -9608,7 +9623,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/ApiResponseMapStringInteger"
+                  "$ref" : "#/components/schemas/ApiResponseMarkedReadResponse"
                 }
               }
             },
@@ -9621,7 +9636,7 @@
     },
     "/api/v1/notifications/stream" : {
       "get" : {
-        "description" : "created, updated, resolved and receipt events for the caller (the type is in the data; the events have no SSE name, so a browser EventSource delivers them to onmessage), with ids <epoch>-<seq>. A reconnect with Last-Event-ID replays the changes after it (at most 500); a position of another epoch (the server restarted) or too far back gets one reset event, and the client loads the list again. At most 8 streams per key; 503 on a standby server.",
+        "description" : "created, updated, resolved and receipt events for the caller (each named after its type), with ids <epoch>-<seq>. A reconnect with Last-Event-ID replays the changes after it (at most 500); a position of another epoch (the server restarted) or too far back gets one reset event, and the client loads the list again. At most 8 streams per key; 503 on a standby server.",
         "operationId" : "stream",
         "parameters" : [ {
           "in" : "header",
@@ -9832,7 +9847,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/ApiResponseMapStringInteger"
+                  "$ref" : "#/components/schemas/ApiResponseLimitsChanged"
                 }
               }
             },
@@ -9887,7 +9902,7 @@
         "tags" : [ "Session API" ]
       },
       "post" : {
-        "description" : "Initializes a new session or updates an existing session's configuration at runtime, including its workflow definitions",
+        "description" : "Initializes a new session or updates an existing session's configuration at runtime, including its workflow definitions. With If-Match (the ETag of GET /api/v1/sessions/{sessionId}/config) it answers 412 when the session changed since.",
         "operationId" : "applyConfig",
         "requestBody" : {
           "content" : {
@@ -10095,7 +10110,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/ApiResponseSessionConfigResponse"
+                  "$ref" : "#/components/schemas/ApiResponseConfigRequest"
                 }
               }
             },
@@ -10146,7 +10161,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/ApiResponsePageWorkflowExecutionSummary"
+                  "$ref" : "#/components/schemas/ApiResponsePageExecutionSummaryResponse"
                 }
               }
             },
@@ -10360,7 +10375,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/ApiResponseWorkflowDefinition"
+                  "$ref" : "#/components/schemas/ApiResponseWorkflowDefinitionRequest"
                 }
               }
             },
@@ -10368,6 +10383,51 @@
           }
         },
         "summary" : "Get workflow",
+        "tags" : [ "Session API" ]
+      },
+      "put" : {
+        "description" : "Creates or replaces one workflow of a session; the others stay as they are. With If-Match (the ETag of GET) it answers 412 when the workflow changed since. ADMIN keys only.",
+        "operationId" : "saveWorkflow",
+        "parameters" : [ {
+          "description" : "The unique identifier of the session",
+          "in" : "path",
+          "name" : "sessionId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "The unique identifier of the workflow",
+          "in" : "path",
+          "name" : "workflowId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/WorkflowDefinitionRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseVoid"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Save a workflow",
         "tags" : [ "Session API" ]
       }
     },
@@ -10412,7 +10472,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/ApiResponsePageWorkflowExecutionSummary"
+                  "$ref" : "#/components/schemas/ApiResponsePageExecutionSummaryResponse"
                 }
               }
             },
@@ -10668,7 +10728,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/ApiResponseMapStringString"
+                  "$ref" : "#/components/schemas/ApiResponseWorkflowVersionResponse"
                 }
               }
             },
@@ -10866,7 +10926,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/ApiResponseMapStringString"
+                  "$ref" : "#/components/schemas/ApiResponseWorkflowVersionResponse"
                 }
               }
             },
@@ -11664,7 +11724,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/ApiResponseListReplayDecision"
+                  "$ref" : "#/components/schemas/ApiResponseListReplayDecisionResponse"
                 }
               }
             },
@@ -11701,7 +11761,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/ApiResponseListReplayDecision"
+                  "$ref" : "#/components/schemas/ApiResponseListReplayDecisionResponse"
                 }
               }
             },

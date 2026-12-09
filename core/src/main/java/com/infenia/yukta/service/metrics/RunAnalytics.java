@@ -484,7 +484,6 @@ public class RunAnalytics {
    * @param p95Ms the workflow's usual p95 duration over the last day, or null when unknown
    * @param paused whether the last pause or resume command applied to it was a pause
    * @param currentNodes the nodes that have started and not ended, by id
-   * @param nodesTotal nodes in the run's graph, or null when unknown; filled in by the web layer
    */
   public record LiveRun(
       String executionId,
@@ -496,33 +495,11 @@ public class RunAnalytics {
       int nodesSeen,
       @Nullable Double p95Ms,
       boolean paused,
-      List<String> currentNodes,
-      @Nullable Integer nodesTotal) {
+      List<String> currentNodes) {
 
     /** Keeps an immutable copy of the node ids. */
     public LiveRun {
       currentNodes = List.copyOf(currentNodes);
-    }
-
-    /**
-     * Copy with the node total filled in.
-     *
-     * @param total nodes in the run's graph
-     * @return the copy
-     */
-    public LiveRun withNodesTotal(final int total) {
-      return new LiveRun(
-          executionId,
-          sessionId,
-          workflowId,
-          startedAt,
-          elapsedMs,
-          nodesDone,
-          nodesSeen,
-          p95Ms,
-          paused,
-          currentNodes,
-          total);
     }
   }
 
@@ -1032,8 +1009,7 @@ public class RunAnalytics {
               r.nodesSeen.size(),
               baseline(r.workflowId),
               r.paused,
-              r.nodeStarted.keySet().stream().sorted().toList(),
-              null);
+              r.nodeStarted.keySet().stream().sorted().toList());
         })
         .sorted((a, b) -> Long.compare(b.elapsedMs(), a.elapsedMs()))
         .toList();

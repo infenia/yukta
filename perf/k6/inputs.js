@@ -86,7 +86,7 @@ export function setup() {
   for (let i = 0; i < SESSIONS; i++) {
     const r = http.post(`${BASE_URL}/api/v1/sessions`, JSON.stringify({
       sessionId: sid(i), name: sid(i), description: 'k6 inputs', initiator: 'k6', projectPath: '/tmp', tags: {},
-      workflows: { wf: WORKFLOW },
+      workflows: [WORKFLOW],
     }), { headers });
     if (r.status !== 200) throw new Error(`session ${i}: ${r.status} ${r.body}`);
   }

@@ -29,8 +29,8 @@ export function sessionJson(
     description: 'e2e',
     initiator: 'e2e',
     projectPath: '/tmp',
-    workflows: {
-      w: {
+    workflows: [
+      {
         workflowId: 'w',
         description,
         nodes: [
@@ -43,7 +43,7 @@ export function sessionJson(
           { source: step.nodeId, target: 'e' },
         ],
       },
-    },
+    ],
   };
 }
 

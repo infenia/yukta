@@ -253,7 +253,8 @@ class SessionInfoProviderTest {
         JsonMapper.builder()
             .enable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
             .build()
-            .readValue(example, SessionConfigData.class);
+            .readValue(example, com.infenia.yukta.mcp.dto.SessionDefinition.class)
+            .toData();
 
     assertEquals("demo", config.sessionId());
     final var workflow = config.workflows().get("greet");

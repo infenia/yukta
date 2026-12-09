@@ -32,8 +32,8 @@ A step like `ask` raises an **input request**: a typed question with a prompt, t
     {
       "sessionId": "refunds",
       "name": "Refunds",
-      "workflows": {
-        "refund": {
+      "workflows": [
+        {
           "workflowId": "refund",
           "description": "Small refunds go through by rule; big ones wait for a person",
           "nodes": [
@@ -100,7 +100,7 @@ A step like `ask` raises an **input request**: a typed question with a prompt, t
             { "source": "declined", "target": "end" }
           ]
         }
-      }
+      ]
     }
     ```
 

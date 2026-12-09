@@ -32,8 +32,8 @@ We call the first kind a **deterministic step**: same input, same output. The se
     {
       "sessionId": "triage-demo",
       "name": "Ticket triage",
-      "workflows": {
-        "triage": {
+      "workflows": [
+        {
           "workflowId": "triage",
           "description": "Rules decide what is urgent; a model drafts the reply for the rest",
           "nodes": [
@@ -109,7 +109,7 @@ We call the first kind a **deterministic step**: same input, same output. The se
             { "source": "reply-canned", "target": "end" }
           ]
         }
-      }
+      ]
     }
     ```
 

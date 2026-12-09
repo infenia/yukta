@@ -186,7 +186,7 @@ public final class EventRule {
     fields.put(Fields.ATTEMPT, attempt);
     fields.putAll(extra);
     final String kind = when.event();
-    final String name = event.getClass().getSimpleName();
+    final String name = event.typeName();
     return (kind == null || kind.equals(name))
         && (!actsOnInput() || INPUT_EVENTS.contains(name))
         && (!steersAgent() || AGENT_EVENT.equals(name))

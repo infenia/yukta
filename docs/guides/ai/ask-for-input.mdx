@@ -31,8 +31,8 @@ An **input request** is a typed question a node asks: a prompt, the answers on o
     {
       "sessionId": "approvals",
       "name": "Approvals",
-      "workflows": {
-        "deploy": {
+      "workflows": [
+        {
           "workflowId": "deploy",
           "description": "Ask before deploying",
           "nodes": [
@@ -70,7 +70,7 @@ An **input request** is a typed question a node asks: a prompt, the answers on o
             { "source": "decide", "target": "declined", "sourcePort": "stop" }
           ]
         }
-      }
+      ]
     }
     ```
 

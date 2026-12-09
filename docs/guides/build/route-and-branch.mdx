@@ -38,8 +38,8 @@ An edge with no `sourcePort` receives every port except `error`. A message on a 
       "description": "Sort tickets by kind",
       "initiator": "docs",
       "projectPath": "/tmp",
-      "workflows": {
-        "sort": {
+      "workflows": [
+        {
           "workflowId": "sort",
           "description": "Bugs, features and the rest",
           "nodes": [
@@ -59,7 +59,7 @@ An edge with no `sourcePort` receives every port except `error`. A message on a 
             { "source": "by-kind", "target": "other", "sourcePort": "other-queue" }
           ]
         }
-      }
+      ]
     }
     ```
 

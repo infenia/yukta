@@ -74,7 +74,7 @@ class McpSurfaceE2eTest {
           assertThat(tool.outputSchema()).as(tool.name()).isNotNull();
           for (final String field : new String[] {"parentExecutionId", "restartOf", "endTime"}) {
             assertThat(requiredNonNull(JSON.valueToTree(tool.outputSchema()), field))
-                .as("%s.%s must accept null", tool.name(), field)
+                .as("%s.%s must accept a run without it", tool.name(), field)
                 .isFalse();
           }
         }
@@ -82,10 +82,12 @@ class McpSurfaceE2eTest {
     }
   }
 
-  /** Whether some object in the schema has a property that does not allow null. */
+  /** Whether some object in the schema needs a property and does not allow null for it. */
   private static boolean requiredNonNull(final JsonNode schema, final String field) {
     final JsonNode property = schema.path("properties").path(field);
-    boolean found = !property.isMissingNode() && !property.toString().contains("null");
+    boolean found =
+        schema.path("required").toString().contains("\"" + field + "\"")
+            && !property.toString().contains("null");
     for (final JsonNode child : schema) {
       found = found || ((child.isObject() || child.isArray()) && requiredNonNull(child, field));
     }

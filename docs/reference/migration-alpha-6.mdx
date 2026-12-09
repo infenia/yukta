@@ -62,9 +62,49 @@ Every paged list takes `limit` and `cursor`, and `data` is `{"items": [...], "ne
 
 A cursor that cannot be read is a `400`; it returned the first page before. The [agent API](/reference/supervisors/engines) (`/api/agent/v1`) does not change.
 
+## Streams name their events and say when a run is over
+
+- The event feed, results, notifications and the agent API name each event in `event:`. A browser `EventSource` needs `addEventListener(name, …)` for these; `onmessage` no longer gets them.
+- The streams of a run send `event: end` with `data: {}` when the run is over. Stop there, and do not read it as a log line.
+- Every stream resumes with `Last-Event-ID`. Ids are opaque.
+
+See [Streams API](/api/streams).
+
+## Workflow JSON
+
+- `workflows` in a session is a list. The server always answers with the list.
+- Colors moved under `ui`: `ui.color` on a node, `ui.groupColors` on a workflow. `group` stays where it was.
+- REST, session files and stored definitions in the old form still load. The MCP tool `create_session` takes only the list.
+
+See [Workflow JSON reference](/reference/workflow-json).
+
+## Requests
+
+- Unknown fields in a request are ignored, except inside a workflow definition. A misspelt option such as `dryrun` no longer fails.
+- `If-Match` is now checked when you write a session, workflow or supervisor. `PUT /api/v1/sessions/{sessionId}/workflows/{workflowId}` saves one workflow.
+- `Idempotency-Key` works on nearly every `POST`.
+
+See [API overview](/api/overview#repeat-a-post-safely).
+
 ## Keys limited to sessions can do more
 
 An `OPERATOR` key limited to sessions can now start workflows in its sessions. An `ADMIN` key limited to sessions can now send node commands in its sessions. Both were refused before.
+
+## Session ids
+
+A session you save needs an id of 1 to 128 letters, digits, `.`, `_` or `-`. It starts with a letter or digit, has no `..` and is not `summaries` or `validate`. A stored session with another id still runs and can be read and deleted. To change it, export it and save it under a new id.
+
+## Control commands say what happened
+
+Pause, resume, stop, restart, retry and the other run and node commands answer with `{executionId, state, approvalRequestId?}`. `state` is `APPLIED`, or `AWAITING_APPROVAL` with status `202` while a supervisor holds the command. Before, a held command answered `{status, requestId}`.
+
+## Metric times
+
+Times in epoch milliseconds say so in their name: `time` is now `timeEpochMs` in metric samples, series, heatmap cells and annotations, and `startedAt` of a live run is `startedAtEpochMs`.
+
+## MCP starts
+
+`start_workflow` without an `idempotencyKey` now always starts a new run. `reusedExecution` and the setting `yukta.mcp.start-dedupe-window` are gone. The new `waitSeconds` waits for the workflow's `REPLY`.
 
 ## Renamed MCP tools
 

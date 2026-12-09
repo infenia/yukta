@@ -9,11 +9,13 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import lombok.experimental.UtilityClass;
+import org.jspecify.annotations.Nullable;
 import org.springframework.boot.convert.DurationStyle;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.codec.ServerSentEvent;
 import org.springframework.web.server.ResponseStatusException;
 import reactor.core.publisher.Flux;
+import reactor.core.publisher.Mono;
 import reactor.core.publisher.Sinks;
 
 /**
@@ -29,6 +31,12 @@ import reactor.core.publisher.Sinks;
 @UtilityClass
 public class SseStreams {
 
+  /** Name of the last event of a run's stream: the run is over and everything was sent. */
+  public static final String END = "end";
+
+  /** Open streams a key may hold, unless the endpoint says otherwise. */
+  public static final int DEFAULT_MAX_PER_KEY = 50;
+
   /** System property: most streams open at once. */
   public static final String MAX_CONCURRENT_PROPERTY = "yukta.streams.max-concurrent";
 
@@ -37,9 +45,6 @@ public class SseStreams {
 
   /** System property: most streams one named key has open at once. */
   public static final String MAX_PER_KEY_PROPERTY = "yukta.streams.max-per-key";
-
-  /** Streams allowed per key when {@value #MAX_PER_KEY_PROPERTY} is not set. */
-  private static final int DEFAULT_MAX_PER_KEY = 50;
 
   /** Streams open now per caller; one counter per configured key, so the map stays small. */
   private static final Map<String, AtomicInteger> OPEN_BY_CALLER = new ConcurrentHashMap<>();
@@ -54,31 +59,77 @@ public class SseStreams {
   public static final Duration HEARTBEAT = Duration.ofSeconds(15);
 
   /**
-   * Wrap a stream as events with sequential IDs and a keep-alive.
+   * Stream of a run whose source replays from its start on every subscription: numbers the items
+   * and skips what the client already has, then sends {@link #END} when the run is over.
    *
-   * <p>Event IDs count from 0 within the stream. A reconnecting client sends the last ID it saw in
-   * {@code Last-Event-ID}; the replayed stream then skips everything up to that ID instead of
-   * delivering it twice.
-   *
-   * @param data the payloads
-   * @param lastEventId the {@code Last-Event-ID} header, or null on a fresh connection
-   * @param heartbeat interval between keep-alive comments
-   * @param <T> payload type
+   * @param data the items
+   * @param lastEventId the {@code Last-Event-ID} header, or null
+   * @param heartbeat pause between keep-alive comments
+   * @param over whether the run is over, asked when the source completes
+   * @param <T> item type
    * @return the events
    */
   public static <T> Flux<ServerSentEvent<T>> events(
-      final Flux<T> data, final String lastEventId, final Duration heartbeat) {
-    final long skip = parse(lastEventId) + 1;
-    return guarded(
-        data.index()
-            .filter(indexed -> indexed.getT1() >= skip)
-            .map(indexed ->
-                ServerSentEvent.<T>builder()
-                    .id(String.valueOf(indexed.getT1()))
-                    .data(indexed.getT2())
-                    .build()),
+      final Flux<T> data,
+      final String lastEventId,
+      final Duration heartbeat,
+      final Mono<Boolean> over) {
+    final long last = parse(lastEventId);
+    return named(
+        thenEnd(
+            data.index()
+                .filter(indexed -> indexed.getT1() > last)
+                .map(indexed -> event(String.valueOf(indexed.getT1()), null, indexed.getT2())),
+            over),
         heartbeat,
         DEFAULT_MAX_PER_KEY);
+  }
+
+  /**
+   * One event.
+   *
+   * @param id its id
+   * @param name its name, or null for a stream that carries one kind of event
+   * @param data the payload
+   * @param <T> payload type
+   * @return the event
+   */
+  public static <T> ServerSentEvent<T> event(
+      final String id, final @Nullable String name, final T data) {
+    final ServerSentEvent.Builder<T> event = ServerSentEvent.<T>builder().id(id).data(data);
+    return name == null ? event.build() : event.event(name).build();
+  }
+
+  /**
+   * Adds the final {@link #END} event. A stream that completes while the run goes on (it fell
+   * behind, or its lifetime ran out) gets none, so the client resumes it.
+   *
+   * @param events the events
+   * @param over whether the run is over, asked when the events complete
+   * @param <T> payload type
+   * @return the events and the end
+   */
+  @SuppressWarnings("unchecked")
+  public static <T> Flux<ServerSentEvent<T>> thenEnd(
+      final Flux<ServerSentEvent<T>> events, final Mono<Boolean> over) {
+    // an event without data is not delivered by a browser; a String is written as it is
+    final ServerSentEvent<T> end =
+        (ServerSentEvent<T>) ServerSentEvent.<String>builder().event(END).data("{}").build();
+    return events.concatWith(over.filter(Boolean::booleanValue).map(_ -> end));
+  }
+
+  /**
+   * The sequence number in an id of the form {@code <epoch>-<number>}.
+   *
+   * @param epoch the epoch of this server's numbers
+   * @param lastEventId the {@code Last-Event-ID} header
+   * @return the number, or -1 when the id is unreadable or of another epoch
+   */
+  public static long sequence(final String epoch, final String lastEventId) {
+    final int dash = lastEventId.lastIndexOf('-');
+    return dash > 0 && epoch.equals(lastEventId.substring(0, dash).strip())
+        ? parse(lastEventId.substring(dash + 1))
+        : -1;
   }
 
   /**
@@ -146,7 +197,7 @@ public class SseStreams {
         : DurationStyle.detectAndParse(configured.strip());
   }
 
-  private static long parse(final String lastEventId) {
+  /* default */ static long parse(final @Nullable String lastEventId) {
     long parsed = -1;
     if (lastEventId != null) {
       try {

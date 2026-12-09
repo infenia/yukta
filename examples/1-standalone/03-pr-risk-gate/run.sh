@@ -56,7 +56,7 @@ node_reached() { api GET "/api/v1/executions/$EID" | jq -e --arg n "$1" '.data.t
 
 # The supervisor must exist before a session declares it. session.json stays a plain template; the declaration is added here.
 apply_supervisor supervisor.json
-jq '.workflows.pr.assignments = [{supervisor: "example-03-reviewer-advice", nodes: ["reviewer"]}]' session.json >"$SUPERVISED"
+jq '(.workflows[] | select(.workflowId == "pr")).assignments = [{supervisor: "example-03-reviewer-advice", nodes: ["reviewer"]}]' session.json >"$SUPERVISED"
 apply_session "$SUPERVISED"
 
 echo "--> low risk (score 100): no human involved"
@@ -98,7 +98,7 @@ node_reached rejected-stop || { echo "    FAIL reject: rejected-stop not reached
 [[ $(wc -l <"$OUT/outbox.log") == "$before" ]] || { echo "    FAIL reject: a notification was sent"; exit 1; }
 
 echo "--> borderline: nobody answers (wait shortened to 2 s for the test)"
-jq '.workflows.pr.nodes |= map(if .nodeId == "reviewer" then .config.timeoutSeconds = 2 else . end)' "$SUPERVISED" >"$OUT/fast.json"
+jq '(.workflows[] | select(.workflowId == "pr")).nodes |= map(if .nodeId == "reviewer" then .config.timeoutSeconds = 2 else . end)' "$SUPERVISED" >"$OUT/fast.json"
 api POST /api/v1/sessions "$(cat "$OUT/fast.json")" >/dev/null
 start_run borderline.json; wait_done
 expect timeout "PR PR-1003: ESCALATED by timeout"

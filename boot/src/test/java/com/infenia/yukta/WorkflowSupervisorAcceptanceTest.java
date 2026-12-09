@@ -98,7 +98,10 @@ class WorkflowSupervisorAcceptanceTest {
     final String profileId = "wf-sup-" + UUID.randomUUID().toString().substring(0, 8);
 
     final SessionConfigData example =
-        JSON.readValue(Files.readString(EXAMPLE.resolve("session.json")), SessionConfigData.class);
+        JSON.readValue(
+                Files.readString(EXAMPLE.resolve("session.json")),
+                com.infenia.yukta.mcp.dto.SessionDefinition.class)
+            .toData();
     sessions
         .applyConfig(
             new SessionConfigData(

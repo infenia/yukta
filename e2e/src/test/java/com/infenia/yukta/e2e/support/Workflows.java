@@ -60,7 +60,7 @@ public final class Workflows {
             "projectPath",
             "/tmp",
             "workflows",
-            Map.of(WORKFLOW, workflow)));
+            List.of(workflow)));
   }
 
   /** A run that prints {@code text} and ends. */
@@ -130,7 +130,7 @@ public final class Workflows {
             "projectPath",
             "/tmp",
             "workflows",
-            Map.of(WORKFLOW, workflow)));
+            List.of(workflow)));
   }
 
   /** {@code trigger -> terminal}: for a terminal plugin such as NOTIFY_TERMINAL. */
@@ -159,6 +159,6 @@ public final class Workflows {
             "projectPath",
             "/tmp",
             "workflows",
-            Map.of(WORKFLOW, workflow)));
+            List.of(workflow)));
   }
 }

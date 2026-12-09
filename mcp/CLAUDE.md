@@ -39,8 +39,8 @@ yk gradle :mcp:test
   (`ControlBusGateway`, `WorkflowService`, `SessionService`, `PluginRegistry`,
   `PluginLogStore`).
 - `src/main/java/com/infenia/yukta/mcp/dto/`: MCP-owned response records (plain records,
-  no swagger annotations). Core records (`WorkflowProgress`, `WorkflowExecutionSummary`,
-  `WorkflowDefinition`) are returned directly where already clean.
+  no swagger annotations). `WorkflowDefinition` is the one core record
+  returned directly; runs are `ExecutionStatus` and `ExecutionSummary`.
 - `../docs/contributing/modules/mcp.mdx` (module guide); open risks, bugs and review findings: GitHub issues labelled `mcp` (`gh issue list -l mcp`; risks also carry `risk`).
 
 ## Conventions & Gotchas

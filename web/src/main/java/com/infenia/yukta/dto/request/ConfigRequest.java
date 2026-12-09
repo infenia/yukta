@@ -4,9 +4,10 @@ package com.infenia.yukta.dto.request;
 
 import com.fasterxml.jackson.annotation.JsonAlias;
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.infenia.yukta.model.supervisor.SupervisorRef;
-import com.infenia.yukta.validation.SessionId;
+import com.infenia.yukta.validation.SavedSessionId;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.AssertTrue;
@@ -16,6 +17,7 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import java.util.List;
 import java.util.Map;
+import tools.jackson.databind.annotation.JsonDeserialize;
 
 /**
  * Request object for session configuration.
@@ -36,11 +38,12 @@ import java.util.Map;
     description =
         "Request object for session configuration, supporting both initialization and runtime"
             + " updates")
+@JsonIgnoreProperties(ignoreUnknown = true)
 public record ConfigRequest(
     @Schema(
             description = "The unique session identifier used to track this context",
             example = "session-123")
-        @SessionId
+        @SavedSessionId
         String sessionId,
     @Schema(description = "A human-readable name for the session", example = "Production ETL v4")
         @NotBlank(message = "Session name is mandatory")
@@ -68,10 +71,11 @@ public record ConfigRequest(
             example = "/home/user/workspace/project-alpha")
         @Size(max = 1024, message = "Working directory must be at most 1024 characters")
         String projectPath,
-    @Schema(description = "A map of workflow definition requests keyed by workflow ID")
+    @Schema(description = "The workflows of the session, each with its own workflowId")
         @NotEmpty(message = "At least one workflow definition is required")
-        @Valid
-        Map<String, WorkflowDefinitionRequest> workflows,
+        @JsonDeserialize(using = WorkflowsDeserializer.class)
+        List<@Valid @NotNull(message = "Workflow cannot be null") WorkflowDefinitionRequest>
+            workflows,
     @Schema(description = "What supervisors own in the whole session; assigned when it is saved")
         @JsonProperty("assignments")
         @JsonAlias("supervisors")
@@ -96,7 +100,7 @@ public record ConfigRequest(
       final String initiator,
       final Map<String, String> tags,
       final String projectPath,
-      final Map<String, WorkflowDefinitionRequest> workflows) {
+      final List<WorkflowDefinitionRequest> workflows) {
     this(sessionId, name, description, initiator, tags, projectPath, workflows, List.of());
   }
 
@@ -107,7 +111,7 @@ public record ConfigRequest(
     initiator = blank(initiator) ? "anonymous" : initiator;
     projectPath = blank(projectPath) ? "." : projectPath;
     tags = tags == null ? Map.of() : Map.copyOf(tags);
-    workflows = workflows != null ? Map.copyOf(workflows) : Map.of();
+    workflows = workflows != null ? List.copyOf(workflows) : List.of();
     supervisors = supervisors != null ? List.copyOf(supervisors) : List.of();
   }
 
@@ -122,9 +126,9 @@ public record ConfigRequest(
    */
   @JsonIgnore
   @Schema(hidden = true)
-  @AssertTrue(message = "Each workflows key must equal the workflowId of its definition")
-  public boolean isWorkflowsKeyedById() {
-    return workflows.entrySet().stream()
-        .allMatch(e -> e.getKey().equals(e.getValue().workflowId()));
+  @AssertTrue(message = "Two workflows have the same workflowId")
+  public boolean isWorkflowIdsUnique() {
+    return workflows.stream().map(WorkflowDefinitionRequest::workflowId).distinct().count()
+        == workflows.size();
   }
 }

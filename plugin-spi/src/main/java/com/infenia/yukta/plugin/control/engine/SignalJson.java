@@ -35,7 +35,7 @@ public class SignalJson {
     out.put(TYPE, signal.getClass().getSimpleName());
     switch (signal) {
       case Signal.Event event when out.get("event") instanceof Map<?, ?> map ->
-          ((Map<String, Object>) map).put(TYPE, event.event().getClass().getSimpleName());
+          ((Map<String, Object>) map).put(TYPE, event.event().typeName());
       case Signal.Review review
           when out.get("request") instanceof Map<?, ?> request
               && request.get("command") instanceof Map<?, ?> command ->

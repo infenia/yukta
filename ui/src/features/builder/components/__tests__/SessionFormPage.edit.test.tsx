@@ -10,6 +10,7 @@ import { http, HttpResponse } from 'msw';
 import { renderWithProviders } from '@/test/utils/testUtils';
 import type { SessionDraft } from '../../types';
 import { SessionFormPage } from '../SessionFormPage';
+import { fromWire } from '../../api';
 
 const stored = (): SessionDraft => ({
   sessionId: 's1',
@@ -67,7 +68,7 @@ const server = setupServer(
       : ok(current)
   ),
   http.post('/api/v1/sessions', async ({ request }) => {
-    posted.push((await request.json()) as SessionDraft);
+    posted.push(fromWire((await request.json()) as SessionDraft));
     return ok(null);
   })
 );

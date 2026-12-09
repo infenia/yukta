@@ -304,7 +304,8 @@ class ExecutionControlControllerTest {
   @Test
   void testCommandParkedForApprovalIs202WithTheRequestId() {
     when(controlBus.pauseWorkflow("e1"))
-        .thenReturn(Mono.error(new ControlAwaitingApprovalException("r-42", "production stop")));
+        .thenReturn(
+            Mono.error(new ControlAwaitingApprovalException("r-42", "production stop", "e1")));
 
     client
         .post()
@@ -315,10 +316,12 @@ class ExecutionControlControllerTest {
         .expectBody()
         .jsonPath("$.status")
         .isEqualTo(202)
-        .jsonPath("$.data.status")
+        .jsonPath("$.data.state")
         .isEqualTo("AWAITING_APPROVAL")
-        .jsonPath("$.data.requestId")
-        .isEqualTo("r-42");
+        .jsonPath("$.data.approvalRequestId")
+        .isEqualTo("r-42")
+        .jsonPath("$.data.executionId")
+        .isEqualTo("e1");
   }
 
   @Test

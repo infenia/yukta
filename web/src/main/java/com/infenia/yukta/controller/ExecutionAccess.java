@@ -38,4 +38,16 @@ public class ExecutionAccess {
         .switchIfEmpty(
             Mono.error(() -> new NotFoundException("Execution not found: " + executionId)));
   }
+
+  /**
+   * Whether a run is over, for the end of its streams. A run no longer known is over.
+   *
+   * @param executionId the execution identifier
+   * @return true once its status is final
+   */
+  public Mono<Boolean> over(final String executionId) {
+    return require(null, executionId)
+        .map(progress -> progress.status().isTerminal())
+        .onErrorReturn(NotFoundException.class, true);
+  }
 }

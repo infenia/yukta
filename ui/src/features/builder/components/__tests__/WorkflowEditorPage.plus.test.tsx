@@ -19,6 +19,7 @@ import { http, HttpResponse } from 'msw';
 import { renderWithProviders } from '@/test/utils/testUtils';
 import type { SessionDraft } from '../../types';
 import { WorkflowEditorPage } from '../WorkflowEditorPage';
+import { fromWire } from '../../api';
 
 // The canvas is replaced by one line per node and per edge, each with what the editor draws
 // on it (the "+" buttons), the way the real canvas would.
@@ -111,7 +112,7 @@ const server = setupServer(
     ok({ valid: true, message: null, outputPorts: {} })
   ),
   http.post('/api/v1/sessions', async ({ request }) => {
-    saved.push((await request.json()) as SessionDraft);
+    saved.push(fromWire((await request.json()) as SessionDraft));
     return ok(null);
   })
 );

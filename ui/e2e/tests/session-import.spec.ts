@@ -52,7 +52,10 @@ test.describe('Session import', () => {
     await page.getByRole('button', { name: 'Import session' }).click();
 
     await expect(page).toHaveURL(/\/sessions\/imported$/);
-    expect(saved).toEqual(session);
+    expect(saved).toEqual({
+      ...session,
+      workflows: Object.values(session.workflows),
+    });
   });
 
   test('refuses invalid JSON before saving anything', async ({ page }) => {

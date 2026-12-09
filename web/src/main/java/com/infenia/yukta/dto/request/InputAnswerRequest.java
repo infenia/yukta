@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Infenia Private Limited
 package com.infenia.yukta.dto.request;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotBlank;
@@ -28,6 +29,7 @@ import org.jspecify.annotations.Nullable;
 @SuppressFBWarnings(
     value = "EI_EXPOSE_REP",
     justification = "the compact constructor stores an unmodifiable copy")
+@JsonIgnoreProperties(ignoreUnknown = true)
 public record InputAnswerRequest(
     @Schema(description = "An option id, or a decision such as approve or reject", example = "ok")
         @NotBlank(message = "decision is required")

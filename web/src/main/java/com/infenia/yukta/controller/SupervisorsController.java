@@ -2,7 +2,9 @@
 // SPDX-FileCopyrightText: 2026 Infenia Private Limited
 package com.infenia.yukta.controller;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.infenia.yukta.dto.response.AssignmentView;
+import com.infenia.yukta.dto.response.ReplayDecisionResponse;
 import com.infenia.yukta.dto.response.SupervisorValidation;
 import com.infenia.yukta.dto.response.SupervisorView;
 import com.infenia.yukta.model.api.ApiResponse;
@@ -35,6 +37,7 @@ import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
 import org.springframework.aot.hint.annotation.RegisterReflectionForBinding;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -74,7 +77,7 @@ import reactor.core.publisher.Mono;
   SupervisorsController.VersionView.class,
   SupervisorsController.RulesView.class,
   SupervisorsController.ReplayBody.class,
-  SupervisorService.ReplayDecision.class
+  ReplayDecisionResponse.class
 })
 public class SupervisorsController {
 
@@ -102,6 +105,7 @@ public class SupervisorsController {
   @SuppressFBWarnings(
       value = "EI_EXPOSE_REP",
       justification = "the compact constructor stores an unmodifiable copy")
+  @JsonIgnoreProperties(ignoreUnknown = true)
   public record SupervisorBody(
       String id,
       String type,
@@ -117,6 +121,7 @@ public class SupervisorsController {
      * @param mode ORDERED, FIRST or UNANIMOUS
      * @param timeoutSeconds how long one parent has to answer; the default when absent
      */
+    @JsonIgnoreProperties(ignoreUnknown = true)
     public record DelegationBody(@Nullable String mode, @Nullable Long timeoutSeconds) {}
 
     /** Keeps an immutable copy of the settings. */
@@ -134,6 +139,7 @@ public class SupervisorsController {
    * @param enabled whether it runs; true when missing
    * @param locked whether only a lock holder may change or remove it; false when missing
    */
+  @JsonIgnoreProperties(ignoreUnknown = true)
   public record AssignmentBody(
       String target, @Nullable Boolean enabled, @Nullable Boolean locked) {}
 
@@ -164,12 +170,18 @@ public class SupervisorsController {
    */
   @GetMapping("/{id}")
   @Operation(summary = "Get a supervisor")
-  public Mono<ApiResponse<SupervisorView>> get(@PathVariable final String id) {
+  public Mono<ResponseEntity<ApiResponse<SupervisorView>>> get(@PathVariable final String id) {
     return find(id)
         .switchIfEmpty(Mono.error(() -> new NotFoundException("Supervisor not found: " + id)))
         .zipWith(service.attachments().collectList())
-        .map(tuple -> view(tuple.getT1(), tuple.getT2(), running()))
-        .map(view -> ApiResponse.success(200, "Supervisor retrieved", view));
+        .map(tuple ->
+            ResponseEntity.ok()
+                .eTag(service.etag(tuple.getT1()))
+                .body(
+                    ApiResponse.success(
+                        200,
+                        "Supervisor retrieved",
+                        view(tuple.getT1(), tuple.getT2(), running()))));
   }
 
   /**
@@ -254,10 +266,12 @@ public class SupervisorsController {
    */
   @PostMapping("/{id}/engine/rules/replay")
   @Operation(summary = "Replay a draft rules document over a past run")
-  public Mono<ApiResponse<List<SupervisorService.ReplayDecision>>> replayRules(
+  public Mono<ApiResponse<List<ReplayDecisionResponse>>> replayRules(
       @PathVariable final String id, @RequestBody final ReplayBody body) {
     return SupervisorRules.replay(service, id, body.executionId(), body.settings())
-        .map(found -> ApiResponse.success(200, "Replayed", found));
+        .map(found ->
+            ApiResponse.success(
+                200, "Replayed", found.stream().map(ReplayDecisionResponse::from).toList()));
   }
 
   /**
@@ -320,11 +334,13 @@ public class SupervisorsController {
    */
   @PostMapping("/{id}/replay")
   @Operation(summary = "Replay a supervisor over a past run")
-  public Mono<ApiResponse<List<SupervisorService.ReplayDecision>>> replay(
+  public Mono<ApiResponse<List<ReplayDecisionResponse>>> replay(
       @PathVariable final String id, @RequestBody final ReplayBody body) {
     return service
         .replay(id, body.settings(), body.executionId())
-        .map(found -> ApiResponse.success(200, "Replayed", found));
+        .map(found ->
+            ApiResponse.success(
+                200, "Replayed", found.stream().map(ReplayDecisionResponse::from).toList()));
   }
 
   /**
@@ -336,6 +352,7 @@ public class SupervisorsController {
   @SuppressFBWarnings(
       value = "EI_EXPOSE_REP",
       justification = "the compact constructor stores an unmodifiable copy")
+  @JsonIgnoreProperties(ignoreUnknown = true)
   public record ReplayBody(String executionId, @Nullable Map<String, Object> settings) {
 
     /** Keeps an unmodifiable copy of the draft settings; a setting may be null. */

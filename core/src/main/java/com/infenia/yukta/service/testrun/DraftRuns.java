@@ -112,7 +112,7 @@ public class DraftRuns {
         nodes,
         edges,
         List.of(),
-        draft.groupColors(),
+        draft.ui(),
         draft.admission(),
         draft.durable(),
         draft.schemaVersion());

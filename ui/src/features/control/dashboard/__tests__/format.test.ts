@@ -160,10 +160,10 @@ describe('usedOfBytes', () => {
 describe('successPoints and failedPoints', () => {
   const MIN = 60_000;
   const cells = [
-    { time: 0, runs: 4, failed: 1 },
-    { time: 10 * MIN, runs: 6, failed: 1 },
-    { time: 70 * MIN, runs: 10, failed: 0 },
-    { time: 100 * MIN, runs: 0, failed: 0 },
+    { timeEpochMs: 0, runs: 4, failed: 1 },
+    { timeEpochMs: 10 * MIN, runs: 6, failed: 1 },
+    { timeEpochMs: 70 * MIN, runs: 10, failed: 0 },
+    { timeEpochMs: 100 * MIN, runs: 0, failed: 0 },
   ];
 
   it('gives the success rate per half hour, oldest first, skipping a half hour with no runs', () => {
@@ -177,8 +177,8 @@ describe('successPoints and failedPoints', () => {
   it('gives failed runs per five minutes for the last hour, quiet buckets as zero', () => {
     const points = failedPoints(
       [
-        { time: 60 * MIN, runs: 3, failed: 2 },
-        { time: 57 * MIN, runs: 1, failed: 1 },
+        { timeEpochMs: 60 * MIN, runs: 3, failed: 2 },
+        { timeEpochMs: 57 * MIN, runs: 1, failed: 1 },
       ],
       60 * MIN
     );
@@ -211,9 +211,9 @@ describe('lastRunAt', () => {
   it('is the minute of the newest cell that had runs', () => {
     expect(
       lastRunAt([
-        { time: 5, runs: 1, failed: 0 },
-        { time: 9, runs: 0, failed: 0 },
-        { time: 7, runs: 2, failed: 0 },
+        { timeEpochMs: 5, runs: 1, failed: 0 },
+        { timeEpochMs: 9, runs: 0, failed: 0 },
+        { timeEpochMs: 7, runs: 2, failed: 0 },
       ])
     ).toBe(7);
     expect(lastRunAt([])).toBeUndefined();
@@ -227,10 +227,10 @@ describe('failedHours', () => {
     expect(
       failedHours(
         [
-          { time: now - 1, runs: 1, failed: 2 },
-          { time: now - H, runs: 1, failed: 3 },
-          { time: now - 2 * H, runs: 1, failed: 5 },
-          { time: now + 1, runs: 1, failed: 7 },
+          { timeEpochMs: now - 1, runs: 1, failed: 2 },
+          { timeEpochMs: now - H, runs: 1, failed: 3 },
+          { timeEpochMs: now - 2 * H, runs: 1, failed: 5 },
+          { timeEpochMs: now + 1, runs: 1, failed: 7 },
         ],
         now
       )
@@ -242,9 +242,9 @@ describe('failedRunIds', () => {
   it('lists the ids newest minute first, each with its minute', () => {
     expect(
       failedRunIds([
-        { time: 1, runs: 1, failed: 1, failedRuns: ['a'] },
-        { time: 3, runs: 2, failed: 2, failedRuns: ['b', 'c'] },
-        { time: 2, runs: 0, failed: 0, failedRuns: [] },
+        { timeEpochMs: 1, runs: 1, failed: 1, failedRuns: ['a'] },
+        { timeEpochMs: 3, runs: 2, failed: 2, failedRuns: ['b', 'c'] },
+        { timeEpochMs: 2, runs: 0, failed: 0, failedRuns: [] },
       ])
     ).toEqual([
       { time: 3, id: 'b' },

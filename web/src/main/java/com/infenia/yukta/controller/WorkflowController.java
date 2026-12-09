@@ -3,11 +3,11 @@
 package com.infenia.yukta.controller;
 
 import com.infenia.yukta.dto.request.WorkflowStartRequest;
+import com.infenia.yukta.dto.response.ExecutionSummaryResponse;
 import com.infenia.yukta.dto.response.WorkflowStartResponse;
 import com.infenia.yukta.dto.response.WorkflowStopResponse;
 import com.infenia.yukta.model.api.ApiResponse;
 import com.infenia.yukta.model.api.Page;
-import com.infenia.yukta.model.execution.WorkflowExecutionSummary;
 import com.infenia.yukta.plugin.control.StopMode;
 import com.infenia.yukta.security.ApiKeys;
 import com.infenia.yukta.security.ApiRole;
@@ -186,7 +186,7 @@ public class WorkflowController {
           "Lists the executions of a session, newest first, paged with limit and cursor."
               + " Narrow it with workflowId, status, text (text in the"
               + " execution id) and since/until (start time range, ISO date-time).")
-  public Mono<ApiResponse<Page<WorkflowExecutionSummary>>> getWorkflowHistory(
+  public Mono<ApiResponse<Page<ExecutionSummaryResponse>>> getWorkflowHistory(
       @Parameter(description = SESSION_ID) @PathVariable final String sessionId,
       @RequestParam(required = false) final Integer limit,
       @RequestParam(required = false) final String cursor,
@@ -195,7 +195,8 @@ public class WorkflowController {
         .getSessionConfig(sessionId)
         .switchIfEmpty(Mono.error(() -> new NotFoundException("Session not found: " + sessionId)))
         .flatMap(config -> controlBus.getHistory(sessionId))
-        .map(history -> history.stream().filter(filter::matches).toList())
+        .map(history ->
+            history.stream().filter(filter::matches).map(ExecutionSummaryResponse::from).toList())
         .map(history ->
             ApiResponse.success(
                 200,
@@ -204,6 +205,6 @@ public class WorkflowController {
                     history,
                     Pagination.size(limit),
                     cursor,
-                    WorkflowExecutionSummary::executionId)));
+                    ExecutionSummaryResponse::executionId)));
   }
 }

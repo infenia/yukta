@@ -18,6 +18,7 @@ import { http, HttpResponse } from 'msw';
 import { renderWithProviders } from '@/test/utils/testUtils';
 import type { SessionDraft } from '../../types';
 import { WorkflowEditorPage } from '../WorkflowEditorPage';
+import { fromWire } from '../../api';
 
 // The canvas is replaced by a list of the nodes and the edges it is given.
 vi.mock('@/features/workflow/components/WorkflowCanvas', () => ({
@@ -94,7 +95,7 @@ const server = setupServer(
     ok({ valid: true, message: null, outputPorts: { out: ['ok'] } })
   ),
   http.post('/api/v1/sessions', async ({ request }) => {
-    saved.push((await request.json()) as SessionDraft);
+    saved.push(fromWire((await request.json()) as SessionDraft));
     return ok(null);
   })
 );
