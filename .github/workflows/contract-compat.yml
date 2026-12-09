@@ -1,0 +1,57 @@
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: 2026 Infenia Private Limited
+
+name: Contract compatibility
+
+# Fails a PR that breaks a client (E4 of design/plans/beta-interface-freeze.md): the REST API
+# (ui/openapi.json, checked by oasdiff), the plugin and supervisor wire schemas and the MCP tool
+# schemas (mcp/tools.json, checked by .github/scripts/contract-compat.py). The base branch is the
+# baseline. A deliberate break needs the api:breaking-approved label, and per the compatibility
+# policy a new major version served next to the old one (docs/reference/compatibility.mdx).
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+    paths:
+      - ui/openapi.json
+      - mcp/tools.json
+      - plugin-spi/src/main/resources/schema/**
+      - .github/scripts/contract-compat.py
+      - .github/workflows/contract-compat.yml
+
+permissions:
+  contents: read
+
+jobs:
+  breaking:
+    name: No breaking contract change
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    if: ${{ !contains(github.event.pull_request.labels.*.name, 'api:breaking-approved') }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: REST API (oasdiff)
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          VERSION: 1.42.0
+          SHA256: 38e86350eac8a1cb6e0dfe2e87b0fee04ebb44f552e2db693ce7284cbaed9462
+        run: |
+          if ! git cat-file -e "$BASE:ui/openapi.json" 2>/dev/null; then
+            echo "No ui/openapi.json on the base branch; nothing to compare."
+            exit 0
+          fi
+          tarball="oasdiff_${VERSION}_linux_amd64.tar.gz"
+          curl -fsSL -o "$RUNNER_TEMP/$tarball" \
+            "https://github.com/oasdiff/oasdiff/releases/download/v${VERSION}/${tarball}"
+          echo "$SHA256  $RUNNER_TEMP/$tarball" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/$tarball" -C "$RUNNER_TEMP" oasdiff
+          git show "$BASE:ui/openapi.json" >"$RUNNER_TEMP/base.json"
+          "$RUNNER_TEMP/oasdiff" breaking "$RUNNER_TEMP/base.json" ui/openapi.json --fail-on ERR
+
+      - name: Wire and MCP schemas
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: python3 .github/scripts/contract-compat.py "$BASE"

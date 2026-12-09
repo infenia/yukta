@@ -42,6 +42,30 @@ warning: GET /api/v1/plugins is deprecated, removed after Sat, 5 Jun 2027 00:00:
 
 A deprecated tool stays registered until it is removed. Its description starts with `[deprecated: use <tool>]`, naming the tool that replaces it.
 
+## Feature names
+
+`GET /api/v1/meta`, the MCP tool `whoami` and the agent API's `GET /self` list `features`. Check for a name, not for a server version, before you use optional behaviour. A name is never removed outside a major release.
+
+| Feature | Meaning |
+|---|---|
+| `definitions.schema-version` | Workflow definitions carry `schemaVersion`; a later version is refused. |
+| `events.resume` | Event streams send ids and resume after `Last-Event-ID`. |
+| `executions.cursor` | Lists page with `limit` and `cursor`. |
+| `writes.idempotency-key` | A repeated POST with the same `Idempotency-Key` is answered once. |
+| `writes.if-match` | Session, workflow and supervisor writes honour `If-Match`. |
+
+Optional modules add their own names, such as `postgres`. New behaviour ships under a new name.
+
+## For contributors: stored data
+
+A database migration follows expand and contract, so a server one release older still reads the data, and a rollback works:
+
+1. **Expand:** add the new column or value. The server reads both the old and the new form.
+2. **Migrate:** write the new form and convert existing rows in a Flyway migration.
+3. **Contract:** drop the old form, and the code that reads it, in a later release.
+
+The run status rename of alpha 6 works this way: `V5__run_statuses.sql` converts stored rows, and `RunStatus.renamed` still reads the old names. That code is removed in a later release.
+
 ## For contributors: deprecating an endpoint
 
 Put `@ApiDeprecated` on the handler method, or on the controller to cover all of its handlers:
@@ -52,4 +76,14 @@ Put `@ApiDeprecated` on the handler method, or on the controller to cover all of
 Mono<...> list(...) { ... }
 ```
 
-`sunset` must be at least 6 months after `since`; a shorter window fails the OpenAPI snapshot test. Add the deprecation to the changelog of the contract in the same pull request.
+`sunset` must be at least 6 months after `since`; a shorter window fails the OpenAPI snapshot test. Add the deprecation to the changelog of the contract in the same pull request: [REST API](/reference/changelog/api), [plugin wire](/reference/changelog/plugin-wire), [Java SPI](/reference/changelog/spi) or [supervisor contract](/reference/changelog/supervisor). Additions and removals get an entry too.
+
+## For contributors: the breaking-change gate
+
+The `Contract compatibility` workflow compares each pull request with its base branch:
+
+- **REST:** `oasdiff breaking` on `ui/openapi.json`.
+- **Plugin and supervisor wire:** the JSON Schemas under `plugin-spi/src/main/resources/schema/`.
+- **MCP tools:** `mcp/tools.json`, the input and output schema of every tool. Refresh it with `yk gradle :mcp:test --tests "*ToolSnapshotTest" -Pyukta.mcp.update=true`.
+
+Additions pass: a new field, endpoint, tool or optional input, or a new enum value in a response. A removed or renamed field, path, tool or enum value, a changed type, a new required input, or a response field that is no longer always sent fails the check. For a deliberate break, serve a new major version next to the old one and add the `api:breaking-approved` label.

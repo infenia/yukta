@@ -5,6 +5,7 @@ package com.infenia.yukta.controller;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.infenia.yukta.edition.EditionInfo;
 import com.infenia.yukta.filter.AgentCredentialFilter;
 import com.infenia.yukta.plugin.control.ExecutionControlCommand.PauseWorkflowCommand;
 import com.infenia.yukta.plugin.control.RunStatus;
@@ -50,7 +51,8 @@ class AgentApiControllerTest {
   private final com.infenia.yukta.service.supervisor.SupervisorHost host =
       org.mockito.Mockito.mock(com.infenia.yukta.service.supervisor.SupervisorHost.class);
   private final AgentApiController controller =
-      new AgentApiController(hub, host, new tools.jackson.databind.ObjectMapper());
+      new AgentApiController(
+          hub, host, new tools.jackson.databind.ObjectMapper(), EditionInfo.community());
   private final List<Directive> received = new ArrayList<>();
 
   private static Signal review(final String id) {
@@ -136,6 +138,7 @@ class AgentApiControllerTest {
           assertThat(r.data().supervisor()).isEqualTo("a1");
           assertThat(r.data().contract()).isEqualTo(1);
           assertThat(r.data().connected()).isTrue();
+          assertThat(r.data().features()).isEqualTo(EditionInfo.CORE_FEATURES);
         })
         .verifyComplete();
   }
@@ -318,10 +321,14 @@ class AgentApiControllerTest {
     StepVerifier.create(
             controller
                 .events(as("a1"), -1, null)
-                .map(e -> java.util.Objects.requireNonNull(e.data()).kind())
+                .map(e -> {
+                  final AgentApiController.SignalEnvelope d =
+                      java.util.Objects.requireNonNull(e.data());
+                  return d.v() + ":" + d.kind();
+                })
                 .take(1))
         .then(() -> in.tryEmitNext(new Signal.Tick(Instant.EPOCH)))
-        .expectNext("TICK")
+        .expectNext("1:TICK")
         .verifyComplete();
     engine.close();
   }

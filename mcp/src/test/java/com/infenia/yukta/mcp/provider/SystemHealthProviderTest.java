@@ -8,6 +8,7 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.infenia.yukta.edition.EditionInfo;
 import com.infenia.yukta.mcp.dto.ExecutionRecord;
 import com.infenia.yukta.model.execution.WorkflowExecutionSummary;
 import com.infenia.yukta.plugin.control.RunStatus;
@@ -49,7 +50,9 @@ class SystemHealthProviderTest {
         org.mockito.Mockito.mock(com.infenia.yukta.service.review.ControlReviewer.class);
     org.mockito.Mockito.when(reviewer.summary(org.mockito.ArgumentMatchers.any()))
         .thenReturn(new com.infenia.yukta.service.review.ControlReviewer.Summary(true, 0));
-    provider = new SystemHealthProvider(registry, sessionService, controlBus, reviewer);
+    provider =
+        new SystemHealthProvider(
+            registry, sessionService, controlBus, reviewer, EditionInfo.community());
   }
 
   private WorkflowExecutionSummary execution(final String id, final RunStatus status) {
@@ -345,6 +348,7 @@ class SystemHealthProviderTest {
     org.assertj.core.api.Assertions.assertThat(who.supervision())
         .containsEntry("defaultSupervisor", true)
         .containsEntry("owners", 0);
+    org.assertj.core.api.Assertions.assertThat(who.features()).contains("executions.cursor");
     org.assertj.core.api.Assertions.assertThat(who.permissions())
         .containsEntry("startRuns", true)
         .containsEntry("changeLimits", false);

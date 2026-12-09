@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Infenia Private Limited
 package com.infenia.yukta.mcp.provider;
 
+import com.infenia.yukta.edition.EditionInfo;
 import com.infenia.yukta.mcp.dto.ControlBusStatus;
 import com.infenia.yukta.mcp.dto.ExecutionRecord;
 import com.infenia.yukta.mcp.dto.PluginRegistryEntry;
@@ -62,6 +63,9 @@ public class SystemHealthProvider {
   /** Says whether the default supervisor is on and who owns what the caller can reach. */
   private final com.infenia.yukta.service.review.ControlReviewer reviewer;
 
+  /** The build, for its feature names. */
+  private final EditionInfo edition;
+
   /** The cached read with each session's config (for the session list). */
   private final Mono<Snapshots> withConfig = cachedSnapshots(true);
 
@@ -91,7 +95,8 @@ public class SystemHealthProvider {
                   "deleteSessions", perms.deleteSessions(),
                   "changeLimits", perms.changeLimits(),
                   "sendCommands", perms.sendCommands()),
-              supervision(who.sessions())));
+              supervision(who.sessions()),
+              edition.allFeatures()));
     });
   }
 

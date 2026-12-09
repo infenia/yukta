@@ -4,6 +4,7 @@ package com.infenia.yukta.controller;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.infenia.yukta.edition.EditionInfo;
 import com.infenia.yukta.filter.AgentCredentialFilter;
 import com.infenia.yukta.plugin.control.RunStatus;
 import com.infenia.yukta.plugin.control.engine.Directive;
@@ -33,7 +34,8 @@ class AgentMcpControllerTest {
       org.mockito.Mockito.mock(com.infenia.yukta.service.supervisor.SupervisorHost.class);
   private final AgentMcpController mcp =
       new AgentMcpController(
-          new AgentApiController(hub, host, new ObjectMapper()), new ObjectMapper());
+          new AgentApiController(hub, host, new ObjectMapper(), EditionInfo.community()),
+          new ObjectMapper());
   private final List<Directive> received = new ArrayList<>();
 
   private MockServerWebExchange running() {
@@ -199,7 +201,8 @@ class AgentMcpControllerTest {
     org.mockito.Mockito.when(broken.writeValueAsString(org.mockito.ArgumentMatchers.any()))
         .thenThrow(new tools.jackson.core.JacksonException("boom") {});
     final AgentMcpController failing =
-        new AgentMcpController(new AgentApiController(hub, host, new ObjectMapper()), broken);
+        new AgentMcpController(
+            new AgentApiController(hub, host, new ObjectMapper(), EditionInfo.community()), broken);
     final MockServerWebExchange exchange = running();
     final Map<String, Object> message =
         Map.of(

@@ -5039,6 +5039,12 @@
             "format" : "int32",
             "type" : "integer"
           },
+          "features" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
           "supervisor" : {
             "type" : "string"
           }
@@ -5067,6 +5073,16 @@
           "apiVersion" : {
             "format" : "int32",
             "type" : "integer"
+          },
+          "contracts" : {
+            "additionalProperties" : {
+              "items" : {
+                "format" : "int32",
+                "type" : "integer"
+              },
+              "type" : "array"
+            },
+            "type" : "object"
           },
           "features" : {
             "items" : {
@@ -5215,6 +5231,10 @@
           "signal" : {
             "additionalProperties" : { },
             "type" : "object"
+          },
+          "v" : {
+            "format" : "int32",
+            "type" : "integer"
           }
         },
         "type" : "object"
@@ -9129,7 +9149,7 @@
     },
     "/api/v1/meta" : {
       "get" : {
-        "description" : "Returns the release of the server, the major version of the REST API, the oldest yukta-cli release that works with it and its optional features. Needs no key.",
+        "description" : "Returns the release of the server, the major version of the REST API, the oldest yukta-cli release that works with it, its optional features and, per contract, the major versions it accepts. Needs no key.",
         "operationId" : "show_1",
         "responses" : {
           "200" : {

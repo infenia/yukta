@@ -109,7 +109,7 @@ Base path `/api/agent/v1`, authenticated with `Authorization: Bearer <token>`. E
 
 | Endpoint | Purpose |
 |---|---|
-| `GET /self` | Id, owned units, parents, permissions, contract version. |
+| `GET /self` | Id, owned units, parents, permissions, contract version, and `features` (as `GET /api/v1/meta`). |
 | `GET /snapshot` | Owned executions, open inputs, hold ledger and a cursor. |
 | `GET /events?after=<cursor>` | Signals as Server-Sent Events. |
 | `GET /signals?after=<cursor>&wait=<seconds>` | Poll for signals. |
