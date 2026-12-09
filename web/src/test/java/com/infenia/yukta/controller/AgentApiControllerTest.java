@@ -321,10 +321,14 @@ class AgentApiControllerTest {
     StepVerifier.create(
             controller
                 .events(as("a1"), -1, null)
-                .map(e -> java.util.Objects.requireNonNull(e.data()).kind())
+                .map(e -> {
+                  final AgentApiController.SignalEnvelope d =
+                      java.util.Objects.requireNonNull(e.data());
+                  return d.v() + ":" + d.kind();
+                })
                 .take(1))
         .then(() -> in.tryEmitNext(new Signal.Tick(Instant.EPOCH)))
-        .expectNext("TICK")
+        .expectNext("1:TICK")
         .verifyComplete();
     engine.close();
   }

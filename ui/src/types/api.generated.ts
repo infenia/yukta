@@ -5736,6 +5736,8 @@ export interface components {
             signal?: {
                 [key: string]: unknown;
             };
+            /** Format: int32 */
+            v?: number;
         };
         SnapshotView: {
             /** Format: int64 */

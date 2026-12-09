@@ -120,6 +120,7 @@ class EventsControllerTest {
         .extracting(EventsController.Envelope::type)
         .containsExactly(
             WORKFLOW_STATUS, "ControlOutcome", WORKFLOW_STATUS, WORKFLOW_STATUS, WORKFLOW_STATUS);
+    assertThat(events).extracting(EventsController.Envelope::v).containsOnly(1);
   }
 
   @Test

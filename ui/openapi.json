@@ -5231,6 +5231,10 @@
           "signal" : {
             "additionalProperties" : { },
             "type" : "object"
+          },
+          "v" : {
+            "format" : "int32",
+            "type" : "integer"
           }
         },
         "type" : "object"

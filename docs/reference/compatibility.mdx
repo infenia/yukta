@@ -56,6 +56,16 @@ A deprecated tool stays registered until it is removed. Its description starts w
 
 Optional modules add their own names, such as `postgres`. New behaviour ships under a new name.
 
+## For contributors: stored data
+
+A database migration follows expand and contract, so a server one release older still reads the data, and a rollback works:
+
+1. **Expand:** add the new column or value. The server reads both the old and the new form.
+2. **Migrate:** write the new form and convert existing rows in a Flyway migration.
+3. **Contract:** drop the old form, and the code that reads it, in a later release.
+
+The run status rename of alpha 6 works this way: `V5__run_statuses.sql` converts stored rows, and `RunStatus.renamed` still reads the old names. That code is removed in a later release.
+
 ## For contributors: deprecating an endpoint
 
 Put `@ApiDeprecated` on the handler method, or on the controller to cover all of its handlers:
@@ -66,7 +76,7 @@ Put `@ApiDeprecated` on the handler method, or on the controller to cover all of
 Mono<...> list(...) { ... }
 ```
 
-`sunset` must be at least 6 months after `since`; a shorter window fails the OpenAPI snapshot test. Add the deprecation to the changelog of the contract in the same pull request.
+`sunset` must be at least 6 months after `since`; a shorter window fails the OpenAPI snapshot test. Add the deprecation to the changelog of the contract in the same pull request: [REST API](/reference/changelog/api), [plugin wire](/reference/changelog/plugin-wire), [Java SPI](/reference/changelog/spi) or [supervisor contract](/reference/changelog/supervisor). Additions and removals get an entry too.
 
 ## For contributors: the breaking-change gate
 

@@ -102,11 +102,12 @@ public class AgentApiController {
   /**
    * A signal on the stream.
    *
+   * @param v the version of the envelope, {@link EventsController#VERSION}
    * @param cursor where the stream is; resume with {@code after=<cursor>}
    * @param kind the signal kind
    * @param signal the signal in its wire form ({@link SignalJson}), with {@code type}
    */
-  public record SignalEnvelope(long cursor, String kind, Map<String, Object> signal) {
+  public record SignalEnvelope(int v, long cursor, String kind, Map<String, Object> signal) {
 
     /**
      * The signal in its wire form, as a copy so the envelope cannot be changed through it.
@@ -524,7 +525,8 @@ public class AgentApiController {
   }
 
   private SignalEnvelope envelope(final long cursor, final Signal signal) {
-    return new SignalEnvelope(cursor, signal.kind().name(), SignalJson.toWire(signal, json));
+    return new SignalEnvelope(
+        EventsController.VERSION, cursor, signal.kind().name(), SignalJson.toWire(signal, json));
   }
 
   private static void offer(final AgentHub.Channel channel, final Directive.Command directive) {

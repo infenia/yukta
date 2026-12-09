@@ -66,9 +66,9 @@ What an engine receives, limited to what its supervisor owns.
 | `Started` | The engine started or reconnected: the reason (`first`, `resubscribe`, `credential-rotated`) and a snapshot with a cursor. |
 | `Result` | What became of a command this engine sent: its `key`, the `outcome`, a `reason` (the check that refused it and its message) and the `executionId`. One per command and target. |
 
-Every signal has a `type`; an event has its own `type` (`NodeStatusChanged`, `WorkflowStatusChanged`, `ControlOutcome`, `LogLine`, `EventsMissed`, `InputRequested`, `InputEscalated`, `InputAnswered`, `InputExpired`, `InputCancelled`, `AgentConversationChanged`), and a reviewed command its `op`. The agent API sends `{"cursor": 41, "kind": "EVENT", "signal": {...}}`; the process engine writes one line per signal:
+Every signal has a `type`; an event has its own `type` (`NodeStatusChanged`, `WorkflowStatusChanged`, `ControlOutcome`, `LogLine`, `EventsMissed`, `InputRequested`, `InputEscalated`, `InputAnswered`, `InputExpired`, `InputCancelled`, `AgentConversationChanged`), and a reviewed command its `op`. The agent API sends `{"v": 1, "cursor": 41, "kind": "EVENT", "signal": {...}}` (`v` is the envelope version; new fields and kinds are additions); the process engine writes one line per signal:
 
-Every signal has a `type`; an event has its own `type` (`NodeStatusChanged`, `WorkflowStatusChanged`, `ControlOutcome`, `LogLine`, `EventsMissed`, `InputRequested`, `InputEscalated`, `InputAnswered`, `InputExpired`, `InputCancelled`, `AgentConversationChanged`), and a reviewed command its `op`. The agent API sends `{"cursor": 41, "kind": "EVENT", "signal": {...}}`; the process engine writes one line per signal:
+Every signal has a `type`; an event has its own `type` (`NodeStatusChanged`, `WorkflowStatusChanged`, `ControlOutcome`, `LogLine`, `EventsMissed`, `InputRequested`, `InputEscalated`, `InputAnswered`, `InputExpired`, `InputCancelled`, `AgentConversationChanged`), and a reviewed command its `op`. The agent API sends `{"v": 1, "cursor": 41, "kind": "EVENT", "signal": {...}}` (`v` is the envelope version; new fields and kinds are additions); the process engine writes one line per signal:
 
 ```json
 { "v": 1, "kind": "EVENT",
