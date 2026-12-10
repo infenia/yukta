@@ -19,10 +19,10 @@ Reference for the scheduler, `Idempotency-Key`, control commands, stop modes and
 - `yukta.execution.max-concurrent-per-session` (default none) caps one session. Within a priority a
   freed slot goes to the session with the fewest running executions (oldest first on a tie), so a
   busy session cannot starve the others. `yukta.execution.queue-capacity-per-workflow` (default none)
-  caps how many starts of one workflow may wait. `yukta.execution.max-starts-per-minute` (default 0, off)
+  caps how many starts of one workflow may wait, `queue-capacity-per-session` (default none) of one session. With `max-concurrent` 0 the scheduler logs a start-up warning. `yukta.execution.max-starts-per-minute` (default 0, off)
   counts new starts and restarts or resumes of finished runs alike; a restart of a live run hands its
   slot over (`ExecutionScheduler.transfer`) and takes no token. Refusals are counted in
-  `yukta.executions.rejected{reason=shutdown|limit|queue_full|workflow_queue_full|queue_timeout}`.
+  `yukta.executions.rejected{reason=shutdown|limit|queue_full|workflow_queue_full|session_queue_full|queue_timeout}`.
 - `POST /sessions/{s}/workflows/{w}/executions` accepts an optional `Idempotency-Key` header: a repeat with the same key for
   the same session and workflow within `yukta.start.idempotency-ttl` (default 10m) returns the first
   execution id instead of starting another. A failed start is not remembered. The key is bound to the

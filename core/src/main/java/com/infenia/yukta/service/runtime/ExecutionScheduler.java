@@ -149,6 +149,9 @@ public class ExecutionScheduler implements SmartLifecycle {
   /** True while new starts are refused so the server can be swapped; running ones go on. */
   private boolean draining;
 
+  /** How many starts of one session may wait, 0 for no extra limit. */
+  private int sessionQueueCapacity;
+
   /** True while the lifecycle is started. */
   private boolean started;
 
@@ -199,6 +202,12 @@ public class ExecutionScheduler implements SmartLifecycle {
         properties.execution().queueTimeout(),
         properties.execution().maxConcurrentPerSession(),
         properties.execution().queueCapacityPerWorkflow());
+    this.sessionQueueCapacity = properties.execution().queueCapacityPerSession();
+    if (properties.execution().maxConcurrent() == 0) {
+      log.warn(
+          "yukta.execution.max-concurrent is 0: runs are not limited, so a burst of starts can"
+              + " exhaust memory and threads; set a limit for production");
+    }
     this.maxChildren = properties.execution().maxConcurrentChildren();
     this.startRate = new CallRateLimiter(properties.execution().maxStartsPerMinute());
   }
@@ -228,6 +237,8 @@ public class ExecutionScheduler implements SmartLifecycle {
                 case LIMIT -> "Execution limit reached";
                 case WORKFLOW_QUEUE_FULL ->
                     "Execution limit reached and the queue of this workflow is full";
+                case SESSION_QUEUE_FULL ->
+                    "Execution limit reached and the queue of this session is full";
                 default -> "Execution limit reached and the queue is full";
               });
         }
@@ -636,6 +647,10 @@ public class ExecutionScheduler implements SmartLifecycle {
     if (workflowQueueCapacity > 0 && queue.count(key) >= workflowQueueCapacity) {
       return RejectReason.WORKFLOW_QUEUE_FULL;
     }
+    if (sessionQueueCapacity > 0
+        && queue.countSession(key.sessionId()) >= sessionQueueCapacity) {
+      return RejectReason.SESSION_QUEUE_FULL;
+    }
     return null;
   }
 
@@ -895,6 +910,8 @@ public class ExecutionScheduler implements SmartLifecycle {
     LIMIT,
     QUEUE_FULL,
     WORKFLOW_QUEUE_FULL,
+    /** The session already had {@code queue-capacity-per-session} starts waiting. */
+    SESSION_QUEUE_FULL,
     QUEUE_TIMEOUT,
     NOT_LEADER,
     RATE_LIMIT,
@@ -1029,6 +1046,17 @@ public class ExecutionScheduler implements SmartLifecycle {
   public int perWorkflowLimit() {
     synchronized (lock) {
       return maxPerWorkflow;
+    }
+  }
+
+  /**
+   * Caps how many starts of one session may wait, so one session cannot fill the whole queue.
+   *
+   * @param capacity waiting starts per session, 0 for no extra limit
+   */
+  public void setQueueCapacityPerSession(final int capacity) {
+    synchronized (lock) {
+      this.sessionQueueCapacity = Math.max(0, capacity);
     }
   }
 

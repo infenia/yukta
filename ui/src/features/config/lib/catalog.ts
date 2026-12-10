@@ -425,6 +425,11 @@ export const CATALOG: ConfigOption[] = [
       purpose: 'Runs that may wait per workflow; 0 sets no separate limit.',
     },
     {
+      key: 'yukta.execution.queue-capacity-per-session',
+      default: '0',
+      purpose: 'Runs that may wait per session; 0 sets no separate limit.',
+    },
+    {
       key: 'yukta.execution.queue-timeout',
       default: '0',
       purpose: 'How long a queued run waits for a slot; 0 sets no limit.',

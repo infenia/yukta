@@ -652,6 +652,27 @@ class ExecutionSchedulerTest {
   }
 
   @Test
+  void sessionQueueCapacity_sessionThatFillsItsShare_leavesRoomForTheOthers() {
+    final ExecutionScheduler scheduler = governed(1, 0, 0, 10);
+    scheduler.setQueueCapacityPerSession(2);
+    granted(scheduler.acquire("a", "w1", 0, null));
+    scheduler.acquire("a", "w1", 0, null);
+    scheduler.acquire("a", "w2", 0, null);
+
+    assertThatThrownBy(() -> scheduler.assertCanAccept("a", "w3"))
+        .isInstanceOf(ExecutionRejectedException.class)
+        .hasMessageContaining("queue of this session is full");
+    StepVerifier.create(scheduler.acquire("a", "w3", 0, null).permit())
+        .expectError(ExecutionRejectedException.class)
+        .verify();
+    scheduler.assertCanAccept("b", "w1");
+    assertThat(scheduler.queued()).isEqualTo(2);
+
+    assertThat(scheduler.rejected(ExecutionScheduler.RejectReason.SESSION_QUEUE_FULL))
+        .isEqualTo(2);
+  }
+
+  @Test
   void rejections_areCountedByReason() {
     final ExecutionScheduler reject = scheduler(1, 0, 10, OnLimit.REJECT);
     granted(reject.acquire("s", "w", 0, null));

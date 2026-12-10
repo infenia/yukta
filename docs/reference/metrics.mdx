@@ -43,6 +43,7 @@ Values of the `reason` tag on `yukta.executions.rejected`, from `ExecutionSchedu
 | `limit` | An execution limit was reached (including the child-run limit) |
 | `queue_full` | The start queue is full |
 | `workflow_queue_full` | The queue of that workflow is full |
+| `session_queue_full` | The session already has `queue-capacity-per-session` starts waiting |
 | `queue_timeout` | The start waited in the queue past its limit |
 | `not_leader` | This server is not the leader |
 | `rate_limit` | The start rate limit was exceeded |

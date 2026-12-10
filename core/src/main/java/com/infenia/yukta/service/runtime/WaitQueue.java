@@ -23,6 +23,7 @@ final class WaitQueue {
   private final ConcurrentNavigableMap<Integer, Set<Waiter>> byPriority =
       new ConcurrentSkipListMap<>(Comparator.reverseOrder());
   private final Map<WorkflowKey, Integer> perKey = new ConcurrentHashMap<>();
+  private final Map<String, Integer> perSession = new ConcurrentHashMap<>();
   private final Map<String, Waiter> waitersById = new ConcurrentHashMap<>();
   private int total;
 
@@ -43,6 +44,16 @@ final class WaitQueue {
    */
   /* default */ int count(final WorkflowKey key) {
     return perKey.getOrDefault(key, 0);
+  }
+
+  /**
+   * How many starts of a session are waiting.
+   *
+   * @param sessionId the session
+   * @return the count
+   */
+  /* default */ int countSession(final String sessionId) {
+    return perSession.getOrDefault(sessionId, 0);
   }
 
   /**
@@ -72,6 +83,7 @@ final class WaitQueue {
   /* default */ void add(final Waiter waiter) {
     byPriority.computeIfAbsent(waiter.priority().get(), _ -> new LinkedHashSet<>()).add(waiter);
     perKey.merge(waiter.key(), 1, Integer::sum);
+    perSession.merge(waiter.key().sessionId(), 1, Integer::sum);
     final String executionId = waiter.executionId();
     if (executionId != null) {
       waitersById.put(executionId, waiter);
@@ -95,6 +107,8 @@ final class WaitQueue {
       byPriority.remove(priority);
     }
     perKey.computeIfPresent(waiter.key(), (_, count) -> count > 1 ? count - 1 : null);
+    perSession.computeIfPresent(
+        waiter.key().sessionId(), (_, count) -> count > 1 ? count - 1 : null);
     final String executionId = waiter.executionId();
     if (executionId != null) {
       waitersById.remove(executionId, waiter);
@@ -112,6 +126,7 @@ final class WaitQueue {
     byPriority.values().forEach(group -> group.forEach(action));
     byPriority.clear();
     perKey.clear();
+    perSession.clear();
     waitersById.clear();
     total = 0;
   }
