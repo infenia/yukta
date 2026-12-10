@@ -17,6 +17,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.SmartInitializingSingleton;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
+import org.jspecify.annotations.Nullable;
 import reactor.core.publisher.Mono;
 
 /**
@@ -42,6 +43,18 @@ public class StartIdempotency implements SmartInitializingSingleton {
   /** How long a key remembers its execution. */
   private final Duration ttl;
 
+  /** What each key's first request carried, to refuse the key on a different request. */
+  private final Cache<String, String> fingerprints;
+
+  /** The longest key accepted. */
+  /* default */ static final int MAX_KEY_LENGTH = 255;
+
+  /** How long the reload may hold starts back. */
+  private static final Duration RELOAD_TIMEOUT = Duration.ofSeconds(30);
+
+  /** Where the fingerprint is kept in the log event. */
+  private static final String FINGERPRINT = "fingerprint";
+
   /**
    * Creates the registry.
    *
@@ -62,6 +75,13 @@ public class StartIdempotency implements SmartInitializingSingleton {
     this.ttl = ttl;
     this.logStore = log;
     this.entries =
+        Caffeine.newBuilder()
+            .expireAfterWrite(ttl)
+            .maximumSize(Math.max(1, maxKeys))
+            .executor(Runnable::run)
+            .ticker(ticker)
+            .build();
+    this.fingerprints =
         Caffeine.newBuilder()
             .expireAfterWrite(ttl)
             .maximumSize(Math.max(1, maxKeys))
@@ -95,8 +115,15 @@ public class StartIdempotency implements SmartInitializingSingleton {
       final Instant oldest = Instant.now().minus(ttl);
       return logStore
           .ofType(ExecutionLogEvent.Type.IDEMPOTENCY_KEY, oldest)
-          .doOnNext(event -> entries.put(event.status(), Mono.just(event.executionId())))
+          .doOnNext(event -> {
+            entries.put(event.status(), Mono.just(event.executionId()));
+            final String fingerprint = event.nodeStatuses().get(FINGERPRINT);
+            if (fingerprint != null) {
+              fingerprints.put(event.status(), fingerprint);
+            }
+          })
           .then()
+          .timeout(RELOAD_TIMEOUT)
           .doFinally(_ -> release.run());
     });
   }
@@ -121,7 +148,26 @@ public class StartIdempotency implements SmartInitializingSingleton {
    */
   public Mono<String> once(
       final String scope, final String key, final Supplier<Mono<String>> start) {
-    return once(scope, key, start, _ -> true);
+    return once(scope, key, null, start, _ -> true);
+  }
+
+  /**
+   * Starts once per key, and refuses the key when it comes back with a different request.
+   *
+   * @param scope what the key is unique within (session and workflow)
+   * @param key the client's idempotency key, or null/blank for none
+   * @param fingerprint what identifies the request, such as a hash of its payload, or null to not
+   *     compare
+   * @param start starts a new execution and returns its id
+   * @return the execution id of the first start with this key within the TTL; fails with {@link
+   *     com.infenia.yukta.service.ConflictException} when the first request was a different one
+   */
+  public Mono<String> once(
+      final String scope,
+      final String key,
+      @Nullable final String fingerprint,
+      final Supplier<Mono<String>> start) {
+    return once(scope, key, fingerprint, start, _ -> true);
   }
 
   /**
@@ -139,10 +185,30 @@ public class StartIdempotency implements SmartInitializingSingleton {
       final String key,
       final Supplier<Mono<String>> start,
       final Predicate<String> reusable) {
+    return once(scope, key, null, start, reusable);
+  }
+
+  private Mono<String> once(
+      final String scope,
+      final String key,
+      @Nullable final String fingerprint,
+      final Supplier<Mono<String>> start,
+      final Predicate<String> reusable) {
     if (key == null || key.isBlank()) {
       return start.get();
     }
+    if (key.length() > MAX_KEY_LENGTH) {
+      return Mono.error(
+          new IllegalArgumentException(
+              "Idempotency-Key is longer than " + MAX_KEY_LENGTH + " characters"));
+    }
     final String mapKey = scope + "\0" + key;
+    final String first = fingerprints.getIfPresent(mapKey);
+    if (fingerprint != null && first != null && !first.equals(fingerprint)) {
+      return Mono.error(
+          new com.infenia.yukta.service.ConflictException(
+              "Idempotency-Key reused with a different payload"));
+    }
     final Mono<String> remembered = entries.getIfPresent(mapKey);
     if (remembered != null) {
       // Only a remembered id is vetted; the run this call starts is not registered yet.
@@ -152,7 +218,7 @@ public class StartIdempotency implements SmartInitializingSingleton {
               return Mono.just(id);
             }
             entries.asMap().remove(mapKey, remembered);
-            return once(scope, key, start, reusable);
+            return once(scope, key, fingerprint, start, reusable);
           })
           .doOnError(_ -> entries.asMap().remove(mapKey, remembered));
     }
@@ -162,8 +228,13 @@ public class StartIdempotency implements SmartInitializingSingleton {
             _ ->
                 start
                     .get()
-                    .doOnNext(executionId ->
-                        logStore.append(ExecutionLogEvent.idempotencyKey(executionId, mapKey)))
+                    .doOnNext(executionId -> {
+                      if (fingerprint != null) {
+                        fingerprints.put(mapKey, fingerprint);
+                      }
+                      logStore.append(
+                          ExecutionLogEvent.idempotencyKey(executionId, mapKey, fingerprint));
+                    })
                     .cache());
     // A failed start is not remembered, so the client can retry with the same key.
     return result.doOnError(_ -> entries.asMap().remove(mapKey, result));

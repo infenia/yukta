@@ -142,6 +142,35 @@ class StartIdempotencyTest {
   }
 
   @Test
+  void keyReusedWithDifferentRequest_isConflict_alsoAfterRestart() {
+    final InMemoryExecutionLogStore log = new InMemoryExecutionLogStore();
+    final StartIdempotency before = StartIdempotencyFixture.create(Duration.ofMinutes(10), log);
+    assertThat(before.once("s/w", "k1", "aa", this::start).block()).isEqualTo("exec-1");
+    assertThat(before.once("s/w", "k1", "aa", this::start).block()).isEqualTo("exec-1");
+    StepVerifier.create(before.once("s/w", "k1", "bb", this::start))
+        .expectError(com.infenia.yukta.service.ConflictException.class)
+        .verify();
+
+    final StartIdempotency after = StartIdempotencyFixture.create(Duration.ofMinutes(10), log);
+    after.reload().block();
+
+    StepVerifier.create(after.once("s/w", "k1", "bb", this::start))
+        .expectError(com.infenia.yukta.service.ConflictException.class)
+        .verify();
+    assertThat(starts).hasValue(1);
+  }
+
+  @Test
+  void overlongKey_isRefused() {
+    StepVerifier.create(
+            idempotency.once(
+                "s/w", "k".repeat(StartIdempotency.MAX_KEY_LENGTH + 1), this::start))
+        .expectError(IllegalArgumentException.class)
+        .verify();
+    assertThat(starts).hasValue(0);
+  }
+
+  @Test
   void expiredKeys_areNotReloaded_andFailedStartIsNotLogged() {
     final InMemoryExecutionLogStore log = new InMemoryExecutionLogStore();
     final StartIdempotency first = StartIdempotencyFixture.create(Duration.ofMinutes(10), log);

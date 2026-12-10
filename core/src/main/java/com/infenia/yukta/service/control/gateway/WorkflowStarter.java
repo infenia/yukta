@@ -77,6 +77,7 @@ class WorkflowStarter {
     return idempotency.once(
         sessionId + "\0" + workflowId,
         idempotencyKey,
+        Integer.toHexString(java.util.Objects.hashCode(payload)), // stable across restarts for JSON
         () -> guard.apply(Mono.defer(() -> startOnce(sessionId, workflowId, payload))));
   }
 

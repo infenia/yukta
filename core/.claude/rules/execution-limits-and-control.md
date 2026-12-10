@@ -23,7 +23,9 @@ Reference for the scheduler, `Idempotency-Key`, control commands, stop modes and
   `yukta.executions.rejected{reason=shutdown|limit|queue_full|workflow_queue_full|queue_timeout}`.
 - `POST /sessions/{s}/workflows/{w}/executions` accepts an optional `Idempotency-Key` header: a repeat with the same key for
   the same session and workflow within `yukta.start.idempotency-ttl` (default 10m) returns the first
-  execution id instead of starting another. A failed start is not remembered. With the PostgreSQL log
+  execution id instead of starting another. A failed start is not remembered. The key is bound to the
+  first request's payload: the same key with a different payload is 409 (`ConflictException`), also
+  after a restart; a key longer than 255 characters is 400. With the PostgreSQL log
   (`yukta.session.store-type=postgres`) the keys are written to it (`IDEMPOTENCY_KEY`) and reloaded on startup,
   so a client retrying after a restart still gets the first execution; the window restarts at the
   reload. `yukta.start.idempotency-max-keys` (default 100000) caps the cache; a key evicted before its TTL lets a repeat start again.

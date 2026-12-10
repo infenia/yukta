@@ -267,6 +267,20 @@ public record ExecutionLogEvent(
    * @return the event
    */
   public static ExecutionLogEvent idempotencyKey(final String executionId, final String scopedKey) {
+    return idempotencyKey(executionId, scopedKey, null);
+  }
+
+  /**
+   * A start with an idempotency key created an execution; the fingerprint of its request is kept so
+   * the key is refused on a different request after a restart too.
+   *
+   * @param executionId the execution it created
+   * @param scopedKey the scope and the client's key
+   * @param fingerprint what identifies the request, or null
+   * @return the event
+   */
+  public static ExecutionLogEvent idempotencyKey(
+      final String executionId, final String scopedKey, @Nullable final String fingerprint) {
     return new ExecutionLogEvent(
         Type.IDEMPOTENCY_KEY,
         executionId,
@@ -274,7 +288,7 @@ public record ExecutionLogEvent(
         "",
         null,
         scopedKey,
-        Map.of(),
+        fingerprint == null ? Map.of() : Map.of("fingerprint", fingerprint),
         null,
         null,
         Instant.now(),
