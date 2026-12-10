@@ -271,8 +271,7 @@ class LogStoreSubscriberTest {
                 Instant.now(),
                 null,
                 null);
-        when(taskTracker.getLogFlux())
-            .thenReturn(Flux.range(0, 20_000).map(_ -> entry));
+        when(taskTracker.getLogFlux()).thenReturn(Flux.range(0, 20_000).map(_ -> entry));
         when(store.write(any(PluginLogEntry.class))).thenReturn(Mono.never()); // a stuck store
 
         subscriber.init();
@@ -282,6 +281,7 @@ class LogStoreSubscriberTest {
             .untilAsserted(() ->
                 assertThat(meters.get("yukta.log.store.dropped").counter().count())
                     .isGreaterThan(0));
+        assertThat(meters.get("yukta.log.store.dropped").counter().count()).isGreaterThan(0);
         subscriber.dispose();
       } finally {
         io.micrometer.core.instrument.Metrics.removeRegistry(meters);

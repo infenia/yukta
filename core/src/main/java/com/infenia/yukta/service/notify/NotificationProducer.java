@@ -506,14 +506,13 @@ public class NotificationProducer implements SmartLifecycle {
       return;
     }
     pending = Disposables.composite();
-    // handle never fails, so only the feed can end the reader: subscribe again after a pause
+    // handle never fails, so only the feed can end the reader: subscribe again after a pause.
+    // The retry is unbounded, so an error never reaches the subscriber.
     reader =
         feed.reliable()
             .concatMap(this::handle)
             .retryWhen(Retry.backoff(Long.MAX_VALUE, RESUBSCRIBE_MIN).maxBackoff(RESUBSCRIBE_MAX))
-            .subscribe(
-                null,
-                error -> log.atError().setCause(error).log("The notification reader stopped"));
+            .subscribe();
     repair.start();
     Mono.defer(() -> leader.isLeader() ? reconcile() : Mono.<Void>empty())
         .onErrorResume(error -> {

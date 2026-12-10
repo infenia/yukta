@@ -20,7 +20,7 @@ class ExecutionStreamsCloseTest {
 
   @Test
   @SuppressWarnings("unchecked")
-  void closeForgetsAStreamThatCannotEnd() {
+  void closeForgetsStreamThatCannotEnd() {
     final Map<String, Sinks.Many<WorkflowProgress>> sinks = new ConcurrentHashMap<>();
     final ExecutionStreams streams =
         new ExecutionStreams(sinks, mock(StatusHistoryCache.class), _ -> null, _ -> null);
