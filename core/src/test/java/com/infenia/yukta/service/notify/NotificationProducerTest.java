@@ -187,7 +187,7 @@ class NotificationProducerTest {
   }
 
   @Test
-  void aFailureWhileCountingDoesNotStopTheReader() {
+  void failureWhileCountingDoesNotStopTheReader() {
     final NotificationService flaky = org.mockito.Mockito.spy(service);
     producer.stop();
     producer =
@@ -222,6 +222,7 @@ class NotificationProducerTest {
         .atMost(Duration.ofSeconds(5))
         .untilAsserted(
             () -> assertThat(items()).extracting(Notification::key).contains("input:r2"));
+    assertThat(producer.isRunning()).isTrue();
   }
 
   // ---- input requests ----

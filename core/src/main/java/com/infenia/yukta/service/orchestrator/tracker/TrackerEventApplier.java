@@ -107,6 +107,7 @@ final class TrackerEventApplier {
   }
 
   /** A watcher that cannot be told must not keep the other runs of the batch from theirs. */
+  @SuppressWarnings("PMD.AvoidCatchingGenericException") // a failure is logged, never fatal
   private void notifySafely(final WorkflowState state) {
     try {
       streams.notifyStatusChange(state);

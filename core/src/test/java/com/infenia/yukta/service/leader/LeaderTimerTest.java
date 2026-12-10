@@ -59,7 +59,7 @@ class LeaderTimerTest {
   }
 
   @Test
-  void ticksDuringASlowJobAreNotQueuedAndLeadershipIsCheckedWhenTheJobRuns() {
+  void slowJobTicksAreNotQueuedAndLeadershipIsCheckedWhenTheJobRuns() {
     final java.util.concurrent.atomic.AtomicBoolean leading =
         new java.util.concurrent.atomic.AtomicBoolean(true);
     final LeaderTimer timer =

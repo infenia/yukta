@@ -3050,7 +3050,7 @@ class DefaultTaskTrackerServiceTest {
   }
 
   @Test
-  void aBatchThatThrowsDoesNotStopLaterEvents() {
+  void batchThatThrowsDoesNotStopLaterEvents() {
     final DefaultTaskTrackerService flaky =
         org.mockito.Mockito.spy(
             TrackerFactory.tracker(
@@ -3090,7 +3090,7 @@ class DefaultTaskTrackerServiceTest {
       });
     }
     pool.shutdown();
-    assertThat(pool.awaitTermination(30, java.util.concurrent.TimeUnit.SECONDS)).isTrue();
+    assertThat(pool.awaitTermination(30, TimeUnit.SECONDS)).isTrue();
     tracker.emitWorkflowStatusEvent("burst", RunStatus.SUCCEEDED);
 
     await()

@@ -145,7 +145,7 @@ class SupervisorHostDirectivesTest {
   }
 
   @Test
-  void aKeyAppliedBeforeARestartIsNotAppliedAgainAfterIt() {
+  void keyAppliedBeforeRestartIsNotAppliedAgainAfterIt() {
     when(dispatcher.dispatchOrdered(any())).thenReturn(Mono.empty());
     when(dispatcher.target(any())).thenReturn(Mono.just(new CommandTarget("s", "w", null)));
     final java.util.concurrent.atomic.AtomicInteger runs =

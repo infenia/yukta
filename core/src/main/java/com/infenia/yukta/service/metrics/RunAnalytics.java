@@ -202,6 +202,7 @@ public class RunAnalytics {
    * @param update the update
    * @param kind what was being taken in, for the log and the meter
    */
+  @SuppressWarnings("PMD.AvoidCatchingGenericException") // a failure is logged, never fatal
   /* default */ static void safely(final Runnable update, final String kind) {
     try {
       update.run();

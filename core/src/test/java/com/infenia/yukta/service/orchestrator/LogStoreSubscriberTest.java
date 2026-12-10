@@ -282,6 +282,7 @@ class LogStoreSubscriberTest {
       subscriber.init();
 
       await().atMost(Duration.ofSeconds(5)).untilAsserted(() -> verify(store).write(entry));
+      assertThat(subscriptions).hasValueGreaterThan(1);
       subscriber.dispose();
     }
 

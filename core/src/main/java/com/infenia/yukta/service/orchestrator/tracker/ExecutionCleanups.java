@@ -56,6 +56,7 @@ final class ExecutionCleanups {
   }
 
   /** Hands every run whose time is up at {@code nowNanos} to {@code cleanup}, oldest first. */
+  @SuppressWarnings("PMD.AvoidCatchingGenericException") // a failure is logged, never fatal
   /* default */ void drainDue(final long nowNanos, final Consumer<String> cleanup) {
     PendingCleanup next = pending.peek();
     while (next != null && nowNanos - next.dueNanos() >= 0) {

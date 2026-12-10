@@ -46,6 +46,7 @@ import java.util.Optional;
 import java.util.Queue;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.RejectedExecutionException;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.LongSupplier;
 import java.util.stream.Stream;
@@ -147,7 +148,7 @@ public class DefaultTaskTrackerService implements TaskTrackerService {
   private final Scheduler drainer = Schedulers.newSingle("yukta-tracker", true);
 
   /** Set by {@link #init()}; events queued before it wait for it. */
-  private volatile boolean draining;
+  private final AtomicBoolean draining = new AtomicBoolean();
 
   /** Log events accepted but not yet consumed; bounds how much a chatty plugin can queue. */
   private final AtomicInteger pendingLogs = new AtomicInteger();
@@ -250,7 +251,7 @@ public class DefaultTaskTrackerService implements TaskTrackerService {
         .addKeyValue("cleanupTtl", cleanupTtl)
         .addKeyValue("batchSize", BATCH_SIZE)
         .log("Initialized DefaultTaskTrackerService with event consumers");
-    draining = true;
+    draining.set(true);
     requestDrain();
     cleanups.startSweeper(() -> cleanups.drainDue(clock.getAsLong(), this::cleanupExecution));
     startSessionSweeper();
@@ -657,7 +658,7 @@ public class DefaultTaskTrackerService implements TaskTrackerService {
       return false;
     }
     events.offer(event);
-    if (draining) {
+    if (draining.get()) {
       requestDrain();
     }
     return true;
@@ -689,6 +690,7 @@ public class DefaultTaskTrackerService implements TaskTrackerService {
     } while (missed != 0);
   }
 
+  @SuppressWarnings("PMD.AvoidCatchingGenericException") // a failure is logged, never fatal
   private void applySafely(final List<TrackerEvent> batch) {
     if (batch.isEmpty()) {
       return;
