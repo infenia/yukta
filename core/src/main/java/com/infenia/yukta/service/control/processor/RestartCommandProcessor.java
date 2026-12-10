@@ -24,8 +24,8 @@ import reactor.core.scheduler.Schedulers;
 /**
  * Processor for restart commands.
  *
- * <p>Restarts the whole workflow from the beginning with the original payload. The new run takes its
- * slot first (from a live old run it is handed over, {@code ExecutionScheduler.transfer}); only
+ * <p>Restarts the whole workflow from the beginning with the original payload. The new run takes
+ * its slot first (from a live old run it is handed over, {@code ExecutionScheduler.transfer}); only
  * then is a live old run stopped, so a refusal leaves it going. The new run is started through
  * {@code RunLauncher}, like a normal start in {@code WorkflowStarter}: this processor completes
  * once it is launched, not when it finishes, and a shutdown cancels it.

@@ -668,8 +668,7 @@ class ExecutionSchedulerTest {
     scheduler.assertCanAccept("b", "w1");
     assertThat(scheduler.queued()).isEqualTo(2);
 
-    assertThat(scheduler.rejected(ExecutionScheduler.RejectReason.SESSION_QUEUE_FULL))
-        .isEqualTo(2);
+    assertThat(scheduler.rejected(ExecutionScheduler.RejectReason.SESSION_QUEUE_FULL)).isEqualTo(2);
   }
 
   @Test

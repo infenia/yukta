@@ -647,8 +647,7 @@ public class ExecutionScheduler implements SmartLifecycle {
     if (workflowQueueCapacity > 0 && queue.count(key) >= workflowQueueCapacity) {
       return RejectReason.WORKFLOW_QUEUE_FULL;
     }
-    if (sessionQueueCapacity > 0
-        && queue.countSession(key.sessionId()) >= sessionQueueCapacity) {
+    if (sessionQueueCapacity > 0 && queue.countSession(key.sessionId()) >= sessionQueueCapacity) {
       return RejectReason.SESSION_QUEUE_FULL;
     }
     return null;
