@@ -107,7 +107,10 @@ public class MetricsSampler {
   /* default */ void start() {
     if (properties.enabled()) {
       ticker =
-          Flux.interval(properties.interval()).subscribe(_ -> sample(System.currentTimeMillis()));
+          Flux.interval(properties.interval())
+              .onBackpressureDrop()
+              .subscribe(
+                  _ -> RunAnalytics.safely(() -> sample(System.currentTimeMillis()), "sample"));
     }
   }
 

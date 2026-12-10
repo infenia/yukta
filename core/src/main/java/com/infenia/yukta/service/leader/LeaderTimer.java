@@ -63,12 +63,15 @@ public final class LeaderTimer {
     try {
       if (timer.get() == null) {
         timer.set(
-            // a tick that finds the job still running is skipped, not queued: a queue of 32 ticks
-            // overflows and ends the timer for good
+            // a tick that finds the job still running is skipped, not queued: concatMap asks for
+            // one tick at a time, and leadership is checked when the job runs, not when queued
             Flux.interval(interval, scheduler)
                 .onBackpressureDrop()
-                .filter(_ -> leader.isLeader())
-                .concatMap(_ -> Mono.defer(job).onErrorResume(LeaderTimer::failed))
+                .concatMap(
+                    _ ->
+                        Mono.defer(() -> leader.isLeader() ? job.get() : Mono.<Void>empty())
+                            .onErrorResume(LeaderTimer::failed),
+                    1)
                 .subscribe());
       }
     } finally {

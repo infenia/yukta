@@ -15,7 +15,6 @@ import com.infenia.yukta.logging.api.PluginLogEntry;
 import com.infenia.yukta.logging.api.PluginLogStore;
 import com.infenia.yukta.plugin.core.LogLevel;
 import com.infenia.yukta.service.orchestrator.tracker.DefaultTaskTrackerService;
-import com.infenia.yukta.testsupport.ExpectedErrorLog;
 import java.time.Duration;
 import java.time.Instant;
 import lombok.NoArgsConstructor;
@@ -178,7 +177,6 @@ class LogStoreSubscriberTest {
   @Nested
   @DisplayName("Error Handling")
   @NoArgsConstructor
-  @ExpectedErrorLog("ERROR com.infenia.yukta.service.orchestrator.LogStoreSubscriber - ")
   class ErrorHandlingTests {
 
     @Test
@@ -255,19 +253,71 @@ class LogStoreSubscriberTest {
     }
 
     @Test
-    @DisplayName("handles flux error at subscription level")
-    void init_fluxErrorAtSubscriptionLevel_logsError() {
-      final RuntimeException fluxError = new RuntimeException("Flux error");
-      when(taskTracker.getLogFlux()).thenReturn(Flux.error(fluxError));
+    @DisplayName("counts the lines it drops when the store falls behind")
+    void init_burstBeyondTheBuffer_countsDroppedLines() {
+      final io.micrometer.core.instrument.simple.SimpleMeterRegistry meters =
+          new io.micrometer.core.instrument.simple.SimpleMeterRegistry();
+      io.micrometer.core.instrument.Metrics.addRegistry(meters);
+      try {
+        final PluginLogEntry entry =
+            new PluginLogEntry(
+                EXEC_ID,
+                SESSION_ID,
+                PROCESSOR_ID,
+                PROCESSOR_NAME,
+                LogStream.STDOUT,
+                "burst",
+                LogLevel.INFO,
+                Instant.now(),
+                null,
+                null);
+        when(taskTracker.getLogFlux()).thenReturn(Flux.range(0, 20_000).map(_ -> entry));
+        when(store.write(any(PluginLogEntry.class))).thenReturn(Mono.never()); // a stuck store
+
+        subscriber.init();
+
+        await()
+            .atMost(Duration.ofSeconds(5))
+            .untilAsserted(() ->
+                assertThat(meters.get("yukta.log.store.dropped").counter().count())
+                    .isGreaterThan(0));
+        assertThat(meters.get("yukta.log.store.dropped").counter().count()).isGreaterThan(0);
+        subscriber.dispose();
+      } finally {
+        io.micrometer.core.instrument.Metrics.removeRegistry(meters);
+      }
+    }
+
+    @Test
+    @DisplayName("subscribes again after the feed fails")
+    void init_fluxError_resubscribesAndKeepsStoring() {
+      final PluginLogEntry entry =
+          new PluginLogEntry(
+              EXEC_ID,
+              SESSION_ID,
+              PROCESSOR_ID,
+              PROCESSOR_NAME,
+              LogStream.STDOUT,
+              "after the error",
+              LogLevel.INFO,
+              Instant.now(),
+              null,
+              null);
+      final java.util.concurrent.atomic.AtomicInteger subscriptions =
+          new java.util.concurrent.atomic.AtomicInteger();
+      when(taskTracker.getLogFlux())
+          .thenReturn(
+              Flux.defer(() ->
+                  subscriptions.getAndIncrement() == 0
+                      ? Flux.error(new RuntimeException("Flux error"))
+                      : Flux.just(entry)));
+      when(store.write(any(PluginLogEntry.class))).thenReturn(Mono.empty());
 
       subscriber.init();
 
-      // The subscription should be active even though the flux errors
-      await().atMost(Duration.ofSeconds(2)).until(() -> subscriber != null);
-
-      // Should have attempted to subscribe and handled error gracefully
+      await().atMost(Duration.ofSeconds(5)).untilAsserted(() -> verify(store).write(entry));
+      assertThat(subscriptions).hasValueGreaterThan(1);
       subscriber.dispose();
-      assertThat(subscriber).isNotNull();
     }
 
     @Test
@@ -396,7 +446,6 @@ class LogStoreSubscriberTest {
   @Nested
   @DisplayName("Pipeline Testing")
   @NoArgsConstructor
-  @ExpectedErrorLog("ERROR com.infenia.yukta.service.orchestrator.LogStoreSubscriber - ")
   class PipelineTests {
 
     @Test

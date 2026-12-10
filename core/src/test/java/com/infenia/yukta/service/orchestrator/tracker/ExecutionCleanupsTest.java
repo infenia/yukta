@@ -16,6 +16,8 @@ import org.junit.jupiter.api.Test;
 
 class ExecutionCleanupsTest {
 
+  private static final String BROKEN = "broken";
+
   private static final long SECOND = Duration.ofSeconds(1).toNanos();
   private static final String FIRST = "first";
 
@@ -40,6 +42,25 @@ class ExecutionCleanupsTest {
 
     cleanups.drainDue(Duration.ofHours(1).toNanos(), handed::add);
     assertThat(handed).as("nothing is handed over twice").containsExactly(FIRST, "second");
+  }
+
+  @Test
+  void drainDue_cleanupThatThrowsDoesNotKeepTheNextWaiting() {
+    final ExecutionCleanups cleanups = new ExecutionCleanups(Duration.ofSeconds(1));
+    cleanups.schedule(BROKEN, 0L);
+    cleanups.schedule("next", 0L);
+    final List<String> handed = new ArrayList<>();
+
+    cleanups.drainDue(
+        Duration.ofHours(1).toNanos(),
+        id -> {
+          if (BROKEN.equals(id)) {
+            throw new IllegalStateException("cleanup broke");
+          }
+          handed.add(id);
+        });
+
+    assertThat(handed).containsExactly("next");
   }
 
   @Test

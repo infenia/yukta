@@ -23,7 +23,7 @@ import reactor.core.publisher.Sinks;
 
 /** The live log and status streams of the executions a tracker follows. */
 @Slf4j
-@SuppressWarnings("PMD.AvoidDuplicateLiterals")
+@SuppressWarnings({"PMD.AvoidDuplicateLiterals", "PMD.TooManyMethods"})
 final class ExecutionStreams {
 
   /** Completes a sink, retrying only while another thread is emitting at the same moment. */
@@ -75,11 +75,20 @@ final class ExecutionStreams {
   /* default */ void close(final String executionId) {
     final Sinks.Many<String> logSink = logSinks.remove(executionId);
     if (logSink != null) {
-      logSink.emitComplete(RETRY_HANDLER);
+      complete(logSink, executionId);
     }
     final Sinks.Many<WorkflowProgress> statusSink = statusSinks.remove(executionId);
     if (statusSink != null) {
-      statusSink.emitComplete(RETRY_HANDLER);
+      complete(statusSink, executionId);
+    }
+  }
+
+  private static void complete(final Sinks.Many<?> sink, final String executionId) {
+    try {
+      sink.emitComplete(RETRY_HANDLER);
+    } catch (final Sinks.EmissionException e) {
+      // both sinks are already removed, so the other one is still completed and nothing leaks
+      log.atWarn().setCause(e).addKeyValue("executionId", executionId).log("A stream did not end");
     }
   }
 

@@ -25,6 +25,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.concurrent.atomic.AtomicReference;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -35,6 +36,7 @@ import reactor.core.Disposables;
 import reactor.core.publisher.Mono;
 import reactor.core.scheduler.Scheduler;
 import reactor.core.scheduler.Schedulers;
+import reactor.util.retry.Retry;
 
 /**
  * Turns engine events into notifications. It reads the reliable tap of the event feed in order and,
@@ -67,6 +69,11 @@ public class NotificationProducer implements SmartLifecycle {
 
   /** Time between two repairs. */
   private static final Duration RECONCILE_INTERVAL = Duration.ofMinutes(5);
+
+  /** First and longest pause before the reader subscribes to the feed again. */
+  private static final Duration RESUBSCRIBE_MIN = Duration.ofSeconds(1);
+
+  private static final Duration RESUBSCRIBE_MAX = Duration.ofMinutes(1);
 
   private static final String PERSON_ROLE = "role:";
   private static final String PERSON_KEY = "key:";
@@ -218,7 +225,11 @@ public class NotificationProducer implements SmartLifecycle {
           log.atWarn().setCause(error).log("A notification could not be raised for an event");
           return Mono.empty();
         })
-        .then(Mono.defer(this::refreshActive));
+        .then(Mono.defer(this::refreshActive))
+        .onErrorResume(error -> {
+          log.atWarn().setCause(error).log("The active notification counts could not be read");
+          return Mono.empty();
+        });
   }
 
   private Mono<Void> route(final ExecutionEvent event) {
@@ -244,15 +255,20 @@ public class NotificationProducer implements SmartLifecycle {
     }
     // a tier that names a channel is delivered at once; only people wait the grace
     if (withSupervisors(request.targets()) && !grace.isZero() && !hasChannel(request)) {
-      pending.add(
+      // the grace is never zero here, so the timer cannot end before it is stored
+      final AtomicReference<Disposable> timer = new AtomicReference<>();
+      final Disposable started =
           Mono.delay(grace, scheduler)
               .then(Mono.defer(() -> afterGrace(request.id(), reason)))
+              .then(Mono.defer(this::refreshActive))
               .onErrorResume(error -> {
                 log.atWarn().setCause(error).log("A notification could not be raised");
                 return Mono.empty();
               })
-              .then(Mono.defer(this::refreshActive))
-              .subscribe());
+              .doFinally(_ -> pending.remove(timer.get()))
+              .subscribe();
+      timer.set(started);
+      pending.add(started);
       return Mono.empty();
     }
     return raiseInput(request, people, reason).then();
@@ -490,7 +506,13 @@ public class NotificationProducer implements SmartLifecycle {
       return;
     }
     pending = Disposables.composite();
-    reader = feed.reliable().concatMap(this::handle).subscribe();
+    // handle never fails, so only the feed can end the reader: subscribe again after a pause.
+    // The retry is unbounded, so an error never reaches the subscriber.
+    reader =
+        feed.reliable()
+            .concatMap(this::handle)
+            .retryWhen(Retry.backoff(Long.MAX_VALUE, RESUBSCRIBE_MIN).maxBackoff(RESUBSCRIBE_MAX))
+            .subscribe();
     repair.start();
     Mono.defer(() -> leader.isLeader() ? reconcile() : Mono.<Void>empty())
         .onErrorResume(error -> {

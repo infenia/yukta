@@ -23,7 +23,6 @@ import com.infenia.yukta.service.redact.SecretScrubber;
 import com.infenia.yukta.service.review.EngineLatency;
 import com.infenia.yukta.service.review.ExecutionEventFeed;
 import com.infenia.yukta.service.streaming.StatusHistoryCache;
-import com.infenia.yukta.util.SinkEmit;
 import com.infenia.yukta.validation.NodeId;
 import com.infenia.yukta.validation.SessionId;
 import com.infenia.yukta.validation.WorkflowId;
@@ -38,12 +37,15 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Queue;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.LongSupplier;
 import java.util.stream.Stream;
@@ -54,11 +56,12 @@ import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
 import reactor.core.Disposable;
-import reactor.core.Scannable;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 import reactor.core.publisher.Sinks;
+import reactor.core.scheduler.Scheduler;
 import reactor.core.scheduler.Schedulers;
+import reactor.util.concurrent.Queues;
 
 /** Service for tracking the progress of workflows and tasks. */
 @Slf4j
@@ -80,9 +83,6 @@ public class DefaultTaskTrackerService implements TaskTrackerService {
 
   /** How far up a tree of runs {@link #isWithin} looks (sub-workflows nest at most 5 deep). */
   private static final int MAX_TREE_DEPTH = 16;
-
-  /** Batch timeout duration for event processing. */
-  private static final Duration BATCH_TIMEOUT = Duration.ofMillis(50);
 
   /** Finished executions kept per session for history; older ones are dropped on cleanup. */
   /* default */ static final int MAX_FINISHED_PER_SESSION =
@@ -134,10 +134,20 @@ public class DefaultTaskTrackerService implements TaskTrackerService {
   private final Map<String, Sinks.Many<WorkflowProgress>> statusSinks = new ConcurrentHashMap<>();
 
   /**
-   * Sink for every tracker event. A single ordered stream guarantees that a node's last status is
-   * applied before the workflow's terminal status, and that log lines keep their place.
+   * Queue of every tracker event. A single ordered queue guarantees that a node's last status is
+   * applied before the workflow's terminal status, and that log lines keep their place. Offering
+   * never fails or spins, so no producer can lose an event to contention.
    */
-  private final Sinks.Many<TrackerEvent> eventSink = Sinks.many().unicast().onBackpressureBuffer();
+  private final Queue<TrackerEvent> events = Queues.<TrackerEvent>unboundedMultiproducer().get();
+
+  /** Drain requests not yet served; the drain runs only while this is above zero. */
+  private final AtomicInteger drainsMissed = new AtomicInteger();
+
+  /** The one thread that applies events; a failing batch is logged and the drain goes on. */
+  private final Scheduler drainer = Schedulers.newSingle("yukta-tracker", true);
+
+  /** Set by {@link #init()}; events queued before it wait for it. */
+  private final AtomicBoolean draining = new AtomicBoolean();
 
   /** Log events accepted but not yet consumed; bounds how much a chatty plugin can queue. */
   private final AtomicInteger pendingLogs = new AtomicInteger();
@@ -186,10 +196,7 @@ public class DefaultTaskTrackerService implements TaskTrackerService {
 
     this.telemetry = new RunTelemetry(meters, observations);
     this.eventFeed = eventFeed;
-    Gauge.builder(
-            "yukta.tracker.queue.depth",
-            eventSink,
-            sink -> Scannable.from(sink).scanOrDefault(Scannable.Attr.BUFFERED, 0))
+    Gauge.builder("yukta.tracker.queue.depth", events, Queue::size)
         .description("Tracker events accepted but not yet applied")
         .register(meters);
     this.streams =
@@ -242,25 +249,9 @@ public class DefaultTaskTrackerService implements TaskTrackerService {
     log.atInfo()
         .addKeyValue("cleanupTtl", cleanupTtl)
         .addKeyValue("batchSize", BATCH_SIZE)
-        .addKeyValue("batchTimeoutMs", BATCH_TIMEOUT.toMillis())
         .log("Initialized DefaultTaskTrackerService with event consumers");
-
-    eventSink
-        .asFlux()
-        .publishOn(Schedulers.parallel())
-        .bufferTimeout(BATCH_SIZE, BATCH_TIMEOUT)
-        .concatMap(batch ->
-            Mono.fromRunnable(() -> handleEvents(batch))
-                .onErrorResume(e -> {
-                  log.atError()
-                      .addKeyValue("batchSize", batch.size())
-                      .log("Error processing tracker event batch", e);
-                  return Mono.empty();
-                }))
-        .then()
-        .subscribe(
-            null,
-            e -> log.atError().setCause(e).log("Tracker event consumer stopped unexpectedly"));
+    draining.set(true);
+    requestDrain();
     cleanups.startSweeper(() -> cleanups.drainDue(clock.getAsLong(), this::cleanupExecution));
     startSessionSweeper();
   }
@@ -295,6 +286,7 @@ public class DefaultTaskTrackerService implements TaskTrackerService {
   public void stopSessionSweeper() {
     Optional.ofNullable(sessionSweeper).ifPresent(Disposable::dispose);
     cleanups.stop();
+    drainer.dispose();
   }
 
   /**
@@ -646,17 +638,67 @@ public class DefaultTaskTrackerService implements TaskTrackerService {
       telemetry.dropped(DROPPED_METRIC, "log");
       return;
     }
-    publish(WorkflowLogEvent.create(executionId, nodeId, line, stderr, level));
+    if (!publish(WorkflowLogEvent.create(executionId, nodeId, line, stderr, level))) {
+      pendingLogs.decrementAndGet();
+    }
   }
 
-  /** Queues a state or log event; the queue is unbounded, so this only fails once terminated. */
-  private void publish(final TrackerEvent event) {
-    if (!SinkEmit.offer(eventSink, event)) {
-      telemetry.dropped(DROPPED_METRIC, "state");
+  /**
+   * Queues a state or log event and makes sure a drain runs; this only fails once shut down.
+   *
+   * @return whether the event was queued
+   */
+  private boolean publish(final TrackerEvent event) {
+    if (drainer.isDisposed()) {
+      telemetry.dropped(DROPPED_METRIC, event instanceof WorkflowLogEvent ? "log" : "state");
       log.atError()
           .addKeyValue("event", event.getClass().getSimpleName())
-          .log("Tracker event lost");
+          .log("Tracker event lost: the tracker is shut down");
+      return false;
     }
+    events.offer(event);
+    if (draining.get()) {
+      requestDrain();
+    }
+    return true;
+  }
+
+  private void requestDrain() {
+    if (drainsMissed.getAndIncrement() == 0) {
+      drainer.schedule(this::drain);
+    }
+  }
+
+  /** Applies queued events in batches until the queue stays empty; one drain runs at a time. */
+  private void drain() {
+    final List<TrackerEvent> batch = new ArrayList<>(BATCH_SIZE);
+    int missed = 1;
+    do {
+      for (TrackerEvent event = events.poll(); event != null; event = events.poll()) {
+        batch.add(event);
+        if (batch.size() == BATCH_SIZE) {
+          applySafely(batch);
+        }
+      }
+      applySafely(batch);
+      missed = drainsMissed.addAndGet(-missed);
+    } while (missed != 0);
+  }
+
+  @SuppressWarnings("PMD.AvoidCatchingGenericException") // a failure is logged, never fatal
+  private void applySafely(final List<TrackerEvent> batch) {
+    if (batch.isEmpty()) {
+      return;
+    }
+    try {
+      handleEvents(List.copyOf(batch));
+    } catch (final RuntimeException e) {
+      log.atError()
+          .setCause(e)
+          .addKeyValue("batchSize", batch.size())
+          .log("Error processing tracker event batch");
+    }
+    batch.clear();
   }
 
   /**

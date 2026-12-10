@@ -59,6 +59,29 @@ class LeaderTimerTest {
   }
 
   @Test
+  void slowJobTicksAreNotQueuedAndLeadershipIsCheckedWhenTheJobRuns() {
+    final java.util.concurrent.atomic.AtomicBoolean leading =
+        new java.util.concurrent.atomic.AtomicBoolean(true);
+    final LeaderTimer timer =
+        new LeaderTimer(
+            leading::get,
+            Duration.ofSeconds(1),
+            scheduler,
+            () -> {
+              runs.incrementAndGet();
+              return Mono.delay(Duration.ofSeconds(10), scheduler).then();
+            });
+    timer.start();
+
+    scheduler.advanceTimeBy(Duration.ofSeconds(5)); // the first job is running
+    leading.set(false);
+    scheduler.advanceTimeBy(Duration.ofSeconds(30));
+
+    assertThat(runs).hasValue(1);
+    timer.stop();
+  }
+
+  @Test
   void standbyServerRunsNothing() {
     final LeaderTimer timer =
         new LeaderTimer(

@@ -4,14 +4,18 @@ package com.infenia.yukta.service.orchestrator;
 
 import com.infenia.yukta.logging.api.PluginLogStore;
 import com.infenia.yukta.service.orchestrator.tracker.TaskTrackerService;
+import io.micrometer.core.instrument.Metrics;
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
+import java.time.Duration;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 import reactor.core.Disposable;
+import reactor.core.publisher.BufferOverflowStrategy;
 import reactor.core.publisher.Flux;
 import reactor.core.scheduler.Schedulers;
+import reactor.util.retry.Retry;
 
 /**
  * Non-blocking subscriber to log events from TaskTrackerService.
@@ -24,6 +28,9 @@ import reactor.core.scheduler.Schedulers;
 @RequiredArgsConstructor
 @Slf4j
 public class LogStoreSubscriber {
+
+  /** Lines held while the store is slower than the feed. */
+  private static final int BUFFER = 10_000;
 
   /** The log storage backend. */
   private final PluginLogStore store;
@@ -53,10 +60,11 @@ public class LogStoreSubscriber {
    */
   protected Disposable buildAndSubscribe() {
     return buildLogPipeline()
-        .subscribe(
-            null,
-            error -> log.error("Log store subscription failed", error),
-            () -> log.info("Log store subscription completed"));
+        // the feed outlives any one error: subscribe again after a pause
+        // retries for ever, so it never ends with an error
+        .retryWhen(
+            Retry.backoff(Long.MAX_VALUE, Duration.ofSeconds(1)).maxBackoff(Duration.ofSeconds(30)))
+        .subscribe(null, null, () -> log.info("Log store subscription completed"));
   }
 
   /**
@@ -69,6 +77,11 @@ public class LogStoreSubscriber {
         .getLogFlux()
         // in order: lines of one run must be stored as written (flatMap ran the writes at once,
         // each on a worker of its own). The writes are short; the hot feed is moved off its thread.
+        // a burst beyond the buffer drops the oldest lines and counts them, never silently
+        .onBackpressureBuffer(
+            BUFFER,
+            _ -> Metrics.counter("yukta.log.store.dropped").increment(),
+            BufferOverflowStrategy.DROP_OLDEST)
         .publishOn(Schedulers.boundedElastic())
         .concatMap(entry ->
             store

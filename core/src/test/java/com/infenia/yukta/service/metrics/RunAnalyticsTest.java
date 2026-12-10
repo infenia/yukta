@@ -1100,4 +1100,23 @@ class RunAnalyticsTest {
       io.micrometer.core.instrument.Metrics.removeRegistry(simple);
     }
   }
+
+  @Test
+  void failingUpdateIsCountedNotThrown() {
+    final io.micrometer.core.instrument.simple.SimpleMeterRegistry meters =
+        new io.micrometer.core.instrument.simple.SimpleMeterRegistry();
+    io.micrometer.core.instrument.Metrics.addRegistry(meters);
+    try {
+      RunAnalytics.safely(
+          () -> {
+            throw new IllegalStateException("bad event");
+          },
+          "event");
+
+      assertThat(meters.get("yukta.analytics.failed").tag("kind", "event").counter().count())
+          .isEqualTo(1.0);
+    } finally {
+      io.micrometer.core.instrument.Metrics.removeRegistry(meters);
+    }
+  }
 }

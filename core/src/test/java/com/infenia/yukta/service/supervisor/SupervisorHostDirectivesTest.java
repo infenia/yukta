@@ -145,6 +145,46 @@ class SupervisorHostDirectivesTest {
   }
 
   @Test
+  void keyAppliedBeforeRestartIsNotAppliedAgainAfterIt() {
+    when(dispatcher.dispatchOrdered(any())).thenReturn(Mono.empty());
+    when(dispatcher.target(any())).thenReturn(Mono.just(new CommandTarget("s", "w", null)));
+    final java.util.concurrent.atomic.AtomicInteger runs =
+        new java.util.concurrent.atomic.AtomicInteger();
+    final TestSupervisor failsOnce =
+        new TestSupervisor() {
+          @Override
+          @SuppressWarnings("PMD.ShortMethodName")
+          public String id() {
+            return "unused";
+          }
+
+          @Override
+          public Flux<Directive.Command> directives(final Flux<ExecutionEvent> events) {
+            return runs.getAndIncrement() == 0
+                ? Flux.just(command("k", Cause.event("e1"), null))
+                    .concatWith(Flux.error(new IllegalStateException("engine broke")))
+                : Flux.just(
+                        command("k", Cause.event("e1"), null),
+                        command("k2", Cause.event("e1"), null))
+                    .concatWith(events.then(Mono.empty()));
+          }
+        };
+    host.attach(
+        Fixtures.boundSupervisor(
+            new SupervisorAttachment("eng", "p", new SupervisorScope.Workflow("w", "s"), true),
+            failsOnce,
+            false,
+            pausing(10)));
+
+    // k2 comes last, so once it is decided the repeated k has been seen too
+    await()
+        .atMost(10, TimeUnit.SECONDS)
+        .until(() -> host.decisions(null, 10).stream().anyMatch(d -> "k2".equals(d.key())));
+    assertThat(count("applied")).isEqualTo(2);
+    verify(dispatcher, times(2)).dispatchOrdered(any());
+  }
+
+  @Test
   void decisionShowsTheCauseKeyAndReasonOfItsDirective() {
     attach(pausing(10), command("k", Cause.event("e1"), "3 failures"));
     await().atMost(3, TimeUnit.SECONDS).until(() -> count("applied") == 1);
