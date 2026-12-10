@@ -120,7 +120,14 @@ class RestartFromNodeCommandProcessorTest {
         .thenReturn(Optional.of(mock(ExecutionControl.class)));
     processor =
         new RestartFromNodeCommandProcessor(
-            registry, archive, orchestrator, checkpoints, scheduler, NO_KEYS, completionSink, launcher);
+            registry,
+            archive,
+            orchestrator,
+            checkpoints,
+            scheduler,
+            NO_KEYS,
+            completionSink,
+            launcher);
     archive.put(new ArchivedExecution(EXEC, "s1", "w1", graph(), "v1", Map.of()));
     when(orchestrator.restartFromNode(any(), any(), any(), any(), any(), any(), any(), any()))
         .thenReturn(Mono.never());
@@ -168,7 +175,14 @@ class RestartFromNodeCommandProcessorTest {
     scheduler.acquire("s1", "w1", 0, null);
     processor =
         new RestartFromNodeCommandProcessor(
-            registry, archive, orchestrator, checkpoints, scheduler, NO_KEYS, completionSink, launcher);
+            registry,
+            archive,
+            orchestrator,
+            checkpoints,
+            scheduler,
+            NO_KEYS,
+            completionSink,
+            launcher);
 
     StepVerifier.create(processor.process(new RestartFromNodeCommand(EXEC, "mid", "new-1")))
         .verifyError(ExecutionRejectedException.class);

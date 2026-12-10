@@ -231,9 +231,7 @@ class RestartCommandProcessorTest {
         .until(() -> launcher.isLive("new-1"));
     launcher.cancelAll();
 
-    org.awaitility.Awaitility.await()
-        .atMost(java.time.Duration.ofSeconds(2))
-        .untilTrue(cancelled);
+    org.awaitility.Awaitility.await().atMost(java.time.Duration.ofSeconds(2)).untilTrue(cancelled);
     assertThat(launcher.isLive("new-1")).isFalse();
   }
 

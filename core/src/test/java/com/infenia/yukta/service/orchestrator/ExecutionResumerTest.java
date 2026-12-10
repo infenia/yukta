@@ -69,7 +69,14 @@ class ExecutionResumerTest {
       ExecutionSchedulerFixture.create(0, 0, 100, OnLimit.QUEUE, Duration.ofSeconds(30));
   private final PreparedWorkflow prepared = chain();
   private final ExecutionResumer resumer =
-      new ExecutionResumer(log, checkpoints, definitions, orchestrator, scheduler, NO_KEYS, new com.infenia.yukta.service.runtime.RunLauncher());
+      new ExecutionResumer(
+          log,
+          checkpoints,
+          definitions,
+          orchestrator,
+          scheduler,
+          NO_KEYS,
+          new com.infenia.yukta.service.runtime.RunLauncher());
 
   private static WorkflowNode node(final String nodeId) {
     return new WorkflowNode(nodeId, "t", Map.of());
@@ -229,7 +236,14 @@ class ExecutionResumerTest {
         ExecutionSchedulerFixture.create(1, 0, 100, OnLimit.QUEUE, Duration.ofSeconds(30));
 
     StepVerifier.create(
-            new ExecutionResumer(failing, checkpoints, definitions, orchestrator, limited, NO_KEYS, new com.infenia.yukta.service.runtime.RunLauncher())
+            new ExecutionResumer(
+                    failing,
+                    checkpoints,
+                    definitions,
+                    orchestrator,
+                    limited,
+                    NO_KEYS,
+                    new com.infenia.yukta.service.runtime.RunLauncher())
                 .resume("old"))
         .expectErrorMessage("disk full")
         .verify();
@@ -282,7 +296,14 @@ class ExecutionResumerTest {
   void finishedNodeWhoseOutputWasTruncated_runsAgain() {
     final InMemoryNodeCheckpointStore small = new InMemoryNodeCheckpointStore(1);
     final ExecutionResumer strict =
-        new ExecutionResumer(log, small, definitions, orchestrator, scheduler, NO_KEYS, new com.infenia.yukta.service.runtime.RunLauncher());
+        new ExecutionResumer(
+            log,
+            small,
+            definitions,
+            orchestrator,
+            scheduler,
+            NO_KEYS,
+            new com.infenia.yukta.service.runtime.RunLauncher());
     abortedRun(DefinitionVersion.of(prepared));
     log.append(ExecutionLogEvent.nodeFinished("old", "s", "w", "a"));
     small.save("old", "a", DefaultMessage.create(UUID.randomUUID(), 1)).block();
@@ -515,7 +536,14 @@ class ExecutionResumerTest {
         ExecutionSchedulerFixture.create(1, 0, 0, OnLimit.REJECT, Duration.ZERO);
     full.acquire("s", "w", 0, null);
     final ExecutionResumer limited =
-        new ExecutionResumer(log, checkpoints, definitions, orchestrator, full, NO_KEYS, new com.infenia.yukta.service.runtime.RunLauncher());
+        new ExecutionResumer(
+            log,
+            checkpoints,
+            definitions,
+            orchestrator,
+            full,
+            NO_KEYS,
+            new com.infenia.yukta.service.runtime.RunLauncher());
 
     StepVerifier.create(limited.resume("old")).verifyError(ExecutionRejectedException.class);
 

@@ -27,7 +27,8 @@ public class RunLauncher {
    * Builds a run and starts it. A failure of the running run is logged, never thrown.
    *
    * @param executionId the run
-   * @param run builds the run; it may throw, and then the slot is given back and the throw passed on
+   * @param run builds the run; it may throw, and then the slot is given back and the throw passed
+   *     on
    * @param admission the slot the run was given, or null when it has none of its own
    */
   @SuppressWarnings("PMD.AvoidCatchingGenericException")

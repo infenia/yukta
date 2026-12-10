@@ -52,7 +52,9 @@ class ControlAuditTest {
     final InMemoryExecutionLogStore log = new InMemoryExecutionLogStore();
 
     ControlAudit.record(
-        log, null, new AuditRecord(true, "e1", "PauseWorkflowCommand", null, null, Instant.now(), "SYSTEM"));
+        log,
+        null,
+        new AuditRecord(true, "e1", "PauseWorkflowCommand", null, null, Instant.now(), "SYSTEM"));
 
     assertThat(log.readAll().collectList().block())
         .singleElement()

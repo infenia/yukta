@@ -80,7 +80,8 @@ class TrackerEventFeedTest {
     tracker.init();
     final List<ExecutionEvent> seen = new CopyOnWriteArrayList<>();
     feed.events().subscribe(seen::add);
-    StepVerifier.create(tracker.startWorkflow("e3", "s1", "wf1", List.of("a", "b"))).verifyComplete();
+    StepVerifier.create(tracker.startWorkflow("e3", "s1", "wf1", List.of("a", "b")))
+        .verifyComplete();
 
     tracker.emitTaskStatusEvent("e3", "a", "echo", RunStatus.FAILED, Map.of());
     tracker.emitTaskStatusEvent("e3", "a", "echo", RunStatus.RUNNING, Map.of()); // late

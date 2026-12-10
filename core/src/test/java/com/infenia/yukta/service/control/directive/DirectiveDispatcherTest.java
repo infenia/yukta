@@ -21,9 +21,9 @@ import com.infenia.yukta.service.review.ControlReviewerFixture;
 import com.infenia.yukta.service.review.ExecutionEventFeed;
 import com.infenia.yukta.service.runtime.ExecutionControl;
 import com.infenia.yukta.service.runtime.store.InMemoryExecutionControlStore;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
-import java.time.Duration;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicBoolean;
 import lombok.NoArgsConstructor;
@@ -116,7 +116,9 @@ class DirectiveDispatcherTest {
 
     dispatcher.dispatchOrdered(hangs).subscribe();
 
-    StepVerifier.create(dispatcher.dispatchOrdered(kill)).expectComplete().verify(Duration.ofSeconds(5));
+    StepVerifier.create(dispatcher.dispatchOrdered(kill))
+        .expectComplete()
+        .verify(Duration.ofSeconds(5));
     verify(processor).handle(kill);
   }
 

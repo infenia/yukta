@@ -163,8 +163,7 @@ class StartIdempotencyTest {
   @Test
   void overlongKey_isRefused() {
     StepVerifier.create(
-            idempotency.once(
-                "s/w", "k".repeat(StartIdempotency.MAX_KEY_LENGTH + 1), this::start))
+            idempotency.once("s/w", "k".repeat(StartIdempotency.MAX_KEY_LENGTH + 1), this::start))
         .expectError(IllegalArgumentException.class)
         .verify();
     assertThat(starts).hasValue(0);
