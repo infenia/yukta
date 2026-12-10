@@ -39,6 +39,7 @@ import reactor.core.Disposable;
 import reactor.core.publisher.BufferOverflowStrategy;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
+import reactor.core.scheduler.Scheduler;
 import reactor.core.scheduler.Schedulers;
 
 /**
@@ -167,6 +168,9 @@ public class RunAnalytics {
   /** The subscription to the engine timings. */
   private Disposable latencySubscription;
 
+  /** The thread updates run on; its own, so a busy dashboard cannot hold up shared timers. */
+  private final Scheduler analytics = Schedulers.newSingle("yukta-analytics", true);
+
   /**
    * Creates the aggregator, seeded at start from the execution log when there is one.
    *
@@ -192,6 +196,21 @@ public class RunAnalytics {
     Metrics.counter("yukta.tracker.dropped", "kind", "analytics").increment();
   }
 
+  /**
+   * Runs one update; a failure is logged and counted, so one bad event cannot end the feed.
+   *
+   * @param update the update
+   * @param kind what was being taken in, for the log and the meter
+   */
+  /* default */ static void safely(final Runnable update, final String kind) {
+    try {
+      update.run();
+    } catch (final RuntimeException e) {
+      Metrics.counter("yukta.analytics.failed", "kind", kind).increment();
+      log.atWarn().setCause(e).addKeyValue("kind", kind).log("Run analytics skipped an update");
+    }
+  }
+
   /** Starts following the feed. */
   @PostConstruct
   /* default */ void start() {
@@ -199,10 +218,12 @@ public class RunAnalytics {
     subscription =
         feed.events()
             .onBackpressureBuffer(10_000, _ -> countDropped(), BufferOverflowStrategy.DROP_LATEST)
-            .publishOn(Schedulers.single())
-            .subscribe(this::accept);
+            .publishOn(analytics)
+            .subscribe(event -> safely(() -> accept(event), "event"));
     latencySubscription =
-        feed.latencies().publishOn(Schedulers.single()).subscribe(this::onLatency);
+        feed.latencies()
+            .publishOn(analytics)
+            .subscribe(latency -> safely(() -> onLatency(latency), "latency"));
   }
 
   /**
@@ -238,7 +259,7 @@ public class RunAnalytics {
     }
     if (latencySubscription != null) {
       latencySubscription.dispose();
-    }
+    }    analytics.dispose();
   }
 
   /** What the aggregator keeps per minute. */
@@ -995,6 +1016,8 @@ public class RunAnalytics {
    */
   public synchronized List<LiveRun> liveRuns() {
     final long now = clock.millis();
+    // one sort per workflow, not one per run
+    final Map<String, Optional<Double>> baselines = new HashMap<>();
     return live.entrySet().stream()
         .filter(e -> e.getValue().startedAt != null)
         .map(e -> {
@@ -1007,7 +1030,9 @@ public class RunAnalytics {
               now - r.startedAt.toEpochMilli(),
               r.nodesDone.size(),
               r.nodesSeen.size(),
-              baseline(r.workflowId),
+              baselines
+                  .computeIfAbsent(r.workflowId, id -> Optional.ofNullable(baseline(id)))
+                  .orElse(null),
               r.paused,
               r.nodeStarted.keySet().stream().sorted().toList());
         })
