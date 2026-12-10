@@ -167,19 +167,22 @@ final class TrackerEventApplier {
         state.updateTask(event.nodeId(), event.module(), event.status(), event.metadata());
     // The state has changed, so subscribers hear about it however the rest of this event goes.
     touched.add(state);
-    eventFeed.publish(
-        new ExecutionEvent.NodeStatusChanged(
-            event.executionId(),
-            state.sessionId,
-            state.workflowId,
-            event.nodeId(),
-            event.module(),
-            event.status(),
-            event.metadata(),
-            Instant.now()));
     final TaskProgress task = state.taskMap.get(event.nodeId());
-    // An event the state refused (a late RUNNING for an ended node) must not open a span that
-    // nothing will ever close.
+    // A transition the state refused (a late RUNNING for an ended node) is not news: supervisors
+    // and rules must only see the statuses the node really had.
+    if (task != null && task.status() == event.status()) {
+      eventFeed.publish(
+          new ExecutionEvent.NodeStatusChanged(
+              event.executionId(),
+              state.sessionId,
+              state.workflowId,
+              event.nodeId(),
+              event.module(),
+              event.status(),
+              event.metadata(),
+              Instant.now()));
+    }
+    // An event the state refused must not open a span that nothing will ever close.
     if (task != null && (event.status().isTerminal() || task.status() == event.status())) {
       telemetry.traceNode(event, event.status().isTerminal());
     }

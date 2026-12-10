@@ -67,6 +67,43 @@ class TrackerEventFeedTest {
   }
 
   @Test
+  void refusedTransition_isNotPublished() {
+    final ExecutionEventFeed feed = new ExecutionEventFeed();
+    final DefaultTaskTrackerService tracker =
+        TrackerFactory.tracker(
+            Duration.ofSeconds(5),
+            mock(StatusHistoryCache.class),
+            new InMemoryExecutionLogStore(),
+            new SimpleMeterRegistry(),
+            ObservationRegistry.NOOP,
+            feed);
+    tracker.init();
+    final List<ExecutionEvent> seen = new CopyOnWriteArrayList<>();
+    feed.events().subscribe(seen::add);
+    StepVerifier.create(tracker.startWorkflow("e3", "s1", "wf1", List.of("a", "b"))).verifyComplete();
+
+    tracker.emitTaskStatusEvent("e3", "a", "echo", RunStatus.FAILED, Map.of());
+    tracker.emitTaskStatusEvent("e3", "a", "echo", RunStatus.RUNNING, Map.of()); // late
+    tracker.emitTaskStatusEvent("e3", "b", "echo", RunStatus.RUNNING, Map.of()); // a marker
+
+    await()
+        .atMost(3, TimeUnit.SECONDS)
+        .untilAsserted(() ->
+            assertThat(seen)
+                .anySatisfy(e ->
+                    assertThat(e)
+                        .isInstanceOfSatisfying(
+                            ExecutionEvent.NodeStatusChanged.class,
+                            n -> assertThat(n.nodeId()).isEqualTo("b"))));
+    assertThat(seen)
+        .filteredOn(ExecutionEvent.NodeStatusChanged.class::isInstance)
+        .map(ExecutionEvent.NodeStatusChanged.class::cast)
+        .filteredOn(n -> "a".equals(n.nodeId()))
+        .extracting(ExecutionEvent.NodeStatusChanged::status)
+        .containsExactly(RunStatus.FAILED);
+  }
+
+  @Test
   void secondEndOfRun_isIgnored() {
     final InMemoryExecutionLogStore log = new InMemoryExecutionLogStore();
     final DefaultTaskTrackerService tracker =
