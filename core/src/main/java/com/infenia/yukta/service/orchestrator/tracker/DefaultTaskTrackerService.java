@@ -45,7 +45,6 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Queue;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.LongSupplier;
@@ -666,11 +665,7 @@ public class DefaultTaskTrackerService implements TaskTrackerService {
 
   private void requestDrain() {
     if (drainsMissed.getAndIncrement() == 0) {
-      try {
-        drainer.schedule(this::drain);
-      } catch (final RejectedExecutionException closed) {
-        drainsMissed.set(0);
-      }
+      drainer.schedule(this::drain);
     }
   }
 

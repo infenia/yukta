@@ -283,10 +283,8 @@ public class SupervisorHost implements DryRunRecorder {
   private Disposable releaseHoldsWhenRunsMove() {
     return feed.events()
         .filter(SupervisorHost::releasesHolds)
-        .retryWhen(RESTART)
-        .subscribe(
-            event -> holds.releaseEverywhere(event.executionId()),
-            error -> log.atWarn().setCause(error).log("Hold ledger stopped following runs"));
+        .retryWhen(RESTART) // retries for ever, so it never ends with an error
+        .subscribe(event -> holds.releaseEverywhere(event.executionId()));
   }
 
   private static boolean releasesHolds(final ExecutionEvent event) {

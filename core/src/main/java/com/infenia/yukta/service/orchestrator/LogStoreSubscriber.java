@@ -61,12 +61,10 @@ public class LogStoreSubscriber {
   protected Disposable buildAndSubscribe() {
     return buildLogPipeline()
         // the feed outlives any one error: subscribe again after a pause
+        // retries for ever, so it never ends with an error
         .retryWhen(
             Retry.backoff(Long.MAX_VALUE, Duration.ofSeconds(1)).maxBackoff(Duration.ofSeconds(30)))
-        .subscribe(
-            null,
-            error -> log.error("Log store subscription failed", error),
-            () -> log.info("Log store subscription completed"));
+        .subscribe(null, null, () -> log.info("Log store subscription completed"));
   }
 
   /**

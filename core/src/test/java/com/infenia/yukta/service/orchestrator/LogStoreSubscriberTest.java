@@ -15,7 +15,6 @@ import com.infenia.yukta.logging.api.PluginLogEntry;
 import com.infenia.yukta.logging.api.PluginLogStore;
 import com.infenia.yukta.plugin.core.LogLevel;
 import com.infenia.yukta.service.orchestrator.tracker.DefaultTaskTrackerService;
-import com.infenia.yukta.testsupport.ExpectedErrorLog;
 import java.time.Duration;
 import java.time.Instant;
 import lombok.NoArgsConstructor;
@@ -178,7 +177,6 @@ class LogStoreSubscriberTest {
   @Nested
   @DisplayName("Error Handling")
   @NoArgsConstructor
-  @ExpectedErrorLog("ERROR com.infenia.yukta.service.orchestrator.LogStoreSubscriber - ")
   class ErrorHandlingTests {
 
     @Test
@@ -252,6 +250,42 @@ class LogStoreSubscriberTest {
           .untilAsserted(() -> verify(store, times(2)).write(any(PluginLogEntry.class)));
       assertThat(subscriber).isNotNull();
       subscriber.dispose();
+    }
+
+    @Test
+    @DisplayName("counts the lines it drops when the store falls behind")
+    void init_burstBeyondTheBuffer_countsDroppedLines() {
+      final io.micrometer.core.instrument.simple.SimpleMeterRegistry meters =
+          new io.micrometer.core.instrument.simple.SimpleMeterRegistry();
+      io.micrometer.core.instrument.Metrics.addRegistry(meters);
+      try {
+        final PluginLogEntry entry =
+            new PluginLogEntry(
+                EXEC_ID,
+                SESSION_ID,
+                PROCESSOR_ID,
+                PROCESSOR_NAME,
+                LogStream.STDOUT,
+                "burst",
+                LogLevel.INFO,
+                Instant.now(),
+                null,
+                null);
+        when(taskTracker.getLogFlux())
+            .thenReturn(Flux.range(0, 20_000).map(_ -> entry));
+        when(store.write(any(PluginLogEntry.class))).thenReturn(Mono.never()); // a stuck store
+
+        subscriber.init();
+
+        await()
+            .atMost(Duration.ofSeconds(5))
+            .untilAsserted(() ->
+                assertThat(meters.get("yukta.log.store.dropped").counter().count())
+                    .isGreaterThan(0));
+        subscriber.dispose();
+      } finally {
+        io.micrometer.core.instrument.Metrics.removeRegistry(meters);
+      }
     }
 
     @Test
@@ -412,7 +446,6 @@ class LogStoreSubscriberTest {
   @Nested
   @DisplayName("Pipeline Testing")
   @NoArgsConstructor
-  @ExpectedErrorLog("ERROR com.infenia.yukta.service.orchestrator.LogStoreSubscriber - ")
   class PipelineTests {
 
     @Test

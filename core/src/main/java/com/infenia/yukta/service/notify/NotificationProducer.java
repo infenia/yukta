@@ -255,7 +255,8 @@ public class NotificationProducer implements SmartLifecycle {
     }
     // a tier that names a channel is delivered at once; only people wait the grace
     if (withSupervisors(request.targets()) && !grace.isZero() && !hasChannel(request)) {
-      final AtomicReference<@Nullable Disposable> timer = new AtomicReference<>();
+      // the grace is never zero here, so the timer cannot end before it is stored
+      final AtomicReference<Disposable> timer = new AtomicReference<>();
       final Disposable started =
           Mono.delay(grace, scheduler)
               .then(Mono.defer(() -> afterGrace(request.id(), reason)))
@@ -264,13 +265,10 @@ public class NotificationProducer implements SmartLifecycle {
                 log.atWarn().setCause(error).log("A notification could not be raised");
                 return Mono.empty();
               })
-              .doFinally(_ -> forget(timer.get()))
+              .doFinally(_ -> pending.remove(timer.get()))
               .subscribe();
       timer.set(started);
       pending.add(started);
-      if (started.isDisposed()) {
-        forget(started);
-      }
       return Mono.empty();
     }
     return raiseInput(request, people, reason).then();
@@ -523,13 +521,6 @@ public class NotificationProducer implements SmartLifecycle {
           return Mono.empty();
         })
         .subscribe();
-  }
-
-  /** Drops a finished grace timer so {@link #pending} holds only timers still waiting. */
-  private void forget(final @Nullable Disposable timer) {
-    if (timer != null) {
-      pending.remove(timer);
-    }
   }
 
   @Override

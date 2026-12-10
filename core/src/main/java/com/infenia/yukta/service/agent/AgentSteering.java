@@ -69,7 +69,7 @@ public class AgentSteering {
   private final Map<String, AtomicLong> typed = new ConcurrentHashMap<>();
 
   /** Time source of the audit records. */
-  private Clock clock = Clock.systemUTC();
+  private final Clock clock = Clock.systemUTC();
 
   /** What is typed to a terminal is audited by volume, once in this time. */
   private Duration auditWindow = Duration.ofMinutes(1);
@@ -188,10 +188,6 @@ public class AgentSteering {
   @Autowired(required = false)
   public void setAuditSink(final AuditSink sink) {
     this.auditSink = sink;
-  }
-
-  /* default */ void useClock(final Clock source) {
-    this.clock = source;
   }
 
   /* default */ void auditEvery(final Duration window) {

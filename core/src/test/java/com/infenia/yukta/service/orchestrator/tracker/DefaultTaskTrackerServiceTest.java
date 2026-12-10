@@ -418,9 +418,15 @@ class DefaultTaskTrackerServiceTest {
     ended.stopSessionSweeper(); // shuts the drain down
 
     ended.emitTaskStatusEvent("x", "n", "echo", RunStatus.RUNNING, Map.of());
+    ended.emitLogEvent("x", "n", "a line nobody stores");
+    ended.emitLogEvent("x", "n", "and another");
 
     assertThat(meters.get("yukta.tracker.dropped").tag("type", "state").counter().count())
         .isEqualTo(1.0);
+    assertThat(meters.get("yukta.tracker.dropped").tag("type", "log").counter().count())
+        .isEqualTo(2.0);
+    // a lost line gives its place in the budget back
+    assertThat(field(ended, "pendingLogs").toString()).isEqualTo("0");
   }
 
   @Test
