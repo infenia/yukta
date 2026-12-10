@@ -84,6 +84,13 @@ import reactor.util.retry.Retry;
 })
 public class SupervisorHost implements DryRunRecorder {
 
+  /** How a long-lived subscription starts again after an error; the pause resets on success. */
+  private static final Retry RESTART =
+      Retry.backoff(Long.MAX_VALUE, Duration.ofSeconds(1))
+          .maxBackoff(Duration.ofMinutes(1))
+          .transientErrors(true);
+
+
   /** Events handed to the supervisor's thread at a time. */
   private static final int SUPERVISOR_PREFETCH = 256;
 
@@ -277,6 +284,7 @@ public class SupervisorHost implements DryRunRecorder {
   private Disposable releaseHoldsWhenRunsMove() {
     return feed.events()
         .filter(SupervisorHost::releasesHolds)
+        .retryWhen(RESTART)
         .subscribe(
             event -> holds.releaseEverywhere(event.executionId()),
             error -> log.atWarn().setCause(error).log("Hold ledger stopped following runs"));
@@ -491,14 +499,20 @@ public class SupervisorHost implements DryRunRecorder {
         .addKeyValue(SUPERVISOR_KEY, supervisorId)
         .addKeyValue("dryRun", recordOnly)
         .log("Starting supervisor");
-    return Flux.defer(() -> commandsOf(supervisor, recordOnly))
+    // kept across restarts, so a key is applied once for the life of the attachment
+    final Set<String> seen = Collections.newSetFromMap(new BoundedKeys<>());
+    final Map<String, String> answered = new BoundedKeys<>(); // NOPMD - UseConcurrentHashMap
+    return Flux.defer(() -> commandsOf(supervisor, recordOnly, seen, answered))
         .doOnError(error ->
             log.atWarn()
                 .setCause(error)
                 .addKeyValue(SUPERVISOR_KEY, supervisorId)
                 .log("Supervisor failed; restarting"))
-        .retryWhen(
-            Retry.backoff(Long.MAX_VALUE, Duration.ofSeconds(1)).maxBackoff(Duration.ofMinutes(1)))
+        .retryWhen(RESTART)
+        .doOnComplete(() ->
+            log.atWarn()
+                .addKeyValue(SUPERVISOR_KEY, supervisorId)
+                .log("Supervisor ended its stream; it handles no more events until reattached"))
         .concatMap(command ->
             Mono.defer(() -> guarded(supervisorId, command, limit, recordOnly))
                 // One command that cannot be handled (a log or audit sink that throws) must
@@ -520,14 +534,15 @@ public class SupervisorHost implements DryRunRecorder {
    * application per idempotency key.
    */
   private Flux<ExecutionControlCommand> commandsOf(
-      final BoundSupervisor supervisor, final boolean recordOnly) {
+      final BoundSupervisor supervisor,
+      final boolean recordOnly,
+      final Set<String> seen,
+      final Map<String, String> answered) {
+    // answered: the request an answer is for, and the base key of the directive that answered
+    // it; the runs of one selector share that key (<key>#<execution>) and together are one answer.
+    // Read and written only by this supervisor's one subscription at a time.
     final Flux<ExecutionEvent> events = withoutOwnOutcomes(supervisor);
     final SupervisorCapabilities capabilities = supervisor.capabilities();
-    final Set<String> seen = Collections.newSetFromMap(new BoundedKeys<>());
-    // the request an answer is for, and the base key of the directive that answered it: the runs
-    // of one selector share that key (<key>#<execution>) and together are one answer
-    // read and written only by this supervisor's one subscription
-    final Map<String, String> answered = new BoundedKeys<>(); // NOPMD - UseConcurrentHashMap
     return supervisor
         .directives(events)
         .concatMap(directive -> {
