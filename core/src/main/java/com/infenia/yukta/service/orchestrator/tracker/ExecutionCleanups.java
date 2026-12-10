@@ -60,7 +60,15 @@ final class ExecutionCleanups {
     PendingCleanup next = pending.peek();
     while (next != null && nowNanos - next.dueNanos() >= 0) {
       pending.poll();
-      cleanup.accept(next.executionId());
+      try {
+        cleanup.accept(next.executionId());
+      } catch (final RuntimeException e) {
+        // one run that cannot be cleaned up must not keep the others waiting
+        log.atError()
+            .setCause(e)
+            .addKeyValue("executionId", next.executionId())
+            .log("Execution cleanup failed");
+      }
       next = pending.peek();
     }
   }

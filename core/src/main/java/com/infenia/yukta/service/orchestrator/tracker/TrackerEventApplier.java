@@ -103,7 +103,16 @@ final class TrackerEventApplier {
         .addKeyValue("eventsProcessed", events.size())
         .addKeyValue("executionsUpdated", touched.size())
         .log("Processed tracker event batch");
-    touched.forEach(streams::notifyStatusChange);
+    touched.forEach(this::notifySafely);
+  }
+
+  /** A watcher that cannot be told must not keep the other runs of the batch from theirs. */
+  private void notifySafely(final WorkflowState state) {
+    try {
+      streams.notifyStatusChange(state);
+    } catch (final RuntimeException e) {
+      log.atWarn().setCause(e).log("A status watcher could not be told of a change");
+    }
   }
 
   /** One bad event must not cost the rest of its batch, such as a run's final status. */

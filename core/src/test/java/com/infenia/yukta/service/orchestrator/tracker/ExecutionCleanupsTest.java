@@ -43,6 +43,25 @@ class ExecutionCleanupsTest {
   }
 
   @Test
+  void drainDue_aCleanupThatThrowsDoesNotKeepTheNextWaiting() {
+    final ExecutionCleanups cleanups = new ExecutionCleanups(Duration.ofSeconds(1));
+    cleanups.schedule("broken", 0L);
+    cleanups.schedule("next", 0L);
+    final List<String> handed = new ArrayList<>();
+
+    cleanups.drainDue(
+        Duration.ofHours(1).toNanos(),
+        id -> {
+          if ("broken".equals(id)) {
+            throw new IllegalStateException("cleanup broke");
+          }
+          handed.add(id);
+        });
+
+    assertThat(handed).containsExactly("next");
+  }
+
+  @Test
   void stop_forgetsTheRunsStillWaiting() {
     final ExecutionCleanups cleanups = new ExecutionCleanups(Duration.ofSeconds(1));
     cleanups.schedule("waiting", 0L);
