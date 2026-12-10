@@ -415,11 +415,7 @@ class DefaultTaskTrackerServiceTest {
     final DefaultTaskTrackerService ended =
         TrackerFactory.tracker(
             Duration.ofMillis(200), statusHistoryCache, new InMemoryExecutionLogStore(), meters);
-    final Sinks.Many<?> sink =
-        (Sinks.Many<?>)
-            java.util.Objects.requireNonNull(
-                org.springframework.test.util.ReflectionTestUtils.getField(ended, "eventSink"));
-    sink.tryEmitComplete();
+    ended.stopSessionSweeper(); // shuts the drain down
 
     ended.emitTaskStatusEvent("x", "n", "echo", RunStatus.RUNNING, Map.of());
 
@@ -3054,13 +3050,58 @@ class DefaultTaskTrackerServiceTest {
   }
 
   @Test
-  void testConsumerFailureIsLoggedNotThrown() {
-    final Sinks.Many<?> events = field(tracker, "eventSink");
+  void aBatchThatThrowsDoesNotStopLaterEvents() {
+    final DefaultTaskTrackerService flaky =
+        org.mockito.Mockito.spy(
+            TrackerFactory.tracker(
+                Duration.ofMillis(200),
+                statusHistoryCache,
+                new InMemoryExecutionLogStore(),
+                new SimpleMeterRegistry()));
+    org.mockito.Mockito.doThrow(new IllegalStateException("consumer broke"))
+        .doCallRealMethod()
+        .when(flaky)
+        .handleEvents(org.mockito.ArgumentMatchers.anyList());
+    flaky.init();
 
-    events.tryEmitError(new IllegalStateException("consumer broke"));
+    flaky.emitTaskStatusEvent("x", "n", "echo", RunStatus.RUNNING, Map.of());
+    StepVerifier.create(flaky.startWorkflow("after", "s", "wf", List.of("n"))).verifyComplete();
+    flaky.emitWorkflowStatusEvent("after", RunStatus.SUCCEEDED);
 
-    // the tracker keeps answering queries after its consumer ended
-    assertThat(tracker.getActiveSessions()).isEmpty();
+    await()
+        .atMost(Duration.ofSeconds(5))
+        .untilAsserted(
+            () ->
+                assertThat(flaky.getProgressByExecutionId("after"))
+                    .extracting(WorkflowProgress::status)
+                    .isEqualTo(RunStatus.SUCCEEDED));
+    flaky.stopSessionSweeper();
+  }
+
+  @Test
+  void manyProducersWhileTheApplyStallsStillReachTheTerminalStatus() throws Exception {
+    StepVerifier.create(tracker.startWorkflow("burst", "s", "wf", List.of("n"))).verifyComplete();
+    final java.util.concurrent.ExecutorService pool =
+        java.util.concurrent.Executors.newVirtualThreadPerTaskExecutor();
+    for (int t = 0; t < 8; t++) {
+      pool.execute(
+          () -> {
+            for (int i = 0; i < 2_000; i++) {
+              tracker.emitTaskStatusEvent("burst", "n", "echo", RunStatus.RUNNING, Map.of());
+            }
+          });
+    }
+    pool.shutdown();
+    assertThat(pool.awaitTermination(30, java.util.concurrent.TimeUnit.SECONDS)).isTrue();
+    tracker.emitWorkflowStatusEvent("burst", RunStatus.SUCCEEDED);
+
+    await()
+        .atMost(Duration.ofSeconds(10))
+        .untilAsserted(
+            () ->
+                assertThat(tracker.getProgressByExecutionId("burst"))
+                    .extracting(WorkflowProgress::status)
+                    .isEqualTo(RunStatus.SUCCEEDED));
   }
 
   @Test
