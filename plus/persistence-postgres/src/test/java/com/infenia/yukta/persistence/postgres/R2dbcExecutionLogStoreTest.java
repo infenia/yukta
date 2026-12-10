@@ -478,6 +478,26 @@ class R2dbcExecutionLogStoreTest extends PostgresTestSupport {
   }
 
   @Test
+  void whenTheQueueIsFull_theControlAuditIsStillWritten() {
+    final java.util.concurrent.BlockingQueue<ExecutionLogEvent> full =
+        new java.util.concurrent.ArrayBlockingQueue<>(1);
+    full.add(started("waiting"));
+    final io.micrometer.core.instrument.simple.SimpleMeterRegistry meters =
+        new io.micrometer.core.instrument.simple.SimpleMeterRegistry();
+    final R2dbcExecutionLogStore saturated =
+        new R2dbcExecutionLogStore(db, new ObjectMapper(), 2, 1_000, 5_000, full, meters, 1);
+
+    saturated.append(ExecutionLogEvent.control(true, "r1", "run.stop", null));
+
+    assertThat(saturated.readAll().collectList().block())
+        .extracting(ExecutionLogEvent::type)
+        .containsExactly(
+            ExecutionLogEvent.Type.RUN_STARTED, ExecutionLogEvent.Type.CONTROL_APPLIED);
+    assertThat(meters.get(LOST).tag(REASON, "queue_full").counter().count()).isEqualTo(0.0);
+    closeAndWait(saturated);
+  }
+
+  @Test
   void runEndThatFailsToInsert_isRetriedUntilTheDatabaseIsBack() {
     db.sql("ALTER TABLE execution_log RENAME TO execution_log_gone").fetch().rowsUpdated().block();
     final R2dbcExecutionLogStore retrying =

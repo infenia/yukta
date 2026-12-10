@@ -75,6 +75,13 @@ public class R2dbcExecutionLogStore implements ExecutionLogStore, SmartLifecycle
           ExecutionLogEvent.Type.RUN_FINISHED,
           ExecutionLogEvent.Type.RUN_ABORTED);
 
+  /** Records that must not be dropped either: what was done to a run, and start keys. */
+  private static final List<ExecutionLogEvent.Type> AUDITED =
+      List.of(
+          ExecutionLogEvent.Type.CONTROL_APPLIED,
+          ExecutionLogEvent.Type.CONTROL_REJECTED,
+          ExecutionLogEvent.Type.IDEMPOTENCY_KEY);
+
   /** Log key of the run an event belongs to. */
   private static final String EXECUTION_ID = "executionId";
 
@@ -591,9 +598,13 @@ public class R2dbcExecutionLogStore implements ExecutionLogStore, SmartLifecycle
     return pending.size() + urgent.size();
   }
 
-  /** A run start or end: losing it stops the run from being resumed or recovered. */
+  /**
+   * A run start or end (losing it stops the run from being resumed or recovered), a control audit
+   * record (the command is already applied), or an idempotency key (losing it lets a retry start a
+   * second run after a restart).
+   */
   private static boolean critical(final ExecutionLogEvent event) {
-    return RUN_EDGES.contains(event.type());
+    return RUN_EDGES.contains(event.type()) || AUDITED.contains(event.type());
   }
 
   /** Writes the waiting events in batches of at most {@link #BATCH_SIZE}, then the urgent ones. */
