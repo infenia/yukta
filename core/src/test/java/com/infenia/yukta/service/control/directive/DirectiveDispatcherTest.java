@@ -23,6 +23,7 @@ import com.infenia.yukta.service.runtime.ExecutionControl;
 import com.infenia.yukta.service.runtime.store.InMemoryExecutionControlStore;
 import java.util.ArrayList;
 import java.util.List;
+import java.time.Duration;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicBoolean;
 import lombok.NoArgsConstructor;
@@ -100,6 +101,23 @@ class DirectiveDispatcherTest {
 
     // Then
     verify(processor, times(1)).handle(command);
+  }
+
+  @Test
+  void dispatchOrdered_killDoesNotWaitBehindAHangingEarlierCommand() {
+    registry.save(createControl("session-1", "workflow-1", "exec-k"));
+    final ExecutionControlCommand hangs =
+        new ExecutionControlCommand.PauseWorkflowCommand("exec-k");
+    final ExecutionControlCommand kill =
+        new ExecutionControlCommand.StopWorkflowCommand(
+            "exec-k", "now", com.infenia.yukta.plugin.control.StopMode.KILL);
+    when(processor.handle(hangs)).thenReturn(Mono.never());
+    when(processor.handle(kill)).thenReturn(Mono.empty());
+
+    dispatcher.dispatchOrdered(hangs).subscribe();
+
+    StepVerifier.create(dispatcher.dispatchOrdered(kill)).expectComplete().verify(Duration.ofSeconds(5));
+    verify(processor).handle(kill);
   }
 
   @Test

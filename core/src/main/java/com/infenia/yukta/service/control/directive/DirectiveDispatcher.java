@@ -5,6 +5,7 @@ package com.infenia.yukta.service.control.directive;
 import com.infenia.yukta.plugin.control.ControlActor;
 import com.infenia.yukta.plugin.control.ControlRequest;
 import com.infenia.yukta.plugin.control.ExecutionControlCommand;
+import com.infenia.yukta.plugin.control.StopMode;
 import com.infenia.yukta.plugin.control.ExecutionEvent;
 import com.infenia.yukta.plugin.input.InputRequest;
 import com.infenia.yukta.security.AuditRecord;
@@ -173,19 +174,24 @@ public class DirectiveDispatcher {
     return Mono.deferContextual(context -> {
       final String actor = context.getOrDefault(ControlActor.CONTEXT_KEY, null);
       final String channel = ControlAudit.channel(context);
-      return sequencer
-          .sequence(
-              command.executionId(),
-              Mono.defer(() ->
-                  !isAddressable(command)
-                      ? gone(command, actor, channel, context)
-                      : audited(command, actor, channel)))
+      final Mono<Void> apply =
+          Mono.defer(() ->
+              !isAddressable(command)
+                  ? gone(command, actor, channel, context)
+                  : audited(command, actor, channel));
+      // a KILL must not wait behind an earlier command that hangs; its processor is idempotent
+      return (isKill(command) ? apply : sequencer.sequence(command.executionId(), apply))
           .doOnCancel(() -> {
             if (isAddressable(command)) {
               cancelled(command, actor, channel);
             }
           });
     });
+  }
+
+  private static boolean isKill(final ExecutionControlCommand command) {
+    return command instanceof ExecutionControlCommand.StopWorkflowCommand stop
+        && stop.mode() == StopMode.KILL;
   }
 
   /**
