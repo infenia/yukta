@@ -65,7 +65,7 @@ test('a command sent to a run is recorded in the audit with its result', async (
   await expect(
     page.getByRole('heading', { name: 'Control audit' })
   ).toBeVisible();
-  await expect(page.locator('tbody tr').first()).toContainText(/Pause/);
+  await expect(page.locator('tbody tr').first()).toContainText(/run\.pause/);
   await expect(page.locator('tbody tr').first()).toContainText(
     /Applied|Refused/
   );
