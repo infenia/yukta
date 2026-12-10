@@ -11,6 +11,7 @@ import com.infenia.yukta.service.orchestrator.WorkflowOrchestrator;
 import com.infenia.yukta.service.runtime.AdmissionKeys;
 import com.infenia.yukta.service.runtime.ExecutionControl;
 import com.infenia.yukta.service.runtime.ExecutionScheduler;
+import com.infenia.yukta.service.runtime.RunLauncher;
 import com.infenia.yukta.service.runtime.store.ExecutionControlStore;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
@@ -57,6 +58,9 @@ public class RestartCommandProcessor {
 
   /** Reports the outcome of a restart back to the awaiting gateway caller. */
   private final RestartCompletionSink completionSink;
+
+  /** Starts the new run so a shutdown can cancel it and a failed build gives its slot back. */
+  private final RunLauncher launcher;
 
   /** Applies the command. */
   public Mono<Void> process(final RestartCommand restart) {
@@ -129,26 +133,22 @@ public class RestartCommandProcessor {
       final ArchivedExecution archived,
       final RestartCommand restart,
       final ExecutionScheduler.@Nullable Admission admission) {
-    completionSink
-        .reportingStart(
-            restart.newExecutionId(),
-            orchestrator.execute(
-                archived.sessionId(),
-                archived.workflowId(),
-                restart.newExecutionId(),
-                archived.prepared(),
-                archived.payload(),
-                admission),
-            () -> registry.findByExecutionId(restart.newExecutionId()).isPresent())
-        .subscribeOn(Schedulers.boundedElastic())
-        .doOnError(err ->
-            log.atError()
-                .setCause(err)
-                .addKeyValue("oldExecutionId", restart.executionId())
-                .addKeyValue("newExecutionId", restart.newExecutionId())
-                .log("Restarted execution failed"))
-        .onErrorComplete()
-        .subscribe();
+    launcher.launch(
+        restart.newExecutionId(),
+        () ->
+            completionSink
+                .reportingStart(
+                    restart.newExecutionId(),
+                    orchestrator.execute(
+                        archived.sessionId(),
+                        archived.workflowId(),
+                        restart.newExecutionId(),
+                        archived.prepared(),
+                        archived.payload(),
+                        admission),
+                    () -> registry.findByExecutionId(restart.newExecutionId()).isPresent())
+                .subscribeOn(Schedulers.boundedElastic()),
+        admission);
 
     log.atInfo()
         .addKeyValue("oldExecutionId", restart.executionId())

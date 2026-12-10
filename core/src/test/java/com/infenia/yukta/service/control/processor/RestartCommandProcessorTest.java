@@ -43,8 +43,14 @@ import reactor.test.StepVerifier;
   "PMD.AvoidDuplicateLiterals",
   "PMD.TooManyStaticImports",
 })
-@ExpectedErrorLog("ERROR com.infenia.yukta.service.control.processor.RestartCommandProcessor - ")
+@ExpectedErrorLog({
+  "ERROR com.infenia.yukta.service.control.processor.RestartCommandProcessor - ",
+  "ERROR com.infenia.yukta.service.runtime.RunLauncher - "
+})
 class RestartCommandProcessorTest {
+
+  private final com.infenia.yukta.service.runtime.RunLauncher launcher =
+      new com.infenia.yukta.service.runtime.RunLauncher();
 
   /** Admission keys that never claim one. */
   private static final com.infenia.yukta.service.runtime.AdmissionKeys NO_KEYS =
@@ -68,7 +74,7 @@ class RestartCommandProcessorTest {
         .thenReturn(Optional.of(mock(ExecutionControl.class)));
     processor =
         new RestartCommandProcessor(
-            registry, archive, orchestrator, scheduler, NO_KEYS, completionSink);
+            registry, archive, orchestrator, scheduler, NO_KEYS, completionSink, launcher);
     archive.put(new ArchivedExecution("exec-1", "s1", "w1", prepared, "v1", Map.of("k", "v")));
   }
 
@@ -114,7 +120,7 @@ class RestartCommandProcessorTest {
     scheduler.acquire("s1", "w1", 0, null);
     processor =
         new RestartCommandProcessor(
-            registry, archive, orchestrator, scheduler, NO_KEYS, completionSink);
+            registry, archive, orchestrator, scheduler, NO_KEYS, completionSink, launcher);
 
     StepVerifier.create(processor.process(new RestartCommand("exec-1", "new-1")))
         .verifyError(ExecutionRejectedException.class);
@@ -129,7 +135,7 @@ class RestartCommandProcessorTest {
     scheduler = ExecutionSchedulerFixture.create(1, 0, 0, OnLimit.REJECT, java.time.Duration.ZERO);
     processor =
         new RestartCommandProcessor(
-            registry, archive, orchestrator, scheduler, NO_KEYS, completionSink);
+            registry, archive, orchestrator, scheduler, NO_KEYS, completionSink, launcher);
     when(registry.findByExecutionId("exec-1")).thenReturn(Optional.empty());
     when(orchestrator.execute(any(), any(), any(), any(), any(), any())).thenReturn(Mono.never());
 
@@ -158,7 +164,7 @@ class RestartCommandProcessorTest {
     scheduler.acquire("s1", "w1", 0, "exec-1"); // the live run holds the only slot
     processor =
         new RestartCommandProcessor(
-            registry, archive, orchestrator, scheduler, NO_KEYS, completionSink);
+            registry, archive, orchestrator, scheduler, NO_KEYS, completionSink, launcher);
     final ExecutionControl control = mock(ExecutionControl.class);
     when(control.executionId()).thenReturn("exec-1");
     when(control.safeStopSink()).thenReturn(Sinks.one());
@@ -182,7 +188,7 @@ class RestartCommandProcessorTest {
     scheduler.setDraining(true);
     processor =
         new RestartCommandProcessor(
-            registry, archive, orchestrator, scheduler, NO_KEYS, completionSink);
+            registry, archive, orchestrator, scheduler, NO_KEYS, completionSink, launcher);
     final ExecutionControl control = mock(ExecutionControl.class);
     final Sinks.One<Void> safeStop = Sinks.one();
     when(control.safeStopSink()).thenReturn(safeStop);
@@ -193,6 +199,42 @@ class RestartCommandProcessorTest {
 
     assertThat(safeStop.asMono().toFuture()).isNotDone();
     verify(registry, never()).remove("exec-1");
+  }
+
+  @Test
+  void orchestratorThrowingWhileBuildingTheRun_givesTheSlotBack() {
+    scheduler = ExecutionSchedulerFixture.create(1, 0, 0, OnLimit.REJECT, java.time.Duration.ZERO);
+    processor =
+        new RestartCommandProcessor(
+            registry, archive, orchestrator, scheduler, NO_KEYS, completionSink, launcher);
+    when(registry.findByExecutionId("exec-1")).thenReturn(Optional.empty());
+    when(orchestrator.execute(any(), any(), any(), any(), any(), any()))
+        .thenThrow(new IllegalArgumentException("bad graph"));
+
+    StepVerifier.create(processor.process(new RestartCommand("exec-1", "new-1")))
+        .verifyError(IllegalArgumentException.class);
+
+    assertThat(scheduler.running()).isZero();
+  }
+
+  @Test
+  void restartedRun_isCancelledWithTheOthersAtShutdown() {
+    final java.util.concurrent.atomic.AtomicBoolean cancelled =
+        new java.util.concurrent.atomic.AtomicBoolean();
+    when(registry.findByExecutionId("exec-1")).thenReturn(Optional.empty());
+    when(orchestrator.execute(any(), any(), any(), any(), any(), any()))
+        .thenReturn(Mono.<Void>never().doOnCancel(() -> cancelled.set(true)));
+
+    StepVerifier.create(processor.process(new RestartCommand("exec-1", "new-1"))).verifyComplete();
+    org.awaitility.Awaitility.await()
+        .atMost(java.time.Duration.ofSeconds(2))
+        .until(() -> launcher.isLive("new-1"));
+    launcher.cancelAll();
+
+    org.awaitility.Awaitility.await()
+        .atMost(java.time.Duration.ofSeconds(2))
+        .untilTrue(cancelled);
+    assertThat(launcher.isLive("new-1")).isFalse();
   }
 
   @Test
@@ -240,6 +282,6 @@ class RestartCommandProcessorTest {
     verify(completionSink, timeout(2000))
         .completeRestartFailure(eq("new-1"), any(IllegalStateException.class));
     verify(completionSink, never()).completeRestartSuccess(any());
-    ErrorGuardExtension.awaitLogged("Restarted execution failed", java.time.Duration.ofSeconds(2));
+    ErrorGuardExtension.awaitLogged("Workflow execution failed", java.time.Duration.ofSeconds(2));
   }
 }

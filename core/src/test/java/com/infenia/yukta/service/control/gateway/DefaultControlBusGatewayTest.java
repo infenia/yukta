@@ -87,7 +87,8 @@ import reactor.test.StepVerifier;
   "ERROR com.infenia.yukta.service.control.gateway.ExecutionQueries - ",
   "ERROR com.infenia.yukta.service.control.gateway.NodeCommands - ",
   "ERROR com.infenia.yukta.service.control.gateway.RestartCoordinator - ",
-  "ERROR com.infenia.yukta.service.control.gateway.WorkflowStarter - "
+  "ERROR com.infenia.yukta.service.control.gateway.WorkflowStarter - ",
+  "ERROR com.infenia.yukta.service.runtime.RunLauncher - "
 })
 class DefaultControlBusGatewayTest {
 

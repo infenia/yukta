@@ -53,9 +53,14 @@ import reactor.test.StepVerifier;
   "PMD.TooManyMethods",
   "PMD.ExcessiveImports"
 })
-@ExpectedErrorLog(
-    "ERROR com.infenia.yukta.service.control.processor.RestartFromNodeCommandProcessor - ")
+@ExpectedErrorLog({
+  "ERROR com.infenia.yukta.service.control.processor.RestartFromNodeCommandProcessor - ",
+  "ERROR com.infenia.yukta.service.runtime.RunLauncher - "
+})
 class RestartFromNodeCommandProcessorTest {
+
+  private final com.infenia.yukta.service.runtime.RunLauncher launcher =
+      new com.infenia.yukta.service.runtime.RunLauncher();
 
   /** Admission keys that never claim one. */
   private static final com.infenia.yukta.service.runtime.AdmissionKeys NO_KEYS =
@@ -115,7 +120,7 @@ class RestartFromNodeCommandProcessorTest {
         .thenReturn(Optional.of(mock(ExecutionControl.class)));
     processor =
         new RestartFromNodeCommandProcessor(
-            registry, archive, orchestrator, checkpoints, scheduler, NO_KEYS, completionSink);
+            registry, archive, orchestrator, checkpoints, scheduler, NO_KEYS, completionSink, launcher);
     archive.put(new ArchivedExecution(EXEC, "s1", "w1", graph(), "v1", Map.of()));
     when(orchestrator.restartFromNode(any(), any(), any(), any(), any(), any(), any(), any()))
         .thenReturn(Mono.never());
@@ -163,7 +168,7 @@ class RestartFromNodeCommandProcessorTest {
     scheduler.acquire("s1", "w1", 0, null);
     processor =
         new RestartFromNodeCommandProcessor(
-            registry, archive, orchestrator, checkpoints, scheduler, NO_KEYS, completionSink);
+            registry, archive, orchestrator, checkpoints, scheduler, NO_KEYS, completionSink, launcher);
 
     StepVerifier.create(processor.process(new RestartFromNodeCommand(EXEC, "mid", "new-1")))
         .verifyError(ExecutionRejectedException.class);
@@ -258,6 +263,6 @@ class RestartFromNodeCommandProcessorTest {
     verify(completionSink, timeout(2000)).completeRestartSuccess("new-1");
     verify(completionSink, never()).completeRestartFailure(any(), any());
     // the failure is logged on another thread: wait, or the error lands in the next test
-    ErrorGuardExtension.awaitLogged("Restarted execution from node failed", Duration.ofSeconds(2));
+    ErrorGuardExtension.awaitLogged("Workflow execution failed", Duration.ofSeconds(2));
   }
 }

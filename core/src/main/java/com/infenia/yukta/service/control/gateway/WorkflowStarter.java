@@ -11,6 +11,7 @@ import com.infenia.yukta.service.control.StartOptions;
 import com.infenia.yukta.service.orchestrator.WorkflowOrchestrator;
 import com.infenia.yukta.service.runtime.AdmissionKeys;
 import com.infenia.yukta.service.runtime.ExecutionScheduler;
+import com.infenia.yukta.service.runtime.RunLauncher;
 import com.infenia.yukta.service.workflow.store.PreparedWorkflowCache;
 import com.infenia.yukta.service.workflow.store.WorkflowDefinitionStore;
 import java.util.Map;
@@ -20,7 +21,6 @@ import java.util.function.UnaryOperator;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
-import reactor.core.Disposable;
 import reactor.core.publisher.Mono;
 
 /**
@@ -53,8 +53,8 @@ class WorkflowStarter {
   /** Preparations in flight, so concurrent starts of one workflow prepare it once. */
   private final Map<PrepareKey, Mono<PreparedWorkflow>> preparing = new ConcurrentHashMap<>();
 
-  /** The subscription of every run started here and not yet ended, so shutdown can cancel them. */
-  private final Map<String, Disposable> live = new ConcurrentHashMap<>();
+  /** Starts the runs and remembers them, so shutdown can cancel them; shared with restarts. */
+  private RunLauncher launcher = new RunLauncher();
 
   /* default */ Mono<String> start(
       final String sessionId,
@@ -284,31 +284,12 @@ class WorkflowStarter {
           if (admission.refused()) {
             return admission.permit().thenReturn(executionId);
           }
-          final Mono<Void> execution;
-          try {
-            execution =
-                orchestrator.execute(
-                    sessionId, workflowId, executionId, prepared, payload, admission);
-          } catch (RuntimeException e) {
-            // the slot was taken when it was asked for: a throw before the run is built (the
-            // orchestrator validates its arguments) must not keep it for good
-            admission.giveBack();
-            throw e;
-          }
-          final Disposable run =
-              execution
-                  .doOnError(err ->
-                      log.atError()
-                          .setCause(err)
-                          .addKeyValue("executionId", executionId)
-                          .log("Async workflow execution failed"))
-                  .onErrorComplete()
-                  .doFinally(_ -> live.remove(executionId))
-                  .subscribe();
-          live.put(executionId, run);
-          if (run.isDisposed()) {
-            live.remove(executionId); // ended before it was registered
-          }
+          launcher.launch(
+              executionId,
+              () ->
+                  orchestrator.execute(
+                      sessionId, workflowId, executionId, prepared, payload, admission),
+              admission);
           return Mono.just(executionId);
         });
   }
@@ -322,10 +303,18 @@ class WorkflowStarter {
     this.admissionKeys = keys;
   }
 
-  /** Cancels every run started here that is still going (shutdown timeout, loss of leadership). */
+  /**
+   * Shares the server's launcher, so shutdown cancels restarted and resumed runs too.
+   *
+   * @param shared the launcher
+   */
+  /* default */ void setLauncher(final RunLauncher shared) {
+    this.launcher = shared;
+  }
+
+  /** Cancels every run still going: started, restarted or resumed (shutdown, leadership lost). */
   /* default */ void cancelAll() {
-    live.values().forEach(Disposable::dispose);
-    live.clear();
+    launcher.cancelAll();
   }
 
   /**

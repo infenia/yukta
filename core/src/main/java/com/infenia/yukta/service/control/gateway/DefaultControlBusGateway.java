@@ -718,6 +718,17 @@ public class DefaultControlBusGateway implements ControlBusGateway, RestartCompl
   }
 
   /**
+   * Shares the server's launcher, so shutdown and leadership loss cancel restarted and resumed
+   * runs as well as the starts made here.
+   *
+   * @param launcher the launcher
+   */
+  @Autowired(required = false)
+  public void setRunLauncher(final com.infenia.yukta.service.runtime.RunLauncher launcher) {
+    starter.setLauncher(launcher);
+  }
+
+  /**
    * Lets supervisors refuse limit and priority changes; without one they are applied unreviewed.
    *
    * @param controlReviewer the reviewer, if supervisors are enabled
