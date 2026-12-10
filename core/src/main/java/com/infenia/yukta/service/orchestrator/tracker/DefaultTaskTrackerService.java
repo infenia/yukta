@@ -196,8 +196,7 @@ public class DefaultTaskTrackerService implements TaskTrackerService {
 
     this.telemetry = new RunTelemetry(meters, observations);
     this.eventFeed = eventFeed;
-    Gauge.builder(
-            "yukta.tracker.queue.depth", events, Queue::size)
+    Gauge.builder("yukta.tracker.queue.depth", events, Queue::size)
         .description("Tracker events accepted but not yet applied")
         .register(meters);
     this.streams =

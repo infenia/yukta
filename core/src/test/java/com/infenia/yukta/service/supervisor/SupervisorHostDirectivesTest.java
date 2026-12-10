@@ -163,7 +163,9 @@ class SupervisorHostDirectivesTest {
             return runs.getAndIncrement() == 0
                 ? Flux.just(command("k", Cause.event("e1"), null))
                     .concatWith(Flux.error(new IllegalStateException("engine broke")))
-                : Flux.just(command("k", Cause.event("e1"), null), command("k2", Cause.event("e1"), null))
+                : Flux.just(
+                        command("k", Cause.event("e1"), null),
+                        command("k2", Cause.event("e1"), null))
                     .concatWith(events.then(Mono.empty()));
           }
         };

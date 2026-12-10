@@ -3070,11 +3070,10 @@ class DefaultTaskTrackerServiceTest {
 
     await()
         .atMost(Duration.ofSeconds(5))
-        .untilAsserted(
-            () ->
-                assertThat(flaky.getProgressByExecutionId("after"))
-                    .extracting(WorkflowProgress::status)
-                    .isEqualTo(RunStatus.SUCCEEDED));
+        .untilAsserted(() ->
+            assertThat(flaky.getProgressByExecutionId("after"))
+                .extracting(WorkflowProgress::status)
+                .isEqualTo(RunStatus.SUCCEEDED));
     flaky.stopSessionSweeper();
   }
 
@@ -3084,12 +3083,11 @@ class DefaultTaskTrackerServiceTest {
     final java.util.concurrent.ExecutorService pool =
         java.util.concurrent.Executors.newVirtualThreadPerTaskExecutor();
     for (int t = 0; t < 8; t++) {
-      pool.execute(
-          () -> {
-            for (int i = 0; i < 2_000; i++) {
-              tracker.emitTaskStatusEvent("burst", "n", "echo", RunStatus.RUNNING, Map.of());
-            }
-          });
+      pool.execute(() -> {
+        for (int i = 0; i < 2_000; i++) {
+          tracker.emitTaskStatusEvent("burst", "n", "echo", RunStatus.RUNNING, Map.of());
+        }
+      });
     }
     pool.shutdown();
     assertThat(pool.awaitTermination(30, java.util.concurrent.TimeUnit.SECONDS)).isTrue();
@@ -3097,11 +3095,10 @@ class DefaultTaskTrackerServiceTest {
 
     await()
         .atMost(Duration.ofSeconds(10))
-        .untilAsserted(
-            () ->
-                assertThat(tracker.getProgressByExecutionId("burst"))
-                    .extracting(WorkflowProgress::status)
-                    .isEqualTo(RunStatus.SUCCEEDED));
+        .untilAsserted(() ->
+            assertThat(tracker.getProgressByExecutionId("burst"))
+                .extracting(WorkflowProgress::status)
+                .isEqualTo(RunStatus.SUCCEEDED));
   }
 
   @Test

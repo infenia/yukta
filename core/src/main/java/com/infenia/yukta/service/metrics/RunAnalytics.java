@@ -259,7 +259,8 @@ public class RunAnalytics {
     }
     if (latencySubscription != null) {
       latencySubscription.dispose();
-    }    analytics.dispose();
+    }
+    analytics.dispose();
   }
 
   /** What the aggregator keeps per minute. */

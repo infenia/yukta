@@ -90,7 +90,6 @@ public class SupervisorHost implements DryRunRecorder {
           .maxBackoff(Duration.ofMinutes(1))
           .transientErrors(true);
 
-
   /** Events handed to the supervisor's thread at a time. */
   private static final int SUPERVISOR_PREFETCH = 256;
 
