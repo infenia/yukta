@@ -15,19 +15,12 @@ import reactor.core.publisher.Mono;
 /**
  * Unified gateway for all control bus operations.
  *
- * <p>Single entry point for managing the control bus. Provides three distinct operation groups:
- *
- * <ul>
- *   <li><strong>Plugin & Message Management</strong> (internal use): Low-level plugin lifecycle and
- *       command routing
- *   <li><strong>Execution Control</strong> (REST layer): High-level execution control commands
- *       (pause, resume, stop, skip, step, restart)
- *   <li><strong>Observability</strong> (REST layer): Real-time progress tracking, logs, and
- *       execution history
- * </ul>
- *
- * <p>All control commands flow through a single channel ensuring consistent ordering, audit trails,
- * and no race conditions from multiple access paths.
+ * <p>Two groups of operations: commands that change a run, start one or change the server (pause,
+ * resume, stop, skip, step, restart, limits, input answers, node signals), and read-only views
+ * (progress, status streams, history). Commands are reviewed by the owning supervisor and audited.
+ * Outside {@code service.control} and {@code service.supervisor} only {@code SupervisedControl} may
+ * call the command methods, which sets the channel the review depends on ({@code
+ * ControlEntryRules}).
  */
 @SuppressWarnings({"PMD.TooManyMethods", "PMD.UseObjectForClearerAPI"})
 public interface ControlBusGateway {

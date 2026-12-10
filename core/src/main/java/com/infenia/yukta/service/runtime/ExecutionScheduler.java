@@ -352,8 +352,8 @@ public class ExecutionScheduler implements SmartLifecycle {
 
   /**
    * Asks for a slot for a restart or resume, which counts against {@code
-   * yukta.execution.max-starts-per-minute} like a new start; a refused one is returned as a refused
-   * admission, like any other refusal.
+   * yukta.execution.max-starts-per-minute} like a new start (so a loop of restarts is limited too);
+   * a refused one is returned as a refused admission, like any other refusal.
    *
    * @param sessionId the session
    * @param workflowId the workflow
@@ -1033,8 +1033,9 @@ public class ExecutionScheduler implements SmartLifecycle {
   }
 
   /**
-   * Limits new starts (not restarts or resumes) per workflow and minute, whoever asks: REST, MCP,
-   * triggers or scheduled runs.
+   * Limits starts per workflow and minute, restarts and resumes included, whoever asks: REST, MCP,
+   * triggers, scheduled runs or supervisors. A restart of a live run hands its slot over and takes
+   * no token.
    *
    * @param perMinute starts per workflow and minute, 0 for no limit
    */

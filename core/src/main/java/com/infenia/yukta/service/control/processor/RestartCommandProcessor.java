@@ -24,17 +24,13 @@ import reactor.core.scheduler.Schedulers;
 /**
  * Processor for restart commands.
  *
- * <p>Stops the current execution and restarts the entire workflow from the beginning with the
- * original payload. The new execution is detached ({@code
- * subscribeOn(boundedElastic()).subscribe()}) so this processor reports completion as soon as the
- * new execution is subscribed, not once it finishes — matching how {@code
- * DefaultControlBusGateway.prepareAndExecute} starts a normal (non-restart) execution.
+ * <p>Restarts the whole workflow from the beginning with the original payload. The new run takes its
+ * slot first (from a live old run it is handed over, {@code ExecutionScheduler.transfer}); only
+ * then is a live old run stopped, so a refusal leaves it going. The new run is started through
+ * {@code RunLauncher}, like a normal start in {@code WorkflowStarter}: this processor completes
+ * once it is launched, not when it finishes, and a shutdown cancels it.
  *
- * <p>Restarts are serialized per execution ID: only one restart can proceed at a time for a given
- * execution. The handoff is atomic: unregister and stop signals are emitted synchronously within
- * the Mono.defer block before the new execution Mono is even created, ensuring these operations
- * complete before the replacement begins. If unregister/stop fails, the exception propagates
- * immediately and prevents the new execution from being subscribed.
+ * <p>Restarts are serialized per execution ID by the dispatcher's sequencer.
  */
 @Slf4j
 @Component

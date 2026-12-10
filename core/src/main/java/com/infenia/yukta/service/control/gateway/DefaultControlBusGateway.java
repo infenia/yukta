@@ -54,8 +54,10 @@ import reactor.core.publisher.Mono;
 /**
  * Default implementation of the {@link ControlBusGateway}.
  *
- * <p>Delegates low-level plugin management and message operations to {@link ControlBusService}, and
- * high-level control commands and observability operations to {@link TaskTrackerService}.
+ * <p>Starts go to {@code WorkflowStarter}, node commands to {@code NodeCommands}, restarts to
+ * {@code RestartCoordinator} and read-only views to {@code ExecutionQueries}. Every command that
+ * changes a run is reviewed by the supervisors and audited here or in {@code DirectiveDispatcher};
+ * people and engines reach it through {@code SupervisedControl}, never directly.
  */
 @Slf4j
 @Service
