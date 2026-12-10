@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Infenia Private Limited
 package com.infenia.yukta.service.control;
 
+import com.infenia.yukta.message.Message;
 import com.infenia.yukta.model.workflow.WorkflowDefinition;
 import com.infenia.yukta.plugin.control.ControlActor;
 import com.infenia.yukta.plugin.control.ExecutionControlCommand;
@@ -461,6 +462,26 @@ public class SupervisedControl {
     return gateway
         .stopWorkflow(sessionId, workflowId, reason, mode)
         .contextWrite(Context.of(ControlActor.CHANNEL_KEY, ControlActor.Channel.SYSTEM.name()));
+  }
+
+  /**
+   * Hands a payload to a live node's plugin, reviewed and audited as {@code node.signal}.
+   *
+   * @param sessionId the session that owns the workflow
+   * @param workflowId the workflow
+   * @param executionId the run, or null when the session has one live run of the workflow
+   * @param nodeId the node
+   * @param command the payload as a message
+   * @return the plugin's reply
+   */
+  @SuppressWarnings("PMD.UseObjectForClearerAPI")
+  public Mono<Message<?>> sendCommand(
+      final String sessionId,
+      final String workflowId,
+      @Nullable final String executionId,
+      final String nodeId,
+      final Message<?> command) {
+    return operator(gateway.sendCommand(sessionId, workflowId, executionId, nodeId, command));
   }
 
   private static <T> Mono<T> operator(final Mono<T> command) {

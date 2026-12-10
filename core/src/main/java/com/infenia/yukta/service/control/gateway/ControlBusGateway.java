@@ -35,16 +35,8 @@ public interface ControlBusGateway {
   // --- Plugin & Message Management (Internal) ---
 
   /**
-   * Emit a control message to the bus.
-   *
-   * @param <T> the type of the control payload
-   * @param signal the control message to emit
-   * @return a Mono that completes when the signal has been emitted
-   */
-  <T> Mono<Void> emit(Message<T> signal);
-
-  /**
-   * Send a command to a specific node in a workflow and wait for response.
+   * Send a command to a specific node in a workflow and wait for response. It is reviewed by the
+   * supervisors and audited as {@code node.signal}, like every other command.
    *
    * @param sessionId the session that owns the workflow
    * @param workflowId the workflow identifier

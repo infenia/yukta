@@ -4,6 +4,7 @@ package com.infenia.yukta.service.control.directive;
 
 import com.infenia.yukta.plugin.control.ExecutionControlCommand;
 import com.infenia.yukta.service.control.processor.AgentCommandProcessor;
+import com.infenia.yukta.service.control.processor.NodeSignalCommandProcessor;
 import com.infenia.yukta.service.control.processor.AnswerInputCommandProcessor;
 import com.infenia.yukta.service.control.processor.EscalateInputCommandProcessor;
 import com.infenia.yukta.service.control.processor.NodeValveCommands;
@@ -40,6 +41,7 @@ public class CommandHandler {
   private final AnswerInputCommandProcessor answerInput;
   private final EscalateInputCommandProcessor escalateInput;
   private final AgentCommandProcessor agent;
+  private final NodeSignalCommandProcessor nodeSignal;
 
   /**
    * Runs one command.
@@ -62,6 +64,7 @@ public class CommandHandler {
       case ExecutionControlCommand.DisableStepModeCommand c -> nodeValves.process(c);
       case ExecutionControlCommand.StepNodeCommand c -> nodeValves.process(c);
       case ExecutionControlCommand.SetBreakpointCommand c -> setBreakpoint.process(c);
+      case ExecutionControlCommand.NodeSignalCommand c -> nodeSignal.process(c);
       // Reviewed by supervisors like any command, but nothing runs for them here. Each one has its
       // own arm: a combined arm compiles to a chain of type tests that has a branch no command can
       // reach.

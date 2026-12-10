@@ -29,6 +29,7 @@ public final class ControlEntryRules {
   private static final Set<String> COMMANDS =
       Set.of(
           "executeCommand",
+          "sendCommand",
           "pauseWorkflow",
           "resumeWorkflow",
           "pauseNode",

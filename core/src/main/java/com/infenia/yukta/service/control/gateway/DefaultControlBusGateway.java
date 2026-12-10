@@ -13,6 +13,7 @@ import com.infenia.yukta.plugin.control.ControlRequest;
 import com.infenia.yukta.plugin.control.ExecutionControlCommand;
 import com.infenia.yukta.plugin.control.ExecutionControlCommand.AnswerInputCommand;
 import com.infenia.yukta.plugin.control.ExecutionControlCommand.EscalateInputCommand;
+import com.infenia.yukta.plugin.control.ExecutionControlCommand.NodeSignalCommand;
 import com.infenia.yukta.plugin.control.ExecutionControlCommand.PauseWorkflowCommand;
 import com.infenia.yukta.plugin.control.ExecutionControlCommand.ResumeWorkflowCommand;
 import com.infenia.yukta.plugin.control.ExecutionControlCommand.StopWorkflowCommand;
@@ -158,8 +159,7 @@ public class DefaultControlBusGateway implements ControlBusGateway, RestartCompl
 
   // --- Plugin & Message Management ---
 
-  @Override
-  public <T> Mono<Void> emit(final Message<T> signal) {
+  private <T> Mono<Void> emit(final Message<T> signal) {
     return Mono.defer(
             () -> {
               log.atTrace()
@@ -202,8 +202,12 @@ public class DefaultControlBusGateway implements ControlBusGateway, RestartCompl
     return bypassesInputReview(command)
         ? Mono.error(
             new ControlRejectedException("Input requests are answered with the input commands"))
-        : Mono.defer(() ->
-            deliver(workflowId, resolveRun(sessionId, workflowId, executionId), nodeId, command));
+        : Mono.defer(() -> {
+          final String run = resolveRun(sessionId, workflowId, executionId);
+          final NodeSignalCommand signal = new NodeSignalCommand(run, nodeId, command.payload());
+          return reviewedAndLogged(
+              signal, signal.opName(), deliver(workflowId, run, nodeId, command));
+        });
   }
 
   /**
@@ -656,12 +660,17 @@ public class DefaultControlBusGateway implements ControlBusGateway, RestartCompl
    */
   private Mono<Void> reviewedAndLogged(
       final ExecutionControlCommand command, final String name, final Runnable apply) {
+    return reviewedAndLogged(command, name, Mono.<Void>fromRunnable(apply));
+  }
+
+  private <T> Mono<T> reviewedAndLogged(
+      final ExecutionControlCommand command, final String name, final Mono<T> apply) {
     return Mono.deferContextual(context -> {
       final String actor = context.getOrDefault(ControlActor.CONTEXT_KEY, null);
       final Mono<Void> review =
           reviewer == null ? Mono.empty() : reviewer.review(request(command, actor));
       return review
-          .then(Mono.<Void>fromRunnable(apply))
+          .then(apply)
           .doOnSuccess(_ ->
               ControlAudit.record(
                   executionLog,

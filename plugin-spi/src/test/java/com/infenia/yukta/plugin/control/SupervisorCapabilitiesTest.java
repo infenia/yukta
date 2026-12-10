@@ -113,7 +113,7 @@ class SupervisorCapabilitiesTest {
                     java.util.Arrays.stream(ExecutionControlCommand.class.getPermittedSubclasses())
                         .map(Class::getSimpleName)
                         .toList())));
-    assertThat(caps.allowedCommands()).hasSize(23);
+    assertThat(caps.allowedCommands()).hasSize(24);
   }
 
   @Test

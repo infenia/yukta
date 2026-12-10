@@ -122,13 +122,14 @@ class DefaultControlBusGatewayTest {
   // --- Plugin & Message Management Tests ---
 
   @Test
-  void emit_validMessage_delegatesToControlBusService() {
+  void executeCommand_validMessage_delegatesToControlBusService() {
     // Given
-    final Message<String> signal = DefaultMessage.create(null, "test-payload");
+    final Message<PauseWorkflowCommand> signal =
+        DefaultMessage.create(null, new PauseWorkflowCommand("run-1"));
     when(controlBusService.emit(signal)).thenReturn(Mono.empty());
 
     // When
-    final Mono<Void> result = gateway.emit(signal);
+    final Mono<Void> result = gateway.executeCommand(signal);
 
     // Then
     StepVerifier.create(result).verifyComplete();
@@ -136,35 +137,38 @@ class DefaultControlBusGatewayTest {
   }
 
   @Test
-  void emit_rejectedBySupervisor_propagatesTheRefusal() {
-    final Message<String> signal = DefaultMessage.create(null, "test-payload");
+  void executeCommand_rejectedBySupervisor_propagatesTheRefusal() {
+    final Message<PauseWorkflowCommand> signal =
+        DefaultMessage.create(null, new PauseWorkflowCommand("run-1"));
     when(controlBusService.emit(signal))
         .thenReturn(
             Mono.error(new com.infenia.yukta.service.review.ControlRejectedException("no")));
 
-    StepVerifier.create(gateway.emit(signal))
+    StepVerifier.create(gateway.executeCommand(signal))
         .verifyError(com.infenia.yukta.service.review.ControlRejectedException.class);
   }
 
   @Test
-  void emit_parkedForApproval_propagatesTheNotice() {
-    final Message<String> signal = DefaultMessage.create(null, "test-payload");
+  void executeCommand_parkedForApproval_propagatesTheNotice() {
+    final Message<PauseWorkflowCommand> signal =
+        DefaultMessage.create(null, new PauseWorkflowCommand("run-1"));
     when(controlBusService.emit(signal))
         .thenReturn(
             Mono.error(
                 new com.infenia.yukta.service.review.ControlAwaitingApprovalException(
                     "r1", "why", null)));
 
-    StepVerifier.create(gateway.emit(signal))
+    StepVerifier.create(gateway.executeCommand(signal))
         .verifyError(com.infenia.yukta.service.review.ControlAwaitingApprovalException.class);
   }
 
   @Test
-  void emit_unexpectedFailure_propagatesTheError() {
-    final Message<String> signal = DefaultMessage.create(null, "test-payload");
+  void executeCommand_unexpectedFailure_propagatesTheError() {
+    final Message<PauseWorkflowCommand> signal =
+        DefaultMessage.create(null, new PauseWorkflowCommand("run-1"));
     when(controlBusService.emit(signal)).thenReturn(Mono.error(new IllegalArgumentException("x")));
 
-    StepVerifier.create(gateway.emit(signal)).verifyError(IllegalArgumentException.class);
+    StepVerifier.create(gateway.executeCommand(signal)).verifyError(IllegalArgumentException.class);
   }
 
   @Test
@@ -1672,13 +1676,14 @@ class DefaultControlBusGatewayTest {
   }
 
   @Test
-  void emit_validMessage_logsAndEmits() {
+  void executeCommand_validMessage_logsAndEmits() {
     // Given
-    final Message<String> signal = DefaultMessage.create(null, "test-payload");
+    final Message<PauseWorkflowCommand> signal =
+        DefaultMessage.create(null, new PauseWorkflowCommand("run-1"));
     when(controlBusService.emit(signal)).thenReturn(Mono.empty());
 
     // When
-    final Mono<Void> result = gateway.emit(signal);
+    final Mono<Void> result = gateway.executeCommand(signal);
 
     // Then
     StepVerifier.create(result).verifyComplete();
@@ -1799,14 +1804,15 @@ class DefaultControlBusGatewayTest {
   }
 
   @Test
-  void emit_emitError_logsErrorAndPropagates() {
+  void executeCommand_emitError_logsErrorAndPropagates() {
     // Given
-    final Message<String> signal = DefaultMessage.create(null, "test");
+    final Message<PauseWorkflowCommand> signal =
+        DefaultMessage.create(null, new PauseWorkflowCommand("run-1"));
     final RuntimeException testError = new RuntimeException("Emit failed");
     when(controlBusService.emit(signal)).thenReturn(Mono.error(testError));
 
     // When
-    final Mono<Void> result = gateway.emit(signal);
+    final Mono<Void> result = gateway.executeCommand(signal);
 
     // Then
     StepVerifier.create(result).expectError(RuntimeException.class).verify();
@@ -2771,6 +2777,75 @@ class DefaultControlBusGatewayTest {
     StepVerifier.create(gateway.sendCommand("s1", "wf", null, "node", command))
         .expectNext(response)
         .verifyComplete();
+  }
+
+  @Test
+  void rawNodeCommand_isAuditedWithTheActor() {
+    final com.infenia.yukta.service.log.InMemoryExecutionLogStore auditLog =
+        new com.infenia.yukta.service.log.InMemoryExecutionLogStore();
+    final DefaultControlBusGateway audited = gatewayWith(auditLog);
+    final Message<?> command = DefaultMessage.create(null, Map.of("action", "RESET"));
+    liveRun("s1", "wf", "run-1");
+    when(controlBusService.sendCommand("wf", "run-1", "node", command))
+        .thenReturn(Mono.just(DefaultMessage.create(null, "ok")));
+
+    StepVerifier.create(
+            audited
+                .sendCommand("s1", "wf", null, "node", command)
+                .contextWrite(ctx ->
+                    ctx.put(com.infenia.yukta.plugin.control.ControlActor.CONTEXT_KEY, "key:bob")))
+        .expectNextCount(1)
+        .verifyComplete();
+
+    assertThat(auditLog.readAll().collectList().block())
+        .singleElement()
+        .satisfies(e -> {
+          assertThat(e.type())
+              .isEqualTo(com.infenia.yukta.service.log.ExecutionLogEvent.Type.CONTROL_APPLIED);
+          assertThat(e.status()).contains("node.signal").contains("key:bob");
+        });
+  }
+
+  @Test
+  void rawNodeCommand_refusedByTheReviewerNeverReachesThePlugin() {
+    final com.infenia.yukta.service.log.InMemoryExecutionLogStore auditLog =
+        new com.infenia.yukta.service.log.InMemoryExecutionLogStore();
+    final DefaultControlBusGateway audited = gatewayWith(auditLog);
+    final com.infenia.yukta.service.review.ControlReviewer reviewer =
+        mock(com.infenia.yukta.service.review.ControlReviewer.class);
+    when(reviewer.review(any()))
+        .thenReturn(
+            Mono.error(new com.infenia.yukta.service.review.ControlRejectedException("no")));
+    audited.setReviewer(reviewer);
+    liveRun("s1", "wf", "run-1");
+
+    StepVerifier.create(
+            audited.sendCommand(
+                "s1", "wf", null, "node", DefaultMessage.create(null, Map.of("action", "RESET"))))
+        .expectError(com.infenia.yukta.service.review.ControlRejectedException.class)
+        .verify();
+
+    verify(controlBusService, never()).sendCommand(any(), any(), any(), any());
+    assertThat(auditLog.readAll().collectList().block())
+        .singleElement()
+        .satisfies(e ->
+            assertThat(e.type())
+                .isEqualTo(com.infenia.yukta.service.log.ExecutionLogEvent.Type.CONTROL_REJECTED));
+  }
+
+  private DefaultControlBusGateway gatewayWith(
+      final com.infenia.yukta.service.log.InMemoryExecutionLogStore auditLog) {
+    return new DefaultControlBusGateway(
+        controlBusService,
+        taskTracker,
+        executionControlStore,
+        archive,
+        orchestrator,
+        workflowDefinitionStore,
+        preparedWorkflowCache,
+        ExecutionSchedulerFixture.create(0, 0, 100, OnLimit.QUEUE, java.time.Duration.ofSeconds(30)),
+        StartIdempotencyFixture.create(java.time.Duration.ofMinutes(1)),
+        auditLog);
   }
 
   @Test

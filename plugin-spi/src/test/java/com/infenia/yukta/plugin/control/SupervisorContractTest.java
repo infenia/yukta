@@ -50,6 +50,7 @@ class SupervisorContractTest {
             "node.stepMode.disable",
             "node.step",
             "node.breakpoint",
+            "node.signal",
             "input.answer",
             "input.escalate",
             "agent.message",

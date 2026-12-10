@@ -42,6 +42,7 @@ public sealed interface ExecutionControlCommand
         ExecutionControlCommand.RestartCommand,
         ExecutionControlCommand.RestartFromNodeCommand,
         ExecutionControlCommand.SetBreakpointCommand,
+        ExecutionControlCommand.NodeSignalCommand,
         ExecutionControlCommand.SetLimitsCommand,
         ExecutionControlCommand.SetPriorityCommand,
         ExecutionControlCommand.AnswerInputCommand,
@@ -84,6 +85,7 @@ public sealed interface ExecutionControlCommand
                   Map.entry(DisableStepModeCommand.class, "node.stepMode.disable"),
                   Map.entry(StepNodeCommand.class, "node.step"),
                   Map.entry(SetBreakpointCommand.class, "node.breakpoint"),
+                  Map.entry(NodeSignalCommand.class, "node.signal"),
                   Map.entry(AnswerInputCommand.class, "input.answer"),
                   Map.entry(EscalateInputCommand.class, "input.escalate"),
                   Map.entry(AgentMessageCommand.class, "agent.message"),
@@ -565,6 +567,25 @@ public sealed interface ExecutionControlCommand
     @Override
     public boolean serverLevel() {
       return true;
+    }
+  }
+
+  /**
+   * Hands a payload to a live node's plugin ({@code onControlSignal}), so the plugin can react, for
+   * example to a reset. It is reviewed and audited like every other command.
+   *
+   * @param executionId the run of the node
+   * @param nodeId the node
+   * @param payload what the plugin receives, or {@code null}
+   * @since 0.1.0
+   */
+  record NodeSignalCommand(String executionId, String nodeId, @Nullable Object payload)
+      implements ExecutionControlCommand {
+
+    /** Checks the parts. */
+    public NodeSignalCommand {
+      InputLimits.requireId("executionId", executionId);
+      InputLimits.requireId("nodeId", nodeId);
     }
   }
 

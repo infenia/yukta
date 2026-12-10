@@ -126,6 +126,7 @@ class ExecutionControlCommandTest {
           case ExecutionControlCommand.StartWorkflowCommand c -> "start-" + c.workflowId();
           case ExecutionControlCommand.RecoverCommand c -> "recover-" + c.executionId();
           case ExecutionControlCommand.DrainCommand c -> "drain-" + c.draining();
+          case ExecutionControlCommand.NodeSignalCommand c -> "signal-" + c.nodeId();
         };
 
     assertThat(kind).isEqualTo("pause-node");
