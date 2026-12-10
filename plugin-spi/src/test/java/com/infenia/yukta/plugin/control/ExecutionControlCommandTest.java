@@ -164,6 +164,21 @@ class ExecutionControlCommandTest {
   }
 
   @Test
+  void nodeSignalCarriesItsRunNodeAndPayloadAndNeedsIds() {
+    final ExecutionControlCommand.NodeSignalCommand signal =
+        new ExecutionControlCommand.NodeSignalCommand("e", "n", null);
+    assertThat(signal.executionId()).isEqualTo("e");
+    assertThat(signal.nodeId()).isEqualTo("n");
+    assertThat(signal.payload()).isNull();
+    assertThat(new ExecutionControlCommand.NodeSignalCommand("e", "n", "reset").payload())
+        .isEqualTo("reset");
+    assertThatThrownBy(() -> new ExecutionControlCommand.NodeSignalCommand(null, "n", null))
+        .isInstanceOf(IllegalArgumentException.class);
+    assertThatThrownBy(() -> new ExecutionControlCommand.NodeSignalCommand("e", " ", null))
+        .isInstanceOf(IllegalArgumentException.class);
+  }
+
+  @Test
   void everyCommandCarriesItsExecutionId() {
     final java.util.List<ExecutionControlCommand> all =
         java.util.List.of(

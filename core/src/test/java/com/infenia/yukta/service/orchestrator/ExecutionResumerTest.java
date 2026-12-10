@@ -49,10 +49,7 @@ import reactor.test.StepVerifier;
   "PMD.ExcessiveImports",
   "PMD.TooManyStaticImports"
 })
-@ExpectedErrorLog({
-  "ERROR com.infenia.yukta.service.orchestrator.ExecutionResumer - ",
-  "ERROR com.infenia.yukta.service.runtime.RunLauncher - "
-})
+@ExpectedErrorLog({"ERROR com.infenia.yukta.service.runtime.RunLauncher - "})
 class ExecutionResumerTest {
 
   /** Admission keys that never claim one. */

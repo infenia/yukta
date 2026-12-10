@@ -6,6 +6,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.infenia.yukta.plugin.control.ExecutionControlCommand;
 import com.infenia.yukta.plugin.control.ExecutionControlCommand.DisableStepModeCommand;
 import com.infenia.yukta.plugin.control.ExecutionControlCommand.EnableStepModeCommand;
 import com.infenia.yukta.plugin.control.ExecutionControlCommand.PauseNodeCommand;
@@ -116,5 +117,16 @@ class CommandHandlerNodeTest {
     StepVerifier.create(fixture.handler.handle(command)).verifyComplete();
 
     verify(fixture.setBreakpoint).process(command);
+  }
+
+  @Test
+  void handle_nodeSignalCommand_routesToNodeSignalProcessor() {
+    final ExecutionControlCommand.NodeSignalCommand command =
+        new ExecutionControlCommand.NodeSignalCommand(EXECUTION_ID, NODE_ID, "reset");
+    when(fixture.nodeSignal.process(any())).thenReturn(Mono.empty());
+
+    StepVerifier.create(fixture.handler.handle(command)).verifyComplete();
+
+    verify(fixture.nodeSignal).process(command);
   }
 }

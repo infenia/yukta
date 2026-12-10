@@ -3061,4 +3061,15 @@ class DefaultControlBusGatewayTest {
 
     verify(keys).claim(eq(def), anyMap());
   }
+
+  @Test
+  void setRunLauncher_sharesTheLauncherSoShutdownCancelsItsRuns() {
+    final com.infenia.yukta.service.runtime.RunLauncher launcher =
+        mock(com.infenia.yukta.service.runtime.RunLauncher.class);
+    gateway.setRunLauncher(launcher);
+
+    gateway.cancelRunningExecutions();
+
+    verify(launcher).cancelAll();
+  }
 }

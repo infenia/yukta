@@ -61,6 +61,7 @@ import org.springframework.boot.test.context.SpringBootTest;
     sometimes = {
       "ERROR com.infenia.yukta.service.orchestrator.validator.WorkflowValidator - ",
       "ERROR com.infenia.yukta.service.orchestrator.preparator.WorkflowPreparator - ",
+      "ERROR com.infenia.yukta.service.control.gateway.WorkflowStarter - ",
       "UpstreamFailure: ",
       "WorkflowExecutionException: ",
       "dropped next: ProcessExecutionResult",
