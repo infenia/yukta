@@ -25,6 +25,7 @@ import java.util.List;
 import java.util.Map;
 import lombok.NoArgsConstructor;
 import org.junit.jupiter.api.Test;
+import org.springframework.test.util.ReflectionTestUtils;
 import reactor.core.publisher.Mono;
 import reactor.test.StepVerifier;
 
@@ -233,11 +234,7 @@ class ExecutionRecoveryTest {
     recovery.recover().block();
 
     assertThat(store.readAll().collectList().block()).isEmpty();
-    assertThat(
-            (java.util.Map<?, ?>)
-                org.springframework.test.util.ReflectionTestUtils.getField(
-                    tracker, "sessionStates"))
-        .isEmpty();
+    assertThat((Map<?, ?>) ReflectionTestUtils.getField(tracker, "sessionStates")).isEmpty();
   }
 
   @Test

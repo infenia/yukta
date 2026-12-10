@@ -36,7 +36,7 @@ class ExecutionResultServiceTest {
   }
 
   @Test
-  void nodeEndAfterTheEndAndASecondEndChangeNothing() {
+  void nodeEndAfterTheEndAndAnotherEndChangeNothing() {
     final ExecutionResultService results = service(10);
     results.publish("e1", "t", "payload");
     results.complete("e1", RunStatus.SUCCEEDED);

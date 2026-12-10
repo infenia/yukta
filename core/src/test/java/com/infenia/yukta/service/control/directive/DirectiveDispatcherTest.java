@@ -104,7 +104,7 @@ class DirectiveDispatcherTest {
   }
 
   @Test
-  void dispatchOrdered_killDoesNotWaitBehindAHangingEarlierCommand() {
+  void dispatchOrdered_killDoesNotWaitBehindAnEarlierHangingCommand() {
     registry.save(createControl("session-1", "workflow-1", "exec-k"));
     final ExecutionControlCommand hangs =
         new ExecutionControlCommand.PauseWorkflowCommand("exec-k");
@@ -265,7 +265,7 @@ class DirectiveDispatcherTest {
     // the first command is slow; the second must still be applied after it
     when(processor.handle(first))
         .thenReturn(
-            Mono.delay(java.time.Duration.ofMillis(150))
+            Mono.delay(Duration.ofMillis(150))
                 .doOnNext(_ -> applied.add("pause"))
                 .then(Mono.empty()));
     when(processor.handle(second))

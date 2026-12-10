@@ -170,18 +170,7 @@ final class TrackerEventApplier {
     final TaskProgress task = state.taskMap.get(event.nodeId());
     // A transition the state refused (a late RUNNING for an ended node) is not news: supervisors
     // and rules must only see the statuses the node really had.
-    if (task != null && task.status() == event.status()) {
-      eventFeed.publish(
-          new ExecutionEvent.NodeStatusChanged(
-              event.executionId(),
-              state.sessionId,
-              state.workflowId,
-              event.nodeId(),
-              event.module(),
-              event.status(),
-              event.metadata(),
-              Instant.now()));
-    }
+    publishIfAccepted(event, state, task);
     // An event the state refused must not open a span that nothing will ever close.
     if (task != null && (event.status().isTerminal() || task.status() == event.status())) {
       telemetry.traceNode(event, event.status().isTerminal());
@@ -197,6 +186,22 @@ final class TrackerEventApplier {
               state.executionId, state.sessionId, state.workflowId, event.nodeId()),
           LOG_APPEND_NODE,
           "Could not record the end of a node in the execution log");
+    }
+  }
+
+  private void publishIfAccepted(
+      final TaskStatusEvent event, final WorkflowState state, final TaskProgress task) {
+    if (task != null && task.status() == event.status()) {
+      eventFeed.publish(
+          new ExecutionEvent.NodeStatusChanged(
+              event.executionId(),
+              state.sessionId,
+              state.workflowId,
+              event.nodeId(),
+              event.module(),
+              event.status(),
+              event.metadata(),
+              Instant.now()));
     }
   }
 

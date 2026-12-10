@@ -2630,6 +2630,22 @@ class DefaultControlBusGatewayTest {
         new com.infenia.yukta.service.log.InMemoryExecutionLogStore());
   }
 
+  private DefaultControlBusGateway gatewayWith(
+      final com.infenia.yukta.service.log.InMemoryExecutionLogStore auditLog) {
+    return new DefaultControlBusGateway(
+        controlBusService,
+        taskTracker,
+        executionControlStore,
+        archive,
+        orchestrator,
+        workflowDefinitionStore,
+        preparedWorkflowCache,
+        ExecutionSchedulerFixture.create(
+            0, 0, 100, OnLimit.QUEUE, java.time.Duration.ofSeconds(30)),
+        StartIdempotencyFixture.create(java.time.Duration.ofMinutes(1)),
+        auditLog);
+  }
+
   @Test
   void setLimits_negativeValuesAreRefusedNotTakenForUnlimited() {
     final ExecutionScheduler real =
@@ -2773,22 +2789,6 @@ class DefaultControlBusGatewayTest {
         .satisfies(e ->
             assertThat(e.type())
                 .isEqualTo(com.infenia.yukta.service.log.ExecutionLogEvent.Type.CONTROL_REJECTED));
-  }
-
-  private DefaultControlBusGateway gatewayWith(
-      final com.infenia.yukta.service.log.InMemoryExecutionLogStore auditLog) {
-    return new DefaultControlBusGateway(
-        controlBusService,
-        taskTracker,
-        executionControlStore,
-        archive,
-        orchestrator,
-        workflowDefinitionStore,
-        preparedWorkflowCache,
-        ExecutionSchedulerFixture.create(
-            0, 0, 100, OnLimit.QUEUE, java.time.Duration.ofSeconds(30)),
-        StartIdempotencyFixture.create(java.time.Duration.ofMinutes(1)),
-        auditLog);
   }
 
   @Test

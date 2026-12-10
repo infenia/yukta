@@ -323,7 +323,6 @@ public class SupervisedControl {
    * @param interrupt whether to stop the agent's turn first
    * @return completes when applied
    */
-  @SuppressWarnings("PMD.UseObjectForClearerAPI")
   public Mono<Void> agentMessage(
       final String executionId,
       final String nodeId,
@@ -358,7 +357,6 @@ public class SupervisedControl {
    * @param reason why, or {@code null}
    * @return completes when applied
    */
-  @SuppressWarnings("PMD.UseObjectForClearerAPI")
   public Mono<Void> agentEnd(
       final String executionId,
       final String nodeId,
@@ -474,7 +472,6 @@ public class SupervisedControl {
    * @param command the payload as a message
    * @return the plugin's reply
    */
-  @SuppressWarnings("PMD.UseObjectForClearerAPI")
   public Mono<Message<?>> sendCommand(
       final String sessionId,
       final String workflowId,

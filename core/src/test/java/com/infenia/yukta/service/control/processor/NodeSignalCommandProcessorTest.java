@@ -5,9 +5,6 @@ package com.infenia.yukta.service.control.processor;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
 
 import com.infenia.yukta.message.DefaultMessage;
 import com.infenia.yukta.message.Message;
@@ -21,23 +18,24 @@ import java.util.Optional;
 import lombok.NoArgsConstructor;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.mockito.Mockito;
 import reactor.core.publisher.Mono;
 import reactor.test.StepVerifier;
 
 @NoArgsConstructor
 class NodeSignalCommandProcessorTest {
 
-  private final ExecutionControlStore registry = mock(ExecutionControlStore.class);
-  private final ControlBusService controlBus = mock(ControlBusService.class);
+  private final ExecutionControlStore registry = Mockito.mock(ExecutionControlStore.class);
+  private final ControlBusService controlBus = Mockito.mock(ControlBusService.class);
   private final NodeSignalCommandProcessor processor =
       new NodeSignalCommandProcessor(registry, controlBus);
 
   @Test
   void signalReachesThePluginOfTheRunsNode() {
-    final ExecutionControl control = mock(ExecutionControl.class);
-    when(control.workflowId()).thenReturn("wf");
-    when(registry.findByExecutionId("e1")).thenReturn(Optional.of(control));
-    when(controlBus.sendCommand(eq("wf"), eq("e1"), eq("n1"), any()))
+    final ExecutionControl control = Mockito.mock(ExecutionControl.class);
+    Mockito.when(control.workflowId()).thenReturn("wf");
+    Mockito.when(registry.findByExecutionId("e1")).thenReturn(Optional.of(control));
+    Mockito.when(controlBus.sendCommand(eq("wf"), eq("e1"), eq("n1"), any()))
         .thenReturn(Mono.just(DefaultMessage.create(null, "ok")));
 
     StepVerifier.create(processor.process(new NodeSignalCommand("e1", "n1", Map.of("a", 1))))
@@ -45,13 +43,13 @@ class NodeSignalCommandProcessorTest {
 
     @SuppressWarnings("unchecked")
     final ArgumentCaptor<Message<?>> sent = ArgumentCaptor.forClass(Message.class);
-    verify(controlBus).sendCommand(eq("wf"), eq("e1"), eq("n1"), sent.capture());
+    Mockito.verify(controlBus).sendCommand(eq("wf"), eq("e1"), eq("n1"), sent.capture());
     assertThat(sent.getValue().payload()).isEqualTo(Map.of("a", 1));
   }
 
   @Test
   void unknownRunIsNotFound() {
-    when(registry.findByExecutionId("gone")).thenReturn(Optional.empty());
+    Mockito.when(registry.findByExecutionId("gone")).thenReturn(Optional.empty());
 
     StepVerifier.create(processor.process(new NodeSignalCommand("gone", "n1", null)))
         .verifyError(NotFoundException.class);

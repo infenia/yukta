@@ -133,6 +133,7 @@ final class WorkflowState {
     return finalized;
   }
 
+  @SuppressWarnings("PMD.CyclomaticComplexity") // every status listed, see rank
   private static RunStatus finalStatusFor(final RunStatus taskStatus, final RunStatus runStatus) {
     if (taskStatus != RunStatus.PENDING) {
       return RunStatus.CANCELLED;
@@ -161,6 +162,9 @@ final class WorkflowState {
     return current == next || (!current.isTerminal() && rank(next) >= rank(current));
   }
 
+  // each listed status counts as a branch; listing them all is what keeps a new one from
+  // defaulting to an end
+  @SuppressWarnings("PMD.CyclomaticComplexity")
   private static int rank(final RunStatus status) {
     // every status is listed: a new one must be ranked here, not taken for an end by default
     return switch (status) {

@@ -11,6 +11,7 @@ import java.util.Map;
 import lombok.NoArgsConstructor;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.ObjectMapper;
 
@@ -42,6 +43,8 @@ class R2dbcExecutionLogStoreTest extends PostgresTestSupport {
 
   /** An id PostgreSQL cannot store. */
   private static final String UNWRITABLE = "a\u0000b";
+
+  private static final String WAITING = "waiting";
 
   private R2dbcExecutionLogStore store;
 
@@ -426,75 +429,79 @@ class R2dbcExecutionLogStoreTest extends PostgresTestSupport {
     }
   }
 
-  @Test
-  void whenTheQueueIsFull_theEventIsDropped() {
-    final java.util.concurrent.BlockingQueue<ExecutionLogEvent> full =
-        new java.util.concurrent.ArrayBlockingQueue<>(1);
-    full.add(started("waiting"));
-    final io.micrometer.core.instrument.simple.SimpleMeterRegistry meters =
-        new io.micrometer.core.instrument.simple.SimpleMeterRegistry();
-    final R2dbcExecutionLogStore saturated =
-        new R2dbcExecutionLogStore(db, new ObjectMapper(), 2, 1_000, 5_000, full, meters, 1);
+  @Nested
+  /* default */ final class WhenTheQueueIsSaturated {
 
-    saturated.append(ExecutionLogEvent.nodeFinished("dropped", "s", "w", "n"));
+    @Test
+    void whenTheQueueIsFull_theEventIsDropped() {
+      final java.util.concurrent.BlockingQueue<ExecutionLogEvent> full =
+          new java.util.concurrent.ArrayBlockingQueue<>(1);
+      full.add(started(WAITING));
+      final io.micrometer.core.instrument.simple.SimpleMeterRegistry meters =
+          new io.micrometer.core.instrument.simple.SimpleMeterRegistry();
+      final R2dbcExecutionLogStore saturated =
+          new R2dbcExecutionLogStore(db, new ObjectMapper(), 2, 1_000, 5_000, full, meters, 1);
 
-    assertThat(full).hasSize(1);
-    assertThat(meters.get(LOST).tag(REASON, "queue_full").counter().count()).isEqualTo(1.0);
-    closeAndWait(saturated);
-  }
+      saturated.append(ExecutionLogEvent.nodeFinished("dropped", "s", "w", "n"));
 
-  @Test
-  void queueGauge_countsTheEventsWaitingForTheWriter() {
-    final java.util.concurrent.BlockingQueue<ExecutionLogEvent> waiting =
-        new java.util.concurrent.ArrayBlockingQueue<>(4);
-    waiting.add(started("waiting"));
-    final io.micrometer.core.instrument.simple.SimpleMeterRegistry meters =
-        new io.micrometer.core.instrument.simple.SimpleMeterRegistry();
-    final R2dbcExecutionLogStore gauged =
-        new R2dbcExecutionLogStore(db, new ObjectMapper(), 2, 1_000, 5_000, waiting, meters, 1);
+      assertThat(full).hasSize(1);
+      assertThat(meters.get(LOST).tag(REASON, "queue_full").counter().count()).isEqualTo(1.0);
+      closeAndWait(saturated);
+    }
 
-    assertThat(waiting).hasSize(1);
-    assertThat(meters.get("yukta.execution.log.queue").gauge().value()).isEqualTo(1.0);
-    closeAndWait(gauged);
-  }
+    @Test
+    void queueGauge_countsTheEventsWaitingForTheWriter() {
+      final java.util.concurrent.BlockingQueue<ExecutionLogEvent> waiting =
+          new java.util.concurrent.ArrayBlockingQueue<>(4);
+      waiting.add(started(WAITING));
+      final io.micrometer.core.instrument.simple.SimpleMeterRegistry meters =
+          new io.micrometer.core.instrument.simple.SimpleMeterRegistry();
+      final R2dbcExecutionLogStore gauged =
+          new R2dbcExecutionLogStore(db, new ObjectMapper(), 2, 1_000, 5_000, waiting, meters, 1);
 
-  @Test
-  void whenTheQueueIsFull_theRunEndIsStillWritten() {
-    final java.util.concurrent.BlockingQueue<ExecutionLogEvent> full =
-        new java.util.concurrent.ArrayBlockingQueue<>(1);
-    full.add(started("waiting"));
-    final io.micrometer.core.instrument.simple.SimpleMeterRegistry meters =
-        new io.micrometer.core.instrument.simple.SimpleMeterRegistry();
-    final R2dbcExecutionLogStore saturated =
-        new R2dbcExecutionLogStore(db, new ObjectMapper(), 2, 1_000, 5_000, full, meters, 1);
+      assertThat(waiting).hasSize(1);
+      assertThat(meters.get("yukta.execution.log.queue").gauge().value()).isEqualTo(1.0);
+      closeAndWait(gauged);
+    }
 
-    saturated.append(finished("r1"));
+    @Test
+    void whenTheQueueIsFull_theRunEndIsStillWritten() {
+      final java.util.concurrent.BlockingQueue<ExecutionLogEvent> full =
+          new java.util.concurrent.ArrayBlockingQueue<>(1);
+      full.add(started(WAITING));
+      final io.micrometer.core.instrument.simple.SimpleMeterRegistry meters =
+          new io.micrometer.core.instrument.simple.SimpleMeterRegistry();
+      final R2dbcExecutionLogStore saturated =
+          new R2dbcExecutionLogStore(db, new ObjectMapper(), 2, 1_000, 5_000, full, meters, 1);
 
-    assertThat(saturated.readAll().collectList().block())
-        .extracting(ExecutionLogEvent::type)
-        .containsExactly(ExecutionLogEvent.Type.RUN_STARTED, ExecutionLogEvent.Type.RUN_FINISHED);
-    assertThat(meters.get(LOST).tag(REASON, "queue_full").counter().count()).isEqualTo(0.0);
-    closeAndWait(saturated);
-  }
+      saturated.append(finished("r1"));
 
-  @Test
-  void whenTheQueueIsFull_theControlAuditIsStillWritten() {
-    final java.util.concurrent.BlockingQueue<ExecutionLogEvent> full =
-        new java.util.concurrent.ArrayBlockingQueue<>(1);
-    full.add(started("waiting"));
-    final io.micrometer.core.instrument.simple.SimpleMeterRegistry meters =
-        new io.micrometer.core.instrument.simple.SimpleMeterRegistry();
-    final R2dbcExecutionLogStore saturated =
-        new R2dbcExecutionLogStore(db, new ObjectMapper(), 2, 1_000, 5_000, full, meters, 1);
+      assertThat(saturated.readAll().collectList().block())
+          .extracting(ExecutionLogEvent::type)
+          .containsExactly(ExecutionLogEvent.Type.RUN_STARTED, ExecutionLogEvent.Type.RUN_FINISHED);
+      assertThat(meters.get(LOST).tag(REASON, "queue_full").counter().count()).isEqualTo(0.0);
+      closeAndWait(saturated);
+    }
 
-    saturated.append(ExecutionLogEvent.control(true, "r1", "run.stop", null));
+    @Test
+    void whenTheQueueIsFull_theControlAuditIsStillWritten() {
+      final java.util.concurrent.BlockingQueue<ExecutionLogEvent> full =
+          new java.util.concurrent.ArrayBlockingQueue<>(1);
+      full.add(started(WAITING));
+      final io.micrometer.core.instrument.simple.SimpleMeterRegistry meters =
+          new io.micrometer.core.instrument.simple.SimpleMeterRegistry();
+      final R2dbcExecutionLogStore saturated =
+          new R2dbcExecutionLogStore(db, new ObjectMapper(), 2, 1_000, 5_000, full, meters, 1);
 
-    assertThat(saturated.readAll().collectList().block())
-        .extracting(ExecutionLogEvent::type)
-        .containsExactly(
-            ExecutionLogEvent.Type.RUN_STARTED, ExecutionLogEvent.Type.CONTROL_APPLIED);
-    assertThat(meters.get(LOST).tag(REASON, "queue_full").counter().count()).isEqualTo(0.0);
-    closeAndWait(saturated);
+      saturated.append(ExecutionLogEvent.control(true, "r1", "run.stop", null));
+
+      assertThat(saturated.readAll().collectList().block())
+          .extracting(ExecutionLogEvent::type)
+          .containsExactly(
+              ExecutionLogEvent.Type.RUN_STARTED, ExecutionLogEvent.Type.CONTROL_APPLIED);
+      assertThat(meters.get(LOST).tag(REASON, "queue_full").counter().count()).isEqualTo(0.0);
+      closeAndWait(saturated);
+    }
   }
 
   @Test

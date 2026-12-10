@@ -65,7 +65,6 @@ import reactor.core.scheduler.Schedulers;
 @EnableConfigurationProperties(TrackerProperties.class)
 @SuppressWarnings({
   "PMD.GodClass",
-  "PMD.CyclomaticComplexity",
   "PMD.ExcessiveImports",
   "PMD.TooManyMethods",
   "PMD.CouplingBetweenObjects",

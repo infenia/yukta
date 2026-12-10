@@ -29,7 +29,7 @@ import reactor.core.publisher.Mono;
  */
 @Slf4j
 @RequiredArgsConstructor
-@SuppressWarnings({"PMD.AvoidDuplicateLiterals", "PMD.AvoidCatchingGenericException"})
+@SuppressWarnings("PMD.AvoidDuplicateLiterals")
 class WorkflowStarter {
 
   /** The stored workflow definitions. */
