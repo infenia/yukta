@@ -31,6 +31,17 @@ class WorkflowStateTransitionTest {
     };
   }
 
+  @org.junit.jupiter.params.ParameterizedTest
+  @org.junit.jupiter.params.provider.EnumSource(RunStatus.class)
+  void everyStatusThatIsNotAnEnd_canStillMoveToRunningAndToAnEnd(final RunStatus status) {
+    if (status.isTerminal()) {
+      assertThat(WorkflowState.mayMoveTo(status, RunStatus.RUNNING)).isFalse();
+    } else {
+      assertThat(WorkflowState.mayMoveTo(status, RunStatus.RUNNING)).isTrue();
+      assertThat(WorkflowState.mayMoveTo(status, RunStatus.SUCCEEDED)).isTrue();
+    }
+  }
+
   @Test
   void randomEventOrders_neverReopenAnEndedNode_orStepBack() {
     final Random random = new Random(42);
