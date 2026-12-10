@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Infenia Private Limited
 plugins {
     id("com.infenia.yukta.library-conventions")
+    id("com.infenia.yukta.spi-compat-conventions")
 }
 
 dependencies {

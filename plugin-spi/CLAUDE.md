@@ -10,7 +10,7 @@ yk gradle :plugin-spi:test
 ```
 
 ## Compatibility gate
-`spiCompat` (in `check`) runs japicmp against `baseline/plugin-spi.jar` and fails on any binary or source break: new interface methods are `default`, constructors and record components stay, every public type has `@since`, and deprecations use `@Deprecated(since = ..., forRemoval = true)` (`SpiConventionsTest`). Refresh the baseline only for a new major: `yk gradle :plugin-spi:updateSpiBaseline`.
+`spiCompat` (in `check`, from the `spi-compat-conventions` plugin, which `messaging` applies too) runs japicmp against `baseline/plugin-spi.jar` (`messaging`: `baseline/messaging.jar`) and fails on any binary or source break: new interface methods are `default`, constructors and record components stay, every public type has `@since`, and deprecations use `@Deprecated(since = ..., forRemoval = true)` (`SpiConventionsTest`). Refresh a baseline only for a new major: `yk gradle :<module>:updateSpiBaseline`.
 
 ## Plugin Categories
 1. **TriggerPlugin**: Initiates workflows.
