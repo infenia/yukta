@@ -186,6 +186,44 @@ class NotificationProducerTest {
     producer.handle(event).block();
   }
 
+  @Test
+  void aFailureWhileCountingDoesNotStopTheReader() {
+    final NotificationService flaky = org.mockito.Mockito.spy(service);
+    producer.stop();
+    producer =
+        new NotificationProducer(
+            feed,
+            flaky,
+            outbox,
+            inputs,
+            tracker,
+            internal,
+            supervisors,
+            leader::get,
+            new NotificationRules(props(Map.of())),
+            true,
+            Duration.ofSeconds(2),
+            Duration.ofMinutes(5),
+            scheduler);
+    producer.start(); // its first repair also reads the counts
+    org.mockito.Mockito.doReturn(Mono.error(new IllegalStateException("db down")))
+        .doCallRealMethod()
+        .when(flaky)
+        .activeCounts();
+
+    feed.publish(
+        new ExecutionEvent.InputRequested(
+            request("r1", InputState.OPEN, InputRisk.LOW, OPERATOR), NOW));
+    feed.publish(
+        new ExecutionEvent.InputRequested(
+            request("r2", InputState.OPEN, InputRisk.LOW, OPERATOR), NOW));
+
+    await()
+        .atMost(Duration.ofSeconds(5))
+        .untilAsserted(
+            () -> assertThat(items()).extracting(Notification::key).contains("input:r2"));
+  }
+
   // ---- input requests ----
 
   @Test
@@ -255,11 +293,21 @@ class NotificationProducerTest {
         request("r1", InputState.OPEN, InputRisk.MEDIUM, SUPERVISORS, OPERATOR);
     when(inputs.findById("r1")).thenReturn(Mono.just(open));
 
+    producer.start();
     handle(new ExecutionEvent.InputRequested(open, NOW));
     assertThat(items()).isEmpty();
+    assertThat(pendingTimers()).isEqualTo(1);
     scheduler.advanceTimeBy(Duration.ofSeconds(3));
 
     assertThat(items()).hasSize(1);
+    assertThat(pendingTimers()).isZero(); // a finished timer is not kept until stop()
+  }
+
+  private int pendingTimers() {
+    return ((reactor.core.Disposable.Composite)
+            java.util.Objects.requireNonNull(
+                org.springframework.test.util.ReflectionTestUtils.getField(producer, "pending")))
+        .size();
   }
 
   @Test
