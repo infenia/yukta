@@ -169,6 +169,8 @@ public class SupervisorResultMapper {
       case "node.stepMode.disable" ->
           new ExecutionControlCommand.DisableStepModeCommand(run, text(m, NODE_ID));
       case "node.step" -> new ExecutionControlCommand.StepNodeCommand(run, text(m, NODE_ID));
+      case "node.signal" ->
+          new ExecutionControlCommand.NodeSignalCommand(run, text(m, NODE_ID), m.get("payload"));
       case "agent.message" ->
           new ExecutionControlCommand.AgentMessageCommand(
               run,

@@ -8,7 +8,8 @@ import java.util.Optional;
 /**
  * Abstraction for storing and retrieving execution control handles.
  *
- * <p>Allows pluggable backends (in-memory, Redis, database) for tracking live workflow executions.
+ * <p>An in-process registry of the live handles of running executions (sinks and valves, which
+ * cannot leave the JVM); it is not a persistence SPI.
  */
 public interface ExecutionControlStore {
 

@@ -77,6 +77,16 @@ class SupervisedControlTest {
   }
 
   @Test
+  void nodeSignalIsSentAsOperator() {
+    StepVerifier.create(
+            control.sendCommand(
+                "s", "w", null, "n", com.infenia.yukta.message.DefaultMessage.create(null, "x")))
+        .verifyComplete();
+
+    assertThat(seen).containsExactly("sendCommand:OPERATOR");
+  }
+
+  @Test
   void undrainAdmitsStartsAgain() {
     StepVerifier.create(control.drain(false)).verifyComplete();
 

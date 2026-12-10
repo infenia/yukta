@@ -7,6 +7,7 @@ import static org.mockito.Mockito.mock;
 import com.infenia.yukta.service.control.processor.AgentCommandProcessor;
 import com.infenia.yukta.service.control.processor.AnswerInputCommandProcessor;
 import com.infenia.yukta.service.control.processor.EscalateInputCommandProcessor;
+import com.infenia.yukta.service.control.processor.NodeSignalCommandProcessor;
 import com.infenia.yukta.service.control.processor.NodeValveCommands;
 import com.infenia.yukta.service.control.processor.PauseWorkflowCommandProcessor;
 import com.infenia.yukta.service.control.processor.RestartCommandProcessor;
@@ -38,6 +39,8 @@ final class CommandHandlerFixture {
   /* default */ final EscalateInputCommandProcessor escalateInput =
       mock(EscalateInputCommandProcessor.class);
   /* default */ final AgentCommandProcessor agent = mock(AgentCommandProcessor.class);
+  /* default */ final NodeSignalCommandProcessor nodeSignal =
+      mock(NodeSignalCommandProcessor.class);
 
   /* default */ final CommandHandler handler =
       new CommandHandler(
@@ -52,5 +55,6 @@ final class CommandHandlerFixture {
           setBreakpoint,
           answerInput,
           escalateInput,
-          agent);
+          agent,
+          nodeSignal);
 }

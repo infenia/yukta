@@ -29,6 +29,11 @@ export const COMMAND_GROUPS: {
     ],
   },
   {
+    label: 'Signal nodes',
+    icon: 'send',
+    commands: ['node.signal'],
+  },
+  {
     label: 'Restart and recover',
     icon: 'replay',
     commands: ['run.restart', 'run.restartFromNode', 'run.recover'],

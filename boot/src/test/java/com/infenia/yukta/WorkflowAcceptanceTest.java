@@ -46,7 +46,6 @@ import org.springframework.test.context.TestPropertySource;
   "ERROR com.infenia.yukta.service.orchestrator.strategy.StreamAssemblyHelper - ",
   "ERROR com.infenia.yukta.service.orchestrator.stream.StreamTopologyDecorator - ",
   "ERROR com.infenia.yukta.service.orchestrator.WorkflowOrchestrator - ",
-  "ERROR com.infenia.yukta.service.control.gateway.WorkflowStarter - "
 })
 class WorkflowAcceptanceTest {
 

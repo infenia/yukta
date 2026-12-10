@@ -25,7 +25,8 @@ class ControlAuditTest {
     ControlAudit.record(
         log,
         seen::add,
-        new AuditRecord(false, "e1", "StopWorkflowCommand", "key:bob", "busy", Instant.now()));
+        new AuditRecord(
+            false, "e1", "StopWorkflowCommand", "key:bob", "busy", Instant.now(), "OPERATOR"));
 
     assertThat(log.readAll().collectList().block())
         .singleElement()
@@ -42,6 +43,7 @@ class ControlAuditTest {
           assertThat(record.actor()).isEqualTo("key:bob");
           assertThat(record.reason()).isEqualTo("busy");
           assertThat(record.timestamp()).isNotNull();
+          assertThat(record.channel()).isEqualTo("OPERATOR");
         });
   }
 
@@ -50,7 +52,9 @@ class ControlAuditTest {
     final InMemoryExecutionLogStore log = new InMemoryExecutionLogStore();
 
     ControlAudit.record(
-        log, null, new AuditRecord(true, "e1", "PauseWorkflowCommand", null, null, Instant.now()));
+        log,
+        null,
+        new AuditRecord(true, "e1", "PauseWorkflowCommand", null, null, Instant.now(), "SYSTEM"));
 
     assertThat(log.readAll().collectList().block())
         .singleElement()
@@ -66,7 +70,7 @@ class ControlAuditTest {
         r -> {
           throw new IllegalStateException("siem down");
         },
-        new AuditRecord(true, "e1", "PauseWorkflowCommand", null, null, Instant.now()));
+        new AuditRecord(true, "e1", "PauseWorkflowCommand", null, null, Instant.now(), "SYSTEM"));
 
     assertThat(log.readAll().collectList().block()).hasSize(1);
   }

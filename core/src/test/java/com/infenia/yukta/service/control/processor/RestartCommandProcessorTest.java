@@ -32,6 +32,7 @@ import java.util.Map;
 import java.util.Optional;
 import lombok.NoArgsConstructor;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import reactor.core.publisher.Mono;
 import reactor.core.publisher.Sinks;
@@ -43,8 +44,14 @@ import reactor.test.StepVerifier;
   "PMD.AvoidDuplicateLiterals",
   "PMD.TooManyStaticImports",
 })
-@ExpectedErrorLog("ERROR com.infenia.yukta.service.control.processor.RestartCommandProcessor - ")
+@ExpectedErrorLog({
+  "ERROR com.infenia.yukta.service.control.processor.RestartCommandProcessor - ",
+  "ERROR com.infenia.yukta.service.runtime.RunLauncher - "
+})
 class RestartCommandProcessorTest {
+
+  private final com.infenia.yukta.service.runtime.RunLauncher launcher =
+      new com.infenia.yukta.service.runtime.RunLauncher();
 
   /** Admission keys that never claim one. */
   private static final com.infenia.yukta.service.runtime.AdmissionKeys NO_KEYS =
@@ -68,7 +75,7 @@ class RestartCommandProcessorTest {
         .thenReturn(Optional.of(mock(ExecutionControl.class)));
     processor =
         new RestartCommandProcessor(
-            registry, archive, orchestrator, scheduler, NO_KEYS, completionSink);
+            registry, archive, orchestrator, scheduler, NO_KEYS, completionSink, launcher);
     archive.put(new ArchivedExecution("exec-1", "s1", "w1", prepared, "v1", Map.of("k", "v")));
   }
 
@@ -91,59 +98,154 @@ class RestartCommandProcessorTest {
     final Sinks.One<Void> safeStop = Sinks.one();
     when(control.executionId()).thenReturn("exec-1");
     when(control.safeStopSink()).thenReturn(safeStop);
+    final java.util.concurrent.atomic.AtomicBoolean stopRequested =
+        new java.util.concurrent.atomic.AtomicBoolean();
+    when(control.stopRequested()).thenReturn(stopRequested);
+    org.mockito.Mockito.doCallRealMethod().when(control).kill();
+    org.mockito.Mockito.doCallRealMethod().when(control).requestStop();
     when(registry.findByExecutionId("exec-1")).thenReturn(Optional.of(control));
     when(orchestrator.execute(any(), any(), any(), any(), any(), any())).thenReturn(Mono.never());
 
     StepVerifier.create(processor.process(new RestartCommand("exec-1", "new-1"))).verifyComplete();
 
     assertThat(safeStop.asMono().toFuture()).isDone();
+    assertThat(stopRequested).isTrue(); // the old run is reported as stopped, not finished
     verify(registry).remove("exec-1");
     verify(completionSink, timeout(2000)).completeRestartSuccess("new-1");
   }
 
-  @Test
-  void finishedExecution_isRefusedWhenTheLimitsAreFull() {
-    when(registry.findByExecutionId("exec-1")).thenReturn(Optional.empty());
-    scheduler = ExecutionSchedulerFixture.create(1, 0, 0, OnLimit.REJECT, java.time.Duration.ZERO);
-    scheduler.acquire("s1", "w1", 0, null);
-    processor =
-        new RestartCommandProcessor(
-            registry, archive, orchestrator, scheduler, NO_KEYS, completionSink);
+  @Nested
+  /* default */ final class WhenLimitsApply {
 
-    StepVerifier.create(processor.process(new RestartCommand("exec-1", "new-1")))
-        .verifyError(ExecutionRejectedException.class);
+    @Test
+    void finishedExecution_isRefusedWhenTheLimitsAreFull() {
+      when(registry.findByExecutionId("exec-1")).thenReturn(Optional.empty());
+      scheduler =
+          ExecutionSchedulerFixture.create(1, 0, 0, OnLimit.REJECT, java.time.Duration.ZERO);
+      scheduler.acquire("s1", "w1", 0, null);
+      processor =
+          new RestartCommandProcessor(
+              registry, archive, orchestrator, scheduler, NO_KEYS, completionSink, launcher);
 
-    verify(completionSink)
-        .completeRestartFailure(eq("new-1"), any(ExecutionRejectedException.class));
-    verify(orchestrator, never()).execute(any(), any(), any(), any(), any(), any());
+      StepVerifier.create(processor.process(new RestartCommand("exec-1", "new-1")))
+          .verifyError(ExecutionRejectedException.class);
+
+      verify(completionSink)
+          .completeRestartFailure(eq("new-1"), any(ExecutionRejectedException.class));
+      verify(orchestrator, never()).execute(any(), any(), any(), any(), any(), any());
+    }
+
+    @Test
+    void twoRestartsForTheLastSlot_onlyOneProceeds() {
+      scheduler =
+          ExecutionSchedulerFixture.create(1, 0, 0, OnLimit.REJECT, java.time.Duration.ZERO);
+      processor =
+          new RestartCommandProcessor(
+              registry, archive, orchestrator, scheduler, NO_KEYS, completionSink, launcher);
+      when(registry.findByExecutionId("exec-1")).thenReturn(Optional.empty());
+      when(orchestrator.execute(any(), any(), any(), any(), any(), any())).thenReturn(Mono.never());
+
+      StepVerifier.create(processor.process(new RestartCommand("exec-1", "new-1")))
+          .verifyComplete();
+      StepVerifier.create(processor.process(new RestartCommand("exec-1", "new-2")))
+          .verifyError(ExecutionRejectedException.class);
+
+      verify(orchestrator).execute(any(), any(), eq("new-1"), any(), any(), any());
+      verify(orchestrator, never()).execute(any(), any(), eq("new-2"), any(), any(), any());
+    }
+
+    @Test
+    void runningExecution_isNotCheckedAgainstTheLimits() {
+      final ExecutionControl control = mock(ExecutionControl.class);
+      when(control.executionId()).thenReturn("exec-1");
+      when(control.safeStopSink()).thenReturn(Sinks.one());
+      when(registry.findByExecutionId("exec-1")).thenReturn(Optional.of(control));
+      when(orchestrator.execute(any(), any(), any(), any(), any(), any())).thenReturn(Mono.never());
+
+      StepVerifier.create(processor.process(new RestartCommand("exec-1", "new-1")))
+          .verifyComplete();
+    }
+
+    @Test
+    void runningExecution_atTheLimitWithReject_handsItsSlotToTheNewRun() {
+      scheduler =
+          ExecutionSchedulerFixture.create(1, 0, 0, OnLimit.REJECT, java.time.Duration.ZERO);
+      scheduler.acquire("s1", "w1", 0, "exec-1"); // the live run holds the only slot
+      processor =
+          new RestartCommandProcessor(
+              registry, archive, orchestrator, scheduler, NO_KEYS, completionSink, launcher);
+      final ExecutionControl control = mock(ExecutionControl.class);
+      when(control.executionId()).thenReturn("exec-1");
+      when(control.safeStopSink()).thenReturn(Sinks.one());
+      when(registry.findByExecutionId("exec-1")).thenReturn(Optional.of(control));
+      when(orchestrator.execute(any(), any(), any(), any(), any(), any())).thenReturn(Mono.never());
+
+      StepVerifier.create(processor.process(new RestartCommand("exec-1", "new-1")))
+          .verifyComplete();
+
+      final org.mockito.ArgumentCaptor<ExecutionScheduler.Admission> admission =
+          org.mockito.ArgumentCaptor.forClass(ExecutionScheduler.Admission.class);
+      verify(orchestrator, timeout(2000))
+          .execute(any(), any(), eq("new-1"), any(), any(), admission.capture());
+      assertThat(admission.getValue()).isNotNull();
+      assertThat(admission.getValue().refused()).isFalse();
+      assertThat(admission.getValue().immediate()).isTrue();
+    }
+
+    @Test
+    void runningExecution_isLeftGoingWhenTheServerRefusesTheRestart() {
+      scheduler =
+          ExecutionSchedulerFixture.create(1, 0, 0, OnLimit.REJECT, java.time.Duration.ZERO);
+      scheduler.setDraining(true);
+      processor =
+          new RestartCommandProcessor(
+              registry, archive, orchestrator, scheduler, NO_KEYS, completionSink, launcher);
+      final ExecutionControl control = mock(ExecutionControl.class);
+      final Sinks.One<Void> safeStop = Sinks.one();
+      when(control.safeStopSink()).thenReturn(safeStop);
+      when(registry.findByExecutionId("exec-1")).thenReturn(Optional.of(control));
+
+      StepVerifier.create(processor.process(new RestartCommand("exec-1", "new-1")))
+          .verifyError(ExecutionRejectedException.class);
+
+      assertThat(safeStop.asMono().toFuture()).isNotDone();
+      verify(registry, never()).remove("exec-1");
+    }
+
+    @Test
+    void orchestratorThrowingWhileBuildingTheRun_givesTheSlotBack() {
+      scheduler =
+          ExecutionSchedulerFixture.create(1, 0, 0, OnLimit.REJECT, java.time.Duration.ZERO);
+      processor =
+          new RestartCommandProcessor(
+              registry, archive, orchestrator, scheduler, NO_KEYS, completionSink, launcher);
+      when(registry.findByExecutionId("exec-1")).thenReturn(Optional.empty());
+      when(orchestrator.execute(any(), any(), any(), any(), any(), any()))
+          .thenThrow(new IllegalArgumentException("bad graph"));
+
+      StepVerifier.create(processor.process(new RestartCommand("exec-1", "new-1")))
+          .verifyError(IllegalArgumentException.class);
+
+      assertThat(scheduler.running()).isZero();
+    }
   }
 
   @Test
-  void twoRestartsForTheLastSlot_onlyOneProceeds() {
-    scheduler = ExecutionSchedulerFixture.create(1, 0, 0, OnLimit.REJECT, java.time.Duration.ZERO);
-    processor =
-        new RestartCommandProcessor(
-            registry, archive, orchestrator, scheduler, NO_KEYS, completionSink);
+  void restartedRun_isCancelledWithTheOthersAtShutdown() {
+    final java.util.concurrent.atomic.AtomicBoolean cancelled =
+        new java.util.concurrent.atomic.AtomicBoolean();
     when(registry.findByExecutionId("exec-1")).thenReturn(Optional.empty());
-    when(orchestrator.execute(any(), any(), any(), any(), any(), any())).thenReturn(Mono.never());
+    when(orchestrator.execute(any(), any(), any(), any(), any(), any()))
+        .thenReturn(Mono.<Void>never().doOnCancel(() -> cancelled.set(true)));
 
     StepVerifier.create(processor.process(new RestartCommand("exec-1", "new-1"))).verifyComplete();
-    StepVerifier.create(processor.process(new RestartCommand("exec-1", "new-2")))
-        .verifyError(ExecutionRejectedException.class);
+    org.awaitility.Awaitility.await()
+        .atMost(java.time.Duration.ofSeconds(2))
+        .until(() -> launcher.isLive("new-1"));
+    launcher.cancelAll();
 
-    verify(orchestrator).execute(any(), any(), eq("new-1"), any(), any(), any());
-    verify(orchestrator, never()).execute(any(), any(), eq("new-2"), any(), any(), any());
-  }
-
-  @Test
-  void runningExecution_isNotCheckedAgainstTheLimits() {
-    final ExecutionControl control = mock(ExecutionControl.class);
-    when(control.executionId()).thenReturn("exec-1");
-    when(control.safeStopSink()).thenReturn(Sinks.one());
-    when(registry.findByExecutionId("exec-1")).thenReturn(Optional.of(control));
-    when(orchestrator.execute(any(), any(), any(), any(), any(), any())).thenReturn(Mono.never());
-
-    StepVerifier.create(processor.process(new RestartCommand("exec-1", "new-1"))).verifyComplete();
+    org.awaitility.Awaitility.await().atMost(java.time.Duration.ofSeconds(2)).untilTrue(cancelled);
+    assertThat(launcher.isLive("new-1")).isFalse();
   }
 
   @Test
@@ -191,6 +293,6 @@ class RestartCommandProcessorTest {
     verify(completionSink, timeout(2000))
         .completeRestartFailure(eq("new-1"), any(IllegalStateException.class));
     verify(completionSink, never()).completeRestartSuccess(any());
-    ErrorGuardExtension.awaitLogged("Restarted execution failed", java.time.Duration.ofSeconds(2));
+    ErrorGuardExtension.awaitLogged("Workflow execution failed", java.time.Duration.ofSeconds(2));
   }
 }

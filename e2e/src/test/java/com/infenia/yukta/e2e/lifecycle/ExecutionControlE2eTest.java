@@ -31,6 +31,7 @@ import tools.jackson.databind.JsonNode;
       "ERROR com.infenia.yukta.service.control.gateway.WorkflowStarter - ",
       "ERROR com.infenia.yukta.service.control.processor.RestartFromNodeCommandProcessor - ",
       "ERROR com.infenia.yukta.service.orchestrator.WorkflowOrchestrator - ",
+      "ERROR com.infenia.yukta.service.runtime.RunLauncher - ",
       "ERROR com.infenia.yukta.service.orchestrator.strategy.StreamAssemblyHelper - ",
       "ERROR com.infenia.yukta.service.orchestrator.stream.NodeStreams - ",
       "ERROR com.infenia.yukta.service.orchestrator.stream.StreamTopologyDecorator - "

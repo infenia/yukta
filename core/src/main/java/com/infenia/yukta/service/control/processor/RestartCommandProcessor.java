@@ -11,6 +11,7 @@ import com.infenia.yukta.service.orchestrator.WorkflowOrchestrator;
 import com.infenia.yukta.service.runtime.AdmissionKeys;
 import com.infenia.yukta.service.runtime.ExecutionControl;
 import com.infenia.yukta.service.runtime.ExecutionScheduler;
+import com.infenia.yukta.service.runtime.RunLauncher;
 import com.infenia.yukta.service.runtime.store.ExecutionControlStore;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
@@ -23,17 +24,13 @@ import reactor.core.scheduler.Schedulers;
 /**
  * Processor for restart commands.
  *
- * <p>Stops the current execution and restarts the entire workflow from the beginning with the
- * original payload. The new execution is detached ({@code
- * subscribeOn(boundedElastic()).subscribe()}) so this processor reports completion as soon as the
- * new execution is subscribed, not once it finishes — matching how {@code
- * DefaultControlBusGateway.prepareAndExecute} starts a normal (non-restart) execution.
+ * <p>Restarts the whole workflow from the beginning with the original payload. The new run takes
+ * its slot first (from a live old run it is handed over, {@code ExecutionScheduler.transfer}); only
+ * then is a live old run stopped, so a refusal leaves it going. The new run is started through
+ * {@code RunLauncher}, like a normal start in {@code WorkflowStarter}: this processor completes
+ * once it is launched, not when it finishes, and a shutdown cancels it.
  *
- * <p>Restarts are serialized per execution ID: only one restart can proceed at a time for a given
- * execution. The handoff is atomic: unregister and stop signals are emitted synchronously within
- * the Mono.defer block before the new execution Mono is even created, ensuring these operations
- * complete before the replacement begins. If unregister/stop fails, the exception propagates
- * immediately and prevents the new execution from being subscribed.
+ * <p>Restarts are serialized per execution ID by the dispatcher's sequencer.
  */
 @Slf4j
 @Component
@@ -57,6 +54,9 @@ public class RestartCommandProcessor {
 
   /** Reports the outcome of a restart back to the awaiting gateway caller. */
   private final RestartCompletionSink completionSink;
+
+  /** Starts the new run so a shutdown can cancel it and a failed build gives its slot back. */
+  private final RunLauncher launcher;
 
   /** Applies the command. */
   public Mono<Void> process(final RestartCommand restart) {
@@ -100,25 +100,25 @@ public class RestartCommandProcessor {
       final ExecutionScheduler.@Nullable Claims claim) {
     return Mono.defer(() -> {
       final Optional<ExecutionControl> running = registry.findByExecutionId(restart.executionId());
-      ExecutionScheduler.Admission admission = null;
-      if (running.isEmpty()) {
-        // The slot is taken now, before the new id is reported, so two restarts cannot both
-        // use the last one. A running run gives up its slot when stopped, so it is not asked.
-        admission =
-            scheduler.acquireRerun(
-                archived.sessionId(),
-                archived.workflowId(),
-                ExecutionScheduler.priorityOf(archived.payload()),
-                restart.newExecutionId(),
-                claim);
-        if (admission.refused()) {
-          return admission.permit().then();
-        }
+      // The slot is taken now, before the new id is reported and before a live old run is
+      // stopped, so two restarts cannot both use the last one and a refusal leaves the old run
+      // going. A live run hands its slot over: the new one may take it while the old one ends.
+      final ExecutionScheduler.Admission admission =
+          running.isPresent()
+              ? scheduler.transfer(archived.sessionId(), archived.workflowId(), claim)
+              : scheduler.acquireRerun(
+                  archived.sessionId(),
+                  archived.workflowId(),
+                  ExecutionScheduler.priorityOf(archived.payload()),
+                  restart.newExecutionId(),
+                  claim);
+      if (admission.refused()) {
+        return admission.permit().then();
       }
       // If the old run is still going it is stopped first, so it cannot repeat effects.
       running.ifPresent(control -> {
-        control.safeStopSink().tryEmitEmpty();
         registry.remove(control.executionId());
+        control.kill();
       });
       start(archived, restart, admission);
       return Mono.empty();
@@ -129,26 +129,22 @@ public class RestartCommandProcessor {
       final ArchivedExecution archived,
       final RestartCommand restart,
       final ExecutionScheduler.@Nullable Admission admission) {
-    completionSink
-        .reportingStart(
-            restart.newExecutionId(),
-            orchestrator.execute(
-                archived.sessionId(),
-                archived.workflowId(),
-                restart.newExecutionId(),
-                archived.prepared(),
-                archived.payload(),
-                admission),
-            () -> registry.findByExecutionId(restart.newExecutionId()).isPresent())
-        .subscribeOn(Schedulers.boundedElastic())
-        .doOnError(err ->
-            log.atError()
-                .setCause(err)
-                .addKeyValue("oldExecutionId", restart.executionId())
-                .addKeyValue("newExecutionId", restart.newExecutionId())
-                .log("Restarted execution failed"))
-        .onErrorComplete()
-        .subscribe();
+    launcher.launch(
+        restart.newExecutionId(),
+        () ->
+            completionSink
+                .reportingStart(
+                    restart.newExecutionId(),
+                    orchestrator.execute(
+                        archived.sessionId(),
+                        archived.workflowId(),
+                        restart.newExecutionId(),
+                        archived.prepared(),
+                        archived.payload(),
+                        admission),
+                    () -> registry.findByExecutionId(restart.newExecutionId()).isPresent())
+                .subscribeOn(Schedulers.boundedElastic()),
+        admission);
 
     log.atInfo()
         .addKeyValue("oldExecutionId", restart.executionId())

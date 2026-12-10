@@ -48,7 +48,7 @@ import { Diagram } from "/snippets/diagram.jsx";
     yukta.execution.queue-timeout=5m
     ```
 
-    With `QUEUE` (the default), a start that does not fit waits with status `QUEUED`. With `REJECT`, it is refused at once with `429`, which suits clients that back off by themselves. A full queue also answers `429`. `queue-timeout` ends a start that waits too long with `TIMED_OUT`, instead of letting it wait forever. `queue-capacity-per-workflow` caps the waiting starts of one workflow.
+    With `QUEUE` (the default), a start that does not fit waits with status `QUEUED`. With `REJECT`, it is refused at once with `429`, which suits clients that back off by themselves. A full queue also answers `429`. `queue-timeout` ends a start that waits too long with `TIMED_OUT`, instead of letting it wait forever. `queue-capacity-per-workflow` and `queue-capacity-per-session` cap the waiting starts of one workflow and of one session. With `max-concurrent` at `0` (the default) nothing is limited, and the server logs a warning at start-up.
   </Step>
   <Step title="Let clients retry safely">
     A client that retries a start after a network failure should send an `Idempotency-Key`, so it gets the first run back and not a second one:
@@ -128,7 +128,7 @@ curl -fsS -H "Authorization: Bearer $YUKTA_ADMIN_KEY" "$YUKTA_SERVER_URL/actuato
 curl -fsS -H "Authorization: Bearer $YUKTA_ADMIN_KEY" "$YUKTA_SERVER_URL/actuator/metrics/yukta.executions.queued"
 ```
 
-`running` stays at your cap. With `QUEUE`, `queued` rises and then drains. With `REJECT`, or a full queue, clients see `429` and `yukta.executions.rejected` rises with a `reason` tag: `limit`, `queue_full`, `workflow_queue_full`, `queue_timeout`, `rate_limit`, `key_limit`, `shutdown`, `not_leader`, `draining` or `recovering`. If a run you started stays `QUEUED`, see [Troubleshoot](/guides/operate/troubleshoot#a-run-stays-queued).
+`running` stays at your cap. With `QUEUE`, `queued` rises and then drains. With `REJECT`, or a full queue, clients see `429` and `yukta.executions.rejected` rises with a `reason` tag: `limit`, `queue_full`, `workflow_queue_full`, `session_queue_full`, `queue_timeout`, `rate_limit`, `key_limit`, `shutdown`, `not_leader`, `draining` or `recovering`. If a run you started stays `QUEUED`, see [Troubleshoot](/guides/operate/troubleshoot#a-run-stays-queued).
 
 ## Limit runs per key
 

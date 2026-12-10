@@ -133,14 +133,17 @@ final class WorkflowState {
     return finalized;
   }
 
+  @SuppressWarnings("PMD.CyclomaticComplexity") // every status listed, see rank
   private static RunStatus finalStatusFor(final RunStatus taskStatus, final RunStatus runStatus) {
     if (taskStatus != RunStatus.PENDING) {
       return RunStatus.CANCELLED;
     }
+    // every status is listed, so a new one does not compile until it is placed here
     return switch (runStatus) {
       case SUCCEEDED -> RunStatus.SKIPPED;
       case FAILED, TIMED_OUT -> RunStatus.UPSTREAM_FAILED;
-      default -> RunStatus.CANCELLED;
+      case PENDING, QUEUED, RUNNING, CANCELLED, SKIPPED, UPSTREAM_FAILED, ABORTED ->
+          RunStatus.CANCELLED;
     };
   }
 
@@ -159,12 +162,16 @@ final class WorkflowState {
     return current == next || (!current.isTerminal() && rank(next) >= rank(current));
   }
 
+  // each listed status counts as a branch; listing them all is what keeps a new one from
+  // defaulting to an end
+  @SuppressWarnings("PMD.CyclomaticComplexity")
   private static int rank(final RunStatus status) {
+    // every status is listed: a new one must be ranked here, not taken for an end by default
     return switch (status) {
       case PENDING -> 0;
       case QUEUED -> 1;
       case RUNNING -> 2;
-      default -> 3;
+      case SUCCEEDED, FAILED, CANCELLED, TIMED_OUT, SKIPPED, UPSTREAM_FAILED, ABORTED -> 3;
     };
   }
 

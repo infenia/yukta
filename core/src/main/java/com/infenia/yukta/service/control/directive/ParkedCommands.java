@@ -318,7 +318,14 @@ public class ParkedCommands implements CommandProposals {
       ControlAudit.record(
           executionLog,
           auditSink,
-          new AuditRecord(false, held.command.executionId(), held.name(), held.actor, reason, now));
+          new AuditRecord(
+              false,
+              held.command.executionId(),
+              held.name(),
+              held.actor,
+              reason,
+              now,
+              ControlAudit.channel(held.sender)));
       feed.publish(
           new ExecutionEvent.ControlOutcome(
               held.command.executionId(),

@@ -12,7 +12,7 @@ import static org.mockito.Mockito.when;
 import com.infenia.yukta.exception.GlobalExceptionHandler;
 import com.infenia.yukta.message.DefaultMessage;
 import com.infenia.yukta.message.Message;
-import com.infenia.yukta.service.control.gateway.ControlBusGateway;
+import com.infenia.yukta.service.control.SupervisedControl;
 import java.util.Map;
 import lombok.NoArgsConstructor;
 import org.junit.jupiter.api.BeforeEach;
@@ -33,11 +33,11 @@ class ControlBusControllerTest {
   private WebTestClient webClient;
 
   /** Mock gateway for control bus operations. */
-  private ControlBusGateway controlBusGateway;
+  private SupervisedControl controlBusGateway;
 
   @BeforeEach
   void setUp() {
-    controlBusGateway = mock(ControlBusGateway.class);
+    controlBusGateway = mock(SupervisedControl.class);
     final ControlBusController controller = new ControlBusController(controlBusGateway);
     webClient =
         WebTestClient.bindToController(controller)

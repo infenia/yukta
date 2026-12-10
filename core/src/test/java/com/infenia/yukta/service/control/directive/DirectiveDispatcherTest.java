@@ -21,6 +21,7 @@ import com.infenia.yukta.service.review.ControlReviewerFixture;
 import com.infenia.yukta.service.review.ExecutionEventFeed;
 import com.infenia.yukta.service.runtime.ExecutionControl;
 import com.infenia.yukta.service.runtime.store.InMemoryExecutionControlStore;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -100,6 +101,25 @@ class DirectiveDispatcherTest {
 
     // Then
     verify(processor, times(1)).handle(command);
+  }
+
+  @Test
+  void dispatchOrdered_killDoesNotWaitBehindAnEarlierHangingCommand() {
+    registry.save(createControl("session-1", "workflow-1", "exec-k"));
+    final ExecutionControlCommand hangs =
+        new ExecutionControlCommand.PauseWorkflowCommand("exec-k");
+    final ExecutionControlCommand kill =
+        new ExecutionControlCommand.StopWorkflowCommand(
+            "exec-k", "now", com.infenia.yukta.plugin.control.StopMode.KILL);
+    when(processor.handle(hangs)).thenReturn(Mono.never());
+    when(processor.handle(kill)).thenReturn(Mono.empty());
+
+    dispatcher.dispatchOrdered(hangs).subscribe();
+
+    StepVerifier.create(dispatcher.dispatchOrdered(kill))
+        .expectComplete()
+        .verify(Duration.ofSeconds(5));
+    verify(processor).handle(kill);
   }
 
   @Test
@@ -245,7 +265,7 @@ class DirectiveDispatcherTest {
     // the first command is slow; the second must still be applied after it
     when(processor.handle(first))
         .thenReturn(
-            Mono.delay(java.time.Duration.ofMillis(150))
+            Mono.delay(Duration.ofMillis(150))
                 .doOnNext(_ -> applied.add("pause"))
                 .then(Mono.empty()));
     when(processor.handle(second))

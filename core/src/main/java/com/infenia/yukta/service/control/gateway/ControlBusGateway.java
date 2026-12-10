@@ -15,19 +15,12 @@ import reactor.core.publisher.Mono;
 /**
  * Unified gateway for all control bus operations.
  *
- * <p>Single entry point for managing the control bus. Provides three distinct operation groups:
- *
- * <ul>
- *   <li><strong>Plugin & Message Management</strong> (internal use): Low-level plugin lifecycle and
- *       command routing
- *   <li><strong>Execution Control</strong> (REST layer): High-level execution control commands
- *       (pause, resume, stop, skip, step, restart)
- *   <li><strong>Observability</strong> (REST layer): Real-time progress tracking, logs, and
- *       execution history
- * </ul>
- *
- * <p>All control commands flow through a single channel ensuring consistent ordering, audit trails,
- * and no race conditions from multiple access paths.
+ * <p>Two groups of operations: commands that change a run, start one or change the server (pause,
+ * resume, stop, skip, step, restart, limits, input answers, node signals), and read-only views
+ * (progress, status streams, history). Commands are reviewed by the owning supervisor and audited.
+ * Outside {@code service.control} and {@code service.supervisor} only {@code SupervisedControl} may
+ * call the command methods, which sets the channel the review depends on ({@code
+ * ControlEntryRules}).
  */
 @SuppressWarnings({"PMD.TooManyMethods", "PMD.UseObjectForClearerAPI"})
 public interface ControlBusGateway {
@@ -35,16 +28,8 @@ public interface ControlBusGateway {
   // --- Plugin & Message Management (Internal) ---
 
   /**
-   * Emit a control message to the bus.
-   *
-   * @param <T> the type of the control payload
-   * @param signal the control message to emit
-   * @return a Mono that completes when the signal has been emitted
-   */
-  <T> Mono<Void> emit(Message<T> signal);
-
-  /**
-   * Send a command to a specific node in a workflow and wait for response.
+   * Send a command to a specific node in a workflow and wait for response. It is reviewed by the
+   * supervisors and audited as {@code node.signal}, like every other command.
    *
    * @param sessionId the session that owns the workflow
    * @param workflowId the workflow identifier
@@ -436,18 +421,6 @@ public interface ControlBusGateway {
    */
   reactor.core.publisher.Flux<com.infenia.yukta.model.execution.WorkflowProgress> watchExecution(
       String executionId, boolean includeHistory);
-
-  /**
-   * Watch workflow logs in real-time.
-   *
-   * <p>Emits log lines as they are generated during execution. Useful for live log streaming to
-   * UIs.
-   *
-   * @param sessionId the session identifier
-   * @param executionId the execution to watch
-   * @return a Flux of log lines that completes when execution finishes
-   */
-  reactor.core.publisher.Flux<String> watchLogs(String sessionId, String executionId);
 
   /**
    * Get current execution progress snapshot.

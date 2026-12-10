@@ -195,4 +195,38 @@ class WorkflowStarterTest {
         .execute(anyString(), anyString(), anyString(), any(), any(), any());
     starter.cancelAll();
   }
+
+  @Test
+  void setLauncher_cancelAllStopsTheRunsOfTheSharedLauncher() {
+    final WorkflowDefinitionStore definitions = mock(WorkflowDefinitionStore.class);
+    final PreparedWorkflowCache cache = mock(PreparedWorkflowCache.class);
+    final WorkflowOrchestrator orchestrator = mock(WorkflowOrchestrator.class);
+    final ExecutionScheduler scheduler = mock(ExecutionScheduler.class);
+    final WorkflowDefinition def =
+        new WorkflowDefinition("w", "d", java.util.List.of(), java.util.List.of(), null, null);
+    when(definitions.find("s", "w")).thenReturn(Mono.just(def));
+    when(cache.get(anyString(), anyString(), any())).thenReturn(java.util.Optional.empty());
+    when(orchestrator.prepareWorkflow(def)).thenReturn(Mono.just(mock(PreparedWorkflow.class)));
+    when(scheduler.acquireStart(anyString(), anyString(), anyInt(), anyString(), any()))
+        .thenReturn(new ExecutionScheduler.Admission(true, Mono.empty()));
+    when(orchestrator.execute(anyString(), anyString(), anyString(), any(), any(), any()))
+        .thenReturn(Mono.never());
+    final WorkflowStarter starter =
+        new WorkflowStarter(
+            definitions,
+            cache,
+            orchestrator,
+            scheduler,
+            new StartIdempotency(
+                Duration.ofMinutes(1), Ticker.systemTicker(), mock(ExecutionLogStore.class), 10));
+    final com.infenia.yukta.service.runtime.RunLauncher shared =
+        new com.infenia.yukta.service.runtime.RunLauncher();
+    starter.setLauncher(shared);
+
+    final String executionId = starter.start("s", "w", Map.of(), null).block();
+    assertThat(shared.isLive(executionId)).isTrue();
+
+    starter.cancelAll();
+    assertThat(shared.isLive(executionId)).isFalse();
+  }
 }

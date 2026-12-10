@@ -15,6 +15,7 @@ import com.infenia.yukta.service.log.ExecutionLogEvent;
 import com.infenia.yukta.service.log.ExecutionLogStore;
 import com.infenia.yukta.service.runtime.AdmissionKeys;
 import com.infenia.yukta.service.runtime.ExecutionScheduler;
+import com.infenia.yukta.service.runtime.RunLauncher;
 import com.infenia.yukta.service.workflow.store.WorkflowDefinitionStore;
 import java.util.List;
 import java.util.Map;
@@ -82,6 +83,9 @@ public class ExecutionResumer {
 
   /** Works out which concurrency key a resumed run claims. */
   private final AdmissionKeys admissionKeys;
+
+  /** Starts the resumed run so a shutdown can cancel it and a failed build gives its slot back. */
+  private final RunLauncher launcher;
 
   /** Runs being resumed or already resumed by this process; a claim is kept once it succeeded. */
   private final Set<String> resuming = ConcurrentHashMap.newKeySet();
@@ -260,26 +264,23 @@ public class ExecutionResumer {
             admission.giveBack();
             throw e;
           }
-          orchestrator
-              .rerun(
-                  started.sessionId(),
-                  started.workflowId(),
-                  started.executionId(),
-                  newId,
-                  prepared,
-                  plan,
-                  payload,
-                  outputs,
-                  "resume of " + started.executionId(),
-                  admission)
-              .subscribeOn(Schedulers.boundedElastic())
-              .doOnError(err ->
-                  log.atError()
-                      .setCause(err)
-                      .addKeyValue("executionId", newId)
-                      .log("Resumed execution failed"))
-              .onErrorComplete()
-              .subscribe();
+          launcher.launch(
+              newId,
+              () ->
+                  orchestrator
+                      .rerun(
+                          started.sessionId(),
+                          started.workflowId(),
+                          started.executionId(),
+                          newId,
+                          prepared,
+                          plan,
+                          payload,
+                          outputs,
+                          "resume of " + started.executionId(),
+                          admission)
+                      .subscribeOn(Schedulers.boundedElastic()),
+              admission);
           return Mono.<Void>empty();
         })
         .then(Mono.just(newId));

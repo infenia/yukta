@@ -54,6 +54,10 @@ final class ResultChannel {
       final RunStatus status) {
     lock.lock();
     try {
+      // after the end event nothing more is appended, so readers keep seeing complete=true
+      if (ended.get() && kind != ResultEvent.Kind.EXECUTION_END) {
+        return;
+      }
       final long next = sequence;
       sequence = next + 1;
       final ResultEvent event =
@@ -73,7 +77,9 @@ final class ResultChannel {
   }
 
   /* default */ void finish(final RunStatus status) {
-    ended.set(true);
+    if (!ended.compareAndSet(false, true)) {
+      return; // a second end adds no second end event
+    }
     emit(ResultEvent.Kind.EXECUTION_END, null, null, status);
     sink.tryEmitComplete();
   }

@@ -13,6 +13,7 @@ import com.infenia.yukta.plugin.control.ControlRequest;
 import com.infenia.yukta.plugin.control.ExecutionControlCommand;
 import com.infenia.yukta.plugin.control.ExecutionControlCommand.AnswerInputCommand;
 import com.infenia.yukta.plugin.control.ExecutionControlCommand.EscalateInputCommand;
+import com.infenia.yukta.plugin.control.ExecutionControlCommand.NodeSignalCommand;
 import com.infenia.yukta.plugin.control.ExecutionControlCommand.PauseWorkflowCommand;
 import com.infenia.yukta.plugin.control.ExecutionControlCommand.ResumeWorkflowCommand;
 import com.infenia.yukta.plugin.control.ExecutionControlCommand.StopWorkflowCommand;
@@ -53,8 +54,10 @@ import reactor.core.publisher.Mono;
 /**
  * Default implementation of the {@link ControlBusGateway}.
  *
- * <p>Delegates low-level plugin management and message operations to {@link ControlBusService}, and
- * high-level control commands and observability operations to {@link TaskTrackerService}.
+ * <p>Starts go to {@code WorkflowStarter}, node commands to {@code NodeCommands}, restarts to
+ * {@code RestartCoordinator} and read-only views to {@code ExecutionQueries}. Every command that
+ * changes a run is reviewed by the supervisors and audited here or in {@code DirectiveDispatcher};
+ * people and engines reach it through {@code SupervisedControl}, never directly.
  */
 @Slf4j
 @Service
@@ -158,8 +161,7 @@ public class DefaultControlBusGateway implements ControlBusGateway, RestartCompl
 
   // --- Plugin & Message Management ---
 
-  @Override
-  public <T> Mono<Void> emit(final Message<T> signal) {
+  private <T> Mono<Void> emit(final Message<T> signal) {
     return Mono.defer(
             () -> {
               log.atTrace()
@@ -202,8 +204,12 @@ public class DefaultControlBusGateway implements ControlBusGateway, RestartCompl
     return bypassesInputReview(command)
         ? Mono.error(
             new ControlRejectedException("Input requests are answered with the input commands"))
-        : Mono.defer(() ->
-            deliver(workflowId, resolveRun(sessionId, workflowId, executionId), nodeId, command));
+        : Mono.defer(() -> {
+          final String run = resolveRun(sessionId, workflowId, executionId);
+          final NodeSignalCommand signal = new NodeSignalCommand(run, nodeId, command.payload());
+          return reviewedAndLogged(
+              signal, signal.opName(), deliver(workflowId, run, nodeId, command));
+        });
   }
 
   /**
@@ -518,7 +524,14 @@ public class DefaultControlBusGateway implements ControlBusGateway, RestartCompl
       ControlAudit.record(
           executionLog,
           auditSink,
-          new AuditRecord(applied, target, command, actor, reason, Instant.now()));
+          new AuditRecord(
+              applied,
+              target,
+              command,
+              actor,
+              reason,
+              Instant.now(),
+              ControlAudit.channel(context)));
       return Mono.empty();
     });
   }
@@ -537,13 +550,19 @@ public class DefaultControlBusGateway implements ControlBusGateway, RestartCompl
     if (control == null) {
       return;
     }
-    control.stopRequested().set(true);
     executionControlStore.remove(executionId);
-    control.safeStopSink().tryEmitEmpty();
+    control.kill();
     ControlAudit.record(
         executionLog,
         auditSink,
-        new AuditRecord(true, executionId, "StopWorkflowCommand", "system", reason, Instant.now()));
+        new AuditRecord(
+            true,
+            executionId,
+            "StopWorkflowCommand",
+            "system",
+            reason,
+            Instant.now(),
+            ControlActor.Channel.SYSTEM.name()));
   }
 
   /**
@@ -648,17 +667,29 @@ public class DefaultControlBusGateway implements ControlBusGateway, RestartCompl
    */
   private Mono<Void> reviewedAndLogged(
       final ExecutionControlCommand command, final String name, final Runnable apply) {
+    return reviewedAndLogged(command, name, Mono.<Void>fromRunnable(apply));
+  }
+
+  private <T> Mono<T> reviewedAndLogged(
+      final ExecutionControlCommand command, final String name, final Mono<T> apply) {
     return Mono.deferContextual(context -> {
       final String actor = context.getOrDefault(ControlActor.CONTEXT_KEY, null);
       final Mono<Void> review =
           reviewer == null ? Mono.empty() : reviewer.review(request(command, actor));
       return review
-          .then(Mono.<Void>fromRunnable(apply))
+          .then(apply)
           .doOnSuccess(_ ->
               ControlAudit.record(
                   executionLog,
                   auditSink,
-                  new AuditRecord(true, command.executionId(), name, actor, null, Instant.now())))
+                  new AuditRecord(
+                      true,
+                      command.executionId(),
+                      name,
+                      actor,
+                      null,
+                      Instant.now(),
+                      ControlAudit.channel(context))))
           .doOnError(error ->
               ControlAudit.record(
                   executionLog,
@@ -669,7 +700,8 @@ public class DefaultControlBusGateway implements ControlBusGateway, RestartCompl
                       name,
                       actor,
                       error.getMessage(),
-                      Instant.now())));
+                      Instant.now(),
+                      ControlAudit.channel(context))));
     });
   }
 
@@ -691,6 +723,17 @@ public class DefaultControlBusGateway implements ControlBusGateway, RestartCompl
   @Autowired(required = false)
   public void setAdmissionKeys(final com.infenia.yukta.service.runtime.AdmissionKeys keys) {
     starter.setAdmissionKeys(keys);
+  }
+
+  /**
+   * Shares the server's launcher, so shutdown and leadership loss cancel restarted and resumed runs
+   * as well as the starts made here.
+   *
+   * @param launcher the launcher
+   */
+  @Autowired(required = false)
+  public void setRunLauncher(final com.infenia.yukta.service.runtime.RunLauncher launcher) {
+    starter.setLauncher(launcher);
   }
 
   /**
@@ -824,11 +867,6 @@ public class DefaultControlBusGateway implements ControlBusGateway, RestartCompl
   public Flux<WorkflowProgress> watchExecution(
       final String executionId, final boolean includeHistory) {
     return queries.watchExecution(executionId, includeHistory);
-  }
-
-  @Override
-  public Flux<String> watchLogs(final String sessionId, final String executionId) {
-    return queries.watchLogs(sessionId, executionId);
   }
 
   @Override

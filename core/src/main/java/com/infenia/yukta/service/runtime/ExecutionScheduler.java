@@ -149,6 +149,9 @@ public class ExecutionScheduler implements SmartLifecycle {
   /** True while new starts are refused so the server can be swapped; running ones go on. */
   private boolean draining;
 
+  /** How many starts of one session may wait, 0 for no extra limit. */
+  private int sessionQueueCapacity;
+
   /** True while the lifecycle is started. */
   private boolean started;
 
@@ -199,6 +202,12 @@ public class ExecutionScheduler implements SmartLifecycle {
         properties.execution().queueTimeout(),
         properties.execution().maxConcurrentPerSession(),
         properties.execution().queueCapacityPerWorkflow());
+    this.sessionQueueCapacity = properties.execution().queueCapacityPerSession();
+    if (properties.execution().maxConcurrent() == 0) {
+      log.warn(
+          "yukta.execution.max-concurrent is 0: runs are not limited, so a burst of starts can"
+              + " exhaust memory and threads; set a limit for production");
+    }
     this.maxChildren = properties.execution().maxConcurrentChildren();
     this.startRate = new CallRateLimiter(properties.execution().maxStartsPerMinute());
   }
@@ -228,6 +237,8 @@ public class ExecutionScheduler implements SmartLifecycle {
                 case LIMIT -> "Execution limit reached";
                 case WORKFLOW_QUEUE_FULL ->
                     "Execution limit reached and the queue of this workflow is full";
+                case SESSION_QUEUE_FULL ->
+                    "Execution limit reached and the queue of this session is full";
                 default -> "Execution limit reached and the queue is full";
               });
         }
@@ -352,8 +363,8 @@ public class ExecutionScheduler implements SmartLifecycle {
 
   /**
    * Asks for a slot for a restart or resume, which counts against {@code
-   * yukta.execution.max-starts-per-minute} like a new start; a refused one is returned as a refused
-   * admission, like any other refusal.
+   * yukta.execution.max-starts-per-minute} like a new start (so a loop of restarts is limited too);
+   * a refused one is returned as a refused admission, like any other refusal.
    *
    * @param sessionId the session
    * @param workflowId the workflow
@@ -386,6 +397,29 @@ public class ExecutionScheduler implements SmartLifecycle {
       final String executionId,
       @Nullable final Claims claim) {
     return admit(sessionId, workflowId, priority, executionId, true, claim);
+  }
+
+  /**
+   * Takes a slot at once for a run that replaces a live one (a restart of a run that is still
+   * going), even over the limits: the caller stops the old run right after, which frees its slot.
+   * Asking normally would be refused at the limit after the old run was already told to stop. It is
+   * still refused while the server shuts down, recovers or drains.
+   *
+   * @param sessionId the session
+   * @param workflowId the workflow
+   * @param claim what the run claims of its workflow's admission settings, or null for none
+   * @return the slot, or a refused admission
+   */
+  public Admission transfer(
+      final String sessionId, final String workflowId, @Nullable final Claims claim) {
+    assertLeader();
+    final WorkflowKey key = new WorkflowKey(sessionId, workflowId);
+    synchronized (lock) {
+      final ExecutionRejectedException unavailable = unavailable();
+      return unavailable != null
+          ? refused(unavailable)
+          : new Admission(true, Mono.just(take(key, claim)));
+    }
   }
 
   /**
@@ -612,6 +646,9 @@ public class ExecutionScheduler implements SmartLifecycle {
     }
     if (workflowQueueCapacity > 0 && queue.count(key) >= workflowQueueCapacity) {
       return RejectReason.WORKFLOW_QUEUE_FULL;
+    }
+    if (sessionQueueCapacity > 0 && queue.countSession(key.sessionId()) >= sessionQueueCapacity) {
+      return RejectReason.SESSION_QUEUE_FULL;
     }
     return null;
   }
@@ -872,6 +909,8 @@ public class ExecutionScheduler implements SmartLifecycle {
     LIMIT,
     QUEUE_FULL,
     WORKFLOW_QUEUE_FULL,
+    /** The session already had {@code queue-capacity-per-session} starts waiting. */
+    SESSION_QUEUE_FULL,
     QUEUE_TIMEOUT,
     NOT_LEADER,
     RATE_LIMIT,
@@ -1010,8 +1049,20 @@ public class ExecutionScheduler implements SmartLifecycle {
   }
 
   /**
-   * Limits new starts (not restarts or resumes) per workflow and minute, whoever asks: REST, MCP,
-   * triggers or scheduled runs.
+   * Caps how many starts of one session may wait, so one session cannot fill the whole queue.
+   *
+   * @param capacity waiting starts per session, 0 for no extra limit
+   */
+  public void setQueueCapacityPerSession(final int capacity) {
+    synchronized (lock) {
+      this.sessionQueueCapacity = Math.max(0, capacity);
+    }
+  }
+
+  /**
+   * Limits starts per workflow and minute, restarts and resumes included, whoever asks: REST, MCP,
+   * triggers, scheduled runs or supervisors. A restart of a live run hands its slot over and takes
+   * no token.
    *
    * @param perMinute starts per workflow and minute, 0 for no limit
    */

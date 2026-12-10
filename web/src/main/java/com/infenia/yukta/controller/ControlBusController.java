@@ -7,7 +7,7 @@ import com.infenia.yukta.dto.response.NodeCommandResponse;
 import com.infenia.yukta.message.DefaultMessage;
 import com.infenia.yukta.message.Message;
 import com.infenia.yukta.model.api.ApiResponse;
-import com.infenia.yukta.service.control.gateway.ControlBusGateway;
+import com.infenia.yukta.service.control.SupervisedControl;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -29,8 +29,8 @@ import reactor.core.publisher.Mono;
     description =
         "Endpoints for control bus operations, node management, and execution observability")
 public class ControlBusController {
-  /** The control bus gateway for managing workflow operations and observability. */
-  private final ControlBusGateway controlBus;
+  /** The reviewed and audited entry for control commands. */
+  private final SupervisedControl controlBus;
 
   /**
    * Send a command to a specific node in a workflow.

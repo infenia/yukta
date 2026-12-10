@@ -768,7 +768,13 @@ public class SupervisorHost implements DryRunRecorder {
         executionLog,
         auditSink,
         new AuditRecord(
-            false, command.executionId(), command.opName(), supervisorId, reason, Instant.now()));
+            false,
+            command.executionId(),
+            command.opName(),
+            supervisorId,
+            reason,
+            Instant.now(),
+            ControlActor.Channel.ENGINE.name()));
     return Mono.empty();
   }
 

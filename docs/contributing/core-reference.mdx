@@ -477,11 +477,11 @@ Grants a slot to each run, or queues or refuses it. The caller receives an execu
 - Queue order: payload key `yukta.priority` (number, higher first, default 0), then the session with the **fewest running runs** (oldest first on a tie), then arrival. One busy session cannot starve others.
 - The slot is taken after preparation and before the id is handed out. Restarting a finished run, restart-from-node and resume take their slot the same way. Restarting a run that is still going keeps the old behaviour: the old run holds its slot until it ends.
 - **Shutdown:** nothing new is admitted, queued starts are refused, running ones get `shutdown-timeout` to finish.
-- `yukta.execution.max-starts-per-minute` limits new starts (not restarts or resumes) per workflow and minute, whoever asks. The bucket is the session and workflow together, since workflow ids are per session. Off at 0, the default.
+- `yukta.execution.max-starts-per-minute` limits starts per workflow and minute, restarts and resumes of finished runs included (a restart of a live run hands its slot over and takes no token), whoever asks. The bucket is the session and workflow together, since workflow ids are per session. Off at 0, the default.
 - **Concurrency keys:** a workflow's `admission.concurrency {key, limit, overflow}` (`WorkflowAdmission`) allows at most `limit` runs at once per value of `key`, an expression over the start payload (`AdmissionKeys`; a key that resolves to nothing is HTTP 400). Checked with the other caps under the scheduler lock; a start held back only by its key waits or is refused per `overflow` (default QUEUE), not `on-limit`. Starts, restarts, restart-from-node and resume all claim it. `admission.throttle {key?, limit, periodMs}` admits at most `limit` starts per sliding period per key; over it a start waits (`QUEUED`) and a timer admits it when the window opens (`ThrottleWindows`). `admission.debounce {key?, periodMs}` (leading): starts within `periodMs` of a run's start with the same key get its id and run nothing (`AdmissionKeys`, in memory).
-- Refusals are counted by reason in `yukta.executions.rejected{reason=shutdown|limit|queue_full|workflow_queue_full|queue_timeout|key_limit|not_leader|recovering}`.
+- Refusals are counted by reason in `yukta.executions.rejected{reason=shutdown|limit|queue_full|workflow_queue_full|session_queue_full|queue_timeout|key_limit|not_leader|recovering}`.
 
-**Configure:** `yukta.execution.max-concurrent` · `…max-concurrent-per-workflow` · `…max-concurrent-per-session` · `…on-limit` (QUEUE\|REJECT) · `…queue-capacity` (100) · `…queue-capacity-per-workflow` · `…queue-timeout` · `…shutdown-timeout` (30s) · `…max-starts-per-minute` (0)
+**Configure:** `yukta.execution.max-concurrent` · `…max-concurrent-per-workflow` · `…max-concurrent-per-session` · `…on-limit` (QUEUE\|REJECT) · `…queue-capacity` (100) · `…queue-capacity-per-workflow` · `…queue-capacity-per-session` · `…queue-timeout` · `…shutdown-timeout` (30s) · `…max-starts-per-minute` (0)
 
 **Surface:** Status `QUEUED` in progress; gauges `yukta.executions.running` and `yukta.executions.queued`
 
@@ -1092,6 +1092,7 @@ Lookup tables. Each row names the feature that owns it, so a change to a feature
 | `yukta.execution.on-limit` | `QUEUE` | [ADM-01](#adm-01-scheduler-limits-and-queue) | `QUEUE` or `REJECT` (HTTP 429) a start that does not fit |
 | `yukta.execution.queue-capacity` | 100 | [ADM-01](#adm-01-scheduler-limits-and-queue) | Waiting starts; beyond it, 429 |
 | `yukta.execution.queue-capacity-per-workflow` | 0 (off) | [ADM-01](#adm-01-scheduler-limits-and-queue) | Waiting starts of one workflow |
+| `yukta.execution.queue-capacity-per-session` | 0 (off) | [ADM-01](#adm-01-scheduler-limits-and-queue) | Waiting starts of one session |
 | `yukta.execution.queue-timeout` | 0 (off) | [ADM-01](#adm-01-scheduler-limits-and-queue), [ENG-05](#eng-05-clocks-and-timeouts) | A start waiting longer ends `TIMED_OUT` |
 | `yukta.execution.shutdown-timeout` | 30s | [ADM-01](#adm-01-scheduler-limits-and-queue) | Time running runs get on shutdown |
 | `yukta.start.idempotency-ttl` | 10m | [ADM-02](#adm-02-idempotent-start) | Window in which a repeated key returns the first run |
@@ -1195,7 +1196,7 @@ All meters are Micrometer. Tags in braces.
 | `yukta.api.deprecated` `{route}` | counter | [OBS-04](#obs-04-metrics) | Calls to an `@ApiDeprecated` endpoint, by route pattern, from `ApiRequestMetrics` (counted by `DeprecationFilter` in `web`). Removal of a deprecated endpoint follows this count (ADR 0014 D4); a route appears only once it is called |
 | `yukta.system.memory.total` · `yukta.system.memory.free` | gauge | [OBS-04](#obs-04-metrics) | Host (or container) physical memory in bytes, from `MetricsConfiguration`; the heap meters are the JVM's own |
 | `yukta.executions.running` · `yukta.executions.queued` | gauge | [ADM-01](#adm-01-scheduler-limits-and-queue) | Scheduler state |
-| `yukta.executions.rejected` `{reason}` | counter | [ADM-01](#adm-01-scheduler-limits-and-queue) | Refused starts: shutdown, limit, queue_full, workflow_queue_full, queue_timeout, not_leader |
+| `yukta.executions.rejected` `{reason}` | counter | [ADM-01](#adm-01-scheduler-limits-and-queue) | Refused starts: shutdown, limit, queue_full, workflow_queue_full, session_queue_full, queue_timeout, not_leader |
 | `yukta.tracker.queue.depth` | gauge | [OBS-01](#obs-01-tracker-and-live-progress) | State events waiting; alert on growth |
 | `yukta.tracker.dropped` `{type, kind}` | counter | [OBS-02](#obs-02-live-logs), [CTL-07](#ctl-07-supervisors) | Dropped log lines, lost state events, supervisor overflow |
 | `yukta.tracker.log.append.failed` `{type}` | counter | [OBS-02](#obs-02-live-logs) | Failed execution-log writes (node or run) |

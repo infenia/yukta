@@ -14,7 +14,6 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
 import lombok.extern.slf4j.Slf4j;
 import reactor.core.publisher.Flux;
@@ -29,9 +28,6 @@ final class ExecutionStreams {
   /** Completes a sink, retrying only while another thread is emitting at the same moment. */
   private static final Sinks.EmitFailureHandler RETRY_HANDLER =
       Sinks.EmitFailureHandler.busyLooping(Duration.ofMillis(100));
-
-  /** Execution ID to its log lines. */
-  private final Map<String, Sinks.Many<String>> logSinks = new ConcurrentHashMap<>();
 
   /** Execution ID to its status updates. */
   private final Map<String, Sinks.Many<WorkflowProgress>> statusSinks;
@@ -61,22 +57,16 @@ final class ExecutionStreams {
 
   /** Opens the streams of a new execution. */
   /* default */ void open(final String executionId) {
-    logSinks.put(executionId, Sinks.many().multicast().directBestEffort());
     statusSinks.put(executionId, Sinks.many().multicast().directBestEffort());
   }
 
   /** Forgets the streams of an execution without completing them. */
   /* default */ void drop(final String executionId) {
-    logSinks.remove(executionId);
     statusSinks.remove(executionId);
   }
 
   /** Completes and forgets the streams of an execution. */
   /* default */ void close(final String executionId) {
-    final Sinks.Many<String> logSink = logSinks.remove(executionId);
-    if (logSink != null) {
-      logSink.emitComplete(RETRY_HANDLER);
-    }
     final Sinks.Many<WorkflowProgress> statusSink = statusSinks.remove(executionId);
     if (statusSink != null) {
       statusSink.emitComplete(RETRY_HANDLER);
@@ -88,14 +78,6 @@ final class ExecutionStreams {
     logFeed.tryEmitNext(event);
   }
 
-  /** Hands a log line to the subscribers of its execution. */
-  /* default */ void emitLine(final WorkflowLogEvent event) {
-    final Sinks.Many<String> sink = logSinks.get(event.executionId());
-    if (sink != null) {
-      sink.tryEmitNext(event.line());
-    }
-  }
-
   /** Caches the state's progress and tells its status subscribers. */
   /* default */ void notifyStatusChange(final WorkflowState state) {
     final Sinks.Many<WorkflowProgress> sink = statusSinks.get(state.executionId);
@@ -104,28 +86,6 @@ final class ExecutionStreams {
       statusHistoryCache.put(state.executionId, progress);
       SinkEmit.offer(sink, progress);
     }
-  }
-
-  /**
-   * The log lines of an execution from now on; completes when the execution has ended.
-   *
-   * @param executionId the execution
-   * @return the lines, or empty if the execution is unknown
-   */
-  /* default */ Flux<String> logStream(final String executionId) {
-    log.atDebug().addKeyValue("executionId", executionId).log("Getting log stream");
-
-    final Sinks.Many<String> sink = logSinks.get(executionId);
-    if (sink == null) {
-      log.atWarn().addKeyValue("executionId", executionId).log("No log sink found for execution");
-      return Flux.empty();
-    }
-
-    // ends when the status stream ends (the terminal status), not when one more line arrives
-    return sink.asFlux()
-        .takeUntilOther(statusStream(executionId, false).then(Mono.just(true)))
-        .doOnComplete(
-            () -> log.atInfo().addKeyValue("executionId", executionId).log("Log stream completed"));
   }
 
   /**
@@ -174,10 +134,8 @@ final class ExecutionStreams {
 
     final Sinks.Many<WorkflowProgress> sink = statusSinks.get(executionId);
     if (sink == null) {
-      log.atWarn()
-          .addKeyValue("executionId", executionId)
-          .log("No status sink found for execution");
-      return Flux.empty();
+      // ended long ago (its streams are closed) or restored: the last snapshot is all there is
+      return Mono.justOrEmpty(states.apply(executionId)).map(progressOf).flux();
     }
 
     // merge subscribes to the live sink first, then looks at the state, so a terminal update

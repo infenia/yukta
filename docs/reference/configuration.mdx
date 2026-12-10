@@ -71,6 +71,7 @@ State is durable only in PostgreSQL (`yukta.session.store-type=postgres`), which
 | `yukta.execution.max-concurrent-per-session` | int | `0` | Runs of one session at once. |
 | `yukta.execution.queue-capacity` | int | `100` | Waiting starts; one more is refused with `429`. |
 | `yukta.execution.queue-capacity-per-workflow` | int | `0` | Waiting starts of one workflow. |
+| `yukta.execution.queue-capacity-per-session` | int | `0` | Waiting starts of one session, so one session cannot fill the queue. |
 | `yukta.execution.on-limit` | enum | `QUEUE` | `QUEUE` holds a start as `QUEUED`; `REJECT` refuses it with `429`. |
 | `yukta.execution.queue-timeout` | duration | `0` | A start that waits longer ends `TIMED_OUT`. |
 | `yukta.execution.max-starts-per-minute` | int | `0` | Starts per workflow and minute. |

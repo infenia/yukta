@@ -93,6 +93,8 @@ public record YuktaProperties(
    * @param maxConcurrentPerSession per-session limit
    * @param queueCapacity how many starts may wait
    * @param queueCapacityPerWorkflow how many starts of one workflow may wait
+   * @param queueCapacityPerSession how many starts of one session may wait, so one session cannot
+   *     fill the whole queue
    * @param onLimit what to do with a start that does not fit
    * @param shutdownTimeout how long running executions are given on shutdown
    * @param queueTimeout longest a start may wait for a slot, zero for no limit
@@ -106,6 +108,7 @@ public record YuktaProperties(
       @Min(0) @DefaultValue("0") int maxConcurrentPerSession,
       @Min(0) @DefaultValue("100") int queueCapacity,
       @Min(0) @DefaultValue("0") int queueCapacityPerWorkflow,
+      @Min(0) @DefaultValue("0") int queueCapacityPerSession,
       @NotNull @DefaultValue("QUEUE") OnLimit onLimit,
       @NotNull @DurationMin(nanos = 0) @DefaultValue("30s") Duration shutdownTimeout,
       @NotNull @DurationMin(nanos = 0) @DefaultValue("0") Duration queueTimeout,

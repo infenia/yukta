@@ -36,6 +36,23 @@ class ExecutionResultServiceTest {
   }
 
   @Test
+  void nodeEndAfterTheEndAndAnotherEndChangeNothing() {
+    final ExecutionResultService results = service(10);
+    results.publish("e1", "t", "payload");
+    results.complete("e1", RunStatus.SUCCEEDED);
+
+    results.nodeEnd("e1", "t", RunStatus.SUCCEEDED);
+    results.complete("e1", RunStatus.FAILED);
+
+    final ExecutionResults read = results.read("e1", 0);
+    assertThat(read.complete()).isTrue();
+    assertThat(read.status()).isEqualTo(RunStatus.SUCCEEDED);
+    assertThat(read.events())
+        .filteredOn(e -> e.kind() == ResultEvent.Kind.EXECUTION_END)
+        .hasSize(1);
+  }
+
+  @Test
   void liveRunsAreNeverEvictedBySize() {
     final ExecutionResultService results = service(10); // cap of 10 finished runs
     for (int i = 0; i < 30; i++) {
