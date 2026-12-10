@@ -2105,6 +2105,8 @@ class DefaultControlBusGatewayTest {
     when(control.stopRequested()).thenReturn(stopRequested);
     when(control.safeStopSink()).thenReturn(safeStop);
     when(executionControlStore.findByExecutionId("e-kill")).thenReturn(Optional.of(control));
+    org.mockito.Mockito.doCallRealMethod().when(control).kill();
+    org.mockito.Mockito.doCallRealMethod().when(control).requestStop();
     when(executionControlStore.findByExecutionId("gone")).thenReturn(Optional.empty());
 
     gateway.killLocally("gone", "leader lease lost");

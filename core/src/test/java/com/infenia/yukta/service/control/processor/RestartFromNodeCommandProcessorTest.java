@@ -180,6 +180,11 @@ class RestartFromNodeCommandProcessorTest {
     final Sinks.One<Void> safeStop = Sinks.one();
     when(control.executionId()).thenReturn(EXEC);
     when(control.safeStopSink()).thenReturn(safeStop);
+    final java.util.concurrent.atomic.AtomicBoolean stopRequested =
+        new java.util.concurrent.atomic.AtomicBoolean();
+    when(control.stopRequested()).thenReturn(stopRequested);
+    org.mockito.Mockito.doCallRealMethod().when(control).kill();
+    org.mockito.Mockito.doCallRealMethod().when(control).requestStop();
     when(registry.findByExecutionId(EXEC)).thenReturn(Optional.of(control));
     checkpoints.save(EXEC, "trigger", message("a")).block();
     checkpoints.markComplete(EXEC, "trigger").block();
@@ -188,6 +193,7 @@ class RestartFromNodeCommandProcessorTest {
         .verifyComplete();
 
     assertThat(safeStop.asMono().toFuture()).isDone();
+    assertThat(stopRequested).isTrue(); // the old run is reported as stopped, not finished
     verify(registry).remove(EXEC);
   }
 

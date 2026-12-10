@@ -79,7 +79,7 @@ public class StopWorkflowCommandProcessor {
               .orElseThrow(
                   () -> new NotFoundException("Execution not found: " + stop.executionId()));
 
-      control.stopRequested().set(true);
+      control.requestStop();
       log.atDebug()
           .addKeyValue("executionId", stop.executionId())
           .addKeyValue("reason", stop.reason())
@@ -88,7 +88,7 @@ public class StopWorkflowCommandProcessor {
 
       if (stop.mode() == StopMode.KILL) {
         registry.remove(control.executionId());
-        control.safeStopSink().tryEmitEmpty();
+        control.kill();
         log.atInfo().log(
             "Stopped execution {} for workflow {}: {}",
             control.executionId(),

@@ -91,12 +91,18 @@ class RestartCommandProcessorTest {
     final Sinks.One<Void> safeStop = Sinks.one();
     when(control.executionId()).thenReturn("exec-1");
     when(control.safeStopSink()).thenReturn(safeStop);
+    final java.util.concurrent.atomic.AtomicBoolean stopRequested =
+        new java.util.concurrent.atomic.AtomicBoolean();
+    when(control.stopRequested()).thenReturn(stopRequested);
+    org.mockito.Mockito.doCallRealMethod().when(control).kill();
+    org.mockito.Mockito.doCallRealMethod().when(control).requestStop();
     when(registry.findByExecutionId("exec-1")).thenReturn(Optional.of(control));
     when(orchestrator.execute(any(), any(), any(), any(), any(), any())).thenReturn(Mono.never());
 
     StepVerifier.create(processor.process(new RestartCommand("exec-1", "new-1"))).verifyComplete();
 
     assertThat(safeStop.asMono().toFuture()).isDone();
+    assertThat(stopRequested).isTrue(); // the old run is reported as stopped, not finished
     verify(registry).remove("exec-1");
     verify(completionSink, timeout(2000)).completeRestartSuccess("new-1");
   }

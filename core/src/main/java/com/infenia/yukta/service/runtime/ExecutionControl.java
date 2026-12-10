@@ -182,4 +182,18 @@ public record ExecutionControl(
 
     return result;
   }
+
+  /** Marks that a stop was asked for, so a run that ends after a drain is reported as stopped. */
+  public void requestStop() {
+    stopRequested().set(true);
+  }
+
+  /**
+   * Ends the run at once: marks the stop and completes the safe-stop sink. The caller removes it
+   * from the store of live runs; stopping twice changes nothing.
+   */
+  public void kill() {
+    requestStop();
+    safeStopSink().tryEmitEmpty();
+  }
 }

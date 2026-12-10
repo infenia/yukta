@@ -542,9 +542,8 @@ public class DefaultControlBusGateway implements ControlBusGateway, RestartCompl
     if (control == null) {
       return;
     }
-    control.stopRequested().set(true);
     executionControlStore.remove(executionId);
-    control.safeStopSink().tryEmitEmpty();
+    control.kill();
     ControlAudit.record(
         executionLog,
         auditSink,

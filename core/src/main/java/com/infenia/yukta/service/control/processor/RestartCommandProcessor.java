@@ -117,8 +117,8 @@ public class RestartCommandProcessor {
       }
       // If the old run is still going it is stopped first, so it cannot repeat effects.
       running.ifPresent(control -> {
-        control.safeStopSink().tryEmitEmpty();
         registry.remove(control.executionId());
+        control.kill();
       });
       start(archived, restart, admission);
       return Mono.empty();

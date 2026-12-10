@@ -177,8 +177,8 @@ public class RestartFromNodeCommandProcessor {
       final ExecutionScheduler.@Nullable Admission admission) {
     // If the old run is still going it is stopped first, so it cannot repeat side effects.
     running.ifPresent(control -> {
-      control.safeStopSink().tryEmitEmpty();
       registry.remove(control.executionId());
+      control.kill();
     });
 
     completionSink
