@@ -174,10 +174,8 @@ final class ExecutionStreams {
 
     final Sinks.Many<WorkflowProgress> sink = statusSinks.get(executionId);
     if (sink == null) {
-      log.atWarn()
-          .addKeyValue("executionId", executionId)
-          .log("No status sink found for execution");
-      return Flux.empty();
+      // ended long ago (its streams are closed) or restored: the last snapshot is all there is
+      return Mono.justOrEmpty(states.apply(executionId)).map(progressOf).flux();
     }
 
     // merge subscribes to the live sink first, then looks at the state, so a terminal update

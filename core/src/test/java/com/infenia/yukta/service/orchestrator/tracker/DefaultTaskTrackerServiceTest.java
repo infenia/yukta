@@ -1093,11 +1093,13 @@ class DefaultTaskTrackerServiceTest {
         .atMost(Duration.ofSeconds(5))
         .pollInterval(Duration.ofMillis(20))
         .untilAsserted(() -> {
-          // After cleanup, getLogStream and getStatusStream should return empty
+          // After cleanup the log stream is empty and the status stream gives the terminal
+          // snapshot, so a late watcher can tell "finished long ago" from "unknown"
           StepVerifier.create(shortTtlTracker.getLogStream(executionId))
               .expectComplete()
               .verify(Duration.ofMillis(200));
-          StepVerifier.create(shortTtlTracker.getStatusStream(executionId))
+          StepVerifier.create(shortTtlTracker.getStatusStream(executionId, false))
+              .expectNextMatches(progress -> progress.status() == RunStatus.SUCCEEDED)
               .expectComplete()
               .verify(Duration.ofMillis(200));
         });
@@ -1230,7 +1232,9 @@ class DefaultTaskTrackerServiceTest {
           StepVerifier.create(tracker.getLogStream(executionId))
               .expectComplete()
               .verify(Duration.ofMillis(200));
-          StepVerifier.create(tracker.getStatusStream(executionId))
+          // the status stream gives the last snapshot, then ends
+          StepVerifier.create(tracker.getStatusStream(executionId, false))
+              .expectNextMatches(progress -> progress.status().isTerminal())
               .expectComplete()
               .verify(Duration.ofMillis(200));
         });
@@ -2058,7 +2062,9 @@ class DefaultTaskTrackerServiceTest {
           StepVerifier.create(tracker.getLogStream(executionId))
               .expectComplete()
               .verify(Duration.ofMillis(200));
-          StepVerifier.create(tracker.getStatusStream(executionId))
+          // the status stream gives the last snapshot, then ends
+          StepVerifier.create(tracker.getStatusStream(executionId, false))
+              .expectNextMatches(progress -> progress.status().isTerminal())
               .expectComplete()
               .verify(Duration.ofMillis(200));
         });
