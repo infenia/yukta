@@ -15,8 +15,8 @@ import com.infenia.yukta.service.agent.AgentSteeringException.Reason;
 import com.infenia.yukta.service.input.ActorInfo;
 import com.infenia.yukta.service.input.ActorResolver;
 import java.nio.charset.StandardCharsets;
+import java.time.Clock;
 import java.time.Duration;
-import java.time.Instant;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
@@ -67,6 +67,9 @@ public class AgentSteering {
 
   /** The bytes typed to a terminal in the current window, for each caller and conversation. */
   private final Map<String, AtomicLong> typed = new ConcurrentHashMap<>();
+
+  /** Time source of the audit records. */
+  private Clock clock = Clock.systemUTC();
 
   /** What is typed to a terminal is audited by volume, once in this time. */
   private Duration auditWindow = Duration.ofMinutes(1);
@@ -187,6 +190,10 @@ public class AgentSteering {
     this.auditSink = sink;
   }
 
+  /* default */ void useClock(final Clock source) {
+    this.clock = source;
+  }
+
   /* default */ void auditEvery(final Duration window) {
     this.auditWindow = window;
   }
@@ -197,29 +204,27 @@ public class AgentSteering {
       return;
     }
     final String key = actor.id() + "/" + conversation.id();
-    typed
-        .computeIfAbsent(
-            key,
-            k -> {
-              final AtomicLong total = new AtomicLong();
-              // ponytail: one timer per caller and conversation, a minute each; a rolling window
-              // only matters when many people type into one agent
-              Mono.delay(auditWindow)
-                  .subscribe(_ -> {
-                    typed.remove(k);
-                    sink.record(
-                        new AuditRecord(
-                            true,
-                            conversation.executionId(),
-                            "terminal input, " + total.get() + " bytes",
-                            name(actor),
-                            null,
-                            Instant.now(),
-                            "REST"));
-                  });
-              return total;
-            })
-        .addAndGet(bytes);
+    final AtomicLong fresh = new AtomicLong(bytes);
+    final AtomicLong total = typed.putIfAbsent(key, fresh);
+    if (total != null) {
+      total.addAndGet(bytes);
+      return;
+    }
+    // NOTE(limit): one timer per caller and conversation, a minute each; a rolling window only
+    // matters when many people type into one agent
+    Mono.delay(auditWindow)
+        .subscribe(_ -> {
+          typed.remove(key, fresh);
+          sink.record(
+              new AuditRecord(
+                  true,
+                  conversation.executionId(),
+                  "terminal input, " + fresh.get() + " bytes",
+                  name(actor),
+                  null,
+                  clock.instant(),
+                  "REST"));
+        });
   }
 
   /**

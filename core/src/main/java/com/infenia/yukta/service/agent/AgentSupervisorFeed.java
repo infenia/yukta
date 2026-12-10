@@ -94,6 +94,7 @@ public class AgentSupervisorFeed implements SmartLifecycle {
     // a rule such as "running for more than ten minutes" needs an event while nothing changes
     ticking =
         Flux.interval(tick)
+            .onBackpressureDrop() // a slow store skips a tick rather than ending the timer
             .concatMap(_ ->
                 store
                     .list(
@@ -111,8 +112,10 @@ public class AgentSupervisorFeed implements SmartLifecycle {
                     .onErrorResume(error -> {
                       log.atWarn().setCause(error).log("Could not list open agents");
                       return Flux.empty();
-                    }))
-            .subscribe();
+                    }),
+                1)
+            .subscribe(
+                null, error -> log.atError().setCause(error).log("The agent tick stopped"));
   }
 
   private void announce(final AgentConversation conversation) {
