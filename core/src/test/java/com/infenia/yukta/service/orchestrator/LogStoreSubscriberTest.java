@@ -255,19 +255,34 @@ class LogStoreSubscriberTest {
     }
 
     @Test
-    @DisplayName("handles flux error at subscription level")
-    void init_fluxErrorAtSubscriptionLevel_logsError() {
-      final RuntimeException fluxError = new RuntimeException("Flux error");
-      when(taskTracker.getLogFlux()).thenReturn(Flux.error(fluxError));
+    @DisplayName("subscribes again after the feed fails")
+    void init_fluxError_resubscribesAndKeepsStoring() {
+      final PluginLogEntry entry =
+          new PluginLogEntry(
+              EXEC_ID,
+              SESSION_ID,
+              PROCESSOR_ID,
+              PROCESSOR_NAME,
+              LogStream.STDOUT,
+              "after the error",
+              LogLevel.INFO,
+              Instant.now(),
+              null,
+              null);
+      final java.util.concurrent.atomic.AtomicInteger subscriptions =
+          new java.util.concurrent.atomic.AtomicInteger();
+      when(taskTracker.getLogFlux())
+          .thenReturn(
+              Flux.defer(() ->
+                  subscriptions.getAndIncrement() == 0
+                      ? Flux.error(new RuntimeException("Flux error"))
+                      : Flux.just(entry)));
+      when(store.write(any(PluginLogEntry.class))).thenReturn(Mono.empty());
 
       subscriber.init();
 
-      // The subscription should be active even though the flux errors
-      await().atMost(Duration.ofSeconds(2)).until(() -> subscriber != null);
-
-      // Should have attempted to subscribe and handled error gracefully
+      await().atMost(Duration.ofSeconds(5)).untilAsserted(() -> verify(store).write(entry));
       subscriber.dispose();
-      assertThat(subscriber).isNotNull();
     }
 
     @Test
