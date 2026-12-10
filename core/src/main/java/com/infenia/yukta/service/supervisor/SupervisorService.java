@@ -1216,6 +1216,7 @@ public class SupervisorService {
                     command,
                     context.getOrDefault(ControlActor.CONTEXT_KEY, null),
                     null,
-                    Instant.now()))));
+                    Instant.now(),
+                    ControlAudit.channel(context)))));
   }
 }

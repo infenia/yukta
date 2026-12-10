@@ -24,25 +24,4 @@ public record AuditRecord(
     @Nullable String actor,
     @Nullable String reason,
     Instant timestamp,
-    @Nullable String channel) {
-
-  /**
-   * A record with no channel recorded.
-   *
-   * @param applied whether the command was applied
-   * @param executionId the run
-   * @param command the command name
-   * @param actor who sent it, or null
-   * @param reason why it was not applied, or null
-   * @param timestamp when it was recorded
-   */
-  public AuditRecord(
-      final boolean applied,
-      final String executionId,
-      final String command,
-      @Nullable final String actor,
-      @Nullable final String reason,
-      final Instant timestamp) {
-    this(applied, executionId, command, actor, reason, timestamp, null);
-  }
-}
+    @Nullable String channel) {}

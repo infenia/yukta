@@ -518,7 +518,8 @@ public class DefaultControlBusGateway implements ControlBusGateway, RestartCompl
       ControlAudit.record(
           executionLog,
           auditSink,
-          new AuditRecord(applied, target, command, actor, reason, Instant.now()));
+          new AuditRecord(
+              applied, target, command, actor, reason, Instant.now(), ControlAudit.channel(context)));
       return Mono.empty();
     });
   }
@@ -543,7 +544,14 @@ public class DefaultControlBusGateway implements ControlBusGateway, RestartCompl
     ControlAudit.record(
         executionLog,
         auditSink,
-        new AuditRecord(true, executionId, "StopWorkflowCommand", "system", reason, Instant.now()));
+        new AuditRecord(
+            true,
+            executionId,
+            "StopWorkflowCommand",
+            "system",
+            reason,
+            Instant.now(),
+            ControlActor.Channel.SYSTEM.name()));
   }
 
   /**
@@ -658,7 +666,14 @@ public class DefaultControlBusGateway implements ControlBusGateway, RestartCompl
               ControlAudit.record(
                   executionLog,
                   auditSink,
-                  new AuditRecord(true, command.executionId(), name, actor, null, Instant.now())))
+                  new AuditRecord(
+                      true,
+                      command.executionId(),
+                      name,
+                      actor,
+                      null,
+                      Instant.now(),
+                      ControlAudit.channel(context))))
           .doOnError(error ->
               ControlAudit.record(
                   executionLog,
@@ -669,7 +684,8 @@ public class DefaultControlBusGateway implements ControlBusGateway, RestartCompl
                       name,
                       actor,
                       error.getMessage(),
-                      Instant.now())));
+                      Instant.now(),
+                      ControlAudit.channel(context))));
     });
   }
 
