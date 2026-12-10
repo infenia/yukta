@@ -147,6 +147,49 @@ class RestartCommandProcessorTest {
   }
 
   @Test
+  void runningExecution_atTheLimitWithReject_handsItsSlotToTheNewRun() {
+    scheduler = ExecutionSchedulerFixture.create(1, 0, 0, OnLimit.REJECT, java.time.Duration.ZERO);
+    scheduler.acquire("s1", "w1", 0, "exec-1"); // the live run holds the only slot
+    processor =
+        new RestartCommandProcessor(
+            registry, archive, orchestrator, scheduler, NO_KEYS, completionSink);
+    final ExecutionControl control = mock(ExecutionControl.class);
+    when(control.executionId()).thenReturn("exec-1");
+    when(control.safeStopSink()).thenReturn(Sinks.one());
+    when(registry.findByExecutionId("exec-1")).thenReturn(Optional.of(control));
+    when(orchestrator.execute(any(), any(), any(), any(), any(), any())).thenReturn(Mono.never());
+
+    StepVerifier.create(processor.process(new RestartCommand("exec-1", "new-1"))).verifyComplete();
+
+    final org.mockito.ArgumentCaptor<ExecutionScheduler.Admission> admission =
+        org.mockito.ArgumentCaptor.forClass(ExecutionScheduler.Admission.class);
+    verify(orchestrator, timeout(2000))
+        .execute(any(), any(), eq("new-1"), any(), any(), admission.capture());
+    assertThat(admission.getValue()).isNotNull();
+    assertThat(admission.getValue().refused()).isFalse();
+    assertThat(admission.getValue().immediate()).isTrue();
+  }
+
+  @Test
+  void runningExecution_isLeftGoingWhenTheServerRefusesTheRestart() {
+    scheduler = ExecutionSchedulerFixture.create(1, 0, 0, OnLimit.REJECT, java.time.Duration.ZERO);
+    scheduler.setDraining(true);
+    processor =
+        new RestartCommandProcessor(
+            registry, archive, orchestrator, scheduler, NO_KEYS, completionSink);
+    final ExecutionControl control = mock(ExecutionControl.class);
+    final Sinks.One<Void> safeStop = Sinks.one();
+    when(control.safeStopSink()).thenReturn(safeStop);
+    when(registry.findByExecutionId("exec-1")).thenReturn(Optional.of(control));
+
+    StepVerifier.create(processor.process(new RestartCommand("exec-1", "new-1")))
+        .verifyError(ExecutionRejectedException.class);
+
+    assertThat(safeStop.asMono().toFuture()).isNotDone();
+    verify(registry, never()).remove("exec-1");
+  }
+
+  @Test
   void unknownExecution_reportsFailure_andStartsNothing() {
     StepVerifier.create(processor.process(new RestartCommand("gone", "new-2")))
         .verifyError(IllegalArgumentException.class);

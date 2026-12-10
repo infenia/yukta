@@ -100,20 +100,20 @@ public class RestartCommandProcessor {
       final ExecutionScheduler.@Nullable Claims claim) {
     return Mono.defer(() -> {
       final Optional<ExecutionControl> running = registry.findByExecutionId(restart.executionId());
-      ExecutionScheduler.Admission admission = null;
-      if (running.isEmpty()) {
-        // The slot is taken now, before the new id is reported, so two restarts cannot both
-        // use the last one. A running run gives up its slot when stopped, so it is not asked.
-        admission =
-            scheduler.acquireRerun(
-                archived.sessionId(),
-                archived.workflowId(),
-                ExecutionScheduler.priorityOf(archived.payload()),
-                restart.newExecutionId(),
-                claim);
-        if (admission.refused()) {
-          return admission.permit().then();
-        }
+      // The slot is taken now, before the new id is reported and before a live old run is
+      // stopped, so two restarts cannot both use the last one and a refusal leaves the old run
+      // going. A live run hands its slot over: the new one may take it while the old one ends.
+      final ExecutionScheduler.Admission admission =
+          running.isPresent()
+              ? scheduler.transfer(archived.sessionId(), archived.workflowId(), claim)
+              : scheduler.acquireRerun(
+                  archived.sessionId(),
+                  archived.workflowId(),
+                  ExecutionScheduler.priorityOf(archived.payload()),
+                  restart.newExecutionId(),
+                  claim);
+      if (admission.refused()) {
+        return admission.permit().then();
       }
       // If the old run is still going it is stopped first, so it cannot repeat effects.
       running.ifPresent(control -> {

@@ -389,6 +389,29 @@ public class ExecutionScheduler implements SmartLifecycle {
   }
 
   /**
+   * Takes a slot at once for a run that replaces a live one (a restart of a run that is still
+   * going), even over the limits: the caller stops the old run right after, which frees its slot.
+   * Asking normally would be refused at the limit after the old run was already told to stop. It is
+   * still refused while the server shuts down, recovers or drains.
+   *
+   * @param sessionId the session
+   * @param workflowId the workflow
+   * @param claim what the run claims of its workflow's admission settings, or null for none
+   * @return the slot, or a refused admission
+   */
+  public Admission transfer(
+      final String sessionId, final String workflowId, @Nullable final Claims claim) {
+    assertLeader();
+    final WorkflowKey key = new WorkflowKey(sessionId, workflowId);
+    synchronized (lock) {
+      final ExecutionRejectedException unavailable = unavailable();
+      return unavailable != null
+          ? refused(unavailable)
+          : new Admission(true, Mono.just(take(key, claim)));
+    }
+  }
+
+  /**
    * Number of executions currently holding a slot.
    *
    * @return the running count

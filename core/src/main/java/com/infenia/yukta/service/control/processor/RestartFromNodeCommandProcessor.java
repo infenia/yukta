@@ -152,18 +152,19 @@ public class RestartFromNodeCommandProcessor {
       final Map<String, List<Message<?>>> outputs,
       final ExecutionScheduler.@Nullable Claims claim) {
     final Optional<ExecutionControl> running = registry.findByExecutionId(restart.executionId());
-    // The slot is taken before the new id is reported, so two restarts cannot both use the last
-    // one. A running run gives up its slot when stopped, so it is not asked.
+    // The slot is taken before the new id is reported and before a live old run is stopped, so
+    // two restarts cannot both use the last one and a refusal leaves the old run going. A live
+    // run hands its slot over: the new one may take it while the old one ends.
     final ExecutionScheduler.Admission admission =
-        running.isEmpty()
-            ? scheduler.acquireRerun(
+        running.isPresent()
+            ? scheduler.transfer(archived.sessionId(), archived.workflowId(), claim)
+            : scheduler.acquireRerun(
                 archived.sessionId(),
                 archived.workflowId(),
                 ExecutionScheduler.priorityOf(archived.payload()),
                 restart.newExecutionId(),
-                claim)
-            : null;
-    return admission != null && admission.refused()
+                claim);
+    return admission.refused()
         ? admission.permit().then()
         : launch(restart, archived, outputs, running, admission);
   }
