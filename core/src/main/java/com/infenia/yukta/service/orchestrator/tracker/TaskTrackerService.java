@@ -11,7 +11,6 @@ import com.infenia.yukta.model.execution.WorkflowProgress;
 import com.infenia.yukta.plugin.control.RunStatus;
 import com.infenia.yukta.plugin.core.LogLevel;
 import com.infenia.yukta.plugin.gateway.ExecutionLog;
-import com.infenia.yukta.validation.NodeId;
 import com.infenia.yukta.validation.SessionId;
 import com.infenia.yukta.validation.WorkflowId;
 import jakarta.validation.constraints.NotBlank;
@@ -43,38 +42,6 @@ public interface TaskTrackerService extends ExecutionLog {
       @SessionId String sessionId,
       @WorkflowId String workflowId,
       @NotEmpty List<String> nodeIds);
-
-  /**
-   * Update the status of a specific node.
-   *
-   * @param executionId the execution identifier
-   * @param nodeId the ID of the node
-   * @param module the module name
-   * @param status the new status
-   * @return a Mono that completes when the task status is updated
-   */
-  Mono<Void> updateTaskStatus(
-      @NotBlank String executionId,
-      @NodeId String nodeId,
-      @NotBlank @Size(max = 256) String module,
-      @NotNull RunStatus status);
-
-  /**
-   * Update the status and metadata of a specific node.
-   *
-   * @param executionId the execution identifier
-   * @param nodeId the ID of the node
-   * @param module the module name
-   * @param status the new status
-   * @param metadata the task metadata
-   * @return a Mono that completes when the task status is updated
-   */
-  Mono<Void> updateTaskStatus(
-      @NotBlank String executionId,
-      @NodeId String nodeId,
-      @NotBlank @Size(max = 256) String module,
-      @NotNull RunStatus status,
-      @NotNull Map<String, Object> metadata);
 
   /**
    * Finish the workflow execution.
@@ -118,23 +85,6 @@ public interface TaskTrackerService extends ExecutionLog {
   WorkflowProgress getProgressByExecutionId(@NotBlank String executionId);
 
   /**
-   * Get the latest execution ID for a workflow in a session.
-   *
-   * @param sessionId the session identifier
-   * @param workflowId the workflow identifier
-   * @return the execution identifier or null if none
-   */
-  String getLatestExecutionId(@SessionId String sessionId, @WorkflowId String workflowId);
-
-  /**
-   * Get the log stream for an execution.
-   *
-   * @param executionId the execution identifier
-   * @return the log flux
-   */
-  Flux<String> getLogStream(@NotBlank String executionId);
-
-  /**
    * Get the status stream for an execution.
    *
    * @param executionId the execution identifier
@@ -168,13 +118,6 @@ public interface TaskTrackerService extends ExecutionLog {
    */
   Mono<List<WorkflowExecutionSummary>> getHistory(
       @SessionId String sessionId, @WorkflowId String workflowId);
-
-  /**
-   * List all active sessions being tracked.
-   *
-   * @return list of session IDs
-   */
-  List<String> getActiveSessions();
 
   /**
    * Remove tracking data for a session.

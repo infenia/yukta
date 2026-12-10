@@ -475,21 +475,6 @@ class DefaultTaskTrackerServiceTest {
   }
 
   @Test
-  void testLogStreaming() {
-    final String sessionId = "sess-1";
-    final String workflowId = "wf-1";
-    final String executionId = "exec-log-1";
-    StepVerifier.create(tracker.startWorkflow(executionId, sessionId, workflowId, List.of()))
-        .verifyComplete();
-
-    StepVerifier.create(tracker.getLogStream(executionId))
-        .then(() -> tracker.emitLogEvent(executionId, "system", "log line 1"))
-        .expectNext("log line 1")
-        .thenCancel()
-        .verify();
-  }
-
-  @Test
   void controlStateEvent_isReportedSeparatelyAndDoesNotTerminateStream() {
     final String executionId = "exec-ctrl-1";
     StepVerifier.create(tracker.startWorkflow(executionId, "sess-1", "wf-1", List.of("n1")))
@@ -541,10 +526,6 @@ class DefaultTaskTrackerServiceTest {
     await()
         .atMost(5, TimeUnit.SECONDS)
         .until(() -> RunStatus.SUCCEEDED == tracker.getProgressByExecutionId("idx-1").status());
-    // the streams close at cleanup
-    StepVerifier.create(tracker.getLogStream("idx-1"))
-        .expectComplete()
-        .verify(Duration.ofSeconds(5));
     // well past the 200 ms cleanup TTL, both lookups still agree
     await()
         .pollDelay(500, TimeUnit.MILLISECONDS)
@@ -595,7 +576,6 @@ class DefaultTaskTrackerServiceTest {
         .assertNext(p -> assertThat(p.status()).isEqualTo(RunStatus.SUCCEEDED))
         .expectComplete()
         .verify(Duration.ofSeconds(5));
-    StepVerifier.create(slow.getLogStream("late-1")).expectComplete().verify(Duration.ofSeconds(5));
   }
 
   @Test
@@ -690,9 +670,9 @@ class DefaultTaskTrackerServiceTest {
     final String executionId = "exec-remove-1";
     StepVerifier.create(tracker.startWorkflow(executionId, sessionId, workflowId, List.of()))
         .verifyComplete();
-    assertThat(tracker.getActiveSessions().size()).isEqualTo(1);
+    assertThat(activeSessions(tracker).size()).isEqualTo(1);
     tracker.removeSession(sessionId);
-    assertThat(tracker.getActiveSessions().size()).isEqualTo(0);
+    assertThat(activeSessions(tracker).size()).isEqualTo(0);
   }
 
   @Test
@@ -719,7 +699,6 @@ class DefaultTaskTrackerServiceTest {
         .verifyComplete();
 
     // Verify sinks exist before cleanup
-    assertThat(tracker.getLogStream(executionId) != null).isTrue();
     assertThat(tracker.getStatusStream(executionId) != null).isTrue();
 
     // Emit terminal status event
@@ -738,71 +717,6 @@ class DefaultTaskTrackerServiceTest {
     // Give the cleanup task time to execute
     // In production this would be 10 minutes; in tests we verify that it was scheduled
     // by checking that finishWorkflow() completes successfully
-  }
-
-  @Test
-  void testUpdateTaskStatus4Arg() {
-    final String sessionId = "sess-4arg";
-    final String workflowId = "wf-4arg";
-    final String executionId = "exec-4arg";
-    final List<String> nodes = List.of("node1");
-
-    StepVerifier.create(tracker.startWorkflow(executionId, sessionId, workflowId, nodes))
-        .verifyComplete();
-
-    // Test 4-arg updateTaskStatus
-    StepVerifier.create(
-            tracker.updateTaskStatus(executionId, "node1", "moduleB", RunStatus.RUNNING))
-        .verifyComplete();
-
-    // Wait for event processing
-    await()
-        .atMost(Duration.ofSeconds(5))
-        .pollInterval(Duration.ofMillis(10))
-        .until(() -> {
-          final WorkflowProgress progress = tracker.getProgress(sessionId, executionId);
-          return progress != null
-              && !progress.tasks().isEmpty()
-              && RunStatus.RUNNING == progress.tasks().getFirst().status();
-        });
-
-    final WorkflowProgress progress = tracker.getProgress(sessionId, executionId);
-    assertThat(progress.tasks().getFirst().status()).isEqualTo(RunStatus.RUNNING);
-    assertThat(progress.tasks().getFirst().module()).isEqualTo("moduleB");
-  }
-
-  @Test
-  void testUpdateTaskStatus5ArgWithMetadata() {
-    final String sessionId = "sess-5arg";
-    final String workflowId = "wf-5arg";
-    final String executionId = "exec-5arg";
-    final List<String> nodes = List.of("node1");
-
-    StepVerifier.create(tracker.startWorkflow(executionId, sessionId, workflowId, nodes))
-        .verifyComplete();
-
-    // Test 5-arg updateTaskStatus with metadata
-    final Map<String, Object> metadata = Map.of("key1", "value1", "key2", 42);
-    StepVerifier.create(
-            tracker.updateTaskStatus(
-                executionId, "node1", "moduleC", RunStatus.SUCCEEDED, metadata))
-        .verifyComplete();
-
-    // Wait for event processing
-    await()
-        .atMost(Duration.ofSeconds(5))
-        .pollInterval(Duration.ofMillis(10))
-        .until(() -> {
-          final WorkflowProgress progress = tracker.getProgress(sessionId, executionId);
-          return progress != null
-              && !progress.tasks().isEmpty()
-              && RunStatus.SUCCEEDED == progress.tasks().getFirst().status();
-        });
-
-    final WorkflowProgress progress = tracker.getProgress(sessionId, executionId);
-    assertThat(progress.tasks().getFirst().status()).isEqualTo(RunStatus.SUCCEEDED);
-    assertThat(progress.tasks().getFirst().metadata().containsKey("key1")).isTrue();
-    assertThat(progress.tasks().getFirst().metadata().get("key1")).isEqualTo("value1");
   }
 
   @Test
@@ -846,29 +760,6 @@ class DefaultTaskTrackerServiceTest {
 
     // The log was emitted; verify by checking the mono completed
     assertThat(true).isTrue();
-  }
-
-  @Test
-  void testGetLatestExecutionId() {
-    final String sessionId = "sess-latest";
-    final String workflowId = "wf-latest";
-    final String executionId1 = "exec-latest-1";
-    final String executionId2 = "exec-latest-2";
-
-    StepVerifier.create(tracker.startWorkflow(executionId1, sessionId, workflowId, List.of()))
-        .verifyComplete();
-    StepVerifier.create(tracker.startWorkflow(executionId2, sessionId, workflowId, List.of()))
-        .verifyComplete();
-
-    // getLatestExecutionId should return the most recent
-    final String latest = tracker.getLatestExecutionId(sessionId, workflowId);
-    assertThat(latest).isEqualTo(executionId2);
-  }
-
-  @Test
-  void testGetLogStreamUnknownExecution() {
-    // getLogStream for unknown execution should return empty Flux
-    StepVerifier.create(tracker.getLogStream("unknown-exec")).verifyComplete();
   }
 
   @Test
@@ -938,7 +829,7 @@ class DefaultTaskTrackerServiceTest {
   void testRemoveSessionNonExistent() {
     // removeSession on non-existent session should not crash
     tracker.removeSession("non-existent-session");
-    assertThat(tracker.getActiveSessions().size()).isEqualTo(0);
+    assertThat(activeSessions(tracker).size()).isEqualTo(0);
   }
 
   @Test
@@ -1095,9 +986,6 @@ class DefaultTaskTrackerServiceTest {
         .untilAsserted(() -> {
           // After cleanup the log stream is empty and the status stream gives the terminal
           // snapshot, so a late watcher can tell "finished long ago" from "unknown"
-          StepVerifier.create(shortTtlTracker.getLogStream(executionId))
-              .expectComplete()
-              .verify(Duration.ofMillis(200));
           StepVerifier.create(shortTtlTracker.getStatusStream(executionId, false))
               .expectNextMatches(progress -> progress.status() == RunStatus.SUCCEEDED)
               .expectComplete()
@@ -1177,41 +1065,6 @@ class DefaultTaskTrackerServiceTest {
   }
 
   @Test
-  void testInitLogErrorHandler() throws Exception {
-    verifyInitLogErrorHandler();
-  }
-
-  private void verifyInitLogErrorHandler()
-      throws NoSuchFieldException, IllegalAccessException, InterruptedException {
-    final DefaultTaskTrackerService trackerWithError =
-        TrackerFactory.tracker(Duration.ofMinutes(10), statusHistoryCache);
-
-    // Replace logSinks with a map that throws on get()
-    final Field logSinksField = ExecutionStreams.class.getDeclaredField("logSinks");
-    logSinksField.setAccessible(true);
-
-    final Map<String, Object> throwingMap =
-        new ConcurrentHashMap<>() {
-          @Override
-          public Object get(final Object key) {
-            throw new IllegalStateException("Simulated error in logSinks");
-          }
-        };
-    logSinksField.set(
-        org.springframework.test.util.ReflectionTestUtils.getField(trackerWithError, "streams"),
-        throwingMap);
-
-    trackerWithError.init();
-
-    // Emit a log event — should not crash
-    trackerWithError.emitLogEvent("exec-id", "system", "log line");
-
-    settle();
-
-    assertThat(true).isTrue();
-  }
-
-  @Test
   void testCleanupExecutionRemovesAllResources() throws Exception {
     final String sessionId = "sess-cleanup-all";
     final String workflowId = "wf-cleanup-all";
@@ -1229,9 +1082,6 @@ class DefaultTaskTrackerServiceTest {
         .pollInterval(Duration.ofMillis(20))
         .untilAsserted(() -> {
           // Verify streams are now empty after cleanup
-          StepVerifier.create(tracker.getLogStream(executionId))
-              .expectComplete()
-              .verify(Duration.ofMillis(200));
           // the status stream gives the last snapshot, then ends
           StepVerifier.create(tracker.getStatusStream(executionId, false))
               .expectNextMatches(progress -> progress.status().isTerminal())
@@ -1312,12 +1162,12 @@ class DefaultTaskTrackerServiceTest {
     StepVerifier.create(tracker.startWorkflow(executionId2, sessionId, workflowId, List.of()))
         .verifyComplete();
 
-    assertThat(tracker.getActiveSessions().size()).isEqualTo(1);
+    assertThat(activeSessions(tracker).size()).isEqualTo(1);
 
     // Remove session should clean up both executions
     tracker.removeSession(sessionId);
 
-    assertThat(tracker.getActiveSessions().size()).isEqualTo(0);
+    assertThat(activeSessions(tracker).size()).isEqualTo(0);
 
     // Verify both executions are removed from the index
     assertThat(tracker.getProgress(sessionId, executionId1)).isNull();
@@ -1510,7 +1360,7 @@ class DefaultTaskTrackerServiceTest {
     StepVerifier.create(tracker.startWorkflow(exec2, session2, workflowId, List.of()))
         .verifyComplete();
 
-    assertThat(tracker.getActiveSessions().size()).isEqualTo(2);
+    assertThat(activeSessions(tracker).size()).isEqualTo(2);
 
     final WorkflowProgress prog1 = tracker.getProgress(session1, exec1);
     final WorkflowProgress prog2 = tracker.getProgress(session2, exec2);
@@ -1560,7 +1410,7 @@ class DefaultTaskTrackerServiceTest {
         .verifyComplete();
 
     // Both should be in the same session
-    assertThat(tracker.getActiveSessions().size()).isEqualTo(1);
+    assertThat(activeSessions(tracker).size()).isEqualTo(1);
 
     // History should include both
     StepVerifier.create(tracker.getHistory(sessionId))
@@ -2047,7 +1897,6 @@ class DefaultTaskTrackerServiceTest {
         .verifyComplete();
 
     // Verify sinks exist
-    assertThat(tracker.getLogStream(executionId) != null).isTrue();
     assertThat(tracker.getStatusStream(executionId) != null).isTrue();
 
     // Emit terminal status to trigger cleanup
@@ -2059,9 +1908,6 @@ class DefaultTaskTrackerServiceTest {
         .pollInterval(Duration.ofMillis(20))
         .untilAsserted(() -> {
           // After cleanup, sinks should be completed/removed
-          StepVerifier.create(tracker.getLogStream(executionId))
-              .expectComplete()
-              .verify(Duration.ofMillis(200));
           // the status stream gives the last snapshot, then ends
           StepVerifier.create(tracker.getStatusStream(executionId, false))
               .expectNextMatches(progress -> progress.status().isTerminal())
@@ -2334,15 +2180,10 @@ class DefaultTaskTrackerServiceTest {
     assertThat(tracker.getProgress(sessionId, executionId)).isNotNull();
     assertThat(tracker.getProgress("wrong-session", executionId)).isNull();
 
-    // getLatestExecutionId
-    assertThat(tracker.getLatestExecutionId(sessionId, workflowId)).isEqualTo(executionId);
+    // the session is kept
+    assertThat(activeSessions(tracker).contains(sessionId)).isTrue();
 
-    // getActiveSessions
-    assertThat(tracker.getActiveSessions().contains(sessionId)).isTrue();
-
-    // updateTaskStatus 4-arg
-    StepVerifier.create(tracker.updateTaskStatus(executionId, "node1", "mod", RunStatus.SUCCEEDED))
-        .verifyComplete();
+    tracker.emitTaskStatusEvent(executionId, "node1", "mod", RunStatus.SUCCEEDED, Map.of());
 
     await()
         .atMost(Duration.ofSeconds(5))
@@ -2354,10 +2195,7 @@ class DefaultTaskTrackerServiceTest {
               && RunStatus.SUCCEEDED == p.tasks().getFirst().status();
         });
 
-    // updateTaskStatus 5-arg
-    StepVerifier.create(
-            tracker.updateTaskStatus(executionId, "node2", "mod", RunStatus.FAILED, Map.of()))
-        .verifyComplete();
+    tracker.emitTaskStatusEvent(executionId, "node2", "mod", RunStatus.FAILED, Map.of());
 
     await()
         .atMost(Duration.ofSeconds(5))
@@ -2386,9 +2224,6 @@ class DefaultTaskTrackerServiceTest {
         .assertNext(history -> assertThat(history).isNotEmpty())
         .verifyComplete();
 
-    // getLogStream
-    StepVerifier.create(tracker.getLogStream(executionId)).expectSubscription().verifyComplete();
-
     // getStatusStream
     StepVerifier.create(tracker.getStatusStream(executionId))
         .assertNext(p -> assertThat(p.status()).isEqualTo(RunStatus.SUCCEEDED))
@@ -2396,7 +2231,7 @@ class DefaultTaskTrackerServiceTest {
 
     // removeSession
     tracker.removeSession(sessionId);
-    assertThat(tracker.getActiveSessions().size()).isEqualTo(0);
+    assertThat(activeSessions(tracker).size()).isEqualTo(0);
   }
 
   @Test
@@ -2415,16 +2250,10 @@ class DefaultTaskTrackerServiceTest {
     assertThat(prog1).isNotNull();
     assertThat(prog1.status()).isEqualTo(RunStatus.RUNNING);
 
-    // getLatestExecutionId
-    final String latest = tracker.getLatestExecutionId(sessionId, workflowId);
-    assertThat(latest).isEqualTo(executionId);
+    // the session is kept
+    assertThat(activeSessions(tracker).contains(sessionId)).isTrue();
 
-    // getActiveSessions
-    assertThat(tracker.getActiveSessions().contains(sessionId)).isTrue();
-
-    // updateTaskStatus (4-arg)
-    StepVerifier.create(tracker.updateTaskStatus(executionId, "n1", "mod1", RunStatus.SUCCEEDED))
-        .verifyComplete();
+    tracker.emitTaskStatusEvent(executionId, "n1", "mod1", RunStatus.SUCCEEDED, Map.of());
 
     await()
         .atMost(Duration.ofSeconds(5))
@@ -2436,11 +2265,8 @@ class DefaultTaskTrackerServiceTest {
               && RunStatus.SUCCEEDED == p.tasks().getFirst().status();
         });
 
-    // updateTaskStatus (5-arg with metadata)
-    StepVerifier.create(
-            tracker.updateTaskStatus(
-                executionId, "n2", "mod2", RunStatus.FAILED, Map.of("error", "test")))
-        .verifyComplete();
+    tracker.emitTaskStatusEvent(
+        executionId, "n2", "mod2", RunStatus.FAILED, Map.of("error", "test"));
 
     await()
         .atMost(Duration.ofSeconds(5))
@@ -2512,7 +2338,6 @@ class DefaultTaskTrackerServiceTest {
   void testEventHandlerErrorLogging() throws Exception {
     verifyInitTaskStatusErrorHandler();
     verifyInitWorkflowStatusErrorHandler();
-    verifyInitLogErrorHandler();
   }
 
   @Test
@@ -2812,39 +2637,6 @@ class DefaultTaskTrackerServiceTest {
   }
 
   @Test
-  void testGetLogStreamAutoTerminatesOnWorkflowTerminalStatus() {
-    final DefaultTaskTrackerService longTtlTracker =
-        TrackerFactory.tracker(Duration.ofMinutes(10), statusHistoryCache);
-    longTtlTracker.init();
-
-    final String sessionId = "sess-log-terminal";
-    final String workflowId = "wf-log-terminal";
-    final String executionId = "exec-log-terminal";
-
-    StepVerifier.create(longTtlTracker.startWorkflow(executionId, sessionId, workflowId, List.of()))
-        .verifyComplete();
-
-    StepVerifier.create(longTtlTracker.getLogStream(executionId))
-        .then(() -> longTtlTracker.emitLogEvent(executionId, "system", "line before terminal"))
-        .expectNext("line before terminal")
-        .then(() -> {
-          longTtlTracker.emitWorkflowStatusEvent(executionId, RunStatus.SUCCEEDED);
-          await()
-              .atMost(2, TimeUnit.SECONDS)
-              .until(() -> {
-                final WorkflowProgress progress =
-                    longTtlTracker.getProgressByExecutionId(executionId);
-                return progress != null
-                    && RunStatus.SUCCEEDED == progress.status()
-                    && progress.endTime() != null;
-              });
-          longTtlTracker.emitLogEvent(executionId, "system", "line after terminal");
-        })
-        .expectComplete()
-        .verify(Duration.ofSeconds(5));
-  }
-
-  @Test
   void testGetStatusStreamAutoTerminatesOnTerminalProgress() {
     final DefaultTaskTrackerService longTtlTracker =
         TrackerFactory.tracker(Duration.ofMinutes(10), statusHistoryCache);
@@ -3055,6 +2847,11 @@ class DefaultTaskTrackerServiceTest {
   }
 
   @SuppressWarnings("unchecked")
+  private static java.util.Set<String> activeSessions(final DefaultTaskTrackerService target) {
+    final Map<String, ?> sessions = field(target, "sessionStates");
+    return sessions.keySet();
+  }
+
   private static <T> T field(final Object target, final String name) {
     return (T) org.springframework.test.util.ReflectionTestUtils.getField(target, name);
   }
@@ -3066,7 +2863,7 @@ class DefaultTaskTrackerServiceTest {
     events.tryEmitError(new IllegalStateException("consumer broke"));
 
     // the tracker keeps answering queries after its consumer ended
-    assertThat(tracker.getActiveSessions()).isEmpty();
+    assertThat(activeSessions(tracker)).isEmpty();
   }
 
   @Test
@@ -3152,29 +2949,6 @@ class DefaultTaskTrackerServiceTest {
   }
 
   @Test
-  void testLogStreamKeepsGoingUntilTheRunIsReallyOver() {
-    StepVerifier.create(tracker.startWorkflow("ls-exec", "ls-sess", "ls-wf", List.of("a")))
-        .verifyComplete();
-    final Map<String, WorkflowState> index = field(tracker, "executionIndex");
-    final WorkflowState state = index.get("ls-exec");
-
-    StepVerifier.create(tracker.getLogStream("ls-exec"))
-        .then(() -> {
-          index.remove("ls-exec"); // state unknown: keep streaming
-          tracker.appendLog("ls-exec", "no state").block();
-        })
-        .expectNext("no state")
-        .then(() -> {
-          index.put("ls-exec", state);
-          state.setStatus(RunStatus.SUCCEEDED); // ended status but no end time yet: keep streaming
-          tracker.appendLog("ls-exec", "no end time").block();
-        })
-        .expectNext("no end time")
-        .thenCancel()
-        .verify(Duration.ofSeconds(5));
-  }
-
-  @Test
   void testStatusStreamIgnoresTerminalProgressWithoutEndTime() {
     StepVerifier.create(tracker.startWorkflow("ss-exec", "ss-sess", "ss-wf", List.of("a")))
         .verifyComplete();
@@ -3218,7 +2992,7 @@ class DefaultTaskTrackerServiceTest {
     tracker.emitWorkflowStatusEvent("cl-exec", RunStatus.SUCCEEDED);
 
     await().atMost(3, TimeUnit.SECONDS).untilAsserted(() -> assertThat(index).isEmpty());
-    assertThat(tracker.getActiveSessions()).isEmpty();
+    assertThat(activeSessions(tracker)).isEmpty();
   }
 
   @Test
@@ -3233,7 +3007,7 @@ class DefaultTaskTrackerServiceTest {
 
     StepVerifier.create(tracker.startWorkflow("e3", "s3", "w", List.of("a"))).verifyComplete();
 
-    assertThat(tracker.getActiveSessions()).containsExactlyInAnyOrder("s2", "s3");
+    assertThat(activeSessions(tracker)).containsExactlyInAnyOrder("s2", "s3");
   }
 
   @Test
@@ -3242,7 +3016,7 @@ class DefaultTaskTrackerServiceTest {
     StepVerifier.create(tracker.startWorkflow("e1", "s1", "w", List.of("a"))).verifyComplete();
     StepVerifier.create(tracker.startWorkflow("e2", "s2", "w", List.of("a"))).verifyComplete();
 
-    assertThat(tracker.getActiveSessions()).containsExactlyInAnyOrder("s1", "s2");
+    assertThat(activeSessions(tracker)).containsExactlyInAnyOrder("s1", "s2");
   }
 
   /** A finished session, a clock to move and the TTL in force. */
@@ -3286,11 +3060,11 @@ class DefaultTaskTrackerServiceTest {
 
     now.addAndGet(Duration.ofMinutes(9).toNanos());
     tracker.evictExpiredSessions();
-    assertThat(tracker.getActiveSessions()).contains("s1");
+    assertThat(activeSessions(tracker)).contains("s1");
 
     now.addAndGet(Duration.ofMinutes(2).toNanos());
     tracker.evictExpiredSessions();
-    assertThat(tracker.getActiveSessions()).doesNotContain("s1");
+    assertThat(activeSessions(tracker)).doesNotContain("s1");
   }
 
   @Test
@@ -3301,7 +3075,7 @@ class DefaultTaskTrackerServiceTest {
     now.addAndGet(Duration.ofHours(5).toNanos());
     tracker.evictExpiredSessions();
 
-    assertThat(tracker.getActiveSessions()).contains("s1");
+    assertThat(activeSessions(tracker)).contains("s1");
   }
 
   @Test
@@ -3314,11 +3088,11 @@ class DefaultTaskTrackerServiceTest {
     final Map<String, Long> used = field(tracker, "sessionUsed");
     await().atMost(3, TimeUnit.SECONDS).until(() -> used.get("s1") == now.get());
     tracker.evictExpiredSessions();
-    assertThat(tracker.getActiveSessions()).as("the run has just ended").contains("s1");
+    assertThat(activeSessions(tracker)).as("the run has just ended").contains("s1");
 
     now.addAndGet(Duration.ofMinutes(11).toNanos());
     tracker.evictExpiredSessions();
-    assertThat(tracker.getActiveSessions()).doesNotContain("s1");
+    assertThat(activeSessions(tracker)).doesNotContain("s1");
   }
 
   @Test
@@ -3333,7 +3107,7 @@ class DefaultTaskTrackerServiceTest {
       StepVerifier.create(timed.startWorkflow("e1", "s1", "w", List.of("a"))).verifyComplete();
       timed.emitWorkflowStatusEvent("e1", RunStatus.SUCCEEDED);
 
-      await().atMost(10, TimeUnit.SECONDS).until(() -> !timed.getActiveSessions().contains("s1"));
+      await().atMost(10, TimeUnit.SECONDS).until(() -> !activeSessions(timed).contains("s1"));
     } finally {
       timed.stopSessionSweeper();
     }
@@ -3345,14 +3119,14 @@ class DefaultTaskTrackerServiceTest {
     finishRun("e1", "s1");
     now.addAndGet(Duration.ofDays(1).toNanos());
     tracker.evictExpiredSessions();
-    assertThat(tracker.getActiveSessions()).contains("s1");
+    assertThat(activeSessions(tracker)).contains("s1");
 
     tracker.stopSessionSweeper();
     tracker = clocked(Duration.ofSeconds(-5), now);
     finishRun("e2", "s2");
     now.addAndGet(Duration.ofDays(1).toNanos());
     tracker.evictExpiredSessions();
-    assertThat(tracker.getActiveSessions()).contains("s2");
+    assertThat(activeSessions(tracker)).contains("s2");
 
     for (final Duration off : List.of(Duration.ZERO, Duration.ofSeconds(-5))) {
       final DefaultTaskTrackerService idle = clocked(off, new AtomicLong());
@@ -3371,11 +3145,11 @@ class DefaultTaskTrackerServiceTest {
     now.addAndGet(Duration.ofDays(1).toNanos());
 
     tracker.evictExpiredSessions();
-    assertThat(tracker.getActiveSessions()).as("counted as used now").contains("s1");
+    assertThat(activeSessions(tracker)).as("counted as used now").contains("s1");
 
     now.addAndGet(Duration.ofMinutes(11).toNanos());
     tracker.evictExpiredSessions();
-    assertThat(tracker.getActiveSessions()).doesNotContain("s1");
+    assertThat(activeSessions(tracker)).doesNotContain("s1");
   }
 
   @Test
@@ -3430,7 +3204,7 @@ class DefaultTaskTrackerServiceTest {
 
     StepVerifier.create(tracker.startWorkflow("e3", "s3", "w", List.of("a"))).verifyComplete();
 
-    assertThat(tracker.getActiveSessions()).containsExactlyInAnyOrder("s2", "s3");
+    assertThat(activeSessions(tracker)).containsExactlyInAnyOrder("s2", "s3");
   }
 
   @Test
@@ -3442,7 +3216,7 @@ class DefaultTaskTrackerServiceTest {
     now.addAndGet(Duration.ofDays(100).toNanos());
     tracker.evictExpiredSessions();
 
-    assertThat(tracker.getActiveSessions()).contains("s1");
+    assertThat(activeSessions(tracker)).contains("s1");
   }
 
   @Test

@@ -300,7 +300,6 @@ final class TrackerEventApplier {
             event.line(),
             event.level(),
             Instant.now()));
-    streams.emitLine(event);
   }
 
   private static Map<String, String> nodeStatusNames(final WorkflowState state) {

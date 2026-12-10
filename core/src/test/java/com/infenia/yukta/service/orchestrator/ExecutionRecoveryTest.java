@@ -233,7 +233,11 @@ class ExecutionRecoveryTest {
     recovery.recover().block();
 
     assertThat(store.readAll().collectList().block()).isEmpty();
-    assertThat(tracker.getActiveSessions()).isEmpty();
+    assertThat(
+            (java.util.Map<?, ?>)
+                org.springframework.test.util.ReflectionTestUtils.getField(
+                    tracker, "sessionStates"))
+        .isEmpty();
   }
 
   @Test

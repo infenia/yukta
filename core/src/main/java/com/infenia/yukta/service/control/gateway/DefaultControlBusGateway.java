@@ -523,7 +523,13 @@ public class DefaultControlBusGateway implements ControlBusGateway, RestartCompl
           executionLog,
           auditSink,
           new AuditRecord(
-              applied, target, command, actor, reason, Instant.now(), ControlAudit.channel(context)));
+              applied,
+              target,
+              command,
+              actor,
+              reason,
+              Instant.now(),
+              ControlAudit.channel(context)));
       return Mono.empty();
     });
   }
@@ -718,8 +724,8 @@ public class DefaultControlBusGateway implements ControlBusGateway, RestartCompl
   }
 
   /**
-   * Shares the server's launcher, so shutdown and leadership loss cancel restarted and resumed
-   * runs as well as the starts made here.
+   * Shares the server's launcher, so shutdown and leadership loss cancel restarted and resumed runs
+   * as well as the starts made here.
    *
    * @param launcher the launcher
    */
@@ -859,11 +865,6 @@ public class DefaultControlBusGateway implements ControlBusGateway, RestartCompl
   public Flux<WorkflowProgress> watchExecution(
       final String executionId, final boolean includeHistory) {
     return queries.watchExecution(executionId, includeHistory);
-  }
-
-  @Override
-  public Flux<String> watchLogs(final String sessionId, final String executionId) {
-    return queries.watchLogs(sessionId, executionId);
   }
 
   @Override

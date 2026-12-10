@@ -1187,22 +1187,6 @@ class DefaultControlBusGatewayTest {
   }
 
   @Test
-  void watchLogs_validExecutionId_delegatesToTaskTracker() {
-    // Given
-    final String sessionId = "session-1";
-    final String executionId = "exec-15";
-    final String logLine = "test log";
-    when(taskTracker.getLogStream(executionId)).thenReturn(Flux.just(logLine));
-
-    // When
-    final Flux<String> result = gateway.watchLogs(sessionId, executionId);
-
-    // Then
-    StepVerifier.create(result).expectNext(logLine).verifyComplete();
-    verify(taskTracker).getLogStream(executionId);
-  }
-
-  @Test
   void getCurrentProgress_validExecutionId_delegatesToTaskTracker() {
     // Given
     final String executionId = "exec-16";
@@ -1708,22 +1692,6 @@ class DefaultControlBusGatewayTest {
   }
 
   @Test
-  void watchLogs_validExecutionId_logsAndReturnsStream() {
-    // Given
-    final String sessionId = "session-2";
-    final String executionId = "exec-logs";
-    final String logLine1 = "log line 1";
-    final String logLine2 = "log line 2";
-    when(taskTracker.getLogStream(executionId)).thenReturn(Flux.just(logLine1, logLine2));
-
-    // When
-    final Flux<String> result = gateway.watchLogs(sessionId, executionId);
-
-    // Then
-    StepVerifier.create(result).expectNext(logLine1, logLine2).verifyComplete();
-  }
-
-  @Test
   void getCurrentProgress_progressExists_logsAndReturnsProgress() {
     // Given
     final String executionId = "exec-progress";
@@ -1880,35 +1848,6 @@ class DefaultControlBusGatewayTest {
     // Then
     StepVerifier.create(result).expectError(RuntimeException.class).verify();
     verify(taskTracker).getStatusStream(executionId, true);
-  }
-
-  @Test
-  void watchLogs_withEmptyStream_completesWithoutItems() {
-    // Given
-    final String sessionId = "session-3";
-    final String executionId = "exec-empty-logs";
-    when(taskTracker.getLogStream(executionId)).thenReturn(Flux.empty());
-
-    // When
-    final Flux<String> result = gateway.watchLogs(sessionId, executionId);
-
-    // Then
-    StepVerifier.create(result).verifyComplete();
-  }
-
-  @Test
-  void watchLogs_withStreamError_propagatesError() {
-    // Given
-    final String sessionId = "session-4";
-    final String executionId = "exec-logs-error";
-    final RuntimeException testError = new RuntimeException("Logs stream error");
-    when(taskTracker.getLogStream(executionId)).thenReturn(Flux.error(testError));
-
-    // When
-    final Flux<String> result = gateway.watchLogs(sessionId, executionId);
-
-    // Then
-    StepVerifier.create(result).expectError(RuntimeException.class).verify();
   }
 
   @Test
@@ -2846,7 +2785,8 @@ class DefaultControlBusGatewayTest {
         orchestrator,
         workflowDefinitionStore,
         preparedWorkflowCache,
-        ExecutionSchedulerFixture.create(0, 0, 100, OnLimit.QUEUE, java.time.Duration.ofSeconds(30)),
+        ExecutionSchedulerFixture.create(
+            0, 0, 100, OnLimit.QUEUE, java.time.Duration.ofSeconds(30)),
         StartIdempotencyFixture.create(java.time.Duration.ofMinutes(1)),
         auditLog);
   }

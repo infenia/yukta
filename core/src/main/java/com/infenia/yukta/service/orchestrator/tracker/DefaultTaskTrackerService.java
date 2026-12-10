@@ -15,7 +15,6 @@ import com.infenia.yukta.model.execution.RunControlState;
 import com.infenia.yukta.model.execution.TaskProgress;
 import com.infenia.yukta.model.execution.WorkflowExecutionSummary;
 import com.infenia.yukta.model.execution.WorkflowProgress;
-import com.infenia.yukta.model.workflow.WorkflowKey;
 import com.infenia.yukta.plugin.control.RunStatus;
 import com.infenia.yukta.plugin.core.LogLevel;
 import com.infenia.yukta.service.log.ExecutionLogStore;
@@ -24,7 +23,6 @@ import com.infenia.yukta.service.review.EngineLatency;
 import com.infenia.yukta.service.review.ExecutionEventFeed;
 import com.infenia.yukta.service.streaming.StatusHistoryCache;
 import com.infenia.yukta.util.SinkEmit;
-import com.infenia.yukta.validation.NodeId;
 import com.infenia.yukta.validation.SessionId;
 import com.infenia.yukta.validation.WorkflowId;
 import io.micrometer.core.instrument.Gauge;
@@ -126,9 +124,6 @@ public class DefaultTaskTrackerService implements TaskTrackerService {
 
   /** Map of execution ID to workflow state. */
   private final Map<String, WorkflowState> executionIndex = new ConcurrentHashMap<>();
-
-  /** Map of workflow ID to latest execution ID. */
-  private final Map<WorkflowKey, String> latestExecs = new ConcurrentHashMap<>();
 
   /** Map of workflow ID to status sinks. */
   private final Map<String, Sinks.Many<WorkflowProgress>> statusSinks = new ConcurrentHashMap<>();
@@ -333,8 +328,6 @@ public class DefaultTaskTrackerService implements TaskTrackerService {
       evictOldSessions(sessionId);
       state.traceId = telemetry.runStarted(executionId, sessionId, workflowId);
 
-      latestExecs.put(getLatestKey(sessionId, workflowId), executionId);
-
       streams.open(executionId);
 
       log.atInfo()
@@ -344,45 +337,6 @@ public class DefaultTaskTrackerService implements TaskTrackerService {
           .addKeyValue("nodeCount", nodeIds.size())
           .log("Started tracking workflow execution");
     });
-  }
-
-  /**
-   * Update the status of a specific node.
-   *
-   * @param executionId the execution identifier
-   * @param nodeId the ID of the node
-   * @param module the module name
-   * @param status the new status
-   * @return a Mono that completes when the task status is updated
-   */
-  @Override
-  public Mono<Void> updateTaskStatus(
-      @NotBlank final String executionId,
-      @NodeId final String nodeId,
-      @NotBlank @Size(max = 256) final String module,
-      @NotNull final RunStatus status) {
-    return updateTaskStatus(executionId, nodeId, module, status, Map.of());
-  }
-
-  /**
-   * Update the status and metadata of a specific node.
-   *
-   * @param executionId the execution identifier
-   * @param nodeId the ID of the node
-   * @param module the module name
-   * @param status the new status
-   * @param metadata the task metadata
-   * @return a Mono that completes when the task status is updated
-   */
-  @Override
-  public Mono<Void> updateTaskStatus(
-      @NotBlank final String executionId,
-      @NodeId final String nodeId,
-      @NotBlank @Size(max = 256) final String module,
-      @NotNull final RunStatus status,
-      @NotNull final Map<String, Object> metadata) {
-    return Mono.fromRunnable(
-        () -> emitTaskStatusEvent(executionId, nodeId, module, status, metadata));
   }
 
   /**
@@ -740,33 +694,6 @@ public class DefaultTaskTrackerService implements TaskTrackerService {
   }
 
   /**
-   * Get the latest execution ID for a workflow in a session.
-   *
-   * @param sessionId the session identifier
-   * @param workflowId the workflow identifier
-   * @return the execution identifier or null if none
-   */
-  @Override
-  public String getLatestExecutionId(
-      @SessionId final String sessionId, @WorkflowId final String workflowId) {
-    return latestExecs.get(getLatestKey(sessionId, workflowId));
-  }
-
-  /**
-   * Get the log stream for an execution with history and auto-termination.
-   *
-   * <p>Emits all logs from execution start, then continues with live logs as they arrive. Stream
-   * auto-completes when execution reaches terminal state.
-   *
-   * @param executionId the execution identifier
-   * @return the log flux that completes on workflow terminal state
-   */
-  @Override
-  public Flux<String> getLogStream(@NotBlank final String executionId) {
-    return streams.logStream(executionId);
-  }
-
-  /**
    * Get a Flux of all log entries across all executions.
    *
    * <p>Converts WorkflowLogEvent to PluginLogEntry with available context. Missing fields
@@ -847,16 +774,6 @@ public class DefaultTaskTrackerService implements TaskTrackerService {
   }
 
   /**
-   * List all active sessions being tracked.
-   *
-   * @return list of session IDs
-   */
-  @Override
-  public List<String> getActiveSessions() {
-    return List.copyOf(sessionStates.keySet());
-  }
-
-  /**
    * Remove tracking data for a session.
    *
    * @param sessionId the session identifier
@@ -878,7 +795,6 @@ public class DefaultTaskTrackerService implements TaskTrackerService {
             streams.drop(execId);
           });
       // by run, not by session: a run started again under this id since keeps its entry
-      latestExecs.values().removeIf(states::containsKey);
       log.atInfo()
           .addKeyValue("sessionId", sessionId)
           .addKeyValue("executionsRemoved", executionCount)
@@ -993,10 +909,6 @@ public class DefaultTaskTrackerService implements TaskTrackerService {
 
   private WorkflowState findState(final String executionId) {
     return executionIndex.get(executionId);
-  }
-
-  private WorkflowKey getLatestKey(final String sessionId, final String workflowId) {
-    return new WorkflowKey(sessionId, workflowId);
   }
 
   private void scheduleCleanup(final String executionId) {
