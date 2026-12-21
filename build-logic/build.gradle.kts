@@ -4,7 +4,7 @@ buildscript {
   dependencies {
     constraints {
       // GHSA-r937-wjx7-w2jp (CVE-2026-53914): kotlin-dsl pulls kotlin-gradle-plugin 2.4.10
-      classpath("org.jetbrains.kotlin:kotlin-gradle-plugin:2.4.21")
+      classpath("org.jetbrains.kotlin:kotlin-gradle-plugin:2.5.0")
     }
   }
 }
@@ -39,15 +39,15 @@ dependencies {
 
     // plexus-utils 4 moved its XML classes (XmlPullParserException, Xpp3Dom) to plexus-xml; Licensee's
     // Maven 3 model builder still needs them. The 3.x line is the Maven 3 one (4.x needs the Maven 4 API).
-    implementation("org.codehaus.plexus:plexus-xml:4.2.1")
+    implementation("org.codehaus.plexus:plexus-xml:4.2.2")
 
     // Build-time transitives of the plugins above with published CVEs (Dependabot); same minor line
     constraints {
-        implementation("com.fasterxml.jackson.core:jackson-core:2.23.0")
-        implementation("com.fasterxml.jackson.core:jackson-databind:2.23.0")
-        implementation("tools.jackson.core:jackson-core:3.3.0")
-        implementation("tools.jackson.core:jackson-databind:3.3.0")
-        implementation("org.codehaus.plexus:plexus-utils:4.2.0")
+        implementation("com.fasterxml.jackson.core:jackson-core:2.23.1")
+        implementation("com.fasterxml.jackson.core:jackson-databind:2.23.1")
+        implementation("tools.jackson.core:jackson-core:3.3.1")
+        implementation("tools.jackson.core:jackson-databind:3.3.1")
+        implementation("org.codehaus.plexus:plexus-utils:4.3.0")
         // GHSA-j288-q9x7-2f5v: commons-lang3 < 3.18.0 uncontrolled recursion
         implementation("org.apache.commons:commons-lang3:3.22.0")
         // GHSA-xxph-c9ww-hj94: Guava <= 33.7.1 deserialization allocates without bound
